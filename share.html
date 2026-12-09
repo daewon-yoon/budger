@@ -1,0 +1,7 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Budger</title><meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+  // 안드로이드 공유 → 앱 본체로 넘긴다 (출처 표시용 src=share)
+  var q = new URLSearchParams(location.search); q.set('src', 'share');
+  location.replace('./?' + q.toString());
+</script></head><body></body></html>
