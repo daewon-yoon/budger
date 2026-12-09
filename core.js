@@ -284,7 +284,36 @@
     return { kind, bal: a ? a.amt : 0, rate, months, method };
   }
 
-  const api = { occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan };
+  /* 기록 완결성 검사 (기기 안)
+     ctx: { today, txs(내 거래, 삭제 제외), recur, loans, accs, bal{accId:기록상 잔액}, quietOk{date:true} } */
+  function completenessCheck(ctx) {
+    const T = ctx.today, items = [];
+    const txs = ctx.txs || [];
+    for (const t of txs) if (t.status === 'inbox') items.push({ kind: 'inbox', id: t.id, text: `${t.merchant || '기록'} ${t.amt.toLocaleString('ko-KR')}원 확인 전` });
+    for (const r of (ctx.recur || [])) {
+      if (r.off) continue;
+      for (const d of dueDates(r.rule, r.last, T)) {
+        const hit = txs.some((t) => t.recurId === r.id && t.date === d);
+        if (!hit) items.push({ kind: 'recur', id: r.id, date: d, text: `${r.tpl.merchant || '고정 지출'} ${d.slice(5).replace('-', '/')} 기록 없음` });
+      }
+    }
+    for (const L of (ctx.loans || [])) {
+      if (L.done || !(L.bal > 0)) continue;
+      for (const d of dueDates({ freq: 'm', day: L.day || 25 }, L.last || T, T)) items.push({ kind: 'loan', id: L.id, date: d, text: `${L.name} ${d.slice(5).replace('-', '/')} 상환 기록 없음` });
+    }
+    // 평소 쓰던 사람인데 어제 0건이면 하루 1회 묻기
+    const y = addDays(T, -1);
+    const spendDays = new Set(txs.filter((t) => t.status === 'confirmed' && (t.t === 'spend' || t.t === 'out') && t.date >= addDays(T, -15) && t.date < y && !t.recurId && !t.loanId).map((t) => t.date));
+    if (spendDays.size >= 5 && !txs.some((t) => t.date === y && t.status !== 'dismissed' && (t.t === 'spend' || t.t === 'out')) && !(ctx.quietOk || {})[y]) items.push({ kind: 'quiet', date: y, text: '어제 기록이 없어요. 안 쓴 거 맞죠?' });
+    for (const a of (ctx.accs || [])) {
+      if (a.realBal == null) continue;
+      const gap = a.realBal - ((ctx.bal || {})[a.id] || 0);
+      if (Math.abs(gap) >= 10000) items.push({ kind: 'gap', id: a.id, amt: gap, text: `${a.name} ${Math.abs(gap).toLocaleString('ko-KR')}원이 ${gap < 0 ? '비어요' : '남아요'}` });
+    }
+    return { missing: items.length, items };
+  }
+
+  const api = { occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);

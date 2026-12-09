@@ -507,6 +507,23 @@ function overPath(short, p) {
   const name = cat(pick[0]).name.split('·')[0], avg = pick[1].sum / pick[1].n, n = Math.ceil(short / Math.max(1, avg));
   return n <= 4 ? `${name} ${n === 1 ? '한' : n === 2 ? '두' : n === 3 ? '세' : '네'} 번 줄이면 맞춰져요` : `${name}에서 ${wonK(short)} 줄이면 맞춰져요`;
 }
+// 홈 보조 두 줄: 방금 / 곧 나갈 것
+function homeLines(lead) {
+  const since = Date.now() - 864e5;
+  const recent = S.txs.filter((t) => !t.deleted && (t.status === 'confirmed' || t.status === 'inbox') && (t.created || 0) >= since && SPENDS.has(t.t)).sort((a, b) => (b.created || 0) - (a.created || 0))[0];
+  const T = today(), until = addDays(T, 7), up = [];
+  for (const r of (S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in')) { const d = GGBCore.occurrenceAfter(r.rule, r.last); if (d > T && d <= until) up.push({ d, name: r.tpl.merchant || '고정 지출', amt: r.tpl.amt }); }
+  for (const L of (S.loans || []).filter((l) => !l.done && l.bal > 0)) { const d = loanNext(L); if (d > T && d <= until) up.push({ d, name: L.name, amt: loanRow(L).pay }); }
+  for (const t of myTx().filter((t) => t.date > T && t.date <= until && SPENDS.has(t.t))) up.push({ d: t.date, name: t.merchant || '예정 지출', amt: t.amt });
+  const big = up.sort((a, b) => b.amt - a.amt)[0];
+  return {
+    recent: recent ? `<button class="sub" data-act="inbox">방금: ${esc(recent.merchant || TYPE[recent.t].l)} ${won(recent.amt)} ${recent.status === 'confirmed' ? '✓' : '· 확인 전'}</button>` : '',
+    next: big ? `${diffDays(T, big.d)}일 뒤 ${esc(big.name)} ${wonK(big.amt)}` : esc(lead),
+  };
+}
+function completeness() {
+  return GGBCore.completenessCheck({ today: today(), txs: S.txs.filter((t) => !t.deleted), recur: S.recur, loans: S.loans, accs: S.accs, bal: balances(), quietOk: S.quietOk || {} });
+}
 function todayAnswer() {
   const T = today(), p = monthPlan(T), d = +T.slice(8);
   if (!p.M) return { kind: 'ask' };
@@ -546,11 +563,14 @@ function answerHero() {
   const changed = UI.lastBig && UI.lastBig !== shown && !a.title;
   const prev = UI.flashPrev && Date.now() - UI.flashAt < 8000 ? UI.flashPrev : '';
   UI.lastBig = shown;
-  return `<section class="tide-a" aria-live="polite">
+  const cc = completeness();
+  const nMonth = myTx().filter((t) => ymOf(t.date) === ymOf(today())).length;
+  const status = cc.missing ? `<button class="status todo" data-say="뭐 놓친 거 없어?">확인할 거 ${cc.missing}건</button>` : `<p class="status">이번 달 ${nMonth}건, 다 들어왔어요 ✓</p>`;
+  return `<section class="tide-a ${cc.missing && !a.title ? 'approx' : ''}" aria-live="polite">
+    ${status}
     <p class="q">${esc(a.q)}</p>
-    ${a.title ? `<h1 class="title">${esc(a.title)}</h1>` : `<button class="n num ${a.neg ? 'over' : ''}" data-act="exact" aria-label="${esc(a.exact || shown)}">${rollHTML(shown, changed)}</button>`}
-    <p class="lead">${prev && !a.neg ? `<s>${esc(prev)}</s>에서 줄었어요` : esc(a.line)}</p>
-    ${a.path ? `<p class="path">${esc(a.path)}</p>` : ''}
+    ${a.title ? `<h1 class="title">${esc(a.title)}</h1>` : `<button class="n num ${a.neg ? 'over' : ''}" style="--len:${shown.replace(/\s|원/g, '').length + (cc.missing ? 1 : 0)}" data-act="exact" aria-label="${esc(a.exact || shown)}">${cc.missing ? '<span class="about">약 </span>' : ''}${rollHTML(shown, changed)}</button>`}
+    ${(() => { const hl = homeLines(a.line); return `<p class="lead">${prev && !a.neg ? `<s>${esc(prev)}</s>에서 줄었어요` : a.kind === 'left' || a.neg ? hl.next : esc(a.line)}</p>${a.path ? `<p class="path">${esc(a.path)}</p>` : ''}`; })()}
     ${a.act ? `<button class="link" data-act="${a.act}">정산하기</button>` : ''}
   </section>`;
 }
@@ -723,7 +743,14 @@ function badgerReply(m) {
     case 'worth': { const w = netWorth(); return `<p>순자산은 <b class="num">${won(w.net)}</b>이에요.</p><ul class="brief"><li>흐르는 돈 ${wonK(w.flow)}</li><li>모이는 돈 ${wonK(w.saved)}</li><li>갚는 돈 ${wonK(w.debt)}</li></ul><p class="small muted">이 폰에 등록된 계좌·목표·대출 기준이에요.</p>`; }
     case 'buyask': return '<p>얼마짜리예요? "에어팟 35만 사도 돼?"처럼 말해 주세요.</p>';
     case 'ok': return okAnswer();
-    case 'todo': { const ms = missed(); return ms.length ? `<p>이것만 챙기면 돼요.</p><div class="misses left">${ms.join('')}</div>` : '<p>놓친 건 없어요. 잘하고 있어요.</p>'; }
+    case 'todo': {
+      const cc = completeness(), ms = missed().filter((x) => !/확인할 기록/.test(x));
+      if (!cc.missing && !ms.length) return '<p>다 들어왔어요. 빠진 건 없어요.</p>';
+      return `<p>${cc.missing ? `${cc.missing}건만 확인하면 다 맞아요.` : '기록은 다 들어왔어요.'}</p>
+        <ul class="todo">${cc.items.slice(0, 6).map((i) => `<li><span>${esc(i.text)}</span>${i.kind === 'inbox' ? `<button class="btn" data-ibedit="${i.id}">보기</button>` : i.kind === 'quiet' ? `<button class="btn" data-quiet="${i.date}">맞아요</button><button class="btn" data-act="add">추가</button>` : i.kind === 'recur' ? `<button class="btn" data-recadd="${i.id}" data-date="${i.date}">기록</button>` : i.kind === 'gap' ? `<button class="btn" data-acc="${i.id}">잔액 보기</button>` : `<button class="btn" data-loan="${i.id}">보기</button>`}</li>`).join('')}</ul>
+        ${cc.items.filter((i) => i.kind === 'inbox').length > 1 ? '<div class="act"><button class="btn primary" data-act="inbox">받은편지함 한 번에 보기</button></div>' : ''}
+        ${ms.length ? `<div class="misses left">${ms.join('')}</div>` : ''}`;
+    }
     default:
       return `<p>아직 그 말은 못 알아들었어요. 이렇게 말해 보세요.</p><div class="chips">${BADGER_EX.slice(0, 3).map((x) => `<button class="chip" data-say="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
   }
@@ -756,7 +783,6 @@ function viewBadger() {
     </section>` : answerHero();
   return `<div class="tide ${a.neg ? 'dry' : ''} ${a.kind === 'ask' ? 'first' : ''}" style="--h:${H}dvh">
     ${top}
-    ${!last && ms.length && a.kind !== 'ask' ? `<button class="misslink" data-say="뭐 놓친 거 없어?">확인할 것 ${ms.length}개</button>` : ''}
     <div class="perch ${a.neg ? 'onbar' : ''} ${last ? 'low' : ''}" aria-hidden="true">${(window.BADGER || {})[pose] || ''}</div>
     <div class="water"></div>
     ${!last && a.kind !== 'ask' ? `<div class="hints">${[['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '하루 얼마 써도 돼?']].map(([q]) => `<button data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
@@ -1598,6 +1624,7 @@ function sheetAcc(id) {
     <div class="types" style="grid-template-columns:repeat(4,minmax(0,1fr))" role="group" aria-label="종류">${[['bank', '통장', 'bank'], ['card', '카드', 'card'], ['local', '지역화폐', 'coin'], ['cash', '현금', 'cash']].map(([k, l, i]) => `<button data-akind="${k}" aria-pressed="${a.kind === k}">${ic(i, 's')}${l}</button>`).join('')}</div>
     <label class="field"><span>이름</span><input class="input" id="aName" value="${esc(a.name)}" placeholder="예: 신한 체크카드, 경기지역화폐" maxlength="20"></label>
     <label class="field"><span>${a.kind === 'card' ? '시작 금액 (보통 0)' : '현재 잔액'}</span><input class="input" id="aInit" inputmode="numeric" value="${a.init ? (+a.init).toLocaleString() : ''}" placeholder="0"></label>
+    ${a._new || a.kind === 'card' ? '' : `<label class="field"><span>앱 밖 실제 잔액 (선택 · 기록과 1만 원 넘게 다르면 알려 줘요)</span><input class="input" id="aReal" inputmode="numeric" value="${a.realBal != null ? (+a.realBal).toLocaleString() : ''}" placeholder="은행 앱에 보이는 잔액"></label>`}
     <label class="field" id="aRateF" ${a.kind === 'local' ? '' : 'hidden'}><span>충전 인센티브 (%)</span><input class="input" id="aRate" inputmode="decimal" value="${a.rate || ''}" placeholder="예: 10"></label>
     ${couple() ? `<div class="row card" style="padding:12px 14px;margin-top:8px"><span class="grow"><b style="display:block;font-size:15px">${usName()} 공동 계좌</b><span class="small muted">여기서 쓴 돈은 자동으로 ${usName()} 지출이 돼요</span></span><button class="switch" role="switch" id="aUs" aria-checked="${a.owner === 'us'}" aria-label="공동 계좌"></button></div>` : ''}
     <div class="sticky-act" style="display:grid;grid-template-columns:${a._new ? '1fr' : '1fr 2fr'};gap:8px">${a._new ? '' : `<button class="btn" data-act="acc-del" data-id="${a.id}">삭제</button>`}<button class="btn primary" data-act="acc-save" data-id="${a.id}">저장</button></div>`);
@@ -1746,6 +1773,8 @@ document.addEventListener('click', async (e) => {
   if (d.tab) { if (['home', 'list', 'stats'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, UI.tab === 'badger' ? document.body.scrollHeight : 0); return; }
   if (d.book) { UI.book = d.book; render(); return; }
   if (d.loan) { sheetLoan(d.loan); return; }
+  if (d.quiet) { (S.quietOk ||= {})[d.quiet] = true; save(false); render(); toast('알겠어요. 그날은 다 들어온 걸로 할게요'); return; }
+  if (d.recadd) { const r = S.recur.find((x) => x.id === d.recadd); if (r) { const t = { ...r.tpl, id: uid(), date: d.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }; S.txs.push(t); save(); render(); toast(afterLine([t]) || '기록했어요', () => { t.deleted = true; save(); render(); }); } return; }
   if (d.asset !== undefined) { const a = S.assets[+d.asset]; const v = prompt(`${a.name} 지금 가치 (비우면 삭제)`, a.value.toLocaleString('ko-KR')); if (v === null) return; const pv = GGBCore.parseAmount(v); if (pv) a.value = pv.amt; else S.assets.splice(+d.asset, 1); save(false); render(); return; }
   if (d.loandraft) { sheetLoan(null, JSON.parse(d.loandraft)); return; }
   if (d.lkind) { readLoan(); const old = LOAN_KIND[LF.kind]; LF.kind = d.lkind; if (!LF.name || LF.name === old) LF.name = LOAN_KIND[d.lkind]; if (d.lkind === 'overdraft' || d.lkind === 'credit') LF.method = LF.method === 'annuity' && d.lkind === 'overdraft' ? 'bullet' : LF.method; sheetLoan(LF._new ? null : LF.id, LF._new ? LF : null); return; }
@@ -1869,6 +1898,7 @@ document.addEventListener('click', async (e) => {
       a.name = $('#aName').value.trim() || '새 계좌'; a.kind = sheet.dataset.akind || 'card';
       a.init = parseInt($('#aInit').value.replace(/[^\d-]/g, ''), 10) || 0; a.rate = parseFloat($('#aRate').value) || 0;
       a.owner = $('#aUs')?.getAttribute('aria-checked') === 'true' ? 'us' : 'me';
+      if ($('#aReal')) { const v = $('#aReal').value.replace(/[^\d-]/g, ''); if (v) { a.realBal = parseInt(v, 10); a.realAt = today(); } else delete a.realBal; }
       if (isNew) S.accs.push(a); save(false); closeSheet(); render(); break;
     }
     case 'acc-del': { if (S.txs.some((t) => t.acc === d.id && !t.deleted)) { toast('이 계좌를 쓴 기록이 있어서 지울 수 없어요'); break; } S.accs = S.accs.filter((a) => a.id !== d.id); save(false); closeSheet(); render(); break; }

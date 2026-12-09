@@ -74,5 +74,17 @@ eq('중도상환 기간 단축이 월 납입 감소보다 이자 절감 큼', ((
 eq('대출 문장', C.parseLoan('주담대 3억 4.1% 30년'), { kind: 'mortgage', bal: 3e8, rate: 4.1, months: 360, method: 'annuity' });
 eq('2천만', C.parseAmount('2천만').amt, 2e7);
 eq('3천5백만', C.parseAmount('3천5백만').amt, 35e6);
+// 기록 완결성
+{ const base = { today: '2026-12-10' };
+  eq('다 들어오면 0건', C.completenessCheck({ ...base, txs: [] }).missing, 0);
+  eq('받은편지함 1건', C.completenessCheck({ ...base, txs: [{ id: 'a', status: 'inbox', amt: 1000, merchant: 'x', date: '2026-12-10' }] }).items[0].kind, 'inbox');
+  const r = { id: 'r1', rule: { freq: 'm', day: 5 }, last: '2026-11-05', tpl: { merchant: '넷플릭스', amt: 17000 } };
+  eq('고정비 날짜 지났는데 기록 없음', C.completenessCheck({ ...base, txs: [], recur: [r] }).items.map((i) => [i.kind, i.date]), [['recur', '2026-12-05']]);
+  eq('기록 있으면 누락 아님', C.completenessCheck({ ...base, txs: [{ recurId: 'r1', date: '2026-12-05', status: 'confirmed', t: 'spend', amt: 17000 }], recur: [r] }).missing, 0);
+  const days = ['02', '03', '04', '05', '06', '07'].map((d) => ({ t: 'spend', status: 'confirmed', date: '2026-12-' + d, amt: 5000 }));
+  eq('평소 쓰는데 어제 0건 → 묻기', C.completenessCheck({ ...base, txs: days }).items.map((i) => i.kind), ['quiet']);
+  eq('맞아요 하면 그날 완결', C.completenessCheck({ ...base, txs: days, quietOk: { '2026-12-09': true } }).missing, 0);
+  eq('잔액 차이 1만 원 이상', C.completenessCheck({ ...base, txs: [], accs: [{ id: 'b', name: '통장', realBal: 88000 }], bal: { b: 100000 } }).items[0].amt, -12000);
+}
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);
