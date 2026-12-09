@@ -124,6 +124,7 @@ function defaultState() {
     budget: 0,
     settle: { ratio: 50 },
     cycle: { on: false, starts: [], len: 28, plen: 5, shareCare: false },
+    recur: [],
     autoSave: true,
     hh: null,
     sync: { pushed: 0, cursor: 0, last: 0 },
@@ -371,6 +372,14 @@ function homeNotes(ym) {
     const bal = locals.reduce((a, x) => a + (b[x.id] || 0), 0);
     out.push(`<div class="note local"><div class="ic">${ic('coin')}</div><div class="grow"><b>지역화폐 잔액 <span class="num">${won(bal)}</span></b><p>충전 인센티브로 지금까지 ${won(localSaved())} 아꼈어요.${bal < 10000 ? ' 잔액이 얼마 안 남았어요.' : ''}</p><div class="act"><button class="btn" data-act="charge">충전 기록</button></div></div></div>`);
   }
+  if (ym === ymOf(today())) {
+    const up = (S.recur || []).filter((r) => !r.off).map((r) => {
+      const ymN = r.lastYm < ymOf(today()) ? ymOf(today()) : ymShift(ymOf(today()), 1);
+      const dim = new Date(+ymN.slice(0, 4), +ymN.slice(5), 0).getDate();
+      return { r, date: `${ymN}-${pad(Math.min(r.day, dim))}` };
+    }).filter((x) => diffDays(today(), x.date) >= 0 && diffDays(today(), x.date) <= 7).sort((a, b) => a.date.localeCompare(b.date));
+    if (up.length) out.push(`<div class="note"><div class="ic">${ic('refresh')}</div><div class="grow"><b>곧 나갈 고정 지출 <span class="num">${won(up.reduce((a, x) => a + (x.r.tpl.t === 'in' ? 0 : x.r.tpl.amt), 0))}</span></b><p>${up.map((x) => `${esc(x.r.tpl.merchant || cat(x.r.tpl.cat).name)} ${md(x.date)}`).join(', ')}</p></div></div>`);
+  }
   for (const g of S.goals.filter((g) => !g.deleted && g.date)) {
     const dd = diffDays(today(), g.date);
     if (dd >= 0 && dd <= 30) out.push(`<div class="note us"><div class="ic">${ic('gift')}</div><div class="grow"><b>${esc(g.name)} D-${dd}</b><p>${g.target ? `목표 ${won(g.target)} 중 ${won(g.saved || 0)} 모았어요.` : '미리 준비해 볼까요?'}</p></div></div>`);
@@ -392,7 +401,8 @@ function txRow(t) {
     hidden ? '금액만 공유됨' : c.name,
     mine ? (a?.name || '') : esc(pName()),
     t.t === 'charge' ? `+${wonShort(t.bonus || 0)} 인센티브` : '',
-    t.install ? `${t.install}개월` : '',
+    t.install ? `${t.install}개월 할부 · 월 ${wonShort(Math.round(t.amt / t.install))}원` : '',
+    t.recurId ? '매달' : '',
   ].filter(Boolean).map(esc).join(' · ');
   const visIc = mine ? (t.share === 'private' ? ic('lock') : t.share === 'amount' ? ic('half') : couple() ? ic('eye') : '') : '';
   const sign = t.t === 'in' || t.t === 'refund' ? '+' : t.t === 'xfer' || t.t === 'charge' ? '' : '−';
@@ -520,6 +530,7 @@ function viewUs() {
   <div class="list">
     <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 예산<small>${S.budget ? won(S.budget) : '정하지 않음'} · 카테고리별 예산도 정할 수 있어요</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="goals">${ic('gift')}<span class="t">${couple() ? '함께 모으기·기념일' : '모으기 목표'}<small>${S.goals.filter((g) => !g.deleted).length}개</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="recur">${ic('refresh')}<span class="t">고정 지출·수입<small>${(S.recur || []).filter((r) => !r.off).length}개 · 매달 ${won((S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in').reduce((a, r) => a + r.tpl.amt, 0))}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="wish">${ic('clock')}<span class="t">24시간 장바구니<small>충동구매 전에 하루만 기다려요 · ${S.wish.filter((w) => !w.state).length}개 대기</small></span>${ic('right', 's')}</button>
   </div>
   <h2>나를 위한 기능</h2>
@@ -588,6 +599,11 @@ function makeSample() {
   S.budget = 2600000;
   S.goals = [{ id: uid(), name: '제주 여행', target: 1500000, saved: 620000, date: addDays(T, 24), updated: Date.now() }, { id: uid(), name: '결혼기념일', target: 300000, saved: 120000, date: addDays(T, 12), updated: Date.now() }];
   S.wish = [{ id: uid(), name: '무선 청소기', amt: 389000, added: Date.now() - 26 * 3600e3 }];
+  const nd = (n) => +addDays(T, n).slice(8);
+  S.recur = [
+    { id: uid(), day: nd(3), lastYm: ymOf(T), tpl: { t: 'spend', amt: 17000, merchant: '넷플릭스', cat: 'subs', acc: 'a_card', forUs: true, share: 'full', memo: '', time: '09:00' } },
+    { id: uid(), day: nd(5), lastYm: ymOf(T), tpl: { t: 'spend', amt: 65000, merchant: 'SKT 통신비', cat: 'subs', acc: 'a_card', forUs: false, share: 'full', memo: '', time: '09:00' } },
+  ];
   if (S.cycle.on) S.cycle.starts = [addDays(T, -64), addDays(T, -35), addDays(T, -6)];
   S.pprof = { name: S.partner.name || '민지', care: null };
   function mk(o) {
@@ -681,6 +697,8 @@ function drawTxSheet() {
     <div class="field"><span>${t.t === 'in' ? '들어온 계좌' : '결제 수단'}</span><div class="chips" id="fAccs">${S.accs.map((x) => `<button class="chip" data-acc2="${x.id}" aria-pressed="${t.acc === x.id}">${ic(x.kind === 'card' ? 'card' : x.kind === 'local' ? 'coin' : x.kind === 'cash' ? 'cash' : 'bank', 's')}${esc(x.name)}</button>`).join('')}</div></div>`}
   <div class="row" style="gap:8px"><label class="field grow" style="margin:6px 0"><span>날짜</span><input class="input" type="date" id="fDate" value="${t.date}"></label><label class="field" style="margin:6px 0;width:120px"><span>시간</span><input class="input" type="time" id="fTime" value="${t.time || ''}"></label></div>
   <label class="field"><span>메모</span><input class="input" id="fMemo" value="${esc(t.memo)}" placeholder="선택" maxlength="60"></label>
+  ${t.t === 'spend' && acc(t.acc)?.kind === 'card' ? `<div class="field"><span>할부</span><div class="chips">${[0, 2, 3, 6, 10, 12].map((n) => `<button class="chip" data-inst="${n}" aria-pressed="${(t.install || 0) === n}">${n ? n + '개월' : '일시불'}</button>`).join('')}</div>${t.install ? `<div class="small muted" style="margin-top:2px">한 달에 ${won(Math.round(t.amt / t.install))}씩 ${t.install}번 나가요</div>` : ''}</div>` : ''}
+  ${t._new && t.t !== 'charge' ? `<div class="row card" style="padding:12px 14px;margin-bottom:10px"><span class="grow"><b style="display:block;font-size:15px">매달 반복</b><span class="small muted">월세·구독·용돈처럼 매달 같은 날 자동으로 기록해요</span></span><button class="switch" role="switch" id="fRep" aria-checked="${!!t.repeat}" aria-label="매달 반복"></button></div>` : ''}
   ${couple() && t.t !== 'xfer' && t.t !== 'charge' ? `
     <div class="row card" style="padding:12px 14px"><span class="grow"><b style="display:block;font-size:15px">${usName()} 지출이에요</b><span class="small muted">함께 쓴 돈이면 켜세요. 정산에 들어가요.</span></span><button class="switch" role="switch" id="fUs" aria-checked="${!!t.forUs}" aria-label="${usName()} 지출"></button></div>
     <div class="field"><span>${esc(pName())}님에게</span><div class="visrow">${[['full', 'eye', '공유', '모두 보여요'], ['amount', 'half', '금액만', '어디 썼는지는 숨겨요'], ['private', 'lock', '나만', '존재도 몰라요']].map(([k, i, l, d]) => `<button data-share="${k}" aria-pressed="${t.share === k}"><b>${ic(i, 's')}${l}</b><small>${d}</small></button>`).join('')}</div></div>` : ''}
@@ -711,7 +729,12 @@ function bindTxSheet() {
   });
   $('#fMer')?.addEventListener('change', () => {
     const g = guessCat($('#fMer').value, F.t);
-    if (g && g !== F.cat) { readTx(); F.cat = g; drawTxSheetKeepFocus(); }
+    if (g && g !== F.cat && $('[data-cat="' + g + '"]')) {
+      // 입력 중인 다른 칸을 건드리지 않도록 다시 그리지 않고 칩만 바꾼다
+      F.cat = g;
+      $$('[data-cat]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.cat === g));
+      if (!F._shareTouched && !F.forUs) { F.share = defaultShare(F.cat, F.acc); $$('[data-share]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.share === F.share)); }
+    }
   });
   $('#fTo')?.addEventListener('change', () => { readTx(); drawTxSheet(); });
 }
@@ -729,6 +752,12 @@ function saveTx() {
   const i = S.txs.findIndex((x) => x.id === t.id);
   if (i >= 0) S.txs[i] = t; else S.txs.push(t);
   S.lastAcc = t.t === 'spend' ? t.acc : S.lastAcc;
+  if (t.repeat && !t.recurId) {
+    const r = { id: uid(), day: +t.date.slice(8), lastYm: ymOf(t.date), tpl: { ...t } };
+    delete r.tpl.repeat; delete r.tpl.id; delete r.tpl.raw;
+    S.recur.push(r); t.recurId = r.id;
+  }
+  delete t.repeat;
   const was = F._new;
   save(); closeSheet(); render();
   toast(was ? `${won(t.amt)} 기록했어요` : '고쳤어요');
@@ -956,6 +985,13 @@ function sheetWish(prefill) {
     <label class="field"><span>얼마</span><input class="input" id="wAmt" inputmode="numeric" value="${prefill?.amt ? prefill.amt.toLocaleString() : ''}" placeholder="0"></label>
     <button class="btn primary block" data-act="wish-save">담아 두기</button>`);
 }
+function sheetRecur() {
+  const rs = (S.recur || []).filter((r) => !r.off);
+  openSheet(`<h3 id="sheetTitle">고정 지출·수입</h3>
+    <p class="muted small" style="margin-top:-6px">기록할 때 '매달 반복'을 켜면 여기에 모여요. 매달 그날이 되면 앱을 열 때 자동으로 기록돼요.</p>
+    ${rs.length ? `<div class="list">${rs.map((r) => `<div class="li"><span class="t">${esc(r.tpl.merchant || cat(r.tpl.cat).name)}<small>매달 ${r.day}일 · ${esc(TYPE[r.tpl.t]?.l || '')} · ${esc(acc(r.tpl.acc)?.name || '')}</small></span><b class="num">${won(r.tpl.amt)}</b><button class="btn ghost" data-rdel="${r.id}" aria-label="그만하기">${ic('x', 's')}</button></div>`).join('')}</div>` : '<div class="empty"><b>아직 없어요</b>+ 버튼으로 기록하면서 매달 반복을 켜 보세요.</div>'}
+    <button class="btn primary block" style="margin-top:16px" data-act="recur-new">새 고정 지출</button>`);
+}
 function sheetBudget() {
   openSheet(`<h3 id="sheetTitle">예산</h3>
     <label class="field"><span>한 달 전체 예산${couple() ? ` (${esc(myName())} + ${usName()})` : ''}</span><input class="input" id="bAll" inputmode="numeric" value="${S.budget ? S.budget.toLocaleString() : ''}" placeholder="예: 2,000,000"></label>
@@ -1037,6 +1073,9 @@ document.addEventListener('click', async (e) => {
   if (d.acc2) { readTx(); F.acc = d.acc2; if (!F._shareTouched) F.forUs = acc(d.acc2)?.owner === 'us'; drawTxSheetKeepFocus(); return; }
   if (d.share) { readTx(); F.share = d.share; F._shareTouched = true; drawTxSheetKeepFocus(); return; }
   if (el.id === 'fUs') { readTx(); F.forUs = !F.forUs; if (F.forUs && !F._shareTouched) F.share = 'full'; drawTxSheetKeepFocus(); return; }
+  if (d.inst !== undefined) { readTx(); F.install = +d.inst; drawTxSheetKeepFocus(); return; }
+  if (el.id === 'fRep') { readTx(); F.repeat = !F.repeat; drawTxSheetKeepFocus(); return; }
+  if (d.rdel) { const r = S.recur.find((x) => x.id === d.rdel); r.off = true; save(false); sheetRecur(); render(); toast('반복을 멈췄어요. 이미 기록된 내역은 그대로예요'); return; }
   if (d.acc) { sheetAcc(d.acc); return; }
   if (d.akind) { $$('[data-akind]').forEach((b) => b.setAttribute('aria-pressed', b === el)); sheet.dataset.akind = d.akind; $('#aRateF').hidden = d.akind !== 'local'; return; }
   if (el.id === 'aUs') { el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true'); return; }
@@ -1104,6 +1143,8 @@ document.addEventListener('click', async (e) => {
     case 'wish-skip': { const w = S.wish.find((x) => x.id === d.id); w.state = 'skip'; save(false); closeSheet(); render(); toast(`${won(w.amt)} 아꼈어요`); break; }
     case 'wish-buy': { const w = S.wish.find((x) => x.id === d.id); w.state = 'buy'; save(false); closeSheet(); setTimeout(() => { sheetTx(null); F.merchant = w.name; F.amt = w.amt; F.cat = 'shop'; drawTxSheet(); }, 300); break; }
     case 'budget': sheetBudget(); break;
+    case 'recur': sheetRecur(); break;
+    case 'recur-new': closeSheet(); setTimeout(() => { sheetTx(null); F.repeat = true; drawTxSheet(); }, 300); break;
     case 'budget-save': S.budget = parseInt($('#bAll').value.replace(/[^\d]/g, ''), 10) || 0; $$('[data-bcat]').forEach((i) => { cat(i.dataset.bcat).budget = parseInt(i.value.replace(/[^\d]/g, ''), 10) || 0; }); save(false); closeSheet(); render(); break;
     case 'auto': sheetAuto(); break;
     case 'auto-toggle': S.autoSave = !S.autoSave; el.setAttribute('aria-checked', S.autoSave); save(false); break;
@@ -1177,7 +1218,23 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
 
+function materialize() {
+  const cur = ymOf(today()); let n = 0;
+  for (const r of S.recur || []) {
+    if (r.off) continue;
+    while (r.lastYm < cur) {
+      const ym = ymShift(r.lastYm, 1);
+      const dim = new Date(+ym.slice(0, 4), +ym.slice(5), 0).getDate();
+      const date = `${ym}-${pad(Math.min(r.day, dim))}`;
+      if (date > today()) break;
+      S.txs.push({ ...r.tpl, id: uid(), date, recurId: r.id, created: Date.now(), updated: Date.now(), src: 'recur' });
+      r.lastYm = ym; n++;
+    }
+  }
+  if (n) { save(); setTimeout(() => toast(`고정 지출 ${n}건을 자동으로 기록했어요`), 400); }
+}
 load();
+materialize();
 render();
 handleIncoming();
 syncNow(false);
