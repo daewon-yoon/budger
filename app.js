@@ -171,7 +171,7 @@ const LV = { private: 0, amount: 1, full: 2 };
 const stricter = (a, b) => (LV[a] <= LV[b] ? a : b);
 const couple = () => S.me.mode !== 'solo';
 const myName = () => S.me.name || '나';
-const pName = () => S.pprof?.name || S.partner.name || (S.me.mode === 'dating' ? '연인' : '배우자');
+const pName = () => S.pprof?.name || S.partner.name || (S.me.mode === 'dating' ? '연인' : '짝꿍');
 const usName = () => (S.me.mode === 'dating' ? '데이트' : '우리');
 const SPENDS = new Set(['spend', 'out']);
 const TYPE = {
@@ -404,6 +404,7 @@ function sheetBadger(prefill) {
 /* 기웃거리기: 할 말 있을 때만, 하루 1회, 무시하면 사라짐 */
 function peekLine() {
   if (S.peekDay === today() || UI.peekGone) return null;
+  const clp = clPeek(); if (clp) return clp;
   const cc = completeness();
   const q = cc.items.find((i) => i.kind === 'quiet'); if (q) return { text: q.text, say: '뭐 놓친 거 없어?' };
   const miss = cc.items.find((i) => i.kind === 'recur' || i.kind === 'loan' || i.kind === 'gap'); if (miss) return { text: miss.text, say: '뭐 놓친 거 없어?' };
@@ -667,6 +668,7 @@ function draftToTx(r) {
 function classifyIntent(q) {
   const s = q.replace(/\s+/g, ' ');
   if (/사도\s*돼|살까|사고\s*싶|지를까|질러도|사면\s*(?:안|돼)/.test(s)) return GGBCore.parseAmount(s) ? 'buy' : 'buyask';
+  if (FB_RE.test(s) && !GGBCore.parseAmount(s)) return 'feedback';
   if (/괜찮아|괜찮을까|어때\?*$|잘\s*하고|이대로/.test(s)) return 'ok';
   if (/누가\s*(?:누구|얼마)|누가\s*얼마/.test(s)) return 'settle';
   if (/놓친|할\s*일|뭐\s*없어/.test(s)) return 'todo';
@@ -683,7 +685,7 @@ function classifyIntent(q) {
   return 'unknown';
 }
 function badgerSay(q) {
-  q = q.trim(); if (!q) return;
+  q = maskNums(q.trim()); if (!q) return;
   S.chat.push({ id: uid(), who: 'me', text: q, at: Date.now() });
   const intent = classifyIntent(q);
   const m = { id: uid(), who: 'b', kind: intent, at: Date.now(), q };
@@ -712,6 +714,7 @@ function badgerSay(q) {
   if (!S.chat.includes(m)) S.chat.push(m);
   if (S.chat.length > 80) S.chat = S.chat.slice(-80);
   save(false); render(); sheetBadger();
+  if (intent === 'unknown') askAI(m).then(() => { if (m.why && $('.bsheet')) sheetBadger(); });
 }
 function recordCard(t) {
   const c = cat(t.cat), a = acc(t.acc);
@@ -787,7 +790,10 @@ function badgerReply(m) {
         ${cc.items.filter((i) => i.kind === 'inbox').length > 1 ? '<div class="act"><button class="btn primary" data-act="inbox">받은편지함 한 번에 보기</button></div>' : ''}
         ${ms.length ? `<div class="misses left">${ms.join('')}</div>` : ''}`;
     }
+    case 'ai': case 'ai-wait': return aiReply(m);
+    case 'feedback': return m.sent ? `<p>보냈어요. 고마워요. 매달 1일 '반영한 의견'에서 결과를 볼 수 있어요.</p>` : m.no ? '<p>알겠어요, 안 보낼게요.</p>' : `<p>의견으로 보낼까요? 거래 기록은 붙이지 않아요.</p><blockquote class="fbq">${esc(m.q)}</blockquote><div class="act"><button class="btn primary" data-fbsend="${m.id}">보내기</button><button class="btn" data-fbno="${m.id}">아니요</button></div>`;
     default:
+      if (m.why) return `<p>${WHY_NOTE[m.why] || ''}</p><div class="chips">${BADGER_EX.slice(0, 3).map((x) => `<button class="chip" data-say="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
       return `<p>아직 그 말은 못 알아들었어요. 이렇게 말해 보세요.</p><div class="chips">${BADGER_EX.slice(0, 3).map((x) => `<button class="chip" data-say="${esc(x)}">${esc(x)}</button>`).join('')}</div>`;
   }
 }
@@ -828,16 +834,26 @@ function viewBadger() {
 function viewBook() {
   const cc = completeness(), p = monthPlan();
   const nMonth = myTx().filter((t) => t.date >= p.start && t.date <= p.end).length;
-  const status = cc.missing ? `<button class="status todo" data-act="todo">확인할 거 ${cc.missing}건</button>` : `<p class="status">이번 달 ${nMonth}건, 다 기록했어요 ✓</p>`;
+  const status = cc.missing ? `<button class="status todo" data-act="todo">${nMonth}건 기록,<br><em>확인할 거 ${cc.missing}건</em><small>${cc.missing}건 확인하기</small></button>` : `<p class="status">${nMonth}건,<br>다 기록했어요<span class="ck" aria-label="완료">✓</span></p>`;
   const left = p.free - p.todayS;
-  const sum = `<button class="sumline" data-act="exact"><span>쓴 돈 <b class="num">${wonK(p.spent)}</b></span>${p.M ? `<span>남은 돈 <b class="num ${left < 0 ? 'over' : ''}">${left < 0 ? '−' : ''}${cc.missing ? '약 ' : ''}${wonK(Math.abs(left))}</b></span>` : ''}</button>
+  const sum = `<button class="sumline" data-act="exact"><span>쓴 돈 <b class="num">${wonK(p.spent)}</b></span>${p.M ? `<span>남은 돈 <b class="num ${left < 0 && !cc.missing ? 'over' : ''}">${left < 0 ? '−' : ''}${cc.missing ? '약 ' : ''}${wonK(Math.abs(left))}</b></span>` : ''}</button>
     ${UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : ''}`;
   const add = `<form class="addline" id="addForm" autocomplete="off"><span aria-hidden="true">＋</span><input id="addIn" enterkeyhint="done" placeholder="직접 적기: 점심 12000" aria-label="직접 적기"></form>`;
   const v = { today: viewToday, list: viewList, stats: viewStats, home: viewHome }[UI.book] || viewToday;
-  return `<section class="booktop">${status}${sum}${add}</section>
+  return `<section class="booktop"><div class="bt-head">${status}${piggy(p.M ? Math.max(0, left) / p.M : -1, p.M && left < 0)}</div>${sum}${add}</section>
   <div class="seg booktabs" role="group" aria-label="장부 보기">${[['today', '오늘'], ['list', '내역'], ['stats', '분석'], ['home', '한눈에']].map(([k, l]) => `<button data-book="${k}" aria-pressed="${UI.book === k}">${l}</button>`).join('')}</div>
   ${v()}
   <div class="bbar-sp"></div>`;
+}
+/* 오소리 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
+function piggy(r, over) {
+  const k = r < 0 ? 0.5 : Math.max(0, Math.min(1, r));
+  const eyes = over ? '<rect class="pw" x="33" y="39" width="8" height="2.6" rx="1.3"/><rect class="pw" x="59" y="39" width="8" height="2.6" rx="1.3"/>' : '<circle class="pw" cx="37" cy="40" r="2.6"/><circle class="pw" cx="63" cy="40" r="2.6"/>';
+  return `<div class="piggy${over ? ' over' : ''}" role="img" aria-label="${r < 0 ? '오소리' : over ? '생활비를 넘었어요' : `남은 돈 ${Math.round(k * 100)}%`}" style="--k:${over ? 0 : k.toFixed(3)}"><svg viewBox="0 0 100 80"><g class="pg">
+    <circle class="pb" cx="27" cy="20" r="8"/><circle class="pb" cx="73" cy="20" r="8"/>
+    <path class="pb" d="M10 66C10 34 28 14 50 14S90 34 90 66Z"/>
+    <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/>${eyes}<ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
+    <rect class="pb" x="24" y="64" width="14" height="9" rx="4"/><rect class="pb" x="62" y="64" width="14" height="9" rx="4"/></g></svg></div>`;
 }
 function viewToday() {
   const T = today();
@@ -904,7 +920,7 @@ function viewHome() {
   const nIn = inboxTx().length;
   return `
   ${nIn ? `<button class="inbox-pill" data-act="inbox">${ic('msg', 's')}<span>확인할 기록 <b class="num">${nIn}</b>건</span>${ic('right', 's')}</button>` : ''}
-  <section class="hero" aria-label="세 지갑">${venn(s)}</section>
+  <section class="hero calm" aria-label="이번 달">${piggy(budget ? Math.max(0, left) / budget : -1, budget && left < 0)}<p class="promise-line">${couple() ? '우리 같이 잘 살아보자' : '아껴서, 계획대로, 부자 되자'}</p></section>
   <div class="total">
     <div><div class="muted small">${couple() ? '이번 달 함께 쓴 돈 전체' : '이번 달 쓴 돈'}</div><div class="v num">${won(total)}</div></div>
     ${prevTotal || prevSame ? `<div class="d ${delta > 0 ? 'up' : 'down'} num">${isNow ? '지난달 이맘때보다' : '지난달보다'}<br>${delta > 0 ? '+' : '−'}${won(Math.abs(delta))}</div>` : ''}
@@ -1136,7 +1152,10 @@ function viewTogether() {
 }
 function viewSet() {
   const mode = S.me.mode;
-  const keep = `<section class="keep"><h2>기록은 이 폰에 남아요</h2><p>서버가 멈춰도 기록은 그대로예요. 언제든 파일로 꺼낼 수 있어요.</p><button class="btn line" data-act="csv">CSV로 내보내기</button></section>`;
+  const keep = `<div class="list trustrows">
+    <button class="li" data-act="trust">${ic('lock')}<span class="t">내 데이터 지키기<small>기록은 이 폰에 있어요 · 오소리가 보낸 것 · 전부 지우기</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="feedback">${ic('msg')}<span class="t">의견 보내기<small>불편한 거 한 줄 · 매달 1일 반영 기록</small></span>${ic('right', 's')}</button>
+  </div>`;
   const b = balances();
   const sync = S.hh ? (GGBSync.online() ? `실시간 연결됨${S.sync.last ? ' · ' + new Date(S.sync.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}` : '서버 없이 코드로 주고받는 중') : '아직 연결 안 됨';
   return `
@@ -1169,6 +1188,7 @@ function viewSet() {
     <button class="li" data-act="backup">${ic('copy')}<span class="t">백업과 복원<small>모든 기록을 텍스트로 복사하거나 불러와요</small></span>${ic('right', 's')}</button>
     ${S.sample ? `<button class="li" data-act="clear-sample">${ic('trash')}<span class="t">예시 데이터 지우고 시작하기<small>둘러보기용 내역을 모두 지워요</small></span></button>` : ''}
   </div>
+  <div class="list" style="margin-top:22px"><button class="li" data-act="promise"><span class="t">Budger 약속<small>계속 무료 · 광고·제휴·데이터 판매 없음</small></span>${ic('right', 's')}</button></div>
   <p class="small muted" style="margin:22px 2px 0">기록은 이 폰에 저장돼요. 공유하기로 한 항목만 암호화해서 ${esc(pName())}님에게 전달되고, 서버는 내용을 읽을 수 없어요.</p>`;
 }
 const visIcon = (s) => `<span class="muted" aria-label="${s === 'private' ? '나만' : s === 'amount' ? '금액만' : '공유'}">${ic(s === 'private' ? 'lock' : s === 'amount' ? 'half' : 'eye', 's')}</span>`;
@@ -1178,9 +1198,9 @@ let OB = { step: 0, mode: 'couple', name: '', pname: '', cycle: false };
 function renderOnboard() {
   if (OB.step === 0) {
     root.innerHTML = `<div class="ob">
-      <div class="hero" style="margin-top:8px">${venn({ me: 420000, us: 610000, you: 380000 }).replace(/>나</, '>나<').replace(/>배우자</g, '>너<')}</div>
+      <div class="hero" style="margin-top:8px">${piggy(0.7)}</div>
       <div class="row" style="gap:10px;margin-top:6px"><img src="mascot/budger-happy.svg" alt="" width="44" height="44"><b style="font-size:20px;letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
-      <h1>나와 너, 그리고 우리.<br>세 지갑으로 보는 가계부</h1>
+      <h1>우리 같이 잘 살아보자.<br>혼자라면, 계획대로 부자 되자.</h1>
       <p class="lead">둘이 같이 쓰되, 무엇을 보여 줄지는 각자 정해요. 카드 문자를 붙여넣으면 알아서 기록하고, 지역화폐와 정산까지 챙겨요.</p>
       <div style="margin-top:auto;display:grid;gap:10px">
         <button class="btn primary block" data-ob="start">시작하기</button>
@@ -1193,7 +1213,7 @@ function renderOnboard() {
       <div class="modes">${[['solo', '솔로', '나 혼자 꼼꼼하게. 예산과 하루 쓸 돈을 크게 보여 줘요.', 'user'], ['dating', '연인', '데이트 비용을 함께 기록하고 공평하게 나눠요.', 'heart'], ['couple', '부부', '생활비는 함께, 용돈은 따로. 공개 범위를 항목마다 정해요.', 'us']]
         .map(([k, l, d, i]) => `<button class="mode" data-obmode="${k}" aria-pressed="${OB.mode === k}">${ic(i)}<span><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>
       <label class="field"><span>내 이름</span><input class="input" id="obName" value="${esc(OB.name)}" placeholder="예: 대원" autocomplete="given-name" maxlength="12"></label>
-      ${OB.mode !== 'solo' ? `<label class="field"><span>${OB.mode === 'dating' ? '연인' : '배우자'} 이름</span><input class="input" id="obP" value="${esc(OB.pname)}" placeholder="예: 민지" maxlength="12"></label>` : ''}
+      ${OB.mode !== 'solo' ? `<label class="field"><span>함께 쓸 사람 이름</span><input class="input" id="obP" value="${esc(OB.pname)}" placeholder="예: 민지" maxlength="12"></label>` : ''}
       <div class="row card" style="margin-top:6px"><span class="grow"><b style="display:block">몸 리듬 가계부</b><span class="small muted">생리·배란 주기와 소비를 연결해서 봐요. 이 기록은 상대에게 공유되지 않아요.</span></span><button class="switch" role="switch" aria-checked="${OB.cycle}" data-ob="cycle" aria-label="몸 리듬 가계부"></button></div>
       <div style="margin-top:auto;padding-top:20px"><button class="btn primary block" data-ob="done">완료</button></div></div>`;
   }
@@ -1240,6 +1260,155 @@ function makeSample() {
     if (!t.share) t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
     return t;
   }
+}
+
+/* ───── 믿음·의견 (specs/05): AI 하루 상한, 보낸 기록, 기기, 전부 지우기, 의견, 반영 기록 ───── */
+const AI_DAY_MAX = 10;
+const BODY_RE = /생리|배란|월경|임신|피임|가임/;
+const FB_RE = /불편|버그|이상해|건의|의견\s*(?:있|보내|줄)|있었으면\s*좋겠|헷갈려|짜증/;
+const aiUrl = () => (window.GGB_CONFIG || {}).aiUrl || '';
+function fbState() { S.fb ||= { anon: '', sent: [], liked: [] }; if (!S.fb.anon) S.fb.anon = crypto.randomUUID ? crypto.randomUUID() : uid() + uid(); return S.fb; }
+// 카드·계좌번호처럼 보이는 10자리 이상 숫자는 가린다
+const maskNums = (s) => s.replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[숫자 가림]' : m));
+// AI에 가는 건 합계뿐. '나만' 항목은 합계에서도 뺀다. 가맹점·메모·몸 리듬은 없음.
+function aiCtx() {
+  const ym = ymOf(today()), g = {}; let spent = 0;
+  for (const t of inMonth(myTx(), ym)) { if (t.share === 'private') continue; const v = spendVal(t); if (v > 0) { spent += v; const k = GROUPS[groupOf(t)].l; g[k] = (g[k] || 0) + v; } }
+  return { month: ym, spent, budget: S.budget || 0, groups: g };
+}
+async function askAI(m) {
+  const url = aiUrl(); const d = today();
+  if (!url || !navigator.onLine) return;
+  if (BODY_RE.test(m.q)) { m.why = 'body'; return; }
+  if (!S.aiDay || S.aiDay.day !== d) S.aiDay = { day: d, n: 0 };
+  if (S.aiDay.n >= AI_DAY_MAX) { m.why = 'cap'; return; }
+  const body = JSON.stringify({ q: maskNums(m.q).slice(0, 300), ctx: aiCtx(), anon: fbState().anon });
+  S.aiDay.n++; (S.aiLog ||= []).push({ at: Date.now(), body }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
+  m.kind = 'ai-wait'; save(false); if ($('.bsheet')) sheetBadger();
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    const j = await r.json().catch(() => ({}));
+    if (j.output) { m.kind = 'ai'; m.text = String(j.output).slice(0, 1200); } else { m.kind = 'unknown'; m.why = j.fallback === 'cap' ? 'cap' : 'err'; if (j.fallback === 'cap') S.aiDay.n = AI_DAY_MAX; }
+  } catch { m.kind = 'unknown'; m.why = 'err'; }
+  save(false); if (sheet.classList.contains('on') && $('.bsheet')) sheetBadger();
+}
+function aiReply(m) {
+  if (m.kind === 'ai-wait') return '<p class="muted">생각하는 중이에요…</p>';
+  if (m.kind === 'ai') return `<p>${esc(m.text).replace(/\n/g, '<br>')}</p><p class="disc">AI 답이에요. 보낸 내용은 설정 › 내 데이터 지키기에서 글자 그대로 볼 수 있어요.</p>`;
+  return '';
+}
+const WHY_NOTE = { cap: '오늘은 기기 안 계산으로 답할게요. 내일 다시 더 똑똑해져요.', body: '몸 리듬 이야기는 기기 밖으로 보내지 않아요.', err: '지금은 연결이 안 돼서 기기 안 계산으로만 답해요.' };
+
+/* 의견 */
+const SCREENS = [['book', '장부'], ['fin', '재무'], ['us', '우리'], ['badger', '오소리'], ['set', '설정'], ['etc', '기타']];
+async function fbSend(text, screen) {
+  const f = fbState(); const e = { id: uid(), text: text.slice(0, 500), screen, at: Date.now(), status: 'queued' };
+  f.sent.push(e); save(false); await fbFlush(); return e;
+}
+async function fbFlush() {
+  const f = fbState(); if (!GGBSync.online() || !navigator.onLine) return;
+  for (const e of f.sent.filter((x) => x.status === 'queued')) {
+    try { const sid = await GGBSync.rpc('fb_send', { p_anon: f.anon, p_screen: e.screen, p_body: e.text }); e.sid = sid; e.status = 'received'; } catch { break; }
+  }
+  save(false);
+}
+function sheetFeedback(scr) {
+  const f = fbState(); UI.fbScr = scr || UI.fbScr || (UI.tab === 'set' ? 'set' : UI.tab);
+  const cl = UI.cl || {}; const lastYm = Object.keys(cl).sort().pop(); const n = lastYm ? (cl[lastYm].items || []).length : 0;
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">불편한 거<br>한 줄이면 돼요</h3>
+    <form id="fbForm" class="fbform" autocomplete="off"><input id="fbIn" class="input" maxlength="500" placeholder="어느 화면이든, 한 줄로" aria-label="의견"><button class="send" type="submit" aria-label="보내기">${ic('out')}</button></form>
+    <div class="chips fbscr" role="group" aria-label="어느 화면">${SCREENS.map(([k, l]) => `<button class="chip" data-fbscr="${k}" aria-pressed="${UI.fbScr === k}">${l}</button>`).join('')}</div>
+    <p class="small muted">이메일·이름은 받지 않고, 거래 기록도 붙이지 않아요.</p>
+    <h2>이번 달 후보 · 공감 많은 순</h2><div id="fbList" class="fblist">${GGBSync.online() ? '<p class="small muted">불러오는 중…</p>' : fbMine()}</div>
+    ${n ? `<button class="li linkrow" data-act="changelog">${+lastYm.slice(5)}월에 반영한 의견 ${n}개 ${ic('right', 's')}</button>` : '<p class="small muted">반영 기록은 매달 1일에 올라와요.</p>'}`);
+  if (GGBSync.online()) fbLoad();
+}
+function fbMine() {
+  const f = fbState(); if (!f.sent.length) return '<p class="small muted">서버 연결 전이라 후보 목록은 아직 없어요. 보낸 의견은 이 폰에 모아 뒀다가 연결되면 전해요.</p>';
+  return f.sent.slice().reverse().map((e) => `<div class="fbrow"><span>${esc(e.text)}</span><small>${e.status === 'queued' ? '보낼 준비' : FB_STATUS[e.status] || '받음'}</small></div>`).join('');
+}
+const FB_STATUS = { received: '받음', review: '검토 중', done: '반영', hold: '보류' };
+async function fbLoad() {
+  const f = fbState();
+  try {
+    const rows = (await GGBSync.rpc('fb_list', { p_anon: f.anon })) || [];
+    UI.fbRows = rows; const el = $('#fbList'); if (!el) return;
+    el.innerHTML = rows.length ? rows.map((r) => `<div class="fbrow"><span>${esc(r.body)}</span><button class="heart" data-fblike="${r.id}" aria-pressed="${!!r.liked}" aria-label="공감">${r.liked ? '♥' : '♡'} <b class="num">${r.likes}</b></button></div>`).join('') : '<p class="small muted">이번 달 첫 의견을 남겨 주세요.</p>';
+  } catch { const el = $('#fbList'); if (el) el.innerHTML = fbMine(); }
+}
+async function fbLike(id) {
+  const f = fbState(); const r = (UI.fbRows || []).find((x) => String(x.id) === String(id)); if (!r) return;
+  r.liked = !r.liked; r.likes += r.liked ? 1 : -1; fbLoadPaint();
+  try { await GGBSync.rpc('fb_like', { p_anon: f.anon, p_id: +id }); } catch { r.liked = !r.liked; r.likes += r.liked ? 1 : -1; fbLoadPaint(); toast('지금은 공감을 보낼 수 없어요'); }
+}
+function fbLoadPaint() { const el = $('#fbList'); if (el) el.innerHTML = (UI.fbRows || []).map((r) => `<div class="fbrow"><span>${esc(r.body)}</span><button class="heart" data-fblike="${r.id}" aria-pressed="${!!r.liked}" aria-label="공감">${r.liked ? '♥' : '♡'} <b class="num">${r.likes}</b></button></div>`).join(''); }
+
+/* 반영 기록 (changelog.json, 매달 1일) */
+async function loadChangelog() { try { const r = await fetch('changelog.json', { cache: 'no-cache' }); UI.cl = (await r.json()).months || {}; if (UI.tab === 'book') render(); } catch { UI.cl = UI.cl || {}; } }
+function clPeek() {
+  const cl = UI.cl || {}; const prev = ymShift(ymOf(today()), -1); const e = cl[prev];
+  if (!e || S.clSeen === prev || +today().slice(8) > 7) return null;
+  const mine = myReflected(e).length;
+  return { text: mine ? '보내 준 의견이 반영됐어요' : `지난달 의견 ${(e.items || []).length}개 반영했어요`, act: 'changelog' };
+}
+const myReflected = (e) => { const sids = new Set(fbState().sent.map((x) => String(x.sid))); return (e.items || []).filter((i) => (i.fb || []).some((id) => sids.has(String(id)))); };
+function sheetChangelog() {
+  const cl = UI.cl || {}; S.clSeen = ymShift(ymOf(today()), -1); save(false);
+  const months = Object.keys(cl).sort().reverse();
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">반영한 의견</h3><p class="muted">매달 말 공감 많은 의견과 기본 기능 먼저 고쳐, 1일에 올려요.</p>
+    ${months.length ? months.map((ym) => { const e = cl[ym], mine = new Set(myReflected(e)); return `<h2>${+ym.slice(5)}월 · ${(e.items || []).length}개</h2><ul class="cl">${(e.items || []).map((i) => `<li>${esc(i.title)}${mine.has(i) ? ' <b class="mine">내 의견</b>' : ''}${i.from ? `<small>${esc(i.from)}</small>` : ''}</li>`).join('')}</ul>${(e.held || []).length ? `<p class="small muted">보류: ${e.held.map((h) => `${esc(h.title)}(${esc(h.reason)})`).join(', ')}</p>` : ''}`; }).join('') : '<p class="small muted">아직 기록이 없어요.</p>'}`);
+}
+
+/* 내 데이터 지키기 */
+function sheetTrust() {
+  const ym = ymOf(today()); const nAi = (S.aiLog || []).filter((l) => ymOf(new Date(l.at).toISOString().slice(0, 10)) === ym).length;
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">내 기록은<br>이 폰에 있어요</h3>
+    <div class="trustfig" aria-label="기록은 폰에, 공유한 것만 잠가서 서버로">
+      <div class="tf-phone"><b>내 폰</b><span>기록 전부</span><span>몸 리듬</span><span>'나만' 항목</span><i class="tf-bz">${(window.BADGER || {}).sleep || ''}</i></div>
+      <div class="tf-arrow"><span>→</span><small>공유한 것만<br>잠가서</small></div>
+      <div class="tf-server"><b>서버</b><i></i><i></i><i></i><small>읽을 수 없는 암호문</small></div>
+    </div>
+    <div class="list">
+      <button class="li" data-act="ailog"><span class="t">오소리가 보낸 것</span><small class="muted">이번 달 ${nAi}번</small>${ic('right', 's')}</button>
+      <button class="li" data-act="pin"><span class="t">잠금</span><small class="muted">${S.pin ? '켜짐' : '꺼짐'}</small>${ic('right', 's')}</button>
+      <button class="li" data-act="devices"><span class="t">내 기기</span><small class="muted">${S.hh ? '연결됨' : '이 폰만'}</small>${ic('right', 's')}</button>
+      <button class="li" data-act="csv"><span class="t">CSV로 내보내기</span>${ic('right', 's')}</button>
+      <button class="li" data-act="wipe"><span class="t">전부 지우기</span>${ic('right', 's')}</button>
+    </div>
+    <p class="small muted">카드번호·계좌번호·비밀번호는 저장하지 않아요. 분석·추적 도구도 없어요.</p>`);
+}
+function sheetAiLog() {
+  const L = (S.aiLog || []).slice().reverse();
+  openSheet(`<p class="small muted" style="margin:0">오소리가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가맹점, 메모, 몸 리듬은 보내지 않아요. 오늘 ${S.aiDay?.day === today() ? S.aiDay.n : 0}/${AI_DAY_MAX}번.</p>
+    ${L.length ? L.map((l) => `<h2>${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h2><pre class="ailog">${esc(l.body)}</pre>`).join('') : `<p class="quiet">아직 보낸 게 없어요. ${aiUrl() ? '' : '지금은 오소리가 전부 기기 안에서 계산해요.'}</p>`}`);
+}
+function sheetDevices() {
+  openSheet(`<h3 id="sheetTitle">내 기기</h3>
+    <div class="list"><div class="li"><span class="t">이 폰<small>지금 쓰는 중 · 기록 전부가 여기 있어요</small></span></div>
+    ${S.hh ? `<div class="li"><span class="t">공유 연결${couple() ? ` · ${esc(pName())}님` : ''}<small>공유하기로 한 것만 암호문으로 오가요</small></span></div>` : ''}</div>
+    ${S.hh ? `<p class="muted">연결을 끊으면 이 폰의 공유 키를 지워요. 다시 잇려면 새 초대 링크가 필요해요. 이 폰의 기록은 그대로예요.</p><button class="btn block" data-act="unlink">이 폰에서 연결 끊기</button>` : `<p class="muted">아직 다른 기기와 연결하지 않았어요.</p>`}`);
+}
+function sheetWipe(step) {
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">전부 지우기</h3>
+    <p>이 폰의 기록 전부${S.hh ? '와 서버에 있는 내 암호문' : ''}을 지워요. 되돌릴 수 없어요.</p>
+    <p class="muted">먼저 CSV로 받아 두면 나중에 볼 수 있어요.</p>
+    <div class="act" style="display:grid;gap:10px;margin-top:18px"><button class="btn block" data-act="csv">CSV로 받기</button>
+    ${step ? '<button class="btn block primary" data-act="wipe-final">정말 지울게요</button>' : '<button class="btn block" data-act="wipe-go">지우기</button>'}</div>`);
+}
+async function wipeAll() {
+  const f = fbState();
+  if (GGBSync.online()) {
+    try { await GGBSync.rpc('ggb_wipe', { p_hh: S.hh?.hh || null, p_author: S.me.id, p_anon: f.anon }); }
+    catch { toast('서버에 닿지 않아 지우지 못했어요. 연결된 뒤 다시 해 주세요'); return; }
+  }
+  localStorage.removeItem('ggb.v1'); sessionStorage.clear();
+  location.replace(location.pathname);
+}
+function sheetPromise() {
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">Budger는 계속<br>무료예요.</h3>
+    <p class="promise">광고 없음<br>제휴 없음<br>데이터 판매 없음</p>
+    <div class="pr-bz" aria-hidden="true">${(window.BADGER || {}).default || ''}</div>
+    <p class="muted">서비스가 멈춰도 기록은 이 폰에 남아요.</p>`);
 }
 
 /* ───── 시트 ───── */
@@ -1818,7 +1987,7 @@ function sheetBackup() {
 function sheetProfile() {
   openSheet(`<h3 id="sheetTitle">이름</h3>
     <label class="field"><span>내 이름</span><input class="input" id="pMe" value="${esc(S.me.name)}" maxlength="12"></label>
-    ${couple() ? `<label class="field"><span>${S.me.mode === 'dating' ? '연인' : '배우자'} 이름 <span class="muted">(연결되면 상대가 정한 이름이 보여요)</span></span><input class="input" id="pYou" value="${esc(S.partner.name)}" maxlength="12"></label>` : ''}
+    ${couple() ? `<label class="field"><span>함께 쓰는 사람 이름 <span class="muted">(연결되면 상대가 정한 이름이 보여요)</span></span><input class="input" id="pYou" value="${esc(S.partner.name)}" maxlength="12"></label>` : ''}
     <button class="btn primary block" data-act="profile-save">저장</button>`);
 }
 function viewPartnerTx(id) {
@@ -1860,6 +2029,11 @@ document.addEventListener('submit', (e) => {
     toast(pingAfter(txs) || `${txs.length}건 기록했어요`, () => { for (const t of txs) t.deleted = true; save(); render(); });
     setTimeout(() => $('#addIn')?.focus({ preventScroll: true }), 30); return;
   }
+  if (e.target.id === 'fbForm') {
+    e.preventDefault(); const v = $('#fbIn').value.trim(); if (!v) return;
+    fbSend(v, UI.fbScr || 'etc').then((x) => { $('#fbIn') && ($('#fbIn').value = ''); toast(x.status === 'received' ? '의견 보냈어요. 고마워요' : '이 폰에 모아 뒀다가 연결되면 보낼게요'); if ($('#fbList') && !GGBSync.online()) $('#fbList').innerHTML = fbMine(); });
+    return;
+  }
   if (e.target.id !== 'bForm') return;
   e.preventDefault(); const i = $('#bIn'); const v = i.value; i.value = ''; if (!v.trim()) return; badgerSay(v);
   setTimeout(() => $('#bIn')?.focus({ preventScroll: true }), 30);
@@ -1884,6 +2058,10 @@ document.addEventListener('click', async (e) => {
   if (d.lkind) { readLoan(); const old = LOAN_KIND[LF.kind]; LF.kind = d.lkind; if (!LF.name || LF.name === old) LF.name = LOAN_KIND[d.lkind]; if (d.lkind === 'overdraft' || d.lkind === 'credit') LF.method = LF.method === 'annuity' && d.lkind === 'overdraft' ? 'bullet' : LF.method; sheetLoan(LF._new ? null : LF.id, LF._new ? LF : null); return; }
   if (d.lmethod || d.lowner || d.lshare) { readLoan(); if (d.lmethod) LF.method = d.lmethod; if (d.lowner) LF.owner = d.lowner; if (d.lshare) LF.share = d.lshare; const keep = { ...LF }; if (!LF._new) { const i = S.loans.findIndex((l) => l.id === LF.id); S.loans[i] = { ...keep }; delete S.loans[i]._new; } sheetLoan(LF._new ? null : LF.id, LF._new ? keep : null); return; }
   if (d.say) { badgerSay(d.say); return; }
+  if (d.fbsend) { const m = S.chat.find((x) => x.id === d.fbsend); if (m && !m.sent) { m.sent = true; await fbSend(m.q, UI.fbFrom || 'badger'); save(false); sheetBadger(); } return; }
+  if (d.fbno) { const m = S.chat.find((x) => x.id === d.fbno); if (m) { m.no = true; save(false); sheetBadger(); } return; }
+  if (d.fbscr) { UI.fbScr = d.fbscr; $$('[data-fbscr]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
+  if (d.fblike) { fbLike(d.fblike); return; }
   if (d.peeksay) { S.peekDay = today(); save(false); badgerSay(d.peeksay); return; }
   if (d.bok) { const m = S.chat.find((x) => x.id === d.bok); const list = (m?.ids || []).map((id) => S.txs.find((t) => t.id === id)).filter((t) => t && t.status === 'inbox' && !t.deleted); if (list.length) confirmMany(list, `${list.length}건 기록했어요`); return; }
   if (d.scope && el.closest('.hero')) { UI.tab = 'book'; UI.book = 'list'; UI.scope = d.scope; render(); scrollTo(0, 0); return; }
@@ -1937,6 +2115,16 @@ document.addEventListener('click', async (e) => {
     case 'loan-refi': { readLoan(); const nr = parseFloat($('#rRate').value); if (!nr) { toast('새 금리를 적어 주세요'); break; } const fee = GGBCore.parseAmount($('#rFee').value || '')?.amt || 0; const r = GGBCore.loanRefi(LF, nr, fee);
       $('#rOut').innerHTML = `<p class="result">${r.net > 0 ? `갈아타면 남은 기간 동안 <b class="num">${won(r.net)}</b> 아껴요` : `갈아타도 <b class="num">${won(-r.net)}</b> 손해예요`} (이자 ${wonK(r.before)} → ${wonK(r.after)}, 비용 ${wonK(fee)}).</p>`; break; }
     case 'csv': exportCSV(); break;
+    case 'trust': sheetTrust(); break;
+    case 'ailog': sheetAiLog(); break;
+    case 'devices': sheetDevices(); break;
+    case 'unlink': if (confirm('이 폰에서 공유 연결을 끊을까요? 기록은 그대로 남아요.')) { S.hh = null; S.sync = { pushed: 0, cursor: 0, last: 0 }; save(false); closeSheet(); render(); toast('연결을 끊고 이 폰의 공유 키를 지웠어요'); } break;
+    case 'wipe': sheetWipe(false); break;
+    case 'wipe-go': sheetWipe(true); break;
+    case 'wipe-final': wipeAll(); break;
+    case 'feedback': sheetFeedback(); break;
+    case 'changelog': S.peekDay = today(); UI.peekGone = true; save(false); render(); sheetChangelog(); break;
+    case 'promise': sheetPromise(); break;
     case 'asset-new': { const n = prompt('무엇인가요? (예: 우리 집, 전세보증금, 자동차)', '우리 집'); if (!n) break; const v = GGBCore.parseAmount(prompt('지금 가치는 얼마쯤이에요? (예: 5억)') || ''); if (!v) break; (S.assets ||= []).push({ name: n.trim(), value: v.amt }); save(false); render(); break; }
     case 'payday': sheetPayday(); break;
     case 'payday-save': { S.payday = Math.min(31, Math.max(0, parseInt($('#pdDay').value, 10) || 0)); S.paydayShift = $('#pdShift').getAttribute('aria-checked') === 'true'; save(false); closeSheet(); render(); toast(S.payday ? '월급날부터 새 달로 셀게요' : '달력 기준으로 셀게요'); break; }
@@ -2133,4 +2321,6 @@ materializeLoans();
 render();
 handleIncoming();
 syncNow(false);
+loadChangelog();
+fbFlush();
 }

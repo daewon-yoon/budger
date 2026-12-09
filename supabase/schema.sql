@@ -67,3 +67,96 @@ revoke all on function ggb_push(uuid, text, jsonb) from public;
 revoke all on function ggb_pull(uuid, bigint) from public;
 grant execute on function ggb_push(uuid, text, jsonb) to anon, authenticated;
 grant execute on function ggb_pull(uuid, bigint) to anon, authenticated;
+
+-- ───── 오소리 AI 하루 상한 (specs/05) ─────
+-- 익명 id별·전체 하루 호출 수만 센다. 질문 본문은 저장하지 않는다.
+create table if not exists ai_usage (
+  day   date not null,
+  anon  text not null,
+  n     int  not null default 0,
+  primary key (day, anon)
+);
+alter table ai_usage enable row level security;
+revoke all on ai_usage from anon, authenticated;
+
+create or replace function ai_take(p_anon text, p_user_max int, p_total_max int)
+returns boolean language plpgsql security definer set search_path = public as $$
+declare d date := (now() at time zone 'Asia/Seoul')::date; u int; t int;
+begin
+  select coalesce(sum(n), 0) into t from ai_usage where day = d;
+  select coalesce(n, 0) into u from ai_usage where day = d and anon = left(p_anon, 64);
+  if coalesce(u, 0) >= least(p_user_max, 50) or t >= least(p_total_max, 100000) then return false; end if;
+  insert into ai_usage (day, anon, n) values (d, left(p_anon, 64), 1)
+    on conflict (day, anon) do update set n = ai_usage.n + 1;
+  delete from ai_usage where day < d - 7;
+  return true;
+end; $$;
+
+-- ───── 의견 (specs/05): 익명 id, 화면, 본문, 공감 수, 상태만. 거래 데이터·이메일·이름 없음 ─────
+create table if not exists feedback (
+  id      bigserial primary key,
+  anon    text not null,
+  screen  text not null default 'etc',
+  body    text not null,
+  likes   int  not null default 0,
+  status  text not null default 'received' check (status in ('received', 'review', 'done', 'hold')),
+  reason  text not null default '',
+  created timestamptz not null default now()
+);
+create table if not exists feedback_likes (
+  id   bigint not null references feedback(id) on delete cascade,
+  anon text   not null,
+  primary key (id, anon)
+);
+alter table feedback enable row level security;
+alter table feedback_likes enable row level security;
+revoke all on feedback, feedback_likes from anon, authenticated;
+
+create or replace function fb_send(p_anon text, p_screen text, p_body text)
+returns bigint language plpgsql security definer set search_path = public as $$
+declare i bigint;
+begin
+  if length(trim(p_body)) = 0 then raise exception 'empty'; end if;
+  if (select count(*) from feedback where anon = p_anon and created > now() - interval '1 day') >= 20 then raise exception 'too many'; end if;
+  insert into feedback (anon, screen, body) values (left(p_anon, 64), left(p_screen, 16), left(p_body, 500)) returning id into i;
+  return i;
+end; $$;
+
+-- 이번 달 후보: 공감 많은 순. 다른 사람의 익명 id는 돌려주지 않는다.
+create or replace function fb_list(p_anon text)
+returns table (id bigint, body text, likes int, liked boolean, status text)
+language sql security definer set search_path = public stable as $$
+  select f.id, f.body, f.likes, exists (select 1 from feedback_likes l where l.id = f.id and l.anon = p_anon), f.status
+  from feedback f
+  where f.created >= date_trunc('month', now() at time zone 'Asia/Seoul') and f.status in ('received', 'review')
+  order by f.likes desc, f.id desc limit 30;
+$$;
+
+create or replace function fb_like(p_anon text, p_id bigint)
+returns int language plpgsql security definer set search_path = public as $$
+begin
+  if exists (select 1 from feedback_likes where id = p_id and anon = p_anon) then
+    delete from feedback_likes where id = p_id and anon = p_anon;
+    update feedback set likes = greatest(0, likes - 1) where id = p_id;
+  else
+    insert into feedback_likes (id, anon) values (p_id, left(p_anon, 64));
+    update feedback set likes = likes + 1 where id = p_id;
+  end if;
+  return (select likes from feedback where id = p_id);
+end; $$;
+
+-- ───── 전부 지우기: 내 암호문(내가 쓴 행) + 내 의견·공감 + AI 사용 카운트 ─────
+create or replace function ggb_wipe(p_hh uuid, p_author text, p_anon text)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if p_hh is not null then delete from ggb_items where hh = p_hh and author = p_author; end if;
+  if p_anon is not null and length(p_anon) > 0 then
+    delete from feedback_likes where anon = p_anon;
+    delete from feedback where anon = p_anon;
+    delete from ai_usage where anon = p_anon;
+  end if;
+end; $$;
+
+revoke all on function ai_take(text, int, int), fb_send(text, text, text), fb_list(text), fb_like(text, bigint), ggb_wipe(uuid, text, text) from public;
+grant execute on function fb_send(text, text, text), fb_list(text), fb_like(text, bigint), ggb_wipe(uuid, text, text) to anon, authenticated;
+grant execute on function ai_take(text, int, int) to anon;

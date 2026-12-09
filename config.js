@@ -3,4 +3,6 @@
 window.GGB_CONFIG = {
   supabaseUrl: '',
   supabaseAnonKey: '',
+  // 오소리 AI(fal.ai) 서버 함수. Vercel에 올렸을 때만 켜진다. 키는 서버 env FAL_KEY에만.
+  aiUrl: /\.vercel\.app$/.test(location.hostname) ? '/api/badger' : '',
 };

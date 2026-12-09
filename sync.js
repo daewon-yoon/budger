@@ -104,5 +104,5 @@
     return { items: out, cursor: max };
   }
 
-  root.GGBSync = { newHousehold, inviteCode, parseInvite, packBundle, unpackBundle, push, pull, online, seal, open };
+  root.GGBSync = { newHousehold, inviteCode, parseInvite, packBundle, unpackBundle, push, pull, online, seal, open, rpc };
 })(typeof self !== 'undefined' ? self : this);
