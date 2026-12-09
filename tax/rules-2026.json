@@ -1,0 +1,37 @@
+{
+  "year": 2026,
+  "settlement": "2027-01~02 연말정산",
+  "asOf": "2026-12-09",
+  "disclaimer": "2026년 귀속 기준 안내이며 세무 자문이 아니에요. 정확한 금액은 홈택스와 회사 연말정산 안내로 확인하세요.",
+  "cardDeduction": {
+    "thresholdRateOfGrossPay": 0.25,
+    "thresholdFillOrder": ["credit", "debit", "cash_receipt"],
+    "rates": {
+      "credit": 0.15,
+      "debit": 0.30,
+      "cash_receipt": 0.30,
+      "local_currency": 0.30,
+      "culture": { "rate": 0.30, "maxGrossPay": 70000000 },
+      "traditional_market": 0.40,
+      "public_transport": 0.40
+    },
+    "baseLimit": [
+      { "maxGrossPay": 70000000, "byChildren": [3000000, 3500000, 4000000] },
+      { "maxGrossPay": null, "byChildren": [2500000, 2750000, 3000000] }
+    ],
+    "extraLimit": [
+      { "maxGrossPay": 70000000, "amount": 3000000, "items": ["traditional_market", "public_transport", "culture"] },
+      { "maxGrossPay": null, "amount": 2000000, "items": ["traditional_market", "public_transport"] }
+    ],
+    "notes": [
+      "local_currency(지역사랑상품권) 공제율은 체크카드와 같은 30%로 안내, 확인 필요",
+      "2027년 귀속 정부안(국회 확정 전): 대중교통 40% 우대 폐지, 문화비 소득요건 폐지, 추가 한도 축소"
+    ]
+  },
+  "rentCredit": { "maxGrossPay": 80000000, "annualLimit": 10000000, "rates": [ { "maxGrossPay": 55000000, "rate": 0.17 }, { "maxGrossPay": 80000000, "rate": 0.15 } ] },
+  "medicalCredit": { "thresholdRateOfGrossPay": 0.03, "rate": null, "notes": ["공제율·한도는 확인 후 채울 것"] },
+  "sources": [
+    "https://tilnote.io/pages/6b0f6515e964421aa77d8127",
+    "https://www.taxnet.co.kr/contents/taxnetpost/post-detail?id=3055"
+  ]
+}

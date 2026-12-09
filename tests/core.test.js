@@ -41,5 +41,27 @@ eq('아낀 돈 5만', w.yearSaved, 50000);
 eq('월 한도 초과 경고', w.overMonth, true);
 eq('다음 달 충전액 0', C.wallet(acc, [{ t: 'charge', to: 'L', amt: 500000, bonus: 50000, date: '2026-12-01' }], '2027-01-01').monthCharge, 0);
 eq('사용 불가 업종', C.LOCAL_BLOCKED.test('이마트 성수점'), true);
+
+// 오소리 자연어 파서
+const NL = (q) => C.parseNL(q, { today: '2026-12-09', accs: [{ id: 'c', name: '내 신용카드', kind: 'card' }] }).map((r) => [r.t, r.amt, r.merchant, r.date, r.payKind, r.forUs ? r.split : 0]);
+eq('점심 12000 카드', NL('점심 12000 카드'), [['spend', 12000, '점심', '2026-12-09', 'card', 0]]);
+eq('어제 5만4천 지역화폐', NL('어제 마트 5만4천 지역화폐'), [['spend', 54000, '마트', '2026-12-08', 'local', 0]]);
+eq('한테 보냄 = 송금', NL('와이프한테 30만 보냄'), [['out', 300000, '와이프', '2026-12-09', 'bank', 0]]);
+eq('여러 건 + 반반', NL('커피 4500, 택시 8200, 저녁 3만 반반').map((x) => [x[1], x[5]]), [[4500, 0], [8200, 0], [30000, 2]]);
+eq('쉼표 금액 3,000', NL('5일 다이소 3,000원'), [['spend', 3000, '다이소', '2026-12-05', '', 0]]);
+eq('1.2만', NL('1.2만 치킨')[0][1], 12000);
+eq('만오천원', NL('만오천원 영화 현금')[0].slice(1, 3), [15000, '영화']);
+eq('N명이서', NL('3명이서 고기 12만')[0].slice(1), [120000, '고기', '2026-12-09', '', 3]);
+eq('월급 들어옴', NL('월급 350만 들어옴')[0].slice(0, 3), ['in', 3500000, '월급']);
+eq('지난주 금요일', NL('지난주 금요일 주유 7만')[0][3], '2026-12-04');
+eq('오징어의 오는 숫자 아님', NL('오징어 9000')[0].slice(1, 3), [9000, '오징어']);
+eq('금액 없음', C.parseNL('카페', { today: '2026-12-09' })[0].ok, false);
+// 세무 (2026 귀속 규칙)
+const X = require('../tax.js');
+const TA = [{ id: 'c', name: '신용', kind: 'card' }, { id: 'd', name: '체크카드', kind: 'card' }];
+const U = X.usage([{ t: 'spend', date: '2026-03-01', acc: 'c', amt: 12000000 }, { t: 'spend', date: '2026-04-01', acc: 'd', amt: 3000000 }, { t: 'spend', date: '2026-04-02', acc: 'c', amt: 50000, merchant: '티머니' }], TA, 2026);
+eq('문턱은 신용카드부터 채움, 초과분 공제', X.estimate(U, 50000000).deduction, 770000);
+eq('신용카드 → 체크 차이 한 줄', X.diffLine({ t: 'spend', amt: 12000 }, TA[0], { year: 2026 }), '체크카드였으면 공제 +1,800원 · 문턱 넘은 뒤 기준');
+eq('규칙 연도 다르면 숨김', X.diffLine({ t: 'spend', amt: 12000 }, TA[0], { year: 2027 }), '');
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);
