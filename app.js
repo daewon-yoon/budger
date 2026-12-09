@@ -97,7 +97,7 @@ const KEYWORDS = [
   ['gift', /꽃|플라워|선물|축의|부의/],
   ['edu', /교보|영풍|서점|학원|클래스|인프런|패스트캠퍼스/],
   ['kid', /키즈|유아|아기|베이비|토이저러스/],
-  ['food', /식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|서브웨이|국밥|고기|삼겹|초밥|스시|라멘|짜장|중국집|한식|분식|떡볶이|BHC|BBQ|교촌|본죽|도시락|푸드/i],
+  ['food', /점심|저녁|아침|식사|회식|밥|식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|서브웨이|국밥|고기|삼겹|초밥|스시|라멘|짜장|중국집|한식|분식|떡볶이|BHC|BBQ|교촌|본죽|도시락|푸드/i],
 ];
 
 function defaultState() {
@@ -280,14 +280,14 @@ const localSaved = (ym) => myTx().filter((t) => t.t === 'charge' && (!ym || ymOf
 const wishSaved = () => S.wish.filter((w) => w.state === 'skip').reduce((a, w) => a + w.amt, 0);
 
 /* ───────── 화면 상태 ───────── */
-const UI = { tab: 'badger', book: 'home', ym: ymOf(today()), scope: 'all', type: 'all', q: '', pview: false };
+const UI = { tab: 'book', book: 'today', ym: ymOf(today()), scope: 'all', type: 'all', q: '', pview: false };
 const root = $('#root');
 
 function render() {
   if (!S.onboarded) return renderOnboard();
   if (S.pin && !sessionStorage.getItem('ggb.unlocked')) return lockScreen();
-  const views = { badger: viewBadger, book: viewBook, fin: viewFin, us: viewTogether, set: viewSet };
-  if (!views[UI.tab]) UI.tab = 'badger';
+  const views = { book: viewBook, fin: viewFin, us: viewTogether, set: viewSet };
+  if (!views[UI.tab]) UI.tab = 'book';
   const showMonth = UI.tab === 'book';
   const ymLabel = (() => { const [y, m] = UI.ym.split('-').map(Number); return (y === new Date().getFullYear() ? '' : y + '년 ') + m + '월'; })();
   const online = S.hh && GGBSync.online();
@@ -296,19 +296,16 @@ function render() {
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
       ${showMonth ? `<h1><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><span>${ymLabel}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></h1>`
-        : UI.tab === 'set' ? `<h1><button data-tab="badger" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
+        : UI.tab === 'set' ? `<h1><button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
       <div class="row" style="gap:6px">
       ${couple() && UI.tab !== 'set' ? `<button class="sync" data-act="sync" aria-label="동기화">${S.hh ? `<span class="dot ${online ? 'on' : ''}"></span>${online ? (S.sync.last ? '연결됨' : '연결 중') : '코드 공유'}` : `${ic('link', 's')}연결`}</button>` : ''}
       ${UI.tab !== 'set' ? `<button class="prof" data-tab="set" aria-label="설정">${esc((S.me.name || '나').slice(0, 1))}</button>` : ''}
       </div>
     </header>
     <main>${views[UI.tab]()}</main>
-    ${UI.tab !== 'set' ? `<form class="bbar" id="bForm" autocomplete="off">
-      <div class="bin"><button type="button" class="plus" data-act="add" aria-label="직접 기록하기">${ic('plus', 's')}</button><input id="bIn" class="input" enterkeyhint="send" placeholder="${UI.tab === 'fin' ? '주담대 3억 4.1% 30년' : UI.tab === 'book' ? '카페 얼마 썼어?' : '물어보거나 적어요'}" aria-label="오소리에게 말하기">
-      <button class="send" type="submit" aria-label="보내기">${ic('out')}</button></div>
-    </form>` : ''}
+    ${UI.tab !== 'set' ? `<button class="bzbtn" data-act="badger" aria-label="오소리 부르기">${(window.BADGER || {}).default || ''}</button>${peekHTML()}` : ''}
     <nav class="tabs" aria-label="메뉴">
-      ${tabBtn('badger', '홈', 'home')}${tabBtn('book', '장부', 'list')}${tabBtn('fin', '재무', 'chart')}${tabBtn('us', couple() ? usName() : '나', couple() ? 'us' : 'user')}
+      ${tabBtn('book', '장부', 'list')}${tabBtn('fin', '재무', 'chart')}${tabBtn('us', couple() ? usName() : '나', couple() ? 'us' : 'user')}
     </nav>
   </div>`;
   afterRender();
@@ -392,6 +389,31 @@ function lockScreen() {
   root.innerHTML = `<div class="lock"><img src="mascot/budger-default.svg" alt="" width="72" height="72"><h2>잠겨 있어요</h2><input class="input" id="unlock" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" placeholder="••••"><p class="small muted" id="lockMsg"></p></div>`;
   const i = $('#unlock'); i.focus();
   i.addEventListener('input', async () => { if (i.value.length < 4) return; if (await pinHash(i.value) === S.pin) { sessionStorage.setItem('ggb.unlocked', '1'); render(); } else { i.value = ''; $('#lockMsg').textContent = '다시 입력해 주세요'; } });
+}
+/* 오소리: 소환(버튼·당기기) 시트 */
+function sheetBadger(prefill) {
+  const msgs = S.chat.slice(-12).map((m) => m.who === 'me' ? `<p class="me">${esc(m.text)}</p>` : `<div class="a">${badgerReply(m)}</div>`).join('');
+  openSheet(`<div class="bsheet">
+    <div class="bhead"><span class="mascot">${(window.BADGER || {})[S.chat.length ? 'thinking' : 'default'] || ''}</span><h3 id="sheetTitle">오소리</h3></div>
+    <div class="bchat">${msgs || '<p class="quiet">쓴 돈을 말로 적거나, 궁금한 걸 물어보세요.</p>'}</div>
+    <div class="hints2">${[['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '뭐 놓친 거 없어?'], ['연말정산 얼마나 받을까?']].map(([q]) => `<button class="chip" data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <form class="bbar in-sheet" id="bForm" autocomplete="off"><div class="bin"><input id="bIn" class="input" enterkeyhint="send" placeholder="물어보거나 적어요" aria-label="오소리에게 말하기" value="${esc(prefill || '')}"><button class="send" type="submit" aria-label="보내기">${ic('out')}</button></div></form>
+  </div>`);
+  requestAnimationFrame(() => { const c = $('.bchat'); if (c) c.scrollTop = c.scrollHeight; sheetBody.scrollTop = sheetBody.scrollHeight; });
+}
+/* 기웃거리기: 할 말 있을 때만, 하루 1회, 무시하면 사라짐 */
+function peekLine() {
+  if (S.peekDay === today() || UI.peekGone) return null;
+  const cc = completeness();
+  const q = cc.items.find((i) => i.kind === 'quiet'); if (q) return { text: q.text, say: '뭐 놓친 거 없어?' };
+  const miss = cc.items.find((i) => i.kind === 'recur' || i.kind === 'loan' || i.kind === 'gap'); if (miss) return { text: miss.text, say: '뭐 놓친 거 없어?' };
+  for (const L of (S.loans || []).filter((l) => !l.done)) { const dd = diffDays(today(), loanNext(L)); if (dd >= 0 && dd <= 3) return { text: `${L.name} 상환이 ${dd ? dd + '일 뒤' : '오늘'}예요 · ${wonK(loanRow(L).pay)}`, say: '대출 얼마 남았어?' }; }
+  if (!S.budget && myTx().length >= 15) return { text: '기록이 꽤 쌓였어요. 한 달 생활비를 정해 볼까요?', act: 'budget' };
+  return null;
+}
+function peekHTML() {
+  const p = peekLine(); if (!p) return '';
+  return `<div class="peek" role="status"><button class="pk-face" ${p.act ? `data-act="${p.act}"` : `data-peeksay="${esc(p.say)}"`} aria-label="오소리">${(window.BADGER || {}).peek || ''}</button><button class="pk-say" ${p.act ? `data-act="${p.act}"` : `data-peeksay="${esc(p.say)}"`}>${esc(p.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>`;
 }
 /* ───── 재무: 순자산·대출·저축·세금·지역화폐 ───── */
 const LOAN_KIND = { mortgage: '주택담보대출', jeonse: '전세대출', credit: '신용대출', student: '학자금대출', overdraft: '마이너스통장', other: '대출' };
@@ -676,7 +698,7 @@ function badgerSay(q) {
       const list = m.ids.map((id) => S.txs.find((t) => t.id === id)).filter(Boolean);
       UI.flashPrev = before.big || ''; UI.flashAt = Date.now();
       S.chat.push(m); confirmMany(list, `${list.length}건 기록했어요`);
-      if (!bad.length) { UI.reply = null; save(false); render(); return; }
+      if (!bad.length) { save(false); if (sheet.classList.contains('on') && $('.bsheet')) sheetBadger(); return; }
     }
   }
   if (intent === 'loan') m.loan = GGBCore.parseLoan(q);
@@ -689,8 +711,7 @@ function badgerSay(q) {
   }
   if (!S.chat.includes(m)) S.chat.push(m);
   if (S.chat.length > 80) S.chat = S.chat.slice(-80);
-  UI.reply = m.id;
-  save(false); render(); scrollTo(0, 0);
+  save(false); render(); sheetBadger();
 }
 function recordCard(t) {
   const c = cat(t.cat), a = acc(t.acc);
@@ -805,10 +826,25 @@ function viewBadger() {
 }
 
 function viewBook() {
-  const v = { home: viewHome, list: viewList, stats: viewStats }[UI.book] || viewHome;
-  return `<div class="seg booktabs" role="group" aria-label="장부 보기">${[['home', '요약'], ['list', '내역'], ['stats', '분석']].map(([k, l]) => `<button data-book="${k}" aria-pressed="${UI.book === k}">${l}</button>`).join('')}</div>
+  const cc = completeness(), p = monthPlan();
+  const nMonth = myTx().filter((t) => t.date >= p.start && t.date <= p.end).length;
+  const status = cc.missing ? `<button class="status todo" data-act="todo">확인할 거 ${cc.missing}건</button>` : `<p class="status">이번 달 ${nMonth}건, 다 기록했어요 ✓</p>`;
+  const left = p.free - p.todayS;
+  const sum = `<button class="sumline" data-act="exact"><span>쓴 돈 <b class="num">${wonK(p.spent)}</b></span>${p.M ? `<span>남은 돈 <b class="num ${left < 0 ? 'over' : ''}">${left < 0 ? '−' : ''}${cc.missing ? '약 ' : ''}${wonK(Math.abs(left))}</b></span>` : ''}</button>
+    ${UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : ''}`;
+  const add = `<form class="addline" id="addForm" autocomplete="off"><span aria-hidden="true">＋</span><input id="addIn" enterkeyhint="done" placeholder="직접 적기: 점심 12000" aria-label="직접 적기"></form>`;
+  const v = { today: viewToday, list: viewList, stats: viewStats, home: viewHome }[UI.book] || viewToday;
+  return `<section class="booktop">${status}${sum}${add}</section>
+  <div class="seg booktabs" role="group" aria-label="장부 보기">${[['today', '오늘'], ['list', '내역'], ['stats', '분석'], ['home', '한눈에']].map(([k, l]) => `<button data-book="${k}" aria-pressed="${UI.book === k}">${l}</button>`).join('')}</div>
   ${v()}
   <div class="bbar-sp"></div>`;
+}
+function viewToday() {
+  const T = today();
+  const list = [...myTx(), ...pTx()].filter((t) => t.date === T).sort(sortTx);
+  const nIn = inboxTx().length;
+  return `${list.length ? list.map(txRow).join('') : '<p class="quiet" style="margin:18px 2px">오늘은 아직 기록이 없어요.</p>'}
+  ${(() => { const y = [...myTx(), ...pTx()].filter((t) => t.date === addDays(T, -1)).sort(sortTx); return y.length ? `<h2>어제</h2>${y.map(txRow).join('')}` : ''; })()}`;
 }
 /* ───── 홈 ───── */
 function venn(s) {
@@ -1030,6 +1066,10 @@ function viewStats() {
   ${(() => { const g = {}; for (const t of all) { const v = spendVal(t); if (v > 0) { const k = t.hidden ? 'life' : groupOf(t); g[k] = (g[k] || 0) + v; } } const T = Math.max(1, Object.values(g).reduce((a, b) => a + b, 0));
     return `<h2>어디에 썼나</h2><div class="bar" style="display:flex;height:14px">${Object.keys(GROUPS).map((k) => g[k] ? `<i style="width:${(g[k] / T) * 100}%;background:${GROUPS[k].c};border-radius:0"></i>` : '').join('')}</div>
     <div class="legend">${Object.keys(GROUPS).filter((k) => g[k]).map((k) => `<span><i style="background:${GROUPS[k].c}"></i>${GROUPS[k].l} ${wonK(g[k])}</span>`).join('')}</div>`; })()}
+  ${(() => { const bm = {}, ba = {}; for (const t of mine) { const v = spendVal(t); if (v <= 0) continue; const k = (t.merchant || '기타').replace(/\s*·.*$/, ''); bm[k] = (bm[k] || 0) + v; ba[t.acc] = (ba[t.acc] || 0) + v; }
+    const top = Object.entries(bm).sort((a, b) => b[1] - a[1]).slice(0, 5), accs = Object.entries(ba).sort((a, b) => b[1] - a[1]);
+    return top.length ? `<h2>자주 쓴 곳</h2><div class="rank">${top.map(([k, v]) => `<button data-q="${esc(k)}"><span>${esc(k)}</span><b class="num">${wonK(v)}</b></button>`).join('')}</div>
+    <h2>계좌·카드별</h2><div class="rank">${accs.map(([k, v]) => `<div><span>${esc(acc(k)?.name || '기타')}</span><b class="num">${wonK(v)}</b></div>`).join('')}</div>` : ''; })()}
   <h2>세부 태그별 <small>세로선은 예산</small></h2>
   ${cats.length ? cats.map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:${esc(c.color)}"></i>${c.budget ? `<u style="left:${(c.budget / max) * 100}%"></u>` : ''}</span><b class="${c.budget && v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('') : '<div class="empty"><b>이번 달 지출이 아직 없어요</b></div>'}
   <h2>지출 달력</h2>
@@ -1152,7 +1192,6 @@ function renderOnboard() {
       <p class="lead">나중에 설정에서 언제든 바꿀 수 있어요.</p>
       <div class="modes">${[['solo', '솔로', '나 혼자 꼼꼼하게. 예산과 하루 쓸 돈을 크게 보여 줘요.', 'user'], ['dating', '연인', '데이트 비용을 함께 기록하고 공평하게 나눠요.', 'heart'], ['couple', '부부', '생활비는 함께, 용돈은 따로. 공개 범위를 항목마다 정해요.', 'us']]
         .map(([k, l, d, i]) => `<button class="mode" data-obmode="${k}" aria-pressed="${OB.mode === k}">${ic(i)}<span><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>
-      <label class="field"><span>한 달에 얼마로 살고 싶어요?</span><input class="input" id="obM" inputmode="numeric" value="${esc(OB.monthly || '')}" placeholder="예: 250만 (나중에 정해도 돼요)"></label>
       <label class="field"><span>내 이름</span><input class="input" id="obName" value="${esc(OB.name)}" placeholder="예: 대원" autocomplete="given-name" maxlength="12"></label>
       ${OB.mode !== 'solo' ? `<label class="field"><span>${OB.mode === 'dating' ? '연인' : '배우자'} 이름</span><input class="input" id="obP" value="${esc(OB.pname)}" placeholder="예: 민지" maxlength="12"></label>` : ''}
       <div class="row card" style="margin-top:6px"><span class="grow"><b style="display:block">몸 리듬 가계부</b><span class="small muted">생리·배란 주기와 소비를 연결해서 봐요. 이 기록은 상대에게 공유되지 않아요.</span></span><button class="switch" role="switch" aria-checked="${OB.cycle}" data-ob="cycle" aria-label="몸 리듬 가계부"></button></div>
@@ -1294,7 +1333,7 @@ function drawTxSheet() {
     <div class="field"><span>${esc(pName())}님에게</span><div class="visrow">${[['full', 'eye', '공유', '모두 보여요'], ['amount', 'half', '금액만', '어디 썼는지는 숨겨요'], ['private', 'lock', '나만', '존재도 몰라요']].map(([k, i, l, d]) => `<button data-share="${k}" aria-pressed="${t.share === k}"><b>${ic(i, 's')}${l}</b><small>${d}</small></button>`).join('')}</div></div>` : ''}
   ${nudge ? `<div class="nudge"><b>잠깐만요.</b> PMS 예상 기간엔 쇼핑·배달이 평소보다 늘기 쉬워요. 바로 사지 말고 24시간 장바구니에 담아 둘까요?</div>` : ''}
   <div class="sticky-act" style="display:grid;grid-template-columns:${t._new ? (t.t === 'spend' ? '1fr 2fr' : '1fr') : '1fr 2fr'};gap:8px">
-    ${t._new ? (t.t === 'spend' ? `<button class="btn" data-act="to-wish">${ic('clock', 's')}담아두기</button>` : '') : `<button class="btn" data-act="del-tx">${ic('trash', 's')}삭제</button>`}
+    ${t._new ? (t.t === 'spend' ? `<button class="btn" data-act="to-wish">${ic('clock', 's')}담아두기</button>` : '') : `<button class="btn" data-act="del-tx">${ic('trash', 's')}삭제</button><button class="btn" data-act="split-tx">나누기</button>`}
     <button class="btn primary" data-act="save-tx">${t._new ? '기록' : '저장'}</button>
   </div>`);
   bindTxSheet();
@@ -1365,7 +1404,7 @@ function saveTx() {
   if (t.status === 'inbox') confirmTx(S.txs.find((x) => x.id === t.id));
   localHints(t);
   save(); closeSheet(); render();
-  if (fromInbox && UI.tab !== 'badger' && $('#sheet')) setTimeout(() => { if (inboxTx().length) sheetInbox(); }, 350);
+  if (fromInbox && $('#sheet')) setTimeout(() => { if (inboxTx().length) sheetInbox(); }, 350);
   const after = (fromInbox || was) ? pingAfter([t]) : '';
   if (t.merchant && couple() && F._usTouched) { S.usmap ||= {}; S.usmap[t.merchant.replace(/\s+/g, '')] = !!t.forUs; save(false); }
   toast(after || (fromInbox ? '확인했어요' : was ? `${won(t.amt)} 기록했어요` : '고쳤어요'));
@@ -1458,8 +1497,13 @@ function inboxNo(id) {
   t.status = 'dismissed'; t.updated = Date.now(); save(); render(); sheetInbox();
   toast('버렸어요', () => { t.status = 'inbox'; save(); render(); sheetInbox(); });
 }
+const PAY_TOPUP = /(토스|카카오|네이버|페이코|쿠페이|쿠팡|스마일|SSG|삼성|애플)\s*(페이|머니|캐시)?.*충전|(페이|머니)\s*충전|충전\s*\(?(토스|카카오|네이버)/i;
 function addToInbox(list, source) {
-  for (const t of list) { t.status = 'inbox'; t.source = source; S.txs.push(t); }
+  for (const t of list) {
+    // 간편결제 머니 충전은 지출이 아니라 내 돈을 옮긴 것 (실제 결제가 따로 잡히므로 이중 계산 방지)
+    if ((t.t === 'spend' || t.t === 'out') && PAY_TOPUP.test(t.merchant || '') && !/지역|상품권/.test(t.merchant || '')) { t.t = 'xfer'; t.to = ''; t.cat = 'etc'; t.memo = (t.memo ? t.memo + ' · ' : '') + '간편결제 충전(지출 아님)'; }
+    t.status = 'inbox'; t.source = source; S.txs.push(t);
+  }
   save(false); render();
 }
 
@@ -1787,6 +1831,10 @@ function viewPartnerTx(id) {
 }
 
 /* ───── 이벤트 ───── */
+// 장부 맨 위에서 아래로 당기면 오소리를 부른다
+{ let y0 = null; addEventListener('touchstart', (e) => { y0 = scrollY <= 0 && !sheet.classList.contains('on') && UI.tab === 'book' ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; document.documentElement.style.setProperty('--pull', Math.max(0, Math.min(90, dy * 0.5)) + 'px'); }, { passive: true });
+  addEventListener('touchend', () => { if (y0 == null) return; const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pull')) || 0; document.documentElement.style.setProperty('--pull', '0px'); y0 = null; if (v >= 70) sheetBadger(); }, { passive: true }); }
 // 키보드가 입력창을 가리지 않게: visualViewport 기준으로 띄운다
 if (window.visualViewport) {
   const vv = window.visualViewport;
@@ -1803,8 +1851,17 @@ document.addEventListener('input', (e) => {
   pv.textContent = rs.length === 1 ? (() => { const r = rs[0]; const mine = r.split > 2 || (r.split === 2 && !couple()); return mine ? `내 몫 ${wonK(r.amt / r.split)}으로 적을게요` : `${r.merchant || TYPE[r.t].l} ${won(r.amt)}${r.date !== today() ? ' · ' + dayLabel(r.date) : ''}${r.forUs ? ' · ' + usName() : ''}로 적을게요`; })() : rs.length ? `${rs.length}건으로 적을게요` : '';
 });
 document.addEventListener('submit', (e) => {
+  if (e.target.id === 'addForm') {
+    e.preventDefault(); const i = $('#addIn'); const v = i.value.trim(); if (!v) return;
+    const rs = GGBCore.parseNL(v, { today: today(), accs: S.accs }).filter((r) => r.ok);
+    if (!rs.length) { sheetTx(null); setTimeout(() => { if ($('#fMer')) $('#fMer').value = v; }, 50); return; }
+    const txs = rs.map(draftToTx); for (const t of txs) { t.status = 'confirmed'; t.source = 'manual'; S.txs.push(t); }
+    i.value = ''; save(); render();
+    toast(pingAfter(txs) || `${txs.length}건 기록했어요`, () => { for (const t of txs) t.deleted = true; save(); render(); });
+    setTimeout(() => $('#addIn')?.focus({ preventScroll: true }), 30); return;
+  }
   if (e.target.id !== 'bForm') return;
-  e.preventDefault(); const i = $('#bIn'); const v = i.value; i.value = ''; if (!v.trim()) return; UI.tab = 'badger'; badgerSay(v);
+  e.preventDefault(); const i = $('#bIn'); const v = i.value; i.value = ''; if (!v.trim()) return; badgerSay(v);
   setTimeout(() => $('#bIn')?.focus({ preventScroll: true }), 30);
 });
 function afterRender() {
@@ -1815,8 +1872,9 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('button,[data-scope],label.pitem,[data-ibedit]');
   if (!el) return;
   const d = el.dataset;
-  if (d.tab) { if (['home', 'list', 'stats'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, UI.tab === 'badger' ? document.body.scrollHeight : 0); return; }
+  if (d.tab) { if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); return; }
   if (d.book) { UI.book = d.book; render(); return; }
+  if (d.q !== undefined && el.closest('.rank')) { UI.q = d.q; UI.book = 'list'; render(); scrollTo(0, 0); return; }
   if (d.loan) { sheetLoan(d.loan); return; }
   if (d.rc) { F._rc = d.rc; $('.rc-choice')?.remove(); saveTx(); if (d.rc === 'all') toast('앞으로도 이렇게 적을게요'); return; }
   if (d.quiet) { (S.quietOk ||= {})[d.quiet] = true; save(false); render(); toast('알겠어요. 그날은 다 들어온 걸로 할게요'); return; }
@@ -1825,7 +1883,8 @@ document.addEventListener('click', async (e) => {
   if (d.loandraft) { sheetLoan(null, JSON.parse(d.loandraft)); return; }
   if (d.lkind) { readLoan(); const old = LOAN_KIND[LF.kind]; LF.kind = d.lkind; if (!LF.name || LF.name === old) LF.name = LOAN_KIND[d.lkind]; if (d.lkind === 'overdraft' || d.lkind === 'credit') LF.method = LF.method === 'annuity' && d.lkind === 'overdraft' ? 'bullet' : LF.method; sheetLoan(LF._new ? null : LF.id, LF._new ? LF : null); return; }
   if (d.lmethod || d.lowner || d.lshare) { readLoan(); if (d.lmethod) LF.method = d.lmethod; if (d.lowner) LF.owner = d.lowner; if (d.lshare) LF.share = d.lshare; const keep = { ...LF }; if (!LF._new) { const i = S.loans.findIndex((l) => l.id === LF.id); S.loans[i] = { ...keep }; delete S.loans[i]._new; } sheetLoan(LF._new ? null : LF.id, LF._new ? keep : null); return; }
-  if (d.say) { UI.tab = 'badger'; badgerSay(d.say); return; }
+  if (d.say) { badgerSay(d.say); return; }
+  if (d.peeksay) { S.peekDay = today(); save(false); badgerSay(d.peeksay); return; }
   if (d.bok) { const m = S.chat.find((x) => x.id === d.bok); const list = (m?.ids || []).map((id) => S.txs.find((t) => t.id === id)).filter((t) => t && t.status === 'inbox' && !t.deleted); if (list.length) confirmMany(list, `${list.length}건 기록했어요`); return; }
   if (d.scope && el.closest('.hero')) { UI.tab = 'book'; UI.book = 'list'; UI.scope = d.scope; render(); scrollTo(0, 0); return; }
   if (d.scope) { UI.scope = d.scope; render(); return; }
@@ -1885,8 +1944,12 @@ document.addEventListener('click', async (e) => {
     case 'pin-on': { const v = ($('#pinIn').value || '').trim(); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 입력해 주세요'); break; } S.pin = await pinHash(v); sessionStorage.setItem('ggb.unlocked', '1'); save(false); closeSheet(); render(); toast('다음에 열 때부터 잠가요'); break; }
     case 'pin-off': S.pin = null; save(false); closeSheet(); render(); toast('잠금을 껐어요'); break;
     case 'gross-save': { const v = GGBCore.parseAmount($('#grossIn')?.value || ''); if (!v) { toast('금액을 숫자로 적어 주세요'); break; } S.tax.gross = v.amt < 100000 ? v.amt * 10000 : v.amt; save(false); render(); toast('이 폰에만 저장했어요'); break; }
-    case 'gross-edit': S.tax.gross = 0; save(false); UI.tab = 'badger'; badgerSay('연말정산 얼마나 받을까?'); break;
+    case 'gross-edit': S.tax.gross = 0; save(false); badgerSay('연말정산 얼마나 받을까?'); break;
     case 'exact': UI.exact = !UI.exact; render(); break;
+    case 'badger': sheetBadger(); break;
+    case 'todo': if (inboxTx().length && completeness().items.every((i) => i.kind === 'inbox')) sheetInbox(); else badgerSay('뭐 놓친 거 없어?'); break;
+    case 'peek-x': S.peekDay = today(); UI.peekGone = true; save(false); $('.peek')?.classList.add('gone'); break;
+    case 'why': UI.why = !UI.why; render(); break;
     case 'reply-close': UI.reply = null; render(); break;
     case 'monthly-save': { const v = GGBCore.parseAmount($('#mIn')?.value || ''); if (!v) { toast('금액을 적어 주세요. 예: 250만'); break; } S.budget = v.amt < 10000 ? v.amt * 10000 : v.amt; S.budgetBy = 'user'; save(false); render(); break; }
     case 'wish-quick': { S.wish.push({ id: uid(), name: d.wname || '사고 싶은 것', amt: +d.wamt || 0, added: Date.now() }); save(false); toast('24시간 장바구니에 담았어요. 내일 다시 물어볼게요'); break; }
@@ -1907,6 +1970,15 @@ document.addEventListener('click', async (e) => {
       t.deleted = true; t.updated = Date.now(); save(); closeSheet(); render();
       toast('삭제했어요', () => { t.deleted = false; t.updated = Date.now(); save(); render(); });
       break;
+    }
+    case 'split-tx': {
+      readTx(); const v = GGBCore.parseAmount(prompt(`${won(F.amt)} 중 따로 떼어 낼 금액은? (예: 생필품 2만)`) || ''); if (!v || v.amt >= F.amt) break;
+      const rest = prompt('떼어 낸 건 무엇인가요?', '생활용품') || '나눈 항목';
+      const orig = S.txs.find((x) => x.id === F.id); if (!orig) break;
+      orig.amt -= v.amt; orig.updated = Date.now();
+      const part = { ...orig, id: uid(), amt: v.amt, merchant: `${orig.merchant} · ${rest}`, cat: guessCat(rest, orig.t), installment: null, created: Date.now(), updated: Date.now() };
+      part.forUs = guessForUs(rest, orig.forUs); part.share = part.forUs ? 'full' : defaultShare(part.cat, part.acc);
+      S.txs.push(part); save(); closeSheet(); render(); toast(`${won(orig.amt)} + ${won(part.amt)}로 나눴어요`, () => { orig.amt += part.amt; part.deleted = true; save(); render(); }); break;
     }
     case 'to-wish': readTx(); closeSheet(); setTimeout(() => sheetWish({ name: F.merchant, amt: F.amt }), 300); break;
     case 'charge': sheetTx(null, { t: 'charge' }); break;
