@@ -122,7 +122,9 @@ function defaultState() {
     wish: [],
     mmap: {},
     budget: 0,
-    settle: { ratio: 50 },
+    settle: { ratio: 50, mode: 'ratio', incMe: 0, incYou: 0, catRatio: {}, history: [] },
+    reacts: {},
+    radarSeen: [],
     cycle: { on: false, starts: [], len: 28, plen: 5, shareCare: false },
     recur: [],
     autoSave: false,
@@ -134,7 +136,7 @@ let S;
 function load() {
   try { S = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { S = null; }
   const d = defaultState();
-  if (!S) { S = d; return; }
+  if (!S) { S = d; migrate(); return; }
   for (const k of Object.keys(d)) if (S[k] === undefined) S[k] = d[k];
   for (const c of d.cats) if (!S.cats.find((x) => x.id === c.id)) S.cats.push(c);
   migrate();
@@ -227,12 +229,34 @@ function cycleInfo(date = today()) {
 const PHASE = { mens: '월경기', foll: '난포기', ovul: '배란기', lut: '황체기' };
 
 /* 정산 */
+function myRatio() {
+  const st = S.settle;
+  if (st.mode === 'half') return 50;
+  if (st.mode === 'income') return GGBCore.incomeRatio(+st.incMe || 0, +st.incYou || 0);
+  return st.ratio;
+}
+function settledFor(ym) {
+  return (S.settle.history || []).filter((h) => h.ym === ym && !h.deleted).reduce((a, h) => a + (h.to === S.me.id ? h.amt : -h.amt), 0);
+}
 function settlement(ym) {
-  const s = monthSums(ym);
-  const total = s.usMe + s.usYou;
-  const myShare = total * (S.settle.ratio / 100);
-  const diff = Math.round(s.usMe - myShare); // + 면 상대가 나에게
-  return { total, usMe: s.usMe, usYou: s.usYou, diff };
+  const items = [
+    ...inMonth(myTx(), ym).filter((t) => t.forUs).map((t) => ({ amt: spendVal(t), paidByMe: true, cat: t.cat })),
+    ...inMonth(pTx(), ym).filter((t) => t.forUs).map((t) => ({ amt: spendVal(t), paidByMe: false, cat: t.cat })),
+  ].filter((x) => x.amt);
+  const r = GGBCore.settle(items, { ratio: myRatio(), catRatio: S.settle.mode === 'cat' ? S.settle.catRatio : null, settled: settledFor(ym) });
+  return { total: r.total, usMe: r.paidMe, usYou: r.paidYou, diff: r.diff, raw: r.raw, ratio: myRatio(), settled: settledFor(ym) };
+}
+function seesaw(st) {
+  const W = 320, H = 120, cx = W / 2, py = 70;
+  const deg = st.total ? Math.max(-11, Math.min(11, (st.diff / st.total) * 60)) : 0;
+  return `<svg class="seesaw" viewBox="0 0 ${W} ${H}" role="img" aria-label="${st.diff > 0 ? '내가 더 냈어요' : st.diff < 0 ? pName() + '님이 더 냈어요' : '균형이 맞아요'}">
+    <path d="M${cx - 18} ${H - 14} L${cx} ${py + 6} L${cx + 18} ${H - 14} Z" style="fill:var(--us)"/>
+    <rect x="${cx - 60}" y="${H - 16}" width="120" height="4" rx="2" style="fill:var(--line)"/>
+    <g class="plank" style="transform:rotate(${-deg}deg);transform-origin:${cx}px ${py}px">
+      <rect x="20" y="${py - 4}" width="${W - 40}" height="8" rx="4" style="fill:var(--ink)"/>
+      <circle cx="44" cy="${py - 24}" r="18" style="fill:var(--me)"/><text x="44" y="${py - 19}" text-anchor="middle" class="sl" style="fill:var(--on-accent)">${esc(myName().slice(0, 2))}</text>
+      <circle cx="${W - 44}" cy="${py - 24}" r="18" style="fill:var(--you)"/><text x="${W - 44}" y="${py - 19}" text-anchor="middle" class="sl" style="fill:var(--on-cool)">${esc(pName().slice(0, 2))}</text>
+    </g></svg>`;
 }
 
 /* 계좌 잔액 */
@@ -360,8 +384,13 @@ function homeNotes(ym) {
   if (couple()) {
     const st = settlement(ym);
     if (st.total > 0) {
-      const who = st.diff > 0 ? `${esc(pName())}님이 나에게 <b class="num">${won(st.diff)}</b>` : st.diff < 0 ? `내가 ${esc(pName())}님에게 <b class="num">${won(-st.diff)}</b>` : '딱 맞게 나눠 냈어요';
-      out.push(`<div class="note us"><div class="ic">${ic('us')}</div><div class="grow"><b>${usName()} 지출 정산</b><p>${usName()} 지출 ${won(st.total)} 중 내가 ${won(st.usMe)} 냈어요. ${S.settle.ratio}:${100 - S.settle.ratio}로 나누면 ${who}${st.diff ? ' 보내면 돼요.' : ''}</p>${st.diff ? `<div class="act"><button class="btn" data-act="settle-msg">정산 메시지 보내기</button></div>` : ''}</div></div>`);
+      const who = st.diff > 0 ? `${esc(pName())}님이 나에게 <b class="num">${won(st.diff)}</b> 보내면 맞아요` : st.diff < 0 ? `내가 ${esc(pName())}님에게 <b class="num">${won(-st.diff)}</b> 보내면 맞아요` : st.settled ? '정산 완료! 시소가 수평이에요' : '이번 달은 딱 맞아요';
+      out.push(`<div class="note us balance"><div class="grow">
+        <div class="row"><b class="grow">균형 시소</b><span class="small muted">${st.ratio}:${100 - st.ratio}${S.settle.mode === 'income' ? ' 소득 비례' : S.settle.mode === 'cat' ? ' 카테고리별' : ''}</span></div>
+        <button class="seesaw-btn" data-act="seesaw-nums" aria-label="숫자 보기">${seesaw(st)}</button>
+        <p class="seesaw-nums" ${UI.nums ? '' : 'hidden'}>${usName()} 지출 ${won(st.total)} · 내가 ${won(st.usMe)} · ${esc(pName())} ${won(st.usYou)}${st.settled ? ` · 정산 ${won(Math.abs(st.settled))}` : ''}</p>
+        <p>${who}</p>
+        <div class="act">${st.diff ? '<button class="btn" data-act="settle-now">정산하기</button>' : ''}<button class="btn" data-act="settle">비율</button></div></div></div>`);
     }
   }
   const cy = cycleInfo();
@@ -947,7 +976,8 @@ function outgoing(all) {
     items.push({ id: 'tx:' + t.id, kind: 'tx', updated: t.updated, deleted: hide, payload: hide ? null : payloadOf(t) });
   }
   for (const g of S.goals) if (g.updated > since && (!g.author || g.author === S.me.id || g.edited)) items.push({ id: 'goal:' + g.id, kind: 'goal', updated: g.updated, deleted: !!g.deleted, payload: { name: g.name, target: g.target, saved: g.saved, date: g.date } });
-  const prof = { name: S.me.name, mode: S.me.mode, care: careSignal() };
+  for (const h of S.settle.history || []) if (h.updated > since) items.push({ id: 'settle:' + h.id, kind: 'settle', updated: h.updated, deleted: !!h.deleted, payload: { ym: h.ym, amt: h.amt, pays: h.from === S.me.id } });
+  const prof = { name: S.me.name, mode: S.me.mode, care: careSignal(), ratio: myRatio() };
   const sig = JSON.stringify(prof);
   if (all || sig !== S.sync.profSig) items.push({ id: 'prof:' + S.me.id, kind: 'prof', updated: Date.now(), deleted: false, payload: prof, _sig: sig });
   return items;
@@ -960,6 +990,11 @@ function applyIncoming(items) {
     if (it.kind === 'tx') {
       if (it.deleted) { if (S.ptx[id]) { delete S.ptx[id]; n++; } }
       else { S.ptx[id] = { id, partner: true, ...it.payload, updated: it.updated }; if (it.payload.hidden) S.ptx[id].cat = 'hidden'; n++; }
+    } else if (it.kind === 'settle') {
+      const ex = S.settle.history.find((h) => h.id === id);
+      const h = { id, ym: it.payload?.ym, amt: it.payload?.amt, from: it.payload?.pays ? 'partner' : S.me.id, to: it.payload?.pays ? S.me.id : 'partner', at: it.updated, updated: it.updated, deleted: it.deleted };
+      if (ex) { if (it.updated > ex.updated) Object.assign(ex, it.deleted ? { deleted: true, updated: it.updated } : h); } else if (!it.deleted) S.settle.history.push(h);
+      n++;
     } else if (it.kind === 'prof') {
       S.pprof = it.payload; n++;
     } else if (it.kind === 'goal') {
@@ -1114,13 +1149,40 @@ function sheetBudget() {
     <div class="sticky-act"><button class="btn primary block" data-act="budget-save">저장</button></div>`);
 }
 function sheetSettle() {
-  openSheet(`<h3 id="sheetTitle">정산 비율</h3>
-    <p class="muted small" style="margin-top:-6px">${usName()} 지출을 어떤 비율로 나눌지 정해요. 소득 비율로 나누는 부부도 많아요.</p>
-    <div class="total"><b class="num" style="font-size:28px;color:var(--me-ink)">${esc(myName())} <span id="rv">${S.settle.ratio}</span></b><b class="num" style="font-size:28px;color:var(--you-ink)"><span id="rv2">${100 - S.settle.ratio}</span> ${esc(pName())}</b></div>
-    <input type="range" id="ratio" min="0" max="100" step="5" value="${S.settle.ratio}" style="width:100%;margin:18px 0;accent-color:var(--us)" aria-label="정산 비율">
-    <div class="chips">${[50, 60, 40, 70, 30].map((v) => `<button class="chip" data-ratio="${v}">${v}:${100 - v}</button>`).join('')}</div>
-    <button class="btn primary block" style="margin-top:18px" data-act="settle-save">저장</button>`);
-  $('#ratio').oninput = (e) => { $('#rv').textContent = e.target.value; $('#rv2').textContent = 100 - e.target.value; };
+  const st = S.settle;
+  const catRows = S.cats.filter((c) => c.kind === 'out').map((c) => `<label class="li"><span class="t">${esc(c.name)}</span><input class="input" style="width:90px;min-height:40px;text-align:right" inputmode="numeric" data-catr="${c.id}" value="${st.catRatio?.[c.id] ?? ''}" placeholder="${st.ratio}"><span class="small muted">%</span></label>`).join('');
+  openSheet(`<h3 id="sheetTitle">정산 방법</h3>
+    <p class="muted small" style="margin-top:-6px">${usName()} 지출을 어떻게 나눌지 정해요. 숫자는 내 몫 기준이에요.</p>
+    <div class="seg" role="group" aria-label="정산 방법">${[['half', '반반'], ['ratio', '직접 비율'], ['income', '소득 비례'], ['cat', '카테고리별']].map(([k, l]) => `<button data-smode="${k}" aria-pressed="${st.mode === k}">${l}</button>`).join('')}</div>
+    <div id="smBody" style="margin-top:14px">
+    ${st.mode === 'ratio' || st.mode === 'cat' ? `
+      <div class="total"><b class="num" style="font-size:28px;color:var(--me-ink)">${esc(myName())} <span id="rv">${st.ratio}</span></b><b class="num" style="font-size:28px;color:var(--you-ink)"><span id="rv2">${100 - st.ratio}</span> ${esc(pName())}</b></div>
+      <input type="range" id="ratio" min="0" max="100" step="5" value="${st.ratio}" style="width:100%;margin:18px 0;accent-color:var(--us)" aria-label="정산 비율">
+      <div class="chips">${[50, 60, 40, 70, 30].map((v) => `<button class="chip" data-ratio="${v}">${v}:${100 - v}</button>`).join('')}</div>` : ''}
+    ${st.mode === 'income' ? `
+      <div class="row" style="gap:8px"><label class="field grow" style="margin:0"><span>내 월소득</span><input class="input" id="incMe" inputmode="numeric" value="${st.incMe ? (+st.incMe).toLocaleString() : ''}" placeholder="0"></label><label class="field grow" style="margin:0"><span>${esc(pName())} 월소득</span><input class="input" id="incYou" inputmode="numeric" value="${st.incYou ? (+st.incYou).toLocaleString() : ''}" placeholder="0"></label></div>
+      <p class="small muted">소득 금액은 이 폰에만 있어요. ${esc(pName())}님에게는 나눈 비율만 보여요. 지금 ${myRatio()}:${100 - myRatio()}.</p>` : ''}
+    ${st.mode === 'cat' ? `<h2>카테고리별 내 몫 <small>비우면 기본 비율</small></h2><div class="list">${catRows}</div>` : ''}
+    ${st.mode === 'half' ? '<p class="muted">모든 우리 지출을 50:50으로 나눠요.</p>' : ''}
+    </div>
+    <div class="sticky-act"><button class="btn primary block" data-act="settle-save">저장</button></div>`);
+  const r = $('#ratio'); if (r) r.oninput = (e) => { $('#rv').textContent = e.target.value; $('#rv2').textContent = 100 - e.target.value; };
+}
+function sheetSettleNow() {
+  const st = settlement(UI.ym), m = +UI.ym.slice(5);
+  const iPay = st.diff < 0, amt = Math.abs(st.diff);
+  const msg = iPay ? `${m}월 ${usName()} 지출 정산: 총 ${won(st.total)}, ${st.ratio}:${100 - st.ratio}로 나누면 내가 ${won(amt)} 보낼게요.` : `${m}월 ${usName()} 지출 정산: 총 ${won(st.total)}, ${st.ratio}:${100 - st.ratio}로 나누면 ${won(amt)} 보내 주면 돼요.`;
+  openSheet(`<h3 id="sheetTitle">${m}월 정산하기</h3>
+    <div class="total"><div><div class="muted small">${iPay ? `내가 ${esc(pName())}님에게` : `${esc(pName())}님이 나에게`}</div><div class="v num">${won(amt)}</div></div></div>
+    <div style="display:grid;gap:8px;margin-top:16px">
+      <button class="btn block" data-settlemsg="${esc(msg)}">${ic('share', 's')}정산 메시지 보내기</button>
+      ${iPay ? `<a class="btn block" href="supertoss://send?amount=${amt}" rel="noopener">토스로 보내기</a><p class="small muted" style="margin:0">토스가 설치돼 있으면 금액이 채워진 송금 화면이 열려요. 안 열리면 금액 ${won(amt)}을 직접 보내 주세요.</p>` : ''}
+      <button class="btn primary block" data-act="settle-done" data-amt="${amt}" data-dir="${iPay ? 'pay' : 'get'}">${iPay ? '보냈어요' : '받았어요'}, 정산 완료</button>
+    </div>`);
+}
+function readSettleInputs() {
+  if ($('#ratio')) S.settle.ratio = +$('#ratio').value;
+  if ($('#incMe')) { S.settle.incMe = parseInt($('#incMe').value.replace(/[^\d]/g, ''), 10) || 0; S.settle.incYou = parseInt($('#incYou').value.replace(/[^\d]/g, ''), 10) || 0; }
 }
 function sheetAuto() {
   const url = appUrl();
@@ -1209,6 +1271,8 @@ document.addEventListener('click', async (e) => {
   if (d.cydel) { S.cycle.starts = S.cycle.starts.filter((s) => s !== d.cydel); save(false); sheetCycle(); render(); return; }
   if (d.gdel) { const g = S.goals.find((x) => x.id === d.gdel); g.deleted = true; g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }
   if (d.gadd) { const g = S.goals.find((x) => x.id === d.gadd); g.saved = (g.saved || 0) + +d.v; g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }
+  if (d.smode) { readSettleInputs(); S.settle.mode = d.smode; sheetSettle(); return; }
+  if (d.settlemsg) { shareText(d.settlemsg); return; }
   if (d.ratio) { $('#ratio').value = d.ratio; $('#ratio').dispatchEvent(new Event('input')); return; }
   if (d.ob) return onboardAct(d.ob);
   if (d.obmode) { OB.name = $('#obName')?.value || OB.name; OB.pname = $('#obP')?.value || OB.pname; OB.mode = d.obmode; renderOnboard(); return; }
@@ -1243,7 +1307,21 @@ document.addEventListener('click', async (e) => {
     case 'rules-apply': { const ym = ymOf(today()); let n = 0; for (const t of S.txs) if (ymOf(t.date) === ym && !t.forUs) { const s = defaultShare(t.cat, t.acc); if (s !== t.share) { t.share = s; t.updated = Date.now(); n++; } } save(); render(); toast(`${n}건의 공개 범위를 바꿨어요`); break; }
     case 'pview': sheetPreview(); break;
     case 'settle': sheetSettle(); break;
-    case 'settle-save': S.settle.ratio = +$('#ratio').value; save(false); closeSheet(); render(); break;
+    case 'settle-save': {
+      if ($('#ratio')) S.settle.ratio = +$('#ratio').value;
+      if ($('#incMe')) { S.settle.incMe = parseInt($('#incMe').value.replace(/[^\d]/g, ''), 10) || 0; S.settle.incYou = parseInt($('#incYou').value.replace(/[^\d]/g, ''), 10) || 0; }
+      if (S.settle.mode === 'cat') { S.settle.catRatio = {}; $$('[data-catr]').forEach((i) => { if (i.value !== '') S.settle.catRatio[i.dataset.catr] = Math.max(0, Math.min(100, +i.value)); }); }
+      S.me.updated = Date.now(); save(); closeSheet(); render(); break;
+    }
+    case 'settle-now': sheetSettleNow(); break;
+    case 'seesaw-nums': UI.nums = !UI.nums; render(); break;
+    case 'settle-done': {
+      const amt = +d.amt, pay = d.dir === 'pay';
+      const h = { id: uid(), ym: UI.ym, amt, from: pay ? S.me.id : 'partner', to: pay ? 'partner' : S.me.id, at: Date.now(), updated: Date.now() };
+      S.settle.history.push(h); save(); closeSheet(); render();
+      toast('정산 완료! 이력에 남겼어요', () => { h.deleted = true; h.updated = Date.now(); save(); render(); });
+      break;
+    }
     case 'settle-msg': { const st = settlement(UI.ym); const m = +UI.ym.slice(5); shareText(st.diff > 0 ? `${m}월 ${usName()} 지출 정산: 총 ${won(st.total)} 중 내가 ${won(st.usMe)} 냈어요. ${S.settle.ratio}:${100 - S.settle.ratio}로 나누면 ${won(st.diff)} 보내 주면 돼요.` : `${m}월 ${usName()} 지출 정산: 총 ${won(st.total)} 중 ${pName()}님이 ${won(st.usYou)} 냈어요. 내가 ${won(-st.diff)} 보낼게요.`); break; }
     case 'acc-new': sheetAcc(null); break;
     case 'acc-save': {
