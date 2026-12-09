@@ -156,7 +156,7 @@ function migrate() {
     if (!r.last) r.last = r.lastYm ? GGBCore.clampDay(r.lastYm, r.day) : today();
   }
   if (!S.settle.mode) Object.assign(S.settle, { mode: 'ratio', incMe: 0, incYou: 0, catRatio: {}, history: [] });
-  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.loans ||= []; S.assets ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
+  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; S.loans ||= []; S.assets ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
 }
 let saveT;
 function save(doSync = true) {
@@ -840,7 +840,8 @@ function viewBook() {
     ${UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : ''}`;
   const add = `<form class="addline" id="addForm" autocomplete="off"><span aria-hidden="true">＋</span><input id="addIn" enterkeyhint="done" placeholder="직접 적기: 점심 12000" aria-label="직접 적기"></form>`;
   const v = { today: viewToday, list: viewList, stats: viewStats, home: viewHome }[UI.book] || viewToday;
-  return `<section class="booktop"><div class="bt-head">${status}${piggy(p.M ? Math.max(0, left) / p.M : -1, p.M && left < 0)}</div>${sum}${add}</section>
+  const scope = couple() ? `<div class="lscope" role="group" aria-label="장부 고르기"><button data-lscope="me" aria-pressed="${UI.lscope !== 'us'}">● 내 장부</button><button data-lscope="us" aria-pressed="${UI.lscope === 'us'}">◐ ${esc(usName())} 장부</button></div>` : '';
+  return `<section class="booktop">${scope}<div class="bt-head">${status}${piggy(p.M ? Math.max(0, left) / p.M : -1, p.M && left < 0)}</div>${sum}${add}</section>
   <div class="seg booktabs" role="group" aria-label="장부 보기">${[['today', '오늘'], ['list', '내역'], ['stats', '분석'], ['home', '한눈에']].map(([k, l]) => `<button data-book="${k}" aria-pressed="${UI.book === k}">${l}</button>`).join('')}</div>
   ${v()}
   <div class="bbar-sp"></div>`;
@@ -855,12 +856,14 @@ function piggy(r, over) {
     <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/>${eyes}<ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
     <rect class="pb" x="24" y="64" width="14" height="9" rx="4"/><rect class="pb" x="62" y="64" width="14" height="9" rx="4"/></g></svg></div>`;
 }
+// 내 장부 = 내 기록 전부(공유 여부와 무관). 우리 장부 = 둘의 '우리' 기록만.
+function bookSrc() { return couple() && UI.lscope === 'us' ? [...myTx().filter((t) => t.forUs), ...pTx().filter((t) => t.forUs)] : couple() ? myTx() : myTx(); }
 function viewToday() {
   const T = today();
-  const list = [...myTx(), ...pTx()].filter((t) => t.date === T).sort(sortTx);
+  const src = bookSrc(); const list = src.filter((t) => t.date === T).sort(sortTx);
   const nIn = inboxTx().length;
   return `${list.length ? list.map(txRow).join('') : '<p class="quiet" style="margin:18px 2px">오늘은 아직 기록이 없어요.</p>'}
-  ${(() => { const y = [...myTx(), ...pTx()].filter((t) => t.date === addDays(T, -1)).sort(sortTx); return y.length ? `<h2>어제</h2>${y.map(txRow).join('')}` : ''; })()}`;
+  ${(() => { const y = src.filter((t) => t.date === addDays(T, -1)).sort(sortTx); return y.length ? `<h2>어제</h2>${y.map(txRow).join('')}` : ''; })()}`;
 }
 /* ───── 홈 ───── */
 function venn(s) {
@@ -1127,10 +1130,10 @@ function viewTogether() {
   const ym = ymOf(today());
   const sync = S.hh ? (GGBSync.online() ? `실시간 연결됨${S.sync.last ? ' · ' + new Date(S.sync.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}` : '서버 없이 코드로 주고받는 중') : '아직 연결 안 됨';
   const st = couple() ? settlement(ym) : null;
-  const paid = st ? `<section class="paid"><p class="q">${+ym.slice(5)}월 ${esc(usName())} 돈, 각자 낸 만큼</p>
+  const paid = st ? `<section class="paid"><p class="q">${+ym.slice(5)}월 ${esc(usName())} 돈</p><p class="ptotal num">${wonK(st.total)}</p>
     <dl><dt><i class="who me"></i>${esc(myName())}</dt><dd class="num">${wonK(st.usMe)}</dd><dt><i class="who you"></i>${esc(pName())}</dt><dd class="num">${wonK(st.usYou)}</dd></dl>
-    <p class="small muted">합계 ${won(st.total)}${S.hh ? '' : ` · ${esc(pName())}님 기록은 연결하면 들어와요`}</p></section>` : '';
-  return `${paid}
+    <p class="small muted">${S.hh ? '함께 채운 만큼이에요' : `${esc(pName())}님 기록은 연결하면 들어와요`}</p></section>` : '';
+  return `${calendarHTML()}${paid}
   ${st && st.total > 0 ? `<div class="feed" style="margin-top:6px">${homeNotes(ym).match(/<div class="note us balance">[\s\S]*?<\/div><\/div><\/div>/)?.[0] || ''}</div>` : ''}
   ${couple() ? `
   <h2>연결</h2>
@@ -1261,6 +1264,46 @@ function makeSample() {
     return t;
   }
 }
+
+
+/* ───── 공유 달력: 기념일·생일·여행·큰 지출 예정 (우리 탭 맨 위) ───── */
+const EV_KIND = { anniv: '기념일', birthday: '생일', trip: '여행', plan: '큰 지출' };
+function nextOcc(e, from) {
+  if (!e.yearly) return e.date;
+  let d = from.slice(0, 4) + e.date.slice(4);
+  if (d < from) d = (+from.slice(0, 4) + 1) + e.date.slice(4);
+  return d;
+}
+function upcoming(days) {
+  const T = today(), end = addDays(T, days);
+  const ev = (S.events || []).filter((e) => !e.deleted).map((e) => ({ ...e, on: nextOcc(e, T) }));
+  const gl = (S.goals || []).filter((g) => !g.deleted && g.date).map((g) => ({ id: 'g' + g.id, title: g.name, kind: 'goal', on: g.date, amt: Math.max(0, (g.target || 0) - (g.saved || 0)), goal: true }));
+  return [...ev, ...gl].filter((e) => e.on >= T && e.on <= end).sort((a, b) => (a.on < b.on ? -1 : 1));
+}
+function calendarHTML() {
+  const list = upcoming(120);
+  const dd = (d) => { const n = diffDays(today(), d); return n === 0 ? '오늘' : `D-${n}`; };
+  return `<section class="ucal">
+    <p class="promise-top">${couple() ? '우리 같이 잘 살아보자' : '아껴서, 계획대로, 부자 되자'}</p>
+    <div class="cal-h"><h2>${couple() ? '우리 달력' : '내 달력'}</h2><button class="btn" data-act="ev-new">${ic('plus', 's')}추가</button></div>
+    ${list.length ? `<ul class="evs">${list.slice(0, 8).map((e) => `<li><button ${e.goal ? 'data-act="goals"' : `data-ev="${e.id}"`}><span class="d">${md(e.on)}<small>${dd(e.on)}</small></span><span class="t">${esc(e.title)}<small>${e.goal ? '모으는 돈' : EV_KIND[e.kind] || ''}${e.amt ? ` · ${e.goal ? '남은 ' : '예상 '}${wonK(e.amt)}` : ''}${e.yearly ? ' · 매년' : ''}</small></span></button></li>`).join('')}</ul>` : `<p class="quiet">기념일이나 여행을 적어 두면 ${couple() ? '둘 다' : ''} 여기서 미리 봐요.</p>`}
+  </section>`;
+}
+let EF = null;
+function sheetEvent(id) {
+  const e = (S.events || []).find((x) => x.id === id);
+  EF = e ? { ...e } : EF && EF._keep ? EF : { id: uid(), title: '', date: today(), kind: 'anniv', yearly: true, amt: 0, _new: true };
+  delete EF._keep;
+  openSheet(`<h3 id="sheetTitle">${EF._new ? '날 추가' : '날 고치기'}</h3>
+    <div class="chips" role="group" aria-label="종류">${Object.entries(EV_KIND).map(([k, l]) => `<button class="chip" data-evkind="${k}" aria-pressed="${EF.kind === k}">${l}</button>`).join('')}</div>
+    <label class="field"><span>이름</span><input class="input" id="eTitle" maxlength="30" value="${esc(EF.title)}" placeholder="${EF.kind === 'birthday' ? '예: 민지 생일' : EF.kind === 'trip' ? '예: 제주 여행' : EF.kind === 'plan' ? '예: 자동차 보험' : '예: 결혼기념일'}"></label>
+    <label class="field"><span>날짜</span><input class="input" id="eDate" type="date" value="${esc(EF.date)}"></label>
+    <label class="field"><span>예상 금액 <span class="muted">(선택)</span></span><input class="input num" id="eAmt" inputmode="numeric" value="${EF.amt ? EF.amt.toLocaleString('ko-KR') : ''}" placeholder="예: 30만"></label>
+    <button class="row card" id="eYear" role="switch" aria-checked="${!!EF.yearly}" style="width:100%;border:0;text-align:left;padding:14px 16px;margin-top:4px"><span class="grow"><b style="display:block;font-size:15px">매년 반복</b></span><span class="sw"></span></button>
+    ${couple() ? `<p class="small muted">${esc(pName())}님과 연결돼 있으면 둘 다 봐요.</p>` : ''}
+    <div class="act" style="display:grid;gap:10px;margin-top:14px"><button class="btn primary block" data-act="ev-save">저장</button>${EF._new ? '' : '<button class="btn block" data-act="ev-del">지우기</button>'}</div>`);
+}
+function readEvent() { EF.title = $('#eTitle')?.value.trim() || ''; EF.date = $('#eDate')?.value || EF.date; EF.amt = GGBCore.parseAmount($('#eAmt')?.value || '')?.amt || 0; }
 
 /* ───── 믿음·의견 (specs/05): AI 하루 상한, 보낸 기록, 기기, 전부 지우기, 의견, 반영 기록 ───── */
 const AI_DAY_MAX = 10;
@@ -1745,6 +1788,7 @@ function outgoing(all) {
     items.push({ id: 'tx:' + t.id, kind: 'tx', updated: t.updated, deleted: hide, payload: hide ? null : payloadOf(t) });
   }
   for (const g of S.goals) if (g.updated > since && (!g.author || g.author === S.me.id || g.edited)) items.push({ id: 'goal:' + g.id, kind: 'goal', updated: g.updated, deleted: !!g.deleted, payload: { name: g.name, target: g.target, saved: g.saved, date: g.date } });
+  for (const e of S.events || []) if (e.updated > since && (!e.author || e.author === S.me.id || e.edited)) items.push({ id: 'ev:' + e.id, kind: 'ev', updated: e.updated, deleted: !!e.deleted, payload: { title: e.title, date: e.date, kind: e.kind, yearly: !!e.yearly, amt: e.amt || 0 } });
   for (const h of S.settle.history || []) if (h.updated > since) items.push({ id: 'settle:' + h.id, kind: 'settle', updated: h.updated, deleted: !!h.deleted, payload: { ym: h.ym, amt: h.amt, pays: h.from === S.me.id } });
   const prof = { name: S.me.name, mode: S.me.mode, care: careSignal(), ratio: myRatio() };
   const sig = JSON.stringify(prof);
@@ -1766,6 +1810,11 @@ function applyIncoming(items) {
       n++;
     } else if (it.kind === 'prof') {
       S.pprof = it.payload; n++;
+    } else if (it.kind === 'ev') {
+      const e = (S.events ||= []).find((x) => x.id === id);
+      if (!e) { if (!it.deleted) S.events.push({ id, ...it.payload, updated: it.updated, author: it.author }); }
+      else if (it.updated > (e.updated || 0)) Object.assign(e, it.payload, { updated: it.updated, deleted: it.deleted, author: it.author, edited: false });
+      n++;
     } else if (it.kind === 'goal') {
       const g = S.goals.find((x) => x.id === id);
       if (!g) { if (!it.deleted) S.goals.push({ id, ...it.payload, updated: it.updated, author: it.author }); }
@@ -2062,6 +2111,10 @@ document.addEventListener('click', async (e) => {
   if (d.fbno) { const m = S.chat.find((x) => x.id === d.fbno); if (m) { m.no = true; save(false); sheetBadger(); } return; }
   if (d.fbscr) { UI.fbScr = d.fbscr; $$('[data-fbscr]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.fblike) { fbLike(d.fblike); return; }
+  if (d.ev) { sheetEvent(d.ev); return; }
+  if (d.evkind) { readEvent(); EF.kind = d.evkind; EF._keep = true; sheetEvent(); return; }
+  if (el.id === 'eYear') { EF.yearly = !EF.yearly; el.setAttribute('aria-checked', EF.yearly); return; }
+  if (d.lscope) { UI.lscope = d.lscope; UI.scope = d.lscope === 'us' ? 'us' : 'all'; render(); return; }
   if (d.peeksay) { S.peekDay = today(); save(false); badgerSay(d.peeksay); return; }
   if (d.bok) { const m = S.chat.find((x) => x.id === d.bok); const list = (m?.ids || []).map((id) => S.txs.find((t) => t.id === id)).filter((t) => t && t.status === 'inbox' && !t.deleted); if (list.length) confirmMany(list, `${list.length}건 기록했어요`); return; }
   if (d.scope && el.closest('.hero')) { UI.tab = 'book'; UI.book = 'list'; UI.scope = d.scope; render(); scrollTo(0, 0); return; }
@@ -2116,6 +2169,9 @@ document.addEventListener('click', async (e) => {
       $('#rOut').innerHTML = `<p class="result">${r.net > 0 ? `갈아타면 남은 기간 동안 <b class="num">${won(r.net)}</b> 아껴요` : `갈아타도 <b class="num">${won(-r.net)}</b> 손해예요`} (이자 ${wonK(r.before)} → ${wonK(r.after)}, 비용 ${wonK(fee)}).</p>`; break; }
     case 'csv': exportCSV(); break;
     case 'trust': sheetTrust(); break;
+    case 'ev-new': EF = null; sheetEvent(); break;
+    case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
+    case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
     case 'ailog': sheetAiLog(); break;
     case 'devices': sheetDevices(); break;
     case 'unlink': if (confirm('이 폰에서 공유 연결을 끊을까요? 기록은 그대로 남아요.')) { S.hh = null; S.sync = { pushed: 0, cursor: 0, last: 0 }; save(false); closeSheet(); render(); toast('연결을 끊고 이 폰의 공유 키를 지웠어요'); } break;
