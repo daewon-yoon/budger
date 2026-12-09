@@ -1,4 +1,4 @@
-/* 둘이 가계부 — 앱 본체 (로컬 우선, 공유 항목만 암호화 동기화) */
+/* Budger — 앱 본체 (로컬 우선, 공유 항목만 암호화 동기화) */
 {
 const KEY = 'ggb.v1';
 const $ = (s, el = document) => el.querySelector(s);
@@ -310,7 +310,7 @@ function venn(s) {
     <g class="hit" data-scope="us"><circle cx="${cxR}" cy="${cy}" r="${rR}" clip-path="url(#clL)" style="fill:var(--us);fill-opacity:.32"/></g>
     <text x="${meX}" y="${cy - 6}" text-anchor="middle" class="lbl" pointer-events="none">${esc(myName())}</text>
     <text x="${meX}" y="${cy + 15}" text-anchor="middle" class="amt" pointer-events="none">${esc(wonShort(vMe))}</text>
-    <text x="${lensX}" y="${cy - 6}" text-anchor="middle" class="lbl" pointer-events="none" style="fill:var(--us)">${esc(usName())}</text>
+    <text x="${lensX}" y="${cy - 6}" text-anchor="middle" class="lbl" pointer-events="none" style="fill:var(--us-ink)">${esc(usName())}</text>
     <text x="${lensX}" y="${cy + 15}" text-anchor="middle" class="amt" pointer-events="none">${esc(wonShort(vUs))}</text>
     <text x="${youX}" y="${cy - 6}" text-anchor="middle" class="lbl" pointer-events="none">${esc(pName())}</text>
     <text x="${youX}" y="${cy + 15}" text-anchor="middle" class="amt" pointer-events="none">${S.hh || pTx().length ? esc(wonShort(vYou)) : '–'}</text>
@@ -523,7 +523,7 @@ function cycleInsight() {
   const topPms = Object.entries(catPms).map(([k, v]) => [k, v / Math.max(1, days.pms.size) - (catOther[k] || 0) / nonPmsDays]).sort((a, b) => b[1] - a[1])[0];
   return `<h2>몸 리듬과 소비 <small>최근 4개월, 나만 보여요</small></h2>
   <div class="phase">${['mens', 'foll', 'ovul', 'lut'].map((k) => `<div class="${k === hi ? 'hi' : ''}">${PHASE[k]}<b>${wonShort(avg(k))}원</b>하루 평균</div>`).join('')}</div>
-  <p class="small muted" style="margin:10px 2px 0">${pmsUp > 5 ? `PMS 예상 기간에는 평소보다 하루 <b style="color:var(--me)">${pmsUp}%</b> 더 썼어요${topPms && topPms[1] > 0 ? `. 특히 <b>${esc(cat(topPms[0]).name)}</b> 지출이 늘었어요` : ''}. 그 기간에는 앱이 장바구니에 먼저 담아 보자고 살짝 알려 드릴게요.` : `주기에 따른 소비 차이가 크지 않아요. 가장 많이 쓴 시기는 ${PHASE[hi]}예요.`}</p>`;
+  <p class="small muted" style="margin:10px 2px 0">${pmsUp > 5 ? `PMS 예상 기간에는 평소보다 하루 <b style="color:var(--me-ink)">${pmsUp}%</b> 더 썼어요${topPms && topPms[1] > 0 ? `. 특히 <b>${esc(cat(topPms[0]).name)}</b> 지출이 늘었어요` : ''}. 그 기간에는 앱이 장바구니에 먼저 담아 보자고 살짝 알려 드릴게요.` : `주기에 따른 소비 차이가 크지 않아요. 가장 많이 쓴 시기는 ${PHASE[hi]}예요.`}</p>`;
 }
 
 /* ───── 우리/설정 ───── */
@@ -572,6 +572,7 @@ function renderOnboard() {
   if (OB.step === 0) {
     root.innerHTML = `<div class="ob">
       <div class="hero" style="margin-top:8px">${venn({ me: 420000, us: 610000, you: 380000 }).replace(/>나</, '>나<').replace(/>배우자</g, '>너<')}</div>
+      <div class="row" style="gap:10px;margin-top:6px"><img src="mascot/budger-happy.svg" alt="" width="44" height="44"><b style="font-size:20px;letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
       <h1>나와 너, 그리고 우리.<br>세 지갑으로 보는 가계부</h1>
       <p class="lead">둘이 같이 쓰되, 무엇을 보여 줄지는 각자 정해요. 카드 문자를 붙여넣으면 알아서 기록하고, 지역화폐와 정산까지 챙겨요.</p>
       <div style="margin-top:auto;display:grid;gap:10px">
@@ -1115,7 +1116,7 @@ function sheetBudget() {
 function sheetSettle() {
   openSheet(`<h3 id="sheetTitle">정산 비율</h3>
     <p class="muted small" style="margin-top:-6px">${usName()} 지출을 어떤 비율로 나눌지 정해요. 소득 비율로 나누는 부부도 많아요.</p>
-    <div class="total"><b class="num" style="font-size:28px;color:var(--me)">${esc(myName())} <span id="rv">${S.settle.ratio}</span></b><b class="num" style="font-size:28px;color:var(--you)"><span id="rv2">${100 - S.settle.ratio}</span> ${esc(pName())}</b></div>
+    <div class="total"><b class="num" style="font-size:28px;color:var(--me-ink)">${esc(myName())} <span id="rv">${S.settle.ratio}</span></b><b class="num" style="font-size:28px;color:var(--you-ink)"><span id="rv2">${100 - S.settle.ratio}</span> ${esc(pName())}</b></div>
     <input type="range" id="ratio" min="0" max="100" step="5" value="${S.settle.ratio}" style="width:100%;margin:18px 0;accent-color:var(--us)" aria-label="정산 비율">
     <div class="chips">${[50, 60, 40, 70, 30].map((v) => `<button class="chip" data-ratio="${v}">${v}:${100 - v}</button>`).join('')}</div>
     <button class="btn primary block" style="margin-top:18px" data-act="settle-save">저장</button>`);
@@ -1126,7 +1127,7 @@ function sheetAuto() {
   openSheet(`<h3 id="sheetTitle">문자·알림 자동 입력</h3>
     <div class="note"><div class="ic">${ic('phone')}</div><div><b>왜 '전부 자동 스캔'은 안 되나요?</b><p>아이폰은 어떤 앱도 문자를 읽을 수 없게 막혀 있고, 안드로이드도 웹앱(브라우저)에는 문자 권한이 없어요. 그래서 아래 방법으로 탭 한두 번에 기록되게 했어요.</p></div></div>
     <h2>안드로이드</h2>
-    <ol class="steps"><li>이 앱을 <b>홈 화면에 설치</b>해요 (설정 › 홈 화면에 앱으로 설치).</li><li>카드 문자를 길게 눌러 <b>공유</b> › <b>둘이 가계부</b>를 고르면 바로 읽어 와요.</li><li>여러 문자를 복사해 + › 문자 붙여넣기로 한 번에 넣을 수도 있어요.</li></ol>
+    <ol class="steps"><li>이 앱을 <b>홈 화면에 설치</b>해요 (설정 › 홈 화면에 앱으로 설치).</li><li>카드 문자를 길게 눌러 <b>공유</b> › <b>Budger</b>를 고르면 바로 읽어 와요.</li><li>여러 문자를 복사해 + › 문자 붙여넣기로 한 번에 넣을 수도 있어요.</li></ol>
     <h2>아이폰 (단축어 자동화)</h2>
     <ol class="steps"><li><b>단축어</b> 앱 › 자동화 › 새로운 자동화 › <b>메시지</b>.</li><li>'메시지에 포함' 에 <b>승인</b> 입력 (입금 알림도 받으려면 자동화를 하나 더 만들어 <b>입금</b>). <b>즉시 실행</b> 선택.</li><li>동작 추가: <b>URL 인코딩</b> (입력: 단축어 입력 › 메시지 내용).</li><li>동작 추가: <b>URL 열기</b> › 주소에 아래를 넣고 끝에 'URL 인코딩된 텍스트'를 붙여요.</li></ol>
     <div class="code" style="margin-top:8px">${esc(url)}?text=</div>
@@ -1141,7 +1142,7 @@ function sheetInstall() {
     ${standalone ? '<div class="note"><div class="ic">' + ic('check') + '</div><div><b>이미 앱으로 열려 있어요</b><p>홈 화면 아이콘으로 실행 중이에요.</p></div></div>' : ''}
     ${deferredPrompt ? `<button class="btn primary block" data-act="install-go">지금 설치하기</button>` : ''}
     <h2>아이폰 (사파리)</h2><ol class="steps"><li>사파리에서 이 페이지를 열어요.</li><li>아래쪽 <b>공유</b> 버튼 › <b>홈 화면에 추가</b>.</li><li>이름을 확인하고 <b>추가</b>.</li></ol>
-    <h2>안드로이드 (크롬, 삼성 인터넷)</h2><ol class="steps"><li>주소창 옆 메뉴 › <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>.</li><li>설치하면 문자 공유 목록에 '둘이 가계부'가 나타나요.</li></ol>`);
+    <h2>안드로이드 (크롬, 삼성 인터넷)</h2><ol class="steps"><li>주소창 옆 메뉴 › <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>.</li><li>설치하면 문자 공유 목록에 'Budger'가 나타나요.</li></ol>`);
 }
 function sheetBackup() {
   openSheet(`<h3 id="sheetTitle">백업과 복원</h3>
@@ -1204,7 +1205,7 @@ document.addEventListener('click', async (e) => {
   if (el.id === 'aUs') { el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true'); return; }
   if (d.rule) { const [k, id] = d.rule.split(':'); const o = k === 'acc' ? acc(id) : S.cats.find((c) => c.id === id); o.share = d.v; save(false); el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.copy) { copy(d.copy); return; }
-  if (d.shareurl) { shareText(`${pName()}님, 둘이 가계부에서 같이 써요. 이 링크를 열면 연결돼요.`, d.shareurl); return; }
+  if (d.shareurl) { shareText(`${pName()}님, Budger(버저) 가계부에서 같이 써요. 이 링크를 열면 연결돼요.`, d.shareurl); return; }
   if (d.cydel) { S.cycle.starts = S.cycle.starts.filter((s) => s !== d.cydel); save(false); sheetCycle(); render(); return; }
   if (d.gdel) { const g = S.goals.find((x) => x.id === d.gdel); g.deleted = true; g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }
   if (d.gadd) { const g = S.goals.find((x) => x.id === d.gadd); g.saved = (g.saved || 0) + +d.v; g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }

@@ -2,20 +2,21 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<title>둘이 가계부</title>
-<meta name="claude:search" content="둘이 쓰는 가계부 앱. 나·우리·너 세 지갑으로 지출을 나눠 보고, 항목마다 공개 범위를 정하며, 카드·은행·지역화폐 문자를 붙여넣어 자동 기록한다. 커플·부부·솔로 모드와 몸 리듬 소비 인사이트, 정산, 목표 저축을 제공하는 모바일 가계부.">
+<title>Budger</title>
+<meta name="claude:search" content="Budger(버저), 둘이 쓰는 가계부 앱. 오소리 캐릭터가 안내한다. 나·우리·너 세 지갑으로 지출을 나눠 보고, 항목마다 공개 범위를 정하며, 카드·은행·지역화폐 문자를 붙여넣어 자동 기록한다. 커플·부부·솔로 모드와 몸 리듬 소비 인사이트, 정산, 목표 저축을 제공하는 모바일 가계부.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1014">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121016">
 <meta name="color-scheme" content="light dark">
-<meta name="description" content="나·우리·너, 세 지갑으로 보는 둘이 가계부">
+<meta name="description" content="Budger(버저): 나·우리·너, 세 지갑으로 보는 둘이 가계부">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="둘이 가계부">
+<meta name="apple-mobile-web-app-title" content="Budger">
 <link rel="stylesheet" href="fonts/pretendard.css">
 <style>
 /*
@@ -26,32 +27,75 @@ COLOUR 흰 바탕과 잉크 검정, 사람별 색 두 개와 겹침색 하나. �
 TYPE   Pretendard 한 가족, 표 숫자(tabular-nums), 네 단계 크기.
 LAYOUT 폰 한 열, 하단 탭과 가운데 + 버튼, 입력은 바닥에서 올라오는 시트.
 */
+/* Budger 디자인 토큰 v1 — index.html의 :root 블록을 이 내용으로 바꾸면 된다.
+   이름은 기존 변수(--bg, --ink2, --me, --us-t …)를 그대로 유지하고 새 변수만 더했다. */
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#0e1014);
-  --bg2:light-dark(#f4f5f7,#161920);
-  --bg3:light-dark(#eceef2,#1f232c);
-  --line:light-dark(#e3e5ea,#272b35);
-  --ink:light-dark(#14161c,#eef0f4);
-  --ink2:light-dark(#5b606c,#a3a9b6);
-  --ink3:light-dark(#8a909c,#737a88);
-  --me:light-dark(#d23048,#ff6f83);
-  --you:light-dark(#1d5dab,#6aa6ff);
-  --us:light-dark(#5a2d82,#b892ff);
-  --me-t:light-dark(#fbe9ec,#3a1820);
-  --you-t:light-dark(#e6eef9,#14233b);
-  --us-t:light-dark(#efe8f6,#261a38);
-  --pos:light-dark(#0b7a55,#4fd1a0);
-  --warn:light-dark(#b45309,#f5b04c);
-  --local:light-dark(#0f766e,#47d1c3);
-  --ease-out:cubic-bezier(.23,1,.32,1);
-  --ease-drawer:cubic-bezier(.32,.72,0,1);
+  --bg:light-dark(#ffffff,#121016);
+  --bg2:light-dark(#f4f3f6,#1c1a21);
+  --bg3:light-dark(#e9e7ee,#27242d);
+  --line:light-dark(#dedce4,#34303b);
+  --ink:light-dark(#16141a,#f3f1f6);
+  --ink2:light-dark(#5c5866,#ada8b6);
+  --ink3:light-dark(#86828f,#7b7684);
+  --me:light-dark(#ff3d7f,#ff5c93);
+  --me-ink:light-dark(#c8104f,#ff86ad);
+  --me-t:light-dark(#ffe8f0,#3a1426);
+  --you:light-dark(#2b5ce6,#6e95ff);
+  --you-ink:light-dark(#1f48c2,#9cb6ff);
+  --you-t:light-dark(#e7eeff,#152042);
+  --us:light-dark(#6a2fd6,#a983ff);
+  --us-ink:light-dark(#5a1fc0,#c6abff);
+  --us-t:light-dark(#f0e8ff,#251a40);
+  --on-accent:light-dark(#16141a,#121016);
+  --on-cool:light-dark(#ffffff,#121016);
+  --pos:light-dark(#0a7049,#4fd39c);
+  --local:light-dark(#00747a,#43cdd3);
+  --local-t:light-dark(#e1f5f5,#0f2b2d);
+  --warn:light-dark(#a45a00,#ffb25a);
+  --body:light-dark(#e8572f,#ff8a68);
+  --body-ink:light-dark(#bf3a1c,#ff9a7d);
+  --body-t:light-dark(#ffece5,#3a1c14);
+  --focus:light-dark(#16141a,#f3f1f6);
+  --scrim:light-dark(rgba(18,16,22,0.42),rgba(0,0,0,0.6));
+  --s1:4px;
+  --s2:8px;
+  --s3:12px;
+  --s4:16px;
+  --s5:20px;
+  --s6:28px;
+  --s7:40px;
+  --r-sm:10px;
   --r:14px;
+  --r-lg:20px;
+  --r-sheet:28px;
+  --r-pill:999px;
+  --d-press:120ms;
+  --d-fast:160ms;
+  --d-base:220ms;
+  --d-slow:320ms;
+  --d-sheet:420ms;
+  --d-hero:640ms;
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+  --ease-spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 22.4%,1.095,1.1 26.5%,1.094,1.077 31.6%,1.019 40%,.996 47.2%,.99 55.2%,1.001 71.3%,1);
+  --font:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --safe-b:env(safe-area-inset-bottom,0px);
   --safe-t:env(safe-area-inset-top,0px);
-  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* 그림자는 light-dark()가 색에만 되므로 테마별로 */
+:root{--sh-pop:0 1px 2px rgba(18,16,22,.06), 0 8px 24px -6px rgba(18,16,22,.18);--sh-sheet:0 -10px 40px rgba(18,16,22,.16);}
+:root[data-theme=dark]{--sh-pop:0 0 0 1px rgba(255,255,255,.06), 0 12px 32px -8px rgba(0,0,0,.7);--sh-sheet:0 -10px 40px rgba(0,0,0,.6);}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--sh-pop:0 0 0 1px rgba(255,255,255,.06), 0 12px 32px -8px rgba(0,0,0,.7);--sh-sheet:0 -10px 40px rgba(0,0,0,.6);}}
+/* 글자 스타일 */
+.t-display{font:800 44px/1.0 var(--font);letter-spacing:-0.045em}
+.t-title{font:750 26px/1.15 var(--font);letter-spacing:-0.03em}
+.t-h2{font:700 18px/1.3 var(--font);letter-spacing:-0.02em}
+.t-body{font:450 16px/1.5 var(--font);letter-spacing:-0.01em}
+.t-label{font:600 14px/1.35 var(--font);letter-spacing:-0.01em}
+.t-caption{font:500 13px/1.35 var(--font);letter-spacing:0}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior:none;background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);overflow-x:clip;letter-spacing:-.01em}
@@ -59,7 +103,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font);ov
 button,input,select,textarea{font:inherit;color:inherit;letter-spacing:inherit}
 input,select,textarea{font-size:16px}
 button,[role=button],.chip,.tab{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:pointer}
-:focus-visible{outline:2px solid var(--us);outline-offset:2px;border-radius:8px}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px;border-radius:8px}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
 svg.i{width:22px;height:22px;flex:none;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 svg.i.s{width:18px;height:18px}
@@ -124,7 +168,7 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.45}
 .total{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-top:2px}
 .total .v{font-size:32px;font-weight:750;letter-spacing:-.03em;line-height:1.1}
 .total .d{font-size:13px;font-weight:600}
-.up{color:var(--me)}.down{color:var(--pos)}
+.up{color:var(--me-ink)}.down{color:var(--pos)}
 .bar{height:8px;border-radius:99px;background:var(--bg3);overflow:hidden;margin-top:12px}
 .bar i{display:block;height:100%;border-radius:99px;background:var(--ink);transition:width .5s var(--ease-out)}
 .bar i.over{background:var(--me)}
@@ -137,10 +181,10 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.45}
 .note .ic{width:36px;height:36px;border-radius:11px;display:grid;place-items:center;flex:none;background:var(--bg)}
 .note b{display:block;font-size:15px}
 .note p{margin:2px 0 0;font-size:14px;color:var(--ink2)}
-.note.me{background:var(--me-t)}.note.me .ic{color:var(--me)}
-.note.you{background:var(--you-t)}.note.you .ic{color:var(--you)}
-.note.us{background:var(--us-t)}.note.us .ic{color:var(--us)}
-.note.local .ic{color:var(--local)}
+.note.me{background:var(--me-t)}.note.me .ic{color:var(--me-ink)}
+.note.you{background:var(--you-t)}.note.you .ic{color:var(--you-ink)}
+.note.us{background:var(--us-t)}.note.us .ic{color:var(--us-ink)}
+.note.local{background:var(--local-t)}.note.local .ic{color:var(--local)}
 .note .act{margin-top:8px;display:flex;gap:8px;flex-wrap:wrap}
 .note .act .btn{min-height:36px;padding:7px 12px;font-size:14px;background:var(--bg)}
 
@@ -207,9 +251,9 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.45}
 .goal .bar{margin-top:8px}
 
 /* 시트 */
-.scrim{position:fixed;inset:0;background:rgb(10 12 16 / .38);opacity:0;pointer-events:none;transition:opacity .3s var(--ease-out);z-index:20}
+.scrim{position:fixed;inset:0;background:var(--scrim);opacity:0;pointer-events:none;transition:opacity .3s var(--ease-out);z-index:20}
 .scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:560px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;max-height:92dvh;display:flex;flex-direction:column;transform:translateY(105%);visibility:hidden;transition:transform .42s var(--ease-drawer),visibility 0s .42s;box-shadow:0 -8px 40px rgb(0 0 0 / .18)}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:21;max-width:560px;margin:0 auto;background:var(--bg);border-radius:22px 22px 0 0;max-height:92dvh;display:flex;flex-direction:column;transform:translateY(105%);visibility:hidden;transition:transform .42s var(--ease-drawer),visibility 0s .42s;box-shadow:var(--sh-sheet)}
 .sheet.on{transform:none;visibility:visible;transition:transform .42s var(--ease-drawer),visibility 0s}
 .sheet .grab{padding:10px 0 4px;display:grid;place-items:center;touch-action:none;cursor:grab}
 .sheet .grab i{width:38px;height:5px;border-radius:99px;background:var(--bg3)}
@@ -231,7 +275,7 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.45}
 .visrow button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
 .visrow button:active{transform:scale(.97)}
 .nudge{background:var(--me-t);border-radius:12px;padding:12px 14px;font-size:14px;margin-top:12px}
-.nudge b{color:var(--me)}
+.nudge b{color:var(--me-ink)}
 .parsed{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .pitem{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;background:var(--bg2)}
 .pitem input[type=checkbox]{width:22px;height:22px;accent-color:var(--ink);flex:none}
@@ -275,7 +319,7 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.45}
 .toast span{flex:1}.toast button{white-space:nowrap;flex:none;border:0;background:none;color:inherit;font-weight:700;text-decoration:underline;text-underline-offset:3px;padding:4px}
 
 .partner-view{outline:3px solid var(--you);outline-offset:-3px}
-.pvbanner{position:sticky;top:0;z-index:7;background:var(--you);color:#fff;font-size:13.5px;font-weight:600;padding:calc(8px + var(--safe-t)) 18px 8px;display:flex;gap:10px;align-items:center}
+.pvbanner{position:sticky;top:0;z-index:7;background:var(--you);color:var(--on-cool);font-size:13.5px;font-weight:600;padding:calc(8px + var(--safe-t)) 18px 8px;display:flex;gap:10px;align-items:center}
 .pvbanner button{margin-left:auto;border:0;background:rgb(255 255 255 / .2);color:#fff;border-radius:9px;padding:6px 10px;font-weight:700}
 
 /* 한 번의 연출: 두 원이 다가와 '우리'가 생긴다 */
