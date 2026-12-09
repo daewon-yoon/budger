@@ -6,7 +6,7 @@
 <meta name="claude:search" content="Budger(버저), 둘이 쓰는 가계부 앱. 오소리 캐릭터가 안내한다. 나·우리·너 세 지갑으로 지출을 나눠 보고, 항목마다 공개 범위를 정하며, 카드·은행·지역화폐 문자를 붙여넣어 자동 기록한다. 커플·부부·솔로 모드와 몸 리듬 소비 인사이트, 정산, 목표 저축을 제공하는 모바일 가계부.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#121016">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0b0e">
 <meta name="color-scheme" content="light dark">
 <meta name="description" content="Budger(버저): 나·우리·너, 세 지갑으로 보는 둘이 가계부">
 <link rel="manifest" href="manifest.webmanifest">
@@ -27,62 +27,54 @@ COLOUR 흰 바탕과 잉크 검정, 사람별 색 두 개와 겹침색 하나. �
 TYPE   Pretendard 한 가족, 표 숫자(tabular-nums), 네 단계 크기.
 LAYOUT 폰 한 열, 하단 탭과 가운데 + 버튼, 입력은 바닥에서 올라오는 시트.
 */
-/* Budger 디자인 토큰 v1 — index.html의 :root 블록을 이 내용으로 바꾸면 된다.
-   이름은 기존 변수(--bg, --ink2, --me, --us-t …)를 그대로 유지하고 새 변수만 더했다. */
+/* Budger 디자인 토큰 v2 — 심플 이즈 베스트 / 여백 / 과감
+   색은 먹과 흰 두 가지가 전부. 강조는 크기로 한다. 다크는 반전(버저도 흰 덩어리 + 먹 줄로 뒤집힘). */
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#121016);
-  --bg2:light-dark(#f4f3f6,#1c1a21);
-  --bg3:light-dark(#e9e7ee,#27242d);
-  --line:light-dark(#dedce4,#34303b);
-  --ink:light-dark(#16141a,#f3f1f6);
-  --ink2:light-dark(#5c5866,#ada8b6);
-  --ink3:light-dark(#86828f,#7b7684);
-  --me:light-dark(#ff3d7f,#ff5c93);
-  --me-ink:light-dark(#c8104f,#ff86ad);
-  --me-t:light-dark(#ffe8f0,#3a1426);
-  --you:light-dark(#2b5ce6,#6e95ff);
-  --you-ink:light-dark(#1f48c2,#9cb6ff);
-  --you-t:light-dark(#e7eeff,#152042);
-  --us:light-dark(#6a2fd6,#a983ff);
-  --us-ink:light-dark(#5a1fc0,#c6abff);
-  --us-t:light-dark(#f0e8ff,#251a40);
-  --on-accent:light-dark(#16141a,#121016);
-  --on-cool:light-dark(#ffffff,#121016);
-  --pos:light-dark(#0a7049,#4fd39c);
-  --local:light-dark(#00747a,#43cdd3);
-  --local-t:light-dark(#e1f5f5,#0f2b2d);
-  --warn:light-dark(#a45a00,#ffb25a);
-  --body:light-dark(#e8572f,#ff8a68);
-  --body-ink:light-dark(#bf3a1c,#ff9a7d);
-  --body-t:light-dark(#ffece5,#3a1c14);
-  --focus:light-dark(#16141a,#f3f1f6);
-  --scrim:light-dark(rgba(18,16,22,0.42),rgba(0,0,0,0.6));
-  --s1:4px;
-  --s2:8px;
-  --s3:12px;
-  --s4:16px;
-  --s5:20px;
-  --s6:28px;
-  --s7:40px;
-  --r-sm:10px;
-  --r:14px;
-  --r-lg:20px;
-  --r-sheet:28px;
-  --r-pill:999px;
-  --d-press:120ms;
-  --d-fast:160ms;
-  --d-base:220ms;
-  --d-slow:320ms;
-  --d-sheet:420ms;
-  --d-hero:640ms;
+  --bg:light-dark(#ffffff,#0c0b0e);
+  --ink:light-dark(#141217,#f3f2f5);          /* 글자, 버저 몸, 주 버튼 */
+  --ink2:light-dark(#55505d,#aaa5b2);         /* 보조 문장 (흰 바탕 7.6:1) */
+  --ink3:light-dark(#6f6a78,#8d8896);         /* 라벨·플레이스홀더 (5.2:1) */
+  --surface:light-dark(#f5f4f7,#18161c);      /* 꼭 필요할 때만 쓰는 면(답 카드) */
+  --line:light-dark(#ebe9ee,#262329);
+  --over:light-dark(#b25e00,#ffb35c);         /* 예산 초과 숫자에만. 다른 곳엔 색 없음 */
+  --badger:var(--ink);                         /* 버저 몸 */
+  --badger-stripe:var(--bg);                   /* 버저 흰 줄·눈 = 바탕색(다크에서 자동 반전) */
+
+  /* 글자: Pretendard Variable 한 가족. 화면당 큰 숫자 하나 */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --t-answer:800 76px/1 var(--font);           /* 답 숫자. letter-spacing -0.05em */
+  --t-title:800 34px/1.15 var(--font);         /* 질문형 제목(온보딩, 답 카드 결론). -0.04em */
+  --t-lead:500 18px/1.45 var(--font);          /* 답 아래 한 문장 */
+  --t-body:500 16px/1.5 var(--font);
+  --t-label:600 15px/1.3 var(--font);          /* "오늘 써도 되는 돈" 같은 질문 라벨 */
+  --t-caption:500 13px/1.35 var(--font);       /* 출처, 기준일. 13px 미만 금지 */
+
+  /* 간격: 4 단위, 여백은 넉넉하게 */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:28px;--s7:40px;--s8:64px;--s9:120px;
+  --gutter:28px;
+  --r-pill:999px;--r-card:22px;
+  --sh-bar:0 12px 30px -10px rgba(20,18,23,.4);     /* 떠 있는 입력창 하나에만 */
+
+  /* 모션 (Emil Kowalski): UI는 300ms 미만, ease-in 금지, transform·opacity만 */
   --ease-out:cubic-bezier(.23,1,.32,1);
   --ease-in-out:cubic-bezier(.77,0,.175,1);
   --ease-drawer:cubic-bezier(.32,.72,0,1);
   --ease-spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 22.4%,1.095,1.1 26.5%,1.094,1.077 31.6%,1.019 40%,.996 47.2%,.99 55.2%,1.001 71.3%,1);
-  --font:"Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
-  --safe-b:env(safe-area-inset-bottom,0px);
-  --safe-t:env(safe-area-inset-top,0px);
+  --d-press:120ms;--d-fast:160ms;--d-base:220ms;--d-number:420ms;--d-sheet:420ms;
+}
+:root{
+  /* v1 이름 호환: 색은 먹·흰 + 초과 주황 하나. 사람은 색이 아니라 모양(● 나 ○ 너 ◐ 우리) */
+  --bg2:var(--surface);--bg3:var(--line);
+  --me:var(--ink);--me-ink:var(--ink);--me-t:var(--surface);
+  --you:var(--ink2);--you-ink:var(--ink2);--you-t:var(--surface);
+  --us:var(--ink);--us-ink:var(--ink);--us-t:var(--surface);
+  --on-accent:var(--bg);--on-cool:var(--bg);
+  --pos:var(--ink);--local:var(--ink);--local-t:var(--surface);--warn:var(--over);
+  --body:var(--ink2);--body-ink:var(--ink2);--body-t:var(--surface);
+  --focus:var(--ink);--scrim:light-dark(rgba(20,18,23,.36),rgba(0,0,0,.6));
+  --r-sm:10px;--r:16px;--r-lg:22px;--r-sheet:28px;--d-slow:320ms;--d-hero:420ms;
+  --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px);
 }
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 /* 그림자는 light-dark()가 색에만 되므로 테마별로 */
@@ -433,6 +425,57 @@ body:has(#app[data-tab=badger]) .toast{bottom:calc(132px + var(--safe-b))}
 .fab{position:fixed;right:max(16px,calc(50vw - 264px));bottom:calc(76px + var(--safe-b));z-index:5;width:56px;height:56px;border-radius:18px;border:0;background:var(--ink);display:grid;place-items:center;box-shadow:var(--sh-pop);transition:transform var(--d-press) var(--ease-out)}
 .fab:active{transform:scale(.92)}.fab svg{stroke:var(--bg);width:26px;height:26px;stroke-width:2.2}
 @media (prefers-reduced-motion:reduce){.brow,.bub.me{animation:none}}
+
+/* ── 홈 = 수위 (디자인 v2) ── */
+.tide{position:relative;min-height:calc(100dvh - 140px)}
+.tide-a{position:relative;z-index:2;padding:calc(56px + var(--safe-t)) 10px 0}
+.tide-a .q{margin:0;font:var(--t-label);color:var(--ink3)}
+.tide-a .n{display:block;border:0;background:none;color:inherit;padding:0;margin:10px 0 0;font:var(--t-answer);font-size:clamp(56px,19vw,76px);letter-spacing:-.05em;white-space:nowrap;font-variant-numeric:tabular-nums;text-align:left}
+.tide-a .n small{font-size:.4em;letter-spacing:-.02em;margin-left:4px}
+.tide-a .n.over{color:var(--over)}
+.tide-a .n .d{display:inline-block;animation:roll var(--d-number) var(--ease-out) both}
+@keyframes roll{from{transform:translateY(.35em);opacity:0;filter:blur(4px)}}
+.tide-a .title{margin:12px 0 0;font:var(--t-title);font-size:clamp(34px,11vw,44px);letter-spacing:-.04em}
+.tide-a .lead{margin:14px 0 0;font:var(--t-lead);color:var(--ink2);text-wrap:balance;word-break:keep-all}
+.tide-a .lead b{color:var(--ink)}
+.tide-a .path{margin:18px 0 0;font:700 17px/1.4 var(--font);color:var(--ink)}
+.tide-a .link,.misslink{border:0;background:none;padding:10px 0;font:600 15px/1 var(--font);color:var(--ink);text-decoration:underline;text-underline-offset:5px;text-decoration-color:var(--line)}
+.misslink{position:relative;z-index:2;margin:6px 10px 0}
+.tide .water{position:fixed;left:0;right:0;bottom:0;height:var(--h);background:var(--surface);border-top:3px solid var(--ink);z-index:1;transition:height var(--d-number) var(--ease-out)}
+.tide.dry .water{height:0;border-top-color:transparent}
+.tide .perch{position:fixed;left:50%;width:min(51vw,260px);transform:translateX(-50%);bottom:calc(var(--h) - min(51vw,260px) * .2);z-index:0;transition:bottom var(--d-number) var(--ease-out)}
+.tide .perch.onbar{bottom:calc(122px + var(--safe-b));width:min(36vw,170px);z-index:0}
+.bz{display:block;width:100%;height:auto}.bz .b{fill:var(--badger)}.bz .s{fill:var(--badger-stripe)}
+.mascot .bz{width:100%}.mascot.av{display:block}
+.tide .hints{position:fixed;left:0;right:0;bottom:calc(136px + var(--safe-b));z-index:3;display:flex;justify-content:center;gap:4px 18px;flex-wrap:wrap;padding:0 16px}
+.tide .hints button{border:0;background:none;color:var(--ink3);font:500 14px/1 var(--font);padding:10px 2px}
+.tide.dry .hints{display:none}
+.tide-a.reply .back{border:0;background:none;width:40px;height:40px;margin:-8px 0 8px -10px;display:grid;place-items:center;color:var(--ink2)}
+.tide-a.reply .me{justify-self:end;margin:0 0 18px auto;width:fit-content;max-width:85%;background:var(--surface);border-radius:22px;padding:12px 18px;font-weight:600}
+.tide-a.reply .a>p:first-child{font-size:24px;font-weight:700;line-height:1.35;letter-spacing:-.02em;margin:0}
+.tide-a.reply .a>p:first-child b{font-weight:800}
+.tide-a.reply .a .rcard{box-shadow:none;background:var(--surface)}
+.tide-a.reply .a .act .btn:not(.primary){background:var(--surface)}
+.tide .perch.low{width:min(34vw,160px);bottom:calc(var(--h) - min(34vw,160px) * .2)}
+.tide.first .perch{bottom:calc(140px + var(--safe-b));width:min(40vw,190px)}
+.tide.first .water{display:none}
+.ask-first .bigin{display:flex;align-items:baseline;gap:6px;margin-top:40px;border-bottom:3px solid var(--ink);padding-bottom:8px}
+.ask-first .bigin input{border:0;background:none;outline:none;font:800 64px/1 var(--font);letter-spacing:-.04em;width:100%;color:var(--ink);padding:0}
+.ask-first .bigin span{font:700 30px/1 var(--font);white-space:nowrap}
+.ask-first .cta{position:fixed;left:20px;right:20px;bottom:calc(76px + var(--safe-b));height:60px;border:0;border-radius:99px;background:var(--ink);color:var(--bg);font:700 18px/1 var(--font);z-index:4}
+#app[data-tab=badger] .tabs{background:transparent;border-top:0;backdrop-filter:none;-webkit-backdrop-filter:none;z-index:6}
+#app[data-tab=badger]:has(.tide.first) .bbar{display:none}
+/* 입력창: 화면에 하나뿐인 그림자 */
+.bbar{background:none!important;padding:8px 16px}
+.bin{height:60px;border-radius:99px;background:var(--bg)!important;box-shadow:var(--sh-bar)!important;padding:0 8px 0 18px!important}
+.bin .input{font:500 17px/1 var(--font)}
+.bin .send{width:44px;height:44px}
+.bin:focus-within{box-shadow:var(--sh-bar),0 0 0 1px var(--line)!important}
+.toast{left:16px!important;right:16px!important;width:auto!important;transform:translate(0,16px)!important;max-width:528px;margin:0 auto;border-radius:18px!important;padding:16px 12px 16px 20px!important;font:600 15px/1.35 var(--font)!important}
+.toast.on{transform:translate(0,0)!important}
+.toast button{background:color-mix(in srgb,var(--bg) 16%,transparent)!important;text-decoration:none!important;border-radius:12px!important;padding:10px 12px!important}
+body:has(#app[data-tab=badger]) .toast{bottom:calc(132px + var(--safe-b))}
+@media (prefers-reduced-motion:reduce){.tide-a .n .d{animation:none}.tide .water,.tide .perch{transition:none}}
 </style>
 </head>
 <body>
@@ -442,6 +485,7 @@ body:has(#app[data-tab=badger]) .toast{bottom:calc(132px + var(--safe-b))}
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <noscript><p style="padding:24px">자바스크립트를 켜야 가계부를 쓸 수 있어요.</p></noscript>
 <script src="config.js"></script>
+<script src="mascot.js"></script>
 <script src="core.js"></script>
 <script src="tax.js"></script>
 <script src="parser.js"></script>

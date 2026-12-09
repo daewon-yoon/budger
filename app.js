@@ -304,7 +304,7 @@ function render() {
     </header>
     <main>${views[UI.tab]()}</main>
     ${UI.tab !== 'set' ? `<form class="bbar" id="bForm" autocomplete="off">
-      <div class="bin"><button type="button" class="plus" data-act="add" aria-label="직접 기록하기">${ic('plus', 's')}</button><input id="bIn" class="input" enterkeyhint="send" placeholder="${UI.tab === 'fin' ? '주담대 3억 4.1% 30년' : UI.tab === 'book' ? '이번 달 카페 얼마 썼어?' : '쓴 돈, 궁금한 것 뭐든: 점심 12000 카드'}" aria-label="오소리에게 말하기">
+      <div class="bin"><button type="button" class="plus" data-act="add" aria-label="직접 기록하기">${ic('plus', 's')}</button><input id="bIn" class="input" enterkeyhint="send" placeholder="${UI.tab === 'fin' ? '주담대 3억 4.1% 30년' : UI.tab === 'book' ? '카페 얼마 썼어?' : '물어보거나 적어요'}" aria-label="오소리에게 말하기">
       <button class="send" type="submit" aria-label="보내기">${ic('out')}</button></div>
     </form>` : ''}
     <nav class="tabs" aria-label="메뉴">
@@ -345,13 +345,13 @@ function wonK(n) {
 }
 /* B1 결제 직후 한 줄 */
 function afterLine(list) {
-  const sp = list.filter((t) => t && SPENDS.has(t.t) && t.date === today());
+  const sp = list.filter((t) => t && SPENDS.has(t.t) && ymOf(t.date) === ymOf(today()));
   if (!sp.length || !S.budget) return '';
-  const p = monthPlan();
-  const left = p.leftToday;
+  const left = monthLeft();
   const head = sp.length === 1 ? `${sp[0].merchant || '지출'} ${won(sp[0].amt)}` : `${sp.length}건 ${won(sp.reduce((a, t) => a + t.amt, 0))}`;
-  return left >= 0 ? `${head} → 오늘 남은 돈 약 ${wonK(left)}` : `${head} → 오늘 ${wonK(-left)} 넘었어요`;
+  return left >= 0 ? `${head} · 이번 달 ${wonK(left)} 남음` : `${head} · 이번 달 ${wonK(-left)} 넘음`;
 }
+function monthLeft() { const p = monthPlan(); return p.free - p.todayS; }
 function pingAfter(list) {
   const line = afterLine(list); if (!line) return '';
   const n = S.notify; if (!n?.on || !('Notification' in window) || Notification.permission !== 'granted') return line;
@@ -429,7 +429,7 @@ function viewFin() {
   </section>
   <h2>갚는 돈 <small><button class="btn ghost" data-act="loan-new">추가</button></small></h2>
   ${loans.length ? `<div class="list">${loans.map((l) => { const r = loanRow(l); return `<button class="li" data-loan="${l.id}">${ic('bank')}<span class="t">${esc(l.name)}${l.owner === 'us' ? ` <small class="us-tag" style="display:inline">${esc(usName())}</small>` : ''}<small>잔액 ${wonK(l.bal)} · ${l.rate}% · 월 ${wonK(r.pay)} · ${l.months}개월 남음</small></span>${ic('right', 's')}</button>`; }).join('')}</div>
-    ${dsr != null ? `<p class="small muted" style="margin:8px 2px 0">연 원리금 ${wonK(yearPay)} · 총급여 대비 DSR 약 ${dsr}% (규제 기준은 대출마다 달라요, 확인 필요)</p>` : ''}`
+    ${dsr != null ? (() => { const R = GGBTax.RULES.dsr; const tot = loans.reduce((a, l) => a + l.bal, 0); return `<p class="small muted" style="margin:8px 2px 0">연 원리금 ${wonK(yearPay)} · DSR 약 <b>${dsr}%</b>${R ? ` · 은행 기준 ${R.limits.bank * 100}%, 비은행 ${R.limits.nonBank * 100}%${tot <= R.appliesWhenTotalLoansOver ? ' (총대출 1억 이하라 보통 적용 안 돼요)' : ''}` : ''}. ${R ? esc(R.disclaimer) + ` 기준일 ${R.asOf}.` : ''}</p>`; })() : ''}`
     : `<p class="quiet">등록된 대출이 없어요. 오소리에게 "주담대 3억 4.1% 30년"처럼 말해도 돼요.</p>`}
   <h2>모이는 돈 <small><button class="btn ghost" data-act="goals">목표</button></small></h2>
   ${S.goals.filter((g) => !g.deleted).length ? `<div class="list">${S.goals.filter((g) => !g.deleted).map((g) => `<button class="li" data-act="goals">${ic('target')}<span class="t">${esc(g.name)}<small>${wonK(g.saved || 0)}${g.target ? ` / ${wonK(g.target)} · ${Math.round(((g.saved || 0) / g.target) * 100)}%` : ''}</small></span></button>`).join('')}</div>` : '<p class="quiet">모으기 목표가 없어요.</p>'}
@@ -460,6 +460,7 @@ function sheetLoan(id, draft) {
     <div class="seg" role="group" aria-label="공개 범위" style="margin-bottom:12px">${[['private', '나만'], ['amount', '금액만'], ['full', '공유']].map(([k, l]) => `<button data-lshare="${k}" aria-pressed="${L.share === k}">${l}</button>`).join('')}</div>` : ''}
     ${r ? `<div class="sum"><div><span>다음 달 납입</span><b class="num">${won(r.pay)}</b></div><div><span>이자</span><b class="num">${won(r.int)}</b></div><div><span>원금</span><b class="num">${won(r.prin)}</b></div></div>
       <p class="small muted" style="margin:8px 2px 0">완납까지 ${T.months}개월 · 남은 이자 합계 ${wonK(T.int)}. 이자는 고정 지출로, 원금은 빚이 줄어든 것으로 기록돼요.</p>
+      ${(() => { const H = GGBTax.RULES.housingLoans; if (!H) return ''; if (L.kind === 'mortgage') { const m = H.mortgageInterestDeduction; return `<p class="small muted" style="margin:6px 2px 0">세금: 요건이 맞으면 주담대 이자는 연 최대 ${wonK(m.limits[0].limit)}까지 소득공제돼요 (기준시가 6억 이하, 무주택·1주택 세대주 등). <b>확인 필요</b></p>`; } if (L.kind === 'jeonse') { const j = H.leaseLoanRepaymentDeduction; return `<p class="small muted" style="margin:6px 2px 0">세금: 요건이 맞으면 전세대출 원리금 상환액의 ${j.rate * 100}%를 연 ${wonK(j.limit)}까지 소득공제받아요 (주택청약 공제와 합산). <b>확인 필요</b></p>`; } return ''; })()}
       <h2 style="margin-top:20px">중도상환 해 보면</h2>
       <div class="row" style="gap:8px"><input class="input grow" id="pAmt" inputmode="numeric" placeholder="갚을 금액 예: 3000만"><input class="input" id="pFee" inputmode="decimal" placeholder="수수료 %" style="width:96px"></div>
       <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-act="loan-prepay" data-pmode="term">기간 줄이기</button><button class="btn grow" data-act="loan-prepay" data-pmode="pay">월 납입 줄이기</button></div>
@@ -497,18 +498,29 @@ function monthPlan(ref = today()) {
   const tomorrow = daysLeft > 1 ? (free - todayS) / (daysLeft - 1) : 0;
   return { ym, M, before, todayS, futureFix, save, free, perDay, leftToday, tomorrow, daysLeft, daysIn, spent: before + todayS };
 }
+// 넘었을 때 길 한 줄: 판정 대신 방법 하나
+function overPath(short, p) {
+  const by = {};
+  for (const t of inMonth(myTx(), p.ym)) { if (t.t !== 'spend' || t.recurId || t.loanId || G_FIX.has(t.cat)) continue; const c = t.cat; (by[c] ||= { sum: 0, n: 0 }); by[c].sum += t.amt; by[c].n++; }
+  const pick = Object.entries(by).filter(([c]) => G_JOY.has(c) || c === 'food').sort((a, b) => b[1].sum - a[1].sum)[0];
+  if (!pick) return `남은 날 ${wonK(short)} 덜 쓰면 맞춰져요`;
+  const name = cat(pick[0]).name.split('·')[0], avg = pick[1].sum / pick[1].n, n = Math.ceil(short / Math.max(1, avg));
+  return n <= 4 ? `${name} ${n === 1 ? '한' : n === 2 ? '두' : n === 3 ? '세' : '네'} 번 줄이면 맞춰져요` : `${name}에서 ${wonK(short)} 줄이면 맞춰져요`;
+}
 function todayAnswer() {
   const T = today(), p = monthPlan(T), d = +T.slice(8);
   if (!p.M) return { kind: 'ask' };
-  if (S.payday && d === S.payday) return { kind: 'plan', q: '이번 달 계획', big: wonK(Math.max(0, p.M - p.futureFix - p.save)), line: `고정 지출 ${wonK(p.futureFix)}${p.save ? `, 저축 ${wonK(p.save)}` : ''} 빼고 자유롭게 쓸 돈이에요`, p };
+  const left = p.free - p.todayS;
+  const ratio = Math.max(0, Math.min(1, left / Math.max(1, p.M - p.save)));
+  const pd = S.payday ? diffDays(T, d < S.payday ? `${ymOf(T)}-${pad(Math.min(S.payday, p.daysIn))}` : GGBCore.clampDay(ymShift(ymOf(T), 1), S.payday)) : 0;
+  const lead = S.payday ? (pd ? `월급날까지 ${pd}일` : '오늘 월급날이에요') : `이번 달 ${p.daysLeft - 1 ? p.daysLeft - 1 + '일 남음' : '오늘이 마지막 날'}`;
   if (couple() && p.daysLeft <= 3) {
     const st = settlement(p.ym);
-    if (st.diff && Math.abs(st.diff) <= 5000) return { kind: 'settle', q: '이번 달 정산', big: '퉁쳐도 돼요', line: `차이가 ${won(Math.abs(st.diff))}뿐이에요`, p };
-    if (st.diff) return { kind: 'settle', q: '이번 달 정산', big: wonK(Math.abs(st.diff)), exact: won(Math.abs(st.diff)), line: st.diff > 0 ? `${pName()}님이 나에게 보내면 맞아요` : `내가 ${pName()}님에게 보내면 맞아요`, p, act: 'settle-now' };
+    if (st.diff && Math.abs(st.diff) <= 5000) return { kind: 'settle', q: `${+p.ym.slice(5)}월 정산`, title: '퉁쳐도 돼요', line: `차이가 ${won(Math.abs(st.diff))}뿐이에요`, ratio, pose: 'sleep', p };
+    if (st.diff) return { kind: 'settle', q: `${+p.ym.slice(5)}월 정산`, big: wonK(Math.abs(st.diff)), exact: won(Math.abs(st.diff)), line: st.diff > 0 ? `${pName()}님이 나에게 보내면 맞아요` : `내가 ${pName()}님에게 보내면 맞아요`, ratio, pose: 'default', p, act: 'settle-now' };
   }
-  if (p.free - p.todayS < 0) return { kind: 'over', q: '이번 달 예산보다', big: wonK(-(p.free - p.todayS)), exact: won(-(p.free - p.todayS)), line: '더 썼어요. 남은 날은 꼭 필요한 것만 써요', p, neg: true };
-  if (p.leftToday < 0) return { kind: 'over', q: '오늘은 하루 예산보다', big: wonK(-p.leftToday), exact: won(-p.leftToday), line: `더 썼어요. 내일부터 하루 ${wonK(p.tomorrow)}이면 맞춰져요`, p, neg: true };
-  return { kind: 'today', q: '오늘 써도 되는 돈', big: wonK(p.leftToday), exact: won(p.leftToday), line: `하루 ${wonK(p.perDay)} 중 ${p.todayS ? wonK(p.todayS) + ' 썼어요' : '아직 안 썼어요'}${couple() ? ` · ${usName()} 생활비 포함` : ''}`, p };
+  if (left < 0) return { kind: 'over', q: '이번 달 남은 돈', big: '−' + wonK(-left), exact: '−' + won(-left), line: lead, path: overPath(-left, p), ratio: 0, pose: 'blank', p, neg: true };
+  return { kind: 'left', q: '이번 달 남은 돈', big: wonK(left), exact: won(left), line: lead, ratio, pose: 'default', p };
 }
 function missed() {
   const out = [];
@@ -519,21 +531,27 @@ function missed() {
   if (GGBCore.radar(myTx(), today(), known).length) out.push(`<button class="miss" data-tab="home">새 고정 지출 발견</button>`);
   return out.slice(0, 3);
 }
+const numHTML = (str) => esc(str).replace(/\s?원$/, '<small>원</small>');
+function rollHTML(str, animate) { return animate ? numHTML(str).replace(/<small>.*<\/small>|./g, (c, i) => (c.startsWith('<') ? c : `<span class="d" style="animation-delay:${Math.min(i, 8) * 18}ms">${c === ' ' ? '&nbsp;' : c}</span>`)) : numHTML(str); }
 function answerHero() {
   const a = todayAnswer();
-  if (a.kind === 'ask') return `<section class="answer ask">
-    ${mascot('happy', 'hero-m')}
-    <h2>한 달에 얼마로 살고 싶어요?</h2>
-    <p class="muted">이것만 알면 오늘 써도 되는 돈을 바로 알려 드려요.</p>
-    <div class="bin" style="margin-top:14px"><input id="mIn" class="input" inputmode="numeric" placeholder="예: 250만" aria-label="한 달 생활비"><button class="send" data-act="monthly-save" aria-label="정하기">${ic('check')}</button></div>
+  if (a.kind === 'ask') return `<section class="tide-a ask-first">
+    <p class="q">하나만 물어볼게요</p>
+    <h1 class="title">한 달에 얼마로<br>살고 싶어요?</h1>
+    <label class="bigin"><input id="mIn" inputmode="numeric" placeholder="200" aria-label="한 달 생활비 (만 원)"><span>만 원</span></label>
+    <p class="lead">나머지는 오소리가 알아서 맞춰요.</p>
+    <button class="cta" data-act="monthly-save">시작</button>
   </section>`;
-  const ms = missed();
-  return `<section class="answer ${a.neg ? 'neg' : ''}" aria-live="polite">
+  const shown = UI.exact && a.exact ? a.exact : a.big;
+  const changed = UI.lastBig && UI.lastBig !== shown && !a.title;
+  const prev = UI.flashPrev && Date.now() - UI.flashAt < 8000 ? UI.flashPrev : '';
+  UI.lastBig = shown;
+  return `<section class="tide-a" aria-live="polite">
     <p class="q">${esc(a.q)}</p>
-    <button class="big num" data-act="exact" aria-label="정확한 금액 보기">${a.neg ? '<span class="sr">초과</span>' : ''}${esc(UI.exact && a.exact ? a.exact : a.big)}</button>
-    <p class="line">${esc(a.line)}</p>
-    ${a.act ? `<div class="act" style="justify-content:center;display:flex;margin-top:10px"><button class="btn" data-act="${a.act}">정산하기</button></div>` : ''}
-    ${ms.length ? `<button class="misslink" data-say="뭐 놓친 거 없어?">확인할 것 ${ms.length}개</button>` : ''}
+    ${a.title ? `<h1 class="title">${esc(a.title)}</h1>` : `<button class="n num ${a.neg ? 'over' : ''}" data-act="exact" aria-label="${esc(a.exact || shown)}">${rollHTML(shown, changed)}</button>`}
+    <p class="lead">${prev && !a.neg ? `<s>${esc(prev)}</s>에서 줄었어요` : esc(a.line)}</p>
+    ${a.path ? `<p class="path">${esc(a.path)}</p>` : ''}
+    ${a.act ? `<button class="link" data-act="${a.act}">정산하기</button>` : ''}
   </section>`;
 }
 function buyAnswer(amt, what) {
@@ -542,8 +560,8 @@ function buyAnswer(amt, what) {
   let head, sub = '';
   if (!p.M) head = '한 달 생활비를 먼저 알려 주면 판단해 드릴게요.';
   else if (couple() && amt >= big) { head = `${won(amt)}이면 큰 지출이에요. ${pName()}님과 얘기해 봐요.`; sub = `사면 남은 날 하루 ${won(Math.max(0, Math.floor((p.free - p.todayS - amt) / Math.max(1, p.daysLeft) / 100) * 100))}으로 줄어요.`; }
-  else if (amt <= p.leftToday) { head = '사도 돼요.'; sub = `오늘 여유 ${won(Math.floor(p.leftToday / 100) * 100)} 안이에요.`; }
-  else if (amt <= p.free - p.todayS) { const nd = Math.floor((p.free - p.todayS - amt) / Math.max(1, p.daysLeft) / 100) * 100; head = '살 수는 있는데, 이번 달 여유가 줄어요.'; sub = `하루 ${won(Math.floor(p.perDay / 100) * 100)} → ${won(nd)}`; }
+  else if (amt <= (p.free - p.todayS) * 0.25) { head = '사도 돼요.'; sub = `대신 이번 달 남은 돈이 ${wonK(p.free - p.todayS - amt)}이 돼요.`; }
+  else if (amt <= p.free - p.todayS) { const nd = Math.floor((p.free - p.todayS - amt) / Math.max(1, p.daysLeft) / 100) * 100; head = '살 수는 있는데, 이번 달 여유가 많이 줄어요.'; sub = `이번 달 남은 돈 ${wonK(p.free - p.todayS)} → ${wonK(p.free - p.todayS - amt)} (하루 ${wonK(nd)})`; }
   else { head = '이번 달 예산으로는 빠듯해요.'; sub = `남은 여유는 ${won(Math.max(0, Math.floor(p.free - p.todayS)))}예요. 24시간 장바구니에 담아 둘까요?`; }
   const pay = GGBTax.payAdvice(e, !!loc);
   return `<p><b>${esc(head)}</b></p>${sub ? `<p class="small">${esc(sub)}</p>` : ''}<p class="small muted">${esc(pay)}</p>
@@ -565,7 +583,7 @@ function okAnswer() {
 
 /* ───── 오소리 (첫 화면: 말하면 기록·세무·카드·비서) ───── */
 const BADGER_EX = ['점심 12000 카드', '에어팟 35만 사도 돼?', '연말정산 얼마나 받을까?', '이번 달 카페 얼마 썼어?'];
-const mascot = (k = 'default', cls = '') => `<img class="mascot ${cls}" src="mascot/budger-${k}.svg" alt="" width="40" height="40">`;
+const mascot = (k = 'default', cls = '') => `<span class="mascot ${cls}">${(window.BADGER || {})[k] || ''}</span>`;
 function taxCtx() {
   const year = new Date().getFullYear();
   return { year, gross: S.tax.gross || 0, children: S.tax.children || 0, usage: GGBTax.usage(myTx(), S.accs, year) };
@@ -595,6 +613,7 @@ function classifyIntent(q) {
   if (/괜찮아|괜찮을까|어때\?*$|잘\s*하고|이대로/.test(s)) return 'ok';
   if (/누가\s*(?:누구|얼마)|누가\s*얼마/.test(s)) return 'settle';
   if (/놓친|할\s*일|뭐\s*없어/.test(s)) return 'todo';
+  if (/하루|오늘\s*얼마/.test(s) && !GGBCore.parseAmount(s)) return 'daily';
   if (/대출|주담대|전세\s*대출|마통|마이너스\s*통장|학자금|빚/.test(s) && /%|년|개월/.test(s) && GGBCore.parseLoan(s)?.bal) return 'loan';
   if (/대출|빚|주담대/.test(s) && /얼마|남았|언제|갚/.test(s)) return 'loanq';
   if (/순자산|자산|재산/.test(s)) return 'worth';
@@ -615,8 +634,15 @@ function badgerSay(q) {
     const rs = GGBCore.parseNL(q, { today: today(), accs: S.accs, partnerWords: [pName(), '와이프', '아내', '남편', '신랑', '여보', '자기'].filter(Boolean) });
     const ok = rs.filter((r) => r.ok), bad = rs.filter((r) => !r.ok);
     const txs = ok.map(draftToTx);
+    const before = todayAnswer();
     addToInbox(txs.map((t) => ({ ...t })), 'badger');
     m.ids = txs.map((t) => t.id); m.bad = bad.map((r) => r.raw);
+    if (txs.length) {
+      const list = m.ids.map((id) => S.txs.find((t) => t.id === id)).filter(Boolean);
+      UI.flashPrev = before.big || ''; UI.flashAt = Date.now();
+      S.chat.push(m); confirmMany(list, `${list.length}건 기록했어요`);
+      if (!bad.length) { UI.reply = null; save(false); render(); return; }
+    }
   }
   if (intent === 'loan') m.loan = GGBCore.parseLoan(q);
   if (intent === 'buy') { const a = GGBCore.parseAmount(q); m.amt = a.amt; m.what = (q.slice(0, a.start) + q.slice(a.end)).replace(/사도\s*돼\??|살까\??|사고\s*싶어|지를까\??|질러도\s*돼\??|이거|원|\?/g, ' ').replace(/\s+/g, ' ').trim(); }
@@ -626,10 +652,10 @@ function badgerSay(q) {
     const arr = inMonth(myTx(), ym).filter((t) => !c || t.cat === c.id);
     m.ym = ym; m.cat = c?.id || ''; m.sum = arr.reduce((a, t) => a + spendVal(t), 0); m.n = arr.filter((t) => spendVal(t) > 0).length;
   }
-  S.chat.push(m);
+  if (!S.chat.includes(m)) S.chat.push(m);
   if (S.chat.length > 80) S.chat = S.chat.slice(-80);
-  save(false); render();
-  requestAnimationFrame(() => { const f = $('.chat'); if (f) scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); });
+  UI.reply = m.id;
+  save(false); render(); scrollTo(0, 0);
 }
 function recordCard(t) {
   const c = cat(t.cat), a = acc(t.acc);
@@ -689,6 +715,7 @@ function badgerReply(m) {
     }
     case 'brief': return `<p>오늘 브리핑이에요.</p>${briefing()}`;
     case 'buy': return buyAnswer(m.amt, m.what);
+    case 'daily': { const p = monthPlan(); if (!p.M) return '<p>한 달 생활비를 먼저 알려 주세요.</p>'; return p.leftToday >= 0 ? `<p><b>오늘은 ${wonK(p.leftToday)}까지 괜찮아요.</b></p><p class="small muted">남은 ${p.daysLeft}일로 나누면 하루 ${wonK(p.perDay)}이에요.</p>` : `<p><b>오늘은 하루 몫보다 ${wonK(-p.leftToday)} 더 썼어요.</b></p><p class="small muted">내일부터 하루 ${wonK(p.tomorrow)}이면 맞아요.</p>`; }
     case 'loan': { const L = m.loan; const ok = L.rate && L.months; const r = ok ? GGBCore.loanSchedule({ ...L, months: L.months })[0] : null;
       return `<p>${esc(LOAN_KIND[L.kind])} ${wonK(L.bal)}${L.rate ? ` · ${L.rate}%` : ''}${L.months ? ` · ${L.months}개월` : ''} · ${LOAN_METHOD[L.method]}로 읽었어요.</p>${r ? `<p>매달 <b class="num">${won(r.pay)}</b> (이자 ${won(r.int)} + 원금 ${won(r.prin)})</p>` : '<p class="small muted">금리와 기간도 알려 주면 상환표를 만들어요.</p>'}<div class="act"><button class="btn primary" data-loandraft="${esc(JSON.stringify(L))}">등록하기</button></div>`; }
     case 'loanq': { const ls = (S.loans || []).filter((l) => !l.done); if (!ls.length) return '<p>등록된 대출이 없어요. "주담대 3억 4.1% 30년"처럼 말해 주세요.</p>';
@@ -715,14 +742,25 @@ function briefing() {
   return `<ul class="brief">${items.map((x) => `<li>${x}</li>`).join('')}</ul>${nIn ? '<div class="act"><button class="btn" data-act="inbox">확인하러 가기</button></div>' : ''}`;
 }
 function viewBadger() {
-  const msgs = S.chat.slice(-30).map((m) => m.who === 'me'
-    ? `<div class="bub me"><p>${esc(m.text)}</p></div>`
-    : `<div class="brow">${mascot('default', 'av')}<div class="bub b">${badgerReply(m)}</div></div>`).join('');
-  const Q = [['이거 사도 돼?', '이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?', '우리 괜찮아?'], couple() ? ['누가 얼마 보내?', '누가 얼마?'] : ['뭐 놓친 거 없어?', '뭐 놓친 거 없어?']];
-  return `${answerHero()}
-  <div class="qchips">${Q.map(([l, q]) => `<button class="qchip" data-say="${esc(q)}">${esc(l)}</button>`).join('')}</div>
-  <div class="chat" aria-live="polite">${msgs}</div>
-  <div class="bbar-sp"></div>`;
+  const a = todayAnswer();
+  const last = UI.reply ? S.chat.find((m) => m.id === UI.reply) : null;
+  const ms = missed();
+  const flash = UI.flashAt && Date.now() - UI.flashAt < 2500;
+  const pose = last ? 'thinking' : flash ? 'happy' : a.pose || 'default';
+  const ratio = a.kind === 'ask' ? 0.35 : a.ratio;
+  const H = a.neg ? 0 : last ? 24 : Math.round(12 + ratio * 44); // 화면 높이 % (12~56)
+  const top = last ? `<section class="tide-a reply">
+      <button class="back" data-act="reply-close" aria-label="오늘 답으로">${ic('left', 's')}</button>
+      ${S.chat.filter((m) => m.who === 'me').slice(-1).map((m) => `<p class="me">${esc(m.text)}</p>`).join('')}
+      <div class="a">${badgerReply(last)}</div>
+    </section>` : answerHero();
+  return `<div class="tide ${a.neg ? 'dry' : ''} ${a.kind === 'ask' ? 'first' : ''}" style="--h:${H}dvh">
+    ${top}
+    ${!last && ms.length && a.kind !== 'ask' ? `<button class="misslink" data-say="뭐 놓친 거 없어?">확인할 것 ${ms.length}개</button>` : ''}
+    <div class="perch ${a.neg ? 'onbar' : ''} ${last ? 'low' : ''}" aria-hidden="true">${(window.BADGER || {})[pose] || ''}</div>
+    <div class="water"></div>
+    ${!last && a.kind !== 'ask' ? `<div class="hints">${[['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '하루 얼마 써도 돼?']].map(([q]) => `<button data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
+  </div>`;
 }
 
 function viewBook() {
@@ -1773,6 +1811,7 @@ document.addEventListener('click', async (e) => {
     case 'gross-save': { const v = GGBCore.parseAmount($('#grossIn')?.value || ''); if (!v) { toast('금액을 숫자로 적어 주세요'); break; } S.tax.gross = v.amt < 100000 ? v.amt * 10000 : v.amt; save(false); render(); toast('이 폰에만 저장했어요'); break; }
     case 'gross-edit': S.tax.gross = 0; save(false); UI.tab = 'badger'; badgerSay('연말정산 얼마나 받을까?'); break;
     case 'exact': UI.exact = !UI.exact; render(); break;
+    case 'reply-close': UI.reply = null; render(); break;
     case 'monthly-save': { const v = GGBCore.parseAmount($('#mIn')?.value || ''); if (!v) { toast('금액을 적어 주세요. 예: 250만'); break; } S.budget = v.amt < 10000 ? v.amt * 10000 : v.amt; S.budgetBy = 'user'; save(false); render(); break; }
     case 'wish-quick': { S.wish.push({ id: uid(), name: d.wname || '사고 싶은 것', amt: +d.wamt || 0, added: Date.now() }); save(false); toast('24시간 장바구니에 담았어요. 내일 다시 물어볼게요'); break; }
     case 'notify': {
