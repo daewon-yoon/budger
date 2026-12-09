@@ -78,7 +78,7 @@ const DEFAULT_CATS = [
   ['shop', '쇼핑', 'out'], ['trans', '교통', 'out'], ['home', '주거·공과금', 'out'], ['subs', '통신·구독', 'out'],
   ['health', '병원·약국', 'out', 'private'], ['care', '위생·생리용품', 'out', 'private'], ['beauty', '뷰티', 'out'],
   ['fun', '문화·여가', 'out'], ['date', '데이트', 'out'], ['gift', '경조사·선물', 'out'], ['edu', '교육', 'out'], ['kid', '육아', 'out'],
-  ['send', '송금', 'out'], ['save', '저축·투자', 'out'], ['etc', '기타', 'out'],
+  ['send', '송금', 'out'], ['loan', '대출 이자', 'out'], ['save', '저축·투자', 'out'], ['etc', '기타', 'out'],
   ['salary', '월급', 'in'], ['allow', '용돈', 'in'], ['side', '부수입', 'in'], ['refund', '환불', 'in'], ['inetc', '기타수입', 'in'],
 ];
 const KEYWORDS = [
@@ -127,6 +127,9 @@ function defaultState() {
     radarSeen: [],
     chat: [],
     tax: { gross: 0, children: 0 },
+    loans: [],
+    payday: 0,
+    pin: null,
     cycle: { on: false, starts: [], len: 28, plen: 5, shareCare: false },
     recur: [],
     autoSave: false,
@@ -153,7 +156,7 @@ function migrate() {
     if (!r.last) r.last = r.lastYm ? GGBCore.clampDay(r.lastYm, r.day) : today();
   }
   if (!S.settle.mode) Object.assign(S.settle, { mode: 'ratio', incMe: 0, incYou: 0, catRatio: {}, history: [] });
-  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
+  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.loans ||= []; S.assets ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
 }
 let saveT;
 function save(doSync = true) {
@@ -172,7 +175,7 @@ const pName = () => S.pprof?.name || S.partner.name || (S.me.mode === 'dating' ?
 const usName = () => (S.me.mode === 'dating' ? '데이트' : '우리');
 const SPENDS = new Set(['spend', 'out']);
 const TYPE = {
-  spend: { l: '지출', i: 'spend' }, in: { l: '입금', i: 'in' }, out: { l: '출금', i: 'out' }, xfer: { l: '이체', i: 'swap' }, charge: { l: '지역화폐', i: 'coin' }, refund: { l: '환불', i: 'in' },
+  spend: { l: '지출', i: 'spend' }, in: { l: '입금', i: 'in' }, out: { l: '출금', i: 'out' }, xfer: { l: '이체', i: 'swap' }, charge: { l: '지역화폐', i: 'coin' }, refund: { l: '환불', i: 'in' }, repay: { l: '원금 상환', i: 'bank' },
 };
 function guessCat(merchant, t) {
   if (t === 'in') return /급여|월급|salary/i.test(merchant) ? 'salary' : 'inetc';
@@ -267,7 +270,7 @@ function balances() {
   for (const t of myTx()) {
     const amt = t.amt;
     if (t.t === 'in' || t.t === 'refund') b[t.acc] = (b[t.acc] || 0) + amt;
-    else if (t.t === 'spend' || t.t === 'out') b[t.acc] = (b[t.acc] || 0) - amt;
+    else if (t.t === 'spend' || t.t === 'out' || t.t === 'repay') b[t.acc] = (b[t.acc] || 0) - amt;
     else if (t.t === 'xfer') { b[t.acc] = (b[t.acc] || 0) - amt; if (t.to) b[t.to] = (b[t.to] || 0) + amt; }
     else if (t.t === 'charge') { if (t.acc) b[t.acc] = (b[t.acc] || 0) - amt; if (t.to) b[t.to] = (b[t.to] || 0) + amt + (t.bonus || 0); }
   }
@@ -282,22 +285,30 @@ const root = $('#root');
 
 function render() {
   if (!S.onboarded) return renderOnboard();
-  const views = { badger: viewBadger, book: viewBook, us: viewTogether, set: viewSet };
+  if (S.pin && !sessionStorage.getItem('ggb.unlocked')) return lockScreen();
+  const views = { badger: viewBadger, book: viewBook, fin: viewFin, us: viewTogether, set: viewSet };
   if (!views[UI.tab]) UI.tab = 'badger';
   const showMonth = UI.tab === 'book';
   const ymLabel = (() => { const [y, m] = UI.ym.split('-').map(Number); return (y === new Date().getFullYear() ? '' : y + '년 ') + m + '월'; })();
   const online = S.hh && GGBSync.online();
-  const title = { badger: '', us: couple() ? usName() : '목표', set: '설정' }[UI.tab];
+  const title = { badger: '', fin: '재무', us: couple() ? usName() : '나', set: '설정' }[UI.tab];
   root.innerHTML = `
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
       ${showMonth ? `<h1><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><span>${ymLabel}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></h1>`
-        : `<h1>${esc(title)}</h1>`}
-      ${couple() ? `<button class="sync" data-act="sync" aria-label="동기화">${S.hh ? `<span class="dot ${online ? 'on' : ''}"></span>${online ? (S.sync.last ? '연결됨' : '연결 중') : '코드 공유'}` : `${ic('link', 's')}연결`}</button>` : ''}
+        : UI.tab === 'set' ? `<h1><button data-tab="badger" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
+      <div class="row" style="gap:6px">
+      ${couple() && UI.tab !== 'set' ? `<button class="sync" data-act="sync" aria-label="동기화">${S.hh ? `<span class="dot ${online ? 'on' : ''}"></span>${online ? (S.sync.last ? '연결됨' : '연결 중') : '코드 공유'}` : `${ic('link', 's')}연결`}</button>` : ''}
+      ${UI.tab !== 'set' ? `<button class="prof" data-tab="set" aria-label="설정">${esc((S.me.name || '나').slice(0, 1))}</button>` : ''}
+      </div>
     </header>
     <main>${views[UI.tab]()}</main>
+    ${UI.tab !== 'set' ? `<form class="bbar" id="bForm" autocomplete="off">
+      <div class="bin"><button type="button" class="plus" data-act="add" aria-label="직접 기록하기">${ic('plus', 's')}</button><input id="bIn" class="input" enterkeyhint="send" placeholder="${UI.tab === 'fin' ? '주담대 3억 4.1% 30년' : UI.tab === 'book' ? '이번 달 카페 얼마 썼어?' : '쓴 돈, 궁금한 것 뭐든: 점심 12000 카드'}" aria-label="오소리에게 말하기">
+      <button class="send" type="submit" aria-label="보내기">${ic('out')}</button></div>
+    </form>` : ''}
     <nav class="tabs" aria-label="메뉴">
-      ${tabBtn('badger', '오소리', 'msg')}${tabBtn('book', '장부', 'list')}${tabBtn('us', couple() ? usName() : '목표', couple() ? 'us' : 'target')}${tabBtn('set', '설정', 'gear')}
+      ${tabBtn('badger', '홈', 'home')}${tabBtn('book', '장부', 'list')}${tabBtn('fin', '재무', 'chart')}${tabBtn('us', couple() ? usName() : '나', couple() ? 'us' : 'user')}
     </nav>
   </div>`;
   afterRender();
@@ -309,7 +320,7 @@ const tabBtn = (id, l, i) => `<button class="tab" data-tab="${id}" ${UI.tab === 
 
 /* 사용자 눈의 카테고리 5개 (세부 카테고리는 내부 태그) */
 const GROUPS = { fix: { l: '고정', c: 'var(--ink2)' }, life: { l: '생활', c: 'var(--local)' }, joy: { l: '즐거움', c: 'var(--me)' }, us: { l: '우리', c: 'var(--us)' }, future: { l: '미래', c: 'var(--pos)' } };
-const G_FIX = new Set(['home', 'subs', 'edu']), G_JOY = new Set(['cafe', 'shop', 'beauty', 'fun', 'gift', 'date', 'deliv']);
+const G_FIX = new Set(['home', 'subs', 'edu', 'loan']), G_JOY = new Set(['cafe', 'shop', 'beauty', 'fun', 'gift', 'date', 'deliv']);
 const groupOf = (t) => (t.forUs ? 'us' : t.cat === 'save' ? 'future' : t.recurId || G_FIX.has(t.cat) ? 'fix' : G_JOY.has(t.cat) ? 'joy' : 'life');
 /* 나/우리 자동 분류 사전 (고치면 S.usmap으로 학습) */
 const ME_RE = /생리대|탐폰|면도기|면도날|화장품|올리브영|립스틱|향수|네일|헤어|미용실|바버|개인|게임|스팀|닌텐도|플스|웹툰|피규어/i;
@@ -324,8 +335,11 @@ function guessForUs(merchant, fallback) {
 }
 /* 천 원 단위 말: 32,480 → "3만 2천 원" */
 function wonK(n) {
-  const r = Math.round(Math.abs(n) / 1000) * 1000;
-  if (!r) return Math.abs(n) ? '1천 원 미만' : '0원';
+  const a = Math.abs(n);
+  if (a >= 1e8) { const r = Math.round(a / 1e4) * 1e4, e = Math.floor(r / 1e8), m = Math.round((r % 1e8) / 1e4); return `${e}억${m ? ' ' + m.toLocaleString('ko-KR') + '만' : ''} 원`; }
+  if (a >= 1e7) return `${Math.round(a / 1e4).toLocaleString('ko-KR')}만 원`;
+  const r = Math.round(a / 1000) * 1000;
+  if (!r) return a ? '1천 원 미만' : '0원';
   const man = Math.floor(r / 1e4), ch = (r % 1e4) / 1000;
   return `${man ? man.toLocaleString('ko-KR') + '만' : ''}${man && ch ? ' ' : ''}${ch ? ch + '천' : ''} 원`;
 }
@@ -349,6 +363,120 @@ function pingAfter(list) {
   return line;
 }
 
+
+function exportCSV() {
+  const q = (v) => { const x = String(v ?? ''); return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
+  const rows = [['날짜', '시간', '종류', '금액', '내용', '분류', '세부', '계좌', '우리', '공개', '메모']];
+  for (const t of myTx().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))) rows.push([t.date, t.time || '', TYPE[t.t]?.l || t.t, t.amt, t.merchant || '', SPENDS.has(t.t) ? GROUPS[groupOf(t)].l : TYPE[t.t]?.l || '', cat(t.cat).name, acc(t.acc)?.name || '', t.forUs ? 'Y' : '', t.share || '', t.memo || '']);
+  const blob = new Blob(['﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `budger-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('CSV 파일로 내보냈어요');
+}
+/* 앱 잠금 PIN: 해시만 저장, 기기 안에서만 */
+async function pinHash(pin) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('budger:' + S.me.id + ':' + pin)); return btoa(String.fromCharCode(...new Uint8Array(b))); }
+function sheetPin() {
+  openSheet(`<h3 id="sheetTitle">앱 잠금</h3><p class="muted small" style="margin-top:-6px">앱을 열 때 숫자 4자리를 물어봐요. 잊으면 이 폰의 기록을 되살릴 수 없으니 백업해 두세요.</p>
+    ${S.pin ? `<button class="btn block" data-act="pin-off">잠금 끄기</button>` : `<input class="input" id="pinIn" inputmode="numeric" maxlength="4" pattern="[0-9]*" placeholder="숫자 4자리" autocomplete="off" style="letter-spacing:.4em;text-align:center;font-size:22px"><button class="btn primary block" data-act="pin-on" style="margin-top:10px">잠금 켜기</button>`}`);
+}
+function lockScreen() {
+  root.innerHTML = `<div class="lock"><img src="mascot/budger-default.svg" alt="" width="72" height="72"><h2>잠겨 있어요</h2><input class="input" id="unlock" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN" placeholder="••••"><p class="small muted" id="lockMsg"></p></div>`;
+  const i = $('#unlock'); i.focus();
+  i.addEventListener('input', async () => { if (i.value.length < 4) return; if (await pinHash(i.value) === S.pin) { sessionStorage.setItem('ggb.unlocked', '1'); render(); } else { i.value = ''; $('#lockMsg').textContent = '다시 입력해 주세요'; } });
+}
+/* ───── 재무: 순자산·대출·저축·세금·지역화폐 ───── */
+const LOAN_KIND = { mortgage: '주택담보대출', jeonse: '전세대출', credit: '신용대출', student: '학자금대출', overdraft: '마이너스통장', other: '대출' };
+const LOAN_METHOD = { annuity: '원리금균등', equal: '원금균등', bullet: '만기일시' };
+const loanRow = (L) => GGBCore.loanSchedule({ bal: L.bal, rate: L.rate, months: Math.max(1, L.months), method: L.method })[0] || { int: 0, prin: 0, pay: 0, bal: 0 };
+function loanNext(L) { return GGBCore.occurrenceAfter({ freq: 'm', day: L.day || 25 }, L.last || addDays(today(), -1)); }
+function loanTotals(L) { const rows = GGBCore.loanSchedule({ bal: L.bal, rate: L.rate, months: Math.max(1, L.months), method: L.method }); return { int: rows.reduce((a, r) => a + r.int, 0), months: rows.length }; }
+// 상환일이 지나면: 이자 = 고정 지출, 원금 = 부채 감소(지출 아님)
+function materializeLoans() {
+  let n = 0;
+  for (const L of S.loans || []) {
+    if (L.done || !(L.bal > 0)) continue;
+    for (const date of GGBCore.dueDates({ freq: 'm', day: L.day || 25 }, L.last || today(), today())) {
+      const r = loanRow(L); if (!r.pay) break;
+      const base = { date, time: '09:00', acc: L.acc || accForKind('bank')?.id || '', forUs: L.owner === 'us', share: L.share || 'private', memo: '', created: Date.now(), updated: Date.now(), status: 'confirmed', source: 'recurring', loanId: L.id, src: 'loan' };
+      if (r.int) S.txs.push({ ...base, id: uid(), t: 'spend', amt: r.int, merchant: `${L.name} 이자`, cat: 'loan' });
+      if (r.prin) S.txs.push({ ...base, id: uid(), t: 'repay', amt: r.prin, merchant: `${L.name} 원금`, cat: 'loan' });
+      L.bal = r.bal; L.months = Math.max(0, L.months - 1); L.last = date; n++;
+      if (L.bal <= 0) { L.done = true; break; }
+    }
+  }
+  if (n) save(false);
+}
+function netWorth() {
+  const b = balances();
+  const flow = S.accs.filter((a) => a.kind !== 'card').reduce((x, a) => x + (b[a.id] || 0), 0);
+  const cardDue = S.accs.filter((a) => a.kind === 'card').reduce((x, a) => x + Math.max(0, -(b[a.id] || 0)), 0);
+  const saved = S.goals.filter((g) => !g.deleted).reduce((x, g) => x + (g.saved || 0), 0);
+  const debt = (S.loans || []).filter((l) => !l.done && l.owner !== 'you').reduce((x, l) => x + (l.bal || 0), 0);
+  const own = (S.assets || []).reduce((x, a) => x + (a.value || 0), 0);
+  return { flow, saved, debt, cardDue, own, net: flow + saved + own - debt - cardDue };
+}
+function viewFin() {
+  const w = netWorth(), b = balances(), e = taxEst();
+  const loans = (S.loans || []).filter((l) => !l.done);
+  const yearPay = loans.reduce((a, l) => a + loanRow(l).pay * 12, 0);
+  const dsr = S.tax.gross ? Math.round((yearPay / S.tax.gross) * 100) : null;
+  const locals = S.accs.filter((a) => a.kind === 'local');
+  return `
+  <section class="answer fin">
+    <p class="q">순자산</p>
+    <button class="big num" data-act="exact">${esc(UI.exact ? won(w.net) : (w.net < 0 ? '−' : '') + wonK(Math.abs(w.net)))}</button>
+    <p class="line">흐르는 돈 ${wonK(w.flow)} · 모이는 돈 ${wonK(w.saved)}${w.own ? ` · 집·보증금 ${wonK(w.own)}` : ''} · 갚는 돈 ${wonK(w.debt + w.cardDue)}</p>
+    ${!w.own && loans.some((l) => l.kind === 'mortgage' || l.kind === 'jeonse') ? `<button class="misslink" data-act="asset-new">집값·전세보증금을 넣으면 순자산이 정확해져요</button>` : ''}
+  </section>
+  <h2>갚는 돈 <small><button class="btn ghost" data-act="loan-new">추가</button></small></h2>
+  ${loans.length ? `<div class="list">${loans.map((l) => { const r = loanRow(l); return `<button class="li" data-loan="${l.id}">${ic('bank')}<span class="t">${esc(l.name)}${l.owner === 'us' ? ` <small class="us-tag" style="display:inline">${esc(usName())}</small>` : ''}<small>잔액 ${wonK(l.bal)} · ${l.rate}% · 월 ${wonK(r.pay)} · ${l.months}개월 남음</small></span>${ic('right', 's')}</button>`; }).join('')}</div>
+    ${dsr != null ? `<p class="small muted" style="margin:8px 2px 0">연 원리금 ${wonK(yearPay)} · 총급여 대비 DSR 약 ${dsr}% (규제 기준은 대출마다 달라요, 확인 필요)</p>` : ''}`
+    : `<p class="quiet">등록된 대출이 없어요. 오소리에게 "주담대 3억 4.1% 30년"처럼 말해도 돼요.</p>`}
+  <h2>모이는 돈 <small><button class="btn ghost" data-act="goals">목표</button></small></h2>
+  ${S.goals.filter((g) => !g.deleted).length ? `<div class="list">${S.goals.filter((g) => !g.deleted).map((g) => `<button class="li" data-act="goals">${ic('target')}<span class="t">${esc(g.name)}<small>${wonK(g.saved || 0)}${g.target ? ` / ${wonK(g.target)} · ${Math.round(((g.saved || 0) / g.target) * 100)}%` : ''}</small></span></button>`).join('')}</div>` : '<p class="quiet">모으기 목표가 없어요.</p>'}
+  ${(S.assets || []).length ? `<h2>가진 것 <small><button class="btn ghost" data-act="asset-new">추가</button></small></h2><div class="list">${S.assets.map((a, i) => `<button class="li" data-asset="${i}">${ic('home')}<span class="t">${esc(a.name)}<small>${wonK(a.value)} · 직접 입력한 값</small></span></button>`).join('')}</div>` : ''}
+  <h2>흐르는 돈 <small><button class="btn ghost" data-act="acc-new">추가</button></small></h2>
+  <div class="list">${S.accs.map((a) => `<button class="li" data-acc="${a.id}">${ic(a.kind === 'card' ? 'card' : a.kind === 'local' ? 'coin' : a.kind === 'cash' ? 'cash' : 'bank')}<span class="t">${esc(a.name)}<small>${a.kind === 'card' ? '이번 달 결제 예정 ' + wonK(Math.max(0, -(b[a.id] || 0))) : '잔액 ' + won(b[a.id] || 0)}${a.kind === 'local' && a.rate ? ` · 인센티브 ${a.rate}%` : ''}</small></span></button>`).join('')}</div>
+  <h2>세금·연말정산</h2>
+  <div class="list"><button class="li" data-say="연말정산 얼마나 받을까?">${ic('target')}<span class="t">카드 공제 문턱<small>${e ? (e.over ? `넘었어요 · 예상 공제 ${wonK(e.deduction)}` : `${wonK(e.toGo)} 남았어요`) : '총급여를 알려 주면 계산해요'}</small></span>${ic('right', 's')}</button></div>
+  ${locals.length ? `<h2>지역화폐</h2><div class="list">${locals.map((a) => { const wv = GGBCore.wallet(a, myTx(), today()); return `<button class="li" data-acc="${a.id}">${ic('coin')}<span class="t">${esc(a.name)}<small>잔액 ${won(wv.bal)} · 올해 ${wonK(wv.yearSaved)} 아낌</small></span></button>`; }).join('')}</div>` : ''}
+  <div class="bbar-sp"></div>`;
+}
+let LF = null;
+function sheetLoan(id, draft) {
+  const L = id ? { ...S.loans.find((l) => l.id === id) } : { id: 'l_' + uid().slice(0, 8), name: '', kind: 'mortgage', bal: 0, rate: 0, months: 360, method: 'annuity', day: 25, owner: 'me', share: 'private', acc: accForKind('bank')?.id || '', _new: true, ...(draft || {}) };
+  if (!L.name) L.name = LOAN_KIND[L.kind] || '대출';
+  LF = L;
+  const r = L.bal && L.months ? loanRow(L) : null, T = L.bal && L.months ? loanTotals(L) : null;
+  openSheet(`<h3 id="sheetTitle">${L._new ? '대출 등록' : esc(L.name)}</h3>
+    <label class="field"><span>이름</span><input class="input" id="lName" value="${esc(L.name)}" maxlength="20"></label>
+    <div class="chips" style="margin-bottom:12px">${Object.entries(LOAN_KIND).map(([k, l]) => `<button class="chip" data-lkind="${k}" aria-pressed="${L.kind === k}">${l}</button>`).join('')}</div>
+    <div class="row" style="gap:10px"><label class="field grow"><span>남은 원금</span><input class="input" id="lBal" inputmode="numeric" value="${L.bal ? L.bal.toLocaleString('ko-KR') : ''}" placeholder="예: 3억"></label>
+    <label class="field" style="width:96px"><span>금리 %</span><input class="input" id="lRate" inputmode="decimal" value="${L.rate || ''}" placeholder="4.1"></label></div>
+    <div class="row" style="gap:10px"><label class="field grow"><span>남은 기간(개월)</span><input class="input" id="lMonths" inputmode="numeric" value="${L.months || ''}"></label>
+    <label class="field" style="width:96px"><span>상환일</span><input class="input" id="lDay" inputmode="numeric" value="${L.day || 25}"></label></div>
+    <div class="seg" role="group" aria-label="상환 방식" style="margin-bottom:12px">${Object.entries(LOAN_METHOD).map(([k, l]) => `<button data-lmethod="${k}" aria-pressed="${L.method === k}">${l}</button>`).join('')}</div>
+    ${couple() ? `<p class="small muted" style="margin:4px 2px 6px">누구의 대출인가요? 공개 범위도 함께 정해요.</p>
+    <div class="seg" role="group" aria-label="소유" style="margin-bottom:8px">${[['me', '나'], ['us', usName()]].map(([k, l]) => `<button data-lowner="${k}" aria-pressed="${L.owner === k}">${l}</button>`).join('')}</div>
+    <div class="seg" role="group" aria-label="공개 범위" style="margin-bottom:12px">${[['private', '나만'], ['amount', '금액만'], ['full', '공유']].map(([k, l]) => `<button data-lshare="${k}" aria-pressed="${L.share === k}">${l}</button>`).join('')}</div>` : ''}
+    ${r ? `<div class="sum"><div><span>다음 달 납입</span><b class="num">${won(r.pay)}</b></div><div><span>이자</span><b class="num">${won(r.int)}</b></div><div><span>원금</span><b class="num">${won(r.prin)}</b></div></div>
+      <p class="small muted" style="margin:8px 2px 0">완납까지 ${T.months}개월 · 남은 이자 합계 ${wonK(T.int)}. 이자는 고정 지출로, 원금은 빚이 줄어든 것으로 기록돼요.</p>
+      <h2 style="margin-top:20px">중도상환 해 보면</h2>
+      <div class="row" style="gap:8px"><input class="input grow" id="pAmt" inputmode="numeric" placeholder="갚을 금액 예: 3000만"><input class="input" id="pFee" inputmode="decimal" placeholder="수수료 %" style="width:96px"></div>
+      <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-act="loan-prepay" data-pmode="term">기간 줄이기</button><button class="btn grow" data-act="loan-prepay" data-pmode="pay">월 납입 줄이기</button></div>
+      <div id="pOut"></div>
+      <h2 style="margin-top:20px">대환 비교</h2>
+      <div class="row" style="gap:8px"><input class="input grow" id="rRate" inputmode="decimal" placeholder="새 금리 %"><input class="input grow" id="rFee" inputmode="numeric" placeholder="비용 합계(원)"><button class="btn" data-act="loan-refi">비교</button></div>
+      <div id="rOut"></div>` : ''}
+    <button class="btn primary block" data-act="loan-save" style="margin-top:20px">${L._new ? '등록' : '저장'}</button>
+    ${L._new ? '' : `<button class="btn ghost block" data-act="loan-del" style="margin-top:8px">다 갚았어요 / 삭제</button>`}
+    <p class="small muted" style="margin:12px 2px 0">계산은 이 폰 안에서만 해요. 상품 추천이나 제휴는 없어요.</p>`);
+}
+function readLoan() {
+  const amt = (id) => { const v = GGBCore.parseAmount($(id)?.value || ''); return v ? v.amt : 0; };
+  LF.name = $('#lName').value.trim() || LOAN_KIND[LF.kind]; LF.bal = amt('#lBal'); LF.rate = parseFloat($('#lRate').value) || 0;
+  LF.months = parseInt($('#lMonths').value, 10) || 0; LF.day = Math.min(31, Math.max(1, parseInt($('#lDay').value, 10) || 25));
+}
+
 /* ───── 오늘의 답 (홈 = 살아 있는 답 하나 + 입력창 하나) ───── */
 function monthPlan(ref = today()) {
   const ym = ymOf(ref), [y, m] = ym.split('-').map(Number);
@@ -357,10 +485,11 @@ function monthPlan(ref = today()) {
   const mine = (t) => !couple() || !t.forUs || true;
   const pool = [...inMonth(myTx(), ym).filter(mine), ...(couple() ? inMonth(pTx(), ym).filter((t) => t.forUs) : [])];
   let before = 0, todayS = 0, futureFix = 0;
-  for (const t of pool) { const v = spendVal(t); if (t.date < ref) before += v; else if (t.date === ref) todayS += v; else futureFix += Math.max(0, v); }
+  for (const t of pool) { const v = spendVal(t) || (t.t === 'repay' ? t.amt : 0); if (t.date < ref) before += v; else if (t.date === ref) todayS += v; else futureFix += Math.max(0, v); }
   for (const r of (S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in')) {
     for (const d of GGBCore.dueDates(r.rule, r.last, end)) if (d > ref) futureFix += r.tpl.amt;
   }
+  for (const L of (S.loans || []).filter((l) => !l.done && l.bal > 0)) { const nd = loanNext(L); if (nd > ref && nd <= end) futureFix += loanRow(L).pay; }
   const M = S.budget || 0, save = S.saveMonthly || 0;
   const free = M - before - futureFix - save;
   const perDay = free / daysLeft;
@@ -384,6 +513,7 @@ function todayAnswer() {
 function missed() {
   const out = [];
   const n = inboxTx().length; if (n) out.push(`<button class="miss" data-act="inbox">확인할 기록 ${n}건</button>`);
+  for (const L of (S.loans || []).filter((l) => !l.done)) { const dd = diffDays(today(), loanNext(L)); if (dd >= 0 && dd <= 3) out.push(`<button class="miss" data-loan="${L.id}">${esc(L.name)} 상환 ${dd ? 'D-' + dd : '오늘'} · ${wonK(loanRow(L).pay)}</button>`); }
   const due = S.wish.filter((w) => !w.state && Date.now() - w.added >= 864e5).length; if (due) out.push(`<button class="miss" data-act="wish">장바구니 ${due}개 결정할 때</button>`);
   const known = new Set([...(S.radarSeen || []), ...(S.recur || []).filter((r) => !r.off).map((r) => (r.tpl.merchant || '').replace(/\s+/g, '').toLowerCase())]);
   if (GGBCore.radar(myTx(), today(), known).length) out.push(`<button class="miss" data-tab="home">새 고정 지출 발견</button>`);
@@ -465,6 +595,9 @@ function classifyIntent(q) {
   if (/괜찮아|괜찮을까|어때\?*$|잘\s*하고|이대로/.test(s)) return 'ok';
   if (/누가\s*(?:누구|얼마)|누가\s*얼마/.test(s)) return 'settle';
   if (/놓친|할\s*일|뭐\s*없어/.test(s)) return 'todo';
+  if (/대출|주담대|전세\s*대출|마통|마이너스\s*통장|학자금|빚/.test(s) && /%|년|개월/.test(s) && GGBCore.parseLoan(s)?.bal) return 'loan';
+  if (/대출|빚|주담대/.test(s) && /얼마|남았|언제|갚/.test(s)) return 'loanq';
+  if (/순자산|자산|재산/.test(s)) return 'worth';
   if (/공제|연말\s*정산|세금|13월|절세|환급|세무/.test(s)) return 'tax';
   if (/카드\s*(?:추천|뭐|뭘|어떤|어느|쓸까|골라)|어떤\s*카드|무슨\s*카드|뭘로\s*(?:결제|계산|낼)|실적|혜택/.test(s)) return 'card';
   if (/얼마\s*(?:썼|씀|나갔|들었)|얼마야|합계|총\s*얼마/.test(s) && !GGBCore.parseAmount(s)) return 'query';
@@ -485,6 +618,7 @@ function badgerSay(q) {
     addToInbox(txs.map((t) => ({ ...t })), 'badger');
     m.ids = txs.map((t) => t.id); m.bad = bad.map((r) => r.raw);
   }
+  if (intent === 'loan') m.loan = GGBCore.parseLoan(q);
   if (intent === 'buy') { const a = GGBCore.parseAmount(q); m.amt = a.amt; m.what = (q.slice(0, a.start) + q.slice(a.end)).replace(/사도\s*돼\??|살까\??|사고\s*싶어|지를까\??|질러도\s*돼\??|이거|원|\?/g, ' ').replace(/\s+/g, ' ').trim(); }
   if (intent === 'query') {
     const lastM = /지난\s*달|저번\s*달/.test(q); const ym = lastM ? ymShift(ymOf(today()), -1) : ymOf(today());
@@ -555,6 +689,11 @@ function badgerReply(m) {
     }
     case 'brief': return `<p>오늘 브리핑이에요.</p>${briefing()}`;
     case 'buy': return buyAnswer(m.amt, m.what);
+    case 'loan': { const L = m.loan; const ok = L.rate && L.months; const r = ok ? GGBCore.loanSchedule({ ...L, months: L.months })[0] : null;
+      return `<p>${esc(LOAN_KIND[L.kind])} ${wonK(L.bal)}${L.rate ? ` · ${L.rate}%` : ''}${L.months ? ` · ${L.months}개월` : ''} · ${LOAN_METHOD[L.method]}로 읽었어요.</p>${r ? `<p>매달 <b class="num">${won(r.pay)}</b> (이자 ${won(r.int)} + 원금 ${won(r.prin)})</p>` : '<p class="small muted">금리와 기간도 알려 주면 상환표를 만들어요.</p>'}<div class="act"><button class="btn primary" data-loandraft="${esc(JSON.stringify(L))}">등록하기</button></div>`; }
+    case 'loanq': { const ls = (S.loans || []).filter((l) => !l.done); if (!ls.length) return '<p>등록된 대출이 없어요. "주담대 3억 4.1% 30년"처럼 말해 주세요.</p>';
+      return `<p>대출 잔액 <b class="num">${won(ls.reduce((a, l) => a + l.bal, 0))}</b>이에요.</p><ul class="brief">${ls.map((l) => `<li>${esc(l.name)} ${wonK(l.bal)} · 월 ${wonK(loanRow(l).pay)} · 완납까지 ${l.months}개월</li>`).join('')}</ul><div class="act"><button class="btn" data-tab="fin">재무에서 보기</button></div>`; }
+    case 'worth': { const w = netWorth(); return `<p>순자산은 <b class="num">${won(w.net)}</b>이에요.</p><ul class="brief"><li>흐르는 돈 ${wonK(w.flow)}</li><li>모이는 돈 ${wonK(w.saved)}</li><li>갚는 돈 ${wonK(w.debt)}</li></ul><p class="small muted">이 폰에 등록된 계좌·목표·대출 기준이에요.</p>`; }
     case 'buyask': return '<p>얼마짜리예요? "에어팟 35만 사도 돼?"처럼 말해 주세요.</p>';
     case 'ok': return okAnswer();
     case 'todo': { const ms = missed(); return ms.length ? `<p>이것만 챙기면 돼요.</p><div class="misses left">${ms.join('')}</div>` : '<p>놓친 건 없어요. 잘하고 있어요.</p>'; }
@@ -583,18 +722,14 @@ function viewBadger() {
   return `${answerHero()}
   <div class="qchips">${Q.map(([l, q]) => `<button class="qchip" data-say="${esc(q)}">${esc(l)}</button>`).join('')}</div>
   <div class="chat" aria-live="polite">${msgs}</div>
-  <div class="bbar-sp"></div>
-  <form class="bbar" id="bForm" autocomplete="off">
-    <div class="bin"><input id="bIn" class="input" enterkeyhint="send" placeholder="쓴 돈, 궁금한 것 뭐든: 점심 12000 카드" aria-label="오소리에게 말하기">
-    <button class="send" type="submit" aria-label="보내기">${ic('out')}</button></div>
-  </form>`;
+  <div class="bbar-sp"></div>`;
 }
 
 function viewBook() {
   const v = { home: viewHome, list: viewList, stats: viewStats }[UI.book] || viewHome;
   return `<div class="seg booktabs" role="group" aria-label="장부 보기">${[['home', '요약'], ['list', '내역'], ['stats', '분석']].map(([k, l]) => `<button data-book="${k}" aria-pressed="${UI.book === k}">${l}</button>`).join('')}</div>
   ${v()}
-  <button class="fab" data-act="add" aria-label="직접 기록하기">${ic('plus')}</button>`;
+  <div class="bbar-sp"></div>`;
 }
 /* ───── 홈 ───── */
 function venn(s) {
@@ -745,8 +880,8 @@ function txRow(t) {
     t.recurId ? '매달' : '',
   ].filter(Boolean).map(esc).join(' · ');
   const visIc = mine ? (t.share === 'private' ? ic('lock') : t.share === 'amount' ? ic('half') : couple() ? ic('eye') : '') : '';
-  const sign = t.t === 'in' || t.t === 'refund' ? '+' : t.t === 'xfer' || t.t === 'charge' ? '' : '−';
-  const cls = t.t === 'in' || t.t === 'refund' ? 'in' : t.t === 'xfer' || t.t === 'charge' ? 'mute' : '';
+  const sign = t.t === 'in' || t.t === 'refund' ? '+' : t.t === 'xfer' || t.t === 'charge' || t.t === 'repay' ? '' : '−';
+  const cls = t.t === 'in' || t.t === 'refund' ? 'in' : t.t === 'xfer' || t.t === 'charge' || t.t === 'repay' ? 'mute' : '';
   const initial = (c.name || '?').slice(0, 1);
   return `<button class="tx" data-tx="${esc(t.id)}" ${mine ? '' : 'data-partner="1"'}>
     <span class="cat" style="background:${esc(c.color)}">${t.t === 'xfer' ? ic('swap', 's') : t.t === 'charge' ? ic('coin', 's') : esc(initial)}${couple() ? `<i class="who" style="background:${whoColor}"></i>` : ''}</span>
@@ -874,7 +1009,8 @@ function viewTogether() {
     <button class="li" data-act="recur">${ic('refresh')}<span class="t">고정 지출·수입<small>${(S.recur || []).filter((r) => !r.off).length}개 · 매달 ${won((S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in').reduce((a, r) => a + r.tpl.amt, 0))}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="wish">${ic('clock')}<span class="t">24시간 장바구니<small>충동구매 전에 하루만 기다려요 · ${S.wish.filter((w) => !w.state).length}개 대기</small></span>${ic('right', 's')}</button>
   </div>
-  ${!couple() ? '<p class="small muted" style="margin:18px 2px 0">연인·부부 모드로 바꾸면 함께 쓰는 지갑과 정산이 생겨요. 설정에서 바꿀 수 있어요.</p>' : ''}`;
+  ${!couple() ? '<p class="small muted" style="margin:18px 2px 0">연인·부부 모드로 바꾸면 함께 쓰는 지갑과 정산이 생겨요. 설정에서 바꿀 수 있어요.</p>' : ''}
+  <div class="bbar-sp"></div>`;
 }
 function viewSet() {
   const mode = S.me.mode;
@@ -882,13 +1018,18 @@ function viewSet() {
   const sync = S.hh ? (GGBSync.online() ? `실시간 연결됨${S.sync.last ? ' · ' + new Date(S.sync.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}` : '서버 없이 코드로 주고받는 중') : '아직 연결 안 됨';
   return `
   <div class="seg" role="group" aria-label="모드" style="margin-top:6px">${[['solo', '솔로'], ['dating', '연인'], ['couple', '부부']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div>
-  <h2>계좌와 지역화폐 <small><button class="btn ghost" data-act="acc-new">추가</button></small></h2>
-  <div class="list">${S.accs.map((a) => `<button class="li" data-acc="${a.id}">${ic(a.kind === 'card' ? 'card' : a.kind === 'local' ? 'coin' : a.kind === 'cash' ? 'cash' : 'bank')}<span class="t">${esc(a.name)}<small>${a.owner === 'us' ? usName() + ' 공동 · ' : ''}${a.kind === 'card' ? '이번 달 사용 ' + won(-Math.min(0, inMonth(myTx(), ymOf(today())).filter((t) => t.acc === a.id).reduce((x, t) => x - spendVal(t), 0))) : '잔액 ' + won(b[a.id] || 0)}${a.kind === 'local' && a.rate ? ` · 인센티브 ${a.rate}%` : ''}</small></span>${couple() ? visIcon(a.share) : ''}</button>`).join('')}</div>
   <h2>나를 위한 기능</h2>
   <div class="list">
     <button class="li" data-act="cycle">${ic('drop')}<span class="t">몸 리듬 가계부<small>${S.cycle.on ? '켜짐 · 기록은 이 폰에만 있어요' : '생리·배란 주기와 소비를 함께 봐요'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="auto">${ic('msg')}<span class="t">문자·알림 자동 입력<small>안드로이드 공유, 아이폰 단축어 설정법</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="install">${ic('phone')}<span class="t">홈 화면에 앱으로 설치<small>아이콘 눌러 바로 열기</small></span>${ic('right', 's')}</button>
+  </div>
+  <h2>기본</h2>
+  <div class="list">
+    <button class="li" data-act="payday">${ic('clock')}<span class="t">월급일<small>${S.payday ? `매달 ${S.payday}일 · 그날은 이번 달 계획을 보여 줘요` : '정하지 않음'}</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 생활비<small>${S.budget ? won(S.budget) : '정하지 않음'}</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="pin">${ic('lock')}<span class="t">앱 잠금<small>${S.pin ? '켜짐 · 숫자 4자리' : '꺼짐'}</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="csv">${ic('share')}<span class="t">CSV로 내보내기<small>엑셀·구글 시트에서 열려요</small></span></button>
   </div>
   <h2>오소리</h2>
   <div class="list">
@@ -1553,7 +1694,7 @@ function viewPartnerTx(id) {
 /* ───── 이벤트 ───── */
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'bForm') return;
-  e.preventDefault(); const i = $('#bIn'); const v = i.value; i.value = ''; badgerSay(v);
+  e.preventDefault(); const i = $('#bIn'); const v = i.value; i.value = ''; if (!v.trim()) return; UI.tab = 'badger'; badgerSay(v);
   setTimeout(() => $('#bIn')?.focus({ preventScroll: true }), 30);
 });
 function afterRender() {
@@ -1566,7 +1707,12 @@ document.addEventListener('click', async (e) => {
   const d = el.dataset;
   if (d.tab) { if (['home', 'list', 'stats'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, UI.tab === 'badger' ? document.body.scrollHeight : 0); return; }
   if (d.book) { UI.book = d.book; render(); return; }
-  if (d.say) { badgerSay(d.say); return; }
+  if (d.loan) { sheetLoan(d.loan); return; }
+  if (d.asset !== undefined) { const a = S.assets[+d.asset]; const v = prompt(`${a.name} 지금 가치 (비우면 삭제)`, a.value.toLocaleString('ko-KR')); if (v === null) return; const pv = GGBCore.parseAmount(v); if (pv) a.value = pv.amt; else S.assets.splice(+d.asset, 1); save(false); render(); return; }
+  if (d.loandraft) { sheetLoan(null, JSON.parse(d.loandraft)); return; }
+  if (d.lkind) { readLoan(); const old = LOAN_KIND[LF.kind]; LF.kind = d.lkind; if (!LF.name || LF.name === old) LF.name = LOAN_KIND[d.lkind]; if (d.lkind === 'overdraft' || d.lkind === 'credit') LF.method = LF.method === 'annuity' && d.lkind === 'overdraft' ? 'bullet' : LF.method; sheetLoan(LF._new ? null : LF.id, LF._new ? LF : null); return; }
+  if (d.lmethod || d.lowner || d.lshare) { readLoan(); if (d.lmethod) LF.method = d.lmethod; if (d.lowner) LF.owner = d.lowner; if (d.lshare) LF.share = d.lshare; const keep = { ...LF }; if (!LF._new) { const i = S.loans.findIndex((l) => l.id === LF.id); S.loans[i] = { ...keep }; delete S.loans[i]._new; } sheetLoan(LF._new ? null : LF.id, LF._new ? keep : null); return; }
+  if (d.say) { UI.tab = 'badger'; badgerSay(d.say); return; }
   if (d.bok) { const m = S.chat.find((x) => x.id === d.bok); const list = (m?.ids || []).map((id) => S.txs.find((t) => t.id === id)).filter((t) => t && t.status === 'inbox' && !t.deleted); if (list.length) confirmMany(list, `${list.length}건 기록했어요`); return; }
   if (d.scope && el.closest('.hero')) { UI.tab = 'book'; UI.book = 'list'; UI.scope = d.scope; render(); scrollTo(0, 0); return; }
   if (d.scope) { UI.scope = d.scope; render(); return; }
@@ -1611,6 +1757,19 @@ document.addEventListener('click', async (e) => {
     case 'ym-1': UI.ym = ymShift(UI.ym, -1); render(); break;
     case 'ym+1': UI.ym = ymShift(UI.ym, 1); render(); break;
     case 'add': sheetTx(null); break;
+    case 'loan-new': sheetLoan(null); break;
+    case 'loan-save': { readLoan(); if (!LF.bal || !LF.months) { toast('남은 원금과 기간을 적어 주세요'); break; } const L = { ...LF }; const isNew = L._new; delete L._new; if (!L.last) L.last = addDays(today(), -1); const i = S.loans.findIndex((l) => l.id === L.id); if (i >= 0) S.loans[i] = L; else S.loans.push(L); save(false); closeSheet(); UI.tab = 'fin'; render(); toast(isNew ? `${L.name} 등록했어요 · 월 ${won(loanRow(L).pay)}` : '저장했어요'); break; }
+    case 'loan-del': { const i = S.loans.findIndex((l) => l.id === LF.id); if (i < 0) break; const old = S.loans[i]; S.loans.splice(i, 1); save(false); closeSheet(); render(); toast(`${old.name}을 목록에서 뺐어요`, () => { S.loans.splice(i, 0, old); save(false); render(); }); break; }
+    case 'loan-prepay': { readLoan(); const a = GGBCore.parseAmount($('#pAmt').value || ''); if (!a) { toast('갚을 금액을 적어 주세요'); break; } const r = GGBCore.loanPrepay(LF, a.amt, d.pmode, parseFloat($('#pFee').value) || 0);
+      $('#pOut').innerHTML = `<p class="result">이자 <b class="num">${won(r.saved)}</b> 줄어요${r.fee ? `, 수수료 ${won(r.fee)} 빼면 <b class="num">${won(r.net)}</b>` : ''}. ${d.pmode === 'term' ? `완납이 ${r.monthsBefore - r.monthsAfter}개월 빨라져요.` : `월 납입이 ${won(r.payBefore)} → ${won(r.payAfter)}로 줄어요.`}</p>`; break; }
+    case 'loan-refi': { readLoan(); const nr = parseFloat($('#rRate').value); if (!nr) { toast('새 금리를 적어 주세요'); break; } const fee = GGBCore.parseAmount($('#rFee').value || '')?.amt || 0; const r = GGBCore.loanRefi(LF, nr, fee);
+      $('#rOut').innerHTML = `<p class="result">${r.net > 0 ? `갈아타면 남은 기간 동안 <b class="num">${won(r.net)}</b> 아껴요` : `갈아타도 <b class="num">${won(-r.net)}</b> 손해예요`} (이자 ${wonK(r.before)} → ${wonK(r.after)}, 비용 ${wonK(fee)}).</p>`; break; }
+    case 'csv': exportCSV(); break;
+    case 'asset-new': { const n = prompt('무엇인가요? (예: 우리 집, 전세보증금, 자동차)', '우리 집'); if (!n) break; const v = GGBCore.parseAmount(prompt('지금 가치는 얼마쯤이에요? (예: 5억)') || ''); if (!v) break; (S.assets ||= []).push({ name: n.trim(), value: v.amt }); save(false); render(); break; }
+    case 'payday': { const v = prompt('월급일이 며칠이에요? (1~31, 비우면 끔)', S.payday || ''); if (v === null) break; S.payday = Math.min(31, Math.max(0, parseInt(v, 10) || 0)); save(false); render(); break; }
+    case 'pin': sheetPin(); break;
+    case 'pin-on': { const v = ($('#pinIn').value || '').trim(); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 입력해 주세요'); break; } S.pin = await pinHash(v); sessionStorage.setItem('ggb.unlocked', '1'); save(false); closeSheet(); render(); toast('다음에 열 때부터 잠가요'); break; }
+    case 'pin-off': S.pin = null; save(false); closeSheet(); render(); toast('잠금을 껐어요'); break;
     case 'gross-save': { const v = GGBCore.parseAmount($('#grossIn')?.value || ''); if (!v) { toast('금액을 숫자로 적어 주세요'); break; } S.tax.gross = v.amt < 100000 ? v.amt * 10000 : v.amt; save(false); render(); toast('이 폰에만 저장했어요'); break; }
     case 'gross-edit': S.tax.gross = 0; save(false); UI.tab = 'badger'; badgerSay('연말정산 얼마나 받을까?'); break;
     case 'exact': UI.exact = !UI.exact; render(); break;
@@ -1782,6 +1941,7 @@ function materialize() {
 }
 load();
 materialize();
+materializeLoans();
 render();
 handleIncoming();
 syncNow(false);

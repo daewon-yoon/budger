@@ -63,5 +63,16 @@ const U = X.usage([{ t: 'spend', date: '2026-03-01', acc: 'c', amt: 12000000 }, 
 eq('문턱은 신용카드부터 채움, 초과분 공제', X.estimate(U, 50000000).deduction, 770000);
 eq('신용카드 → 체크 차이 한 줄', X.diffLine({ t: 'spend', amt: 12000 }, TA[0], { year: 2026 }), '체크카드였으면 공제 +1,800원 · 문턱 넘은 뒤 기준');
 eq('규칙 연도 다르면 숨김', X.diffLine({ t: 'spend', amt: 12000 }, TA[0], { year: 2027 }), '');
+// 대출
+eq('원리금균등 3억 4.1% 360개월 = 표준 공식', C.loanPayment(3e8, 4.1, 360), Math.round(3e8 * (0.041 / 12) / (1 - Math.pow(1 + 0.041 / 12, -360))));
+const LS = C.loanSchedule({ bal: 3e8, rate: 4.1, months: 360, method: 'annuity' });
+eq('상환표 360회, 마지막 잔액 0', [LS.length, LS[359].bal], [360, 0]);
+eq('원금 합계 = 대출 원금', LS.reduce((a, r) => a + r.prin, 0), 3e8);
+eq('원금균등 첫 달', C.loanSchedule({ bal: 1.2e7, rate: 6, months: 12, method: 'equal' })[0], { n: 1, date: '', int: 60000, prin: 1000000, pay: 1060000, bal: 11000000 });
+eq('만기일시: 이자만 내다 마지막에 원금', C.loanSchedule({ bal: 1e7, rate: 6, months: 3, method: 'bullet' }).map((r) => r.pay), [50000, 50000, 10050000]);
+eq('중도상환 기간 단축이 월 납입 감소보다 이자 절감 큼', (() => { const L = { bal: 3e8, rate: 4.1, months: 360, method: 'annuity' }; return C.loanPrepay(L, 3e7, 'term').saved > C.loanPrepay(L, 3e7, 'pay').saved; })(), true);
+eq('대출 문장', C.parseLoan('주담대 3억 4.1% 30년'), { kind: 'mortgage', bal: 3e8, rate: 4.1, months: 360, method: 'annuity' });
+eq('2천만', C.parseAmount('2천만').amt, 2e7);
+eq('3천5백만', C.parseAmount('3천5백만').amt, 35e6);
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);

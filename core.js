@@ -144,10 +144,12 @@
       for (const part of parts) {
         const pm = part.trim().match(/^(\d+(?:\.\d+)?|[일이삼사오육칠팔구])?\s*(억|만|천|백)?$/);
         if (!pm) continue;
-        let n = pm[1] == null ? 1 : KNUM[pm[1]] || parseFloat(pm[1]);
+        const bare = pm[1] == null;
+        let n = bare ? 1 : KNUM[pm[1]] || parseFloat(pm[1]);
         const u = pm[2];
-        if (u === '억') { total += (cur + n) * 1e8; cur = 0; }
-        else if (u === '만') { total += (cur + n) * 1e4; cur = 0; }
+        const big = bare ? (cur || 1) : cur + n;
+        if (u === '억') { total += big * 1e8; cur = 0; }
+        else if (u === '만') { total += big * 1e4; cur = 0; }
         else if (u === '천') cur += n * 1e3;
         else if (u === '백') cur += n * 100;
         else cur += n;
@@ -228,7 +230,61 @@
     return out;
   }
 
-  const api = { occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL };
+  /* 대출 (기기 안 계산, 원 단위 반올림)
+     loan: { bal, rate(연 %), months(남은 개월), method: 'annuity'|'equal'|'bullet' } */
+  function loanPayment(bal, rate, months) {
+    const r = rate / 1200; if (!r) return Math.round(bal / months);
+    return Math.round((bal * r) / (1 - Math.pow(1 + r, -months)));
+  }
+  function loanSchedule(loan, start) {
+    const r = loan.rate / 1200, n = loan.months; let bal = loan.bal; const rows = [];
+    const pay = loan.method === 'annuity' ? loanPayment(bal, loan.rate, n) : 0;
+    const prinEq = Math.round(loan.bal / n);
+    for (let i = 1; i <= n && bal > 0; i++) {
+      const int = Math.round(bal * r);
+      let prin = loan.method === 'annuity' ? pay - int : loan.method === 'equal' ? prinEq : i === n ? bal : 0;
+      if (i === n || prin > bal) prin = bal;
+      bal -= prin;
+      rows.push({ n: i, date: start ? ymShift(start, i - 1) : '', int, prin, pay: int + prin, bal });
+    }
+    return rows;
+  }
+  const sum = (a, k) => a.reduce((x, r) => x + r[k], 0);
+  // 중도상환: mode 'term'(기간 단축, 월 납입 유지) | 'pay'(월 납입 감소, 기간 유지)
+  function loanPrepay(loan, amount, mode = 'term', feeRate = 0) {
+    const base = loanSchedule(loan);
+    const bal2 = Math.max(0, loan.bal - amount);
+    let after;
+    if (mode === 'pay' || loan.method !== 'annuity') after = loanSchedule({ ...loan, bal: bal2 });
+    else {
+      const pay = loanPayment(loan.bal, loan.rate, loan.months), r = loan.rate / 1200;
+      const m = r ? Math.ceil(-Math.log(1 - (bal2 * r) / pay) / Math.log(1 + r)) : Math.ceil(bal2 / pay);
+      after = loanSchedule({ ...loan, bal: bal2, months: Math.max(1, m) });
+    }
+    const fee = Math.round(amount * feeRate / 100);
+    const saved = sum(base, 'int') - sum(after, 'int');
+    return { saved, fee, net: saved - fee, monthsBefore: base.length, monthsAfter: after.length, payBefore: base[0]?.pay || 0, payAfter: after[0]?.pay || 0 };
+  }
+  // 대환 비교: 같은 잔액·기간에서 새 금리 + 수수료
+  function loanRefi(loan, newRate, fee = 0) {
+    const a = sum(loanSchedule(loan), 'int'), b = sum(loanSchedule({ ...loan, rate: newRate }), 'int');
+    return { before: a, after: b, fee, net: a - b - fee };
+  }
+  // "주담대 3억 4.1% 30년", "신용대출 2천만 5.5% 3년 만기일시"
+  function parseLoan(text) {
+    const kind = /주담대|주택\s*담보/.test(text) ? 'mortgage' : /전세/.test(text) ? 'jeonse' : /신용/.test(text) ? 'credit' : /학자금/.test(text) ? 'student' : /마이너스|마통/.test(text) ? 'overdraft' : /대출|융자|빚/.test(text) ? 'other' : '';
+    if (!kind) return null;
+    const rm = text.match(/(\d+(?:\.\d+)?)\s*%/); const rate = rm ? +rm[1] : 0;
+    const t2 = rm ? text.replace(rm[0], ' ') : text;
+    const ym = t2.match(/(\d+)\s*년(?!\s*\d)/), mm = t2.match(/(\d+)\s*개월/);
+    const months = mm ? +mm[1] : ym ? +ym[1] * 12 : 0;
+    const t3 = t2.replace(ym ? ym[0] : '\u0000', ' ').replace(mm ? mm[0] : '\u0000', ' ');
+    const a = parseAmount(t3);
+    const method = /원금\s*균등/.test(text) ? 'equal' : /만기\s*일시|일시\s*상환|이자만/.test(text) ? 'bullet' : 'annuity';
+    return { kind, bal: a ? a.amt : 0, rate, months, method };
+  }
+
+  const api = { occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);
