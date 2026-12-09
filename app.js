@@ -364,6 +364,16 @@ function pingAfter(list) {
 }
 
 
+function sheetPayday() {
+  const day = S.payday || 25, sh = S.paydayShift !== false;
+  const why = (ym) => { const raw = GGBCore.clampDay(ym, day), eff = GGBCore.paydayFor(ym, day, sh); if (eff === raw) return ''; const dw = DOW[parseD(eff).getDay()], rdw = DOW[parseD(raw).getDay()]; return `${+ym.slice(5)}월은 ${+eff.slice(8)}일(${dw}), ${+raw.slice(8)}일이 ${GGBCore.KR_HOLIDAYS.has(raw) ? '공휴일' : rdw + '요일'}이라서요`; };
+  const ym = ymOf(today()), notes = [why(ym), why(ymShift(ym, 1))].filter(Boolean);
+  openSheet(`<h3 id="sheetTitle">월급날</h3>
+    <div class="row" style="align-items:baseline;gap:8px;margin:6px 0 14px"><span style="font:800 40px/1 var(--font);letter-spacing:-.03em">매달</span><input class="input" id="pdDay" inputmode="numeric" value="${S.payday || ''}" placeholder="25" style="width:90px;font:800 40px/1 var(--font);text-align:center;padding:6px"><span style="font:800 40px/1 var(--font)">일</span></div>
+    <button class="row card" id="pdShift" role="switch" aria-checked="${sh}" style="width:100%;border:0;text-align:left;padding:14px 16px;margin-bottom:8px" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true')"><span class="grow"><b style="display:block;font-size:15px">주말·공휴일이면 앞 영업일로</b><span class="small muted">${esc(notes[0] || '이번 달은 그대로예요')}</span></span><span class="sw"></span></button>
+    <p class="small muted" style="margin:6px 2px 14px">월급날부터 다음 월급날 전날까지를 한 달로 세요. 월급이 미리 들어오면 그날부터 새 달이에요. 비우면 달력(1일~말일) 기준이에요.</p>
+    <button class="btn primary block" data-act="payday-save">저장</button>`);
+}
 function exportCSV() {
   const q = (v) => { const x = String(v ?? ''); return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
   const rows = [['날짜', '시간', '종류', '금액', '내용', '분류', '세부', '계좌', '우리', '공개', '메모']];
@@ -479,12 +489,17 @@ function readLoan() {
 }
 
 /* ───── 오늘의 답 (홈 = 살아 있는 답 하나 + 입력창 하나) ───── */
+function period(ref = today()) {
+  if (!S.payday) { const ym = ymOf(ref), [y, m] = ym.split('-').map(Number); return { start: `${ym}-01`, end: `${ym}-${pad(new Date(y, m, 0).getDate())}`, next: `${ymShift(ym, 1)}-01` }; }
+  const sal = myTx().filter((t) => t.t === 'in' && t.cat === 'salary').map((t) => t.date);
+  return GGBCore.payPeriod(ref, S.payday, S.paydayShift !== false, sal);
+}
 function monthPlan(ref = today()) {
-  const ym = ymOf(ref), [y, m] = ym.split('-').map(Number);
-  const daysIn = new Date(y, m, 0).getDate(), end = `${ym}-${pad(daysIn)}`;
-  const daysLeft = daysIn - +ref.slice(8) + 1;
-  const mine = (t) => !couple() || !t.forUs || true;
-  const pool = [...inMonth(myTx(), ym).filter(mine), ...(couple() ? inMonth(pTx(), ym).filter((t) => t.forUs) : [])];
+  const P = period(ref), ym = ymOf(ref), start = P.start, end = P.end;
+  const daysIn = diffDays(start, end) + 1;
+  const daysLeft = diffDays(ref, end) + 1;
+  const inP = (t) => t.date >= start && t.date <= end;
+  const pool = [...myTx().filter(inP), ...(couple() ? pTx().filter((t) => t.forUs && inP(t)) : [])];
   let before = 0, todayS = 0, futureFix = 0;
   for (const t of pool) { const v = spendVal(t) || (t.t === 'repay' ? t.amt : 0); if (t.date < ref) before += v; else if (t.date === ref) todayS += v; else futureFix += Math.max(0, v); }
   for (const r of (S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in')) {
@@ -496,7 +511,7 @@ function monthPlan(ref = today()) {
   const perDay = free / daysLeft;
   const leftToday = perDay - todayS;
   const tomorrow = daysLeft > 1 ? (free - todayS) / (daysLeft - 1) : 0;
-  return { ym, M, before, todayS, futureFix, save, free, perDay, leftToday, tomorrow, daysLeft, daysIn, spent: before + todayS };
+  return { ym, start, end, next: P.next, M, before, todayS, futureFix, save, free, perDay, leftToday, tomorrow, daysLeft, daysIn, spent: before + todayS };
 }
 // 넘었을 때 길 한 줄: 판정 대신 방법 하나
 function overPath(short, p) {
@@ -529,8 +544,8 @@ function todayAnswer() {
   if (!p.M) return { kind: 'ask' };
   const left = p.free - p.todayS;
   const ratio = Math.max(0, Math.min(1, left / Math.max(1, p.M - p.save)));
-  const pd = S.payday ? diffDays(T, d < S.payday ? `${ymOf(T)}-${pad(Math.min(S.payday, p.daysIn))}` : GGBCore.clampDay(ymShift(ymOf(T), 1), S.payday)) : 0;
-  const lead = S.payday ? (pd ? `월급날까지 ${pd}일` : '오늘 월급날이에요') : `이번 달 ${p.daysLeft - 1 ? p.daysLeft - 1 + '일 남음' : '오늘이 마지막 날'}`;
+  const pd = S.payday ? diffDays(T, p.next) : 0;
+  const lead = S.payday ? (p.start === T ? '오늘 월급날이에요' : `월급날까지 ${pd}일`) : `이번 달 ${p.daysLeft - 1 ? p.daysLeft - 1 + '일 남음' : '오늘이 마지막 날'}`;
   if (couple() && p.daysLeft <= 3) {
     const st = settlement(p.ym);
     if (st.diff && Math.abs(st.diff) <= 5000) return { kind: 'settle', q: `${+p.ym.slice(5)}월 정산`, title: '퉁쳐도 돼요', line: `차이가 ${won(Math.abs(st.diff))}뿐이에요`, ratio, pose: 'sleep', p };
@@ -621,7 +636,7 @@ function draftToTx(r) {
   if (r.t === 'charge') { t.to = accForKind('local')?.id || ''; t.acc = accForKind('bank')?.id || t.acc; t.bonus = Math.round((t.amt * (acc(t.to)?.rate || 0)) / 100); t.merchant = t.merchant || `${acc(t.to)?.name || '지역화폐'} 충전`; t.cat = 'etc'; }
   if (r.t === 'out' && r.to) { t.cat = 'send'; t.merchant = `${r.to}에게 보냄`; if (r.toPartner && couple()) t.memo = `${pName()}님에게 보냄`; }
   if (!t.cat) t.cat = guessCat(t.merchant, t.t);
-  if (r.split > 2) t.memo = `${r.split}명 나눔 · 1인 ${won(Math.round(r.amt / r.split))}`;
+  if (r.split > 2 || (r.split === 2 && !couple())) { const mine = Math.round(r.amt / r.split); t.memo = `${r.split}명 ${won(r.amt)} 중 내 몫`; t.amt = mine; t.forUs = false; t.splitOf = r.amt; }
   if (a?.kind === 'local') t.local = true;
   if (!r.forUs && t.t === 'spend') t.forUs = guessForUs(t.merchant, false);
   t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
@@ -1056,7 +1071,10 @@ function viewTogether() {
   const ym = ymOf(today());
   const sync = S.hh ? (GGBSync.online() ? `실시간 연결됨${S.sync.last ? ' · ' + new Date(S.sync.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}` : '서버 없이 코드로 주고받는 중') : '아직 연결 안 됨';
   const st = couple() ? settlement(ym) : null;
-  return `
+  const paid = st ? `<section class="paid"><p class="q">${+ym.slice(5)}월 ${esc(usName())} 돈, 각자 낸 만큼</p>
+    <dl><dt><i class="who me"></i>${esc(myName())}</dt><dd class="num">${wonK(st.usMe)}</dd><dt><i class="who you"></i>${esc(pName())}</dt><dd class="num">${wonK(st.usYou)}</dd></dl>
+    <p class="small muted">합계 ${won(st.total)}${S.hh ? '' : ` · ${esc(pName())}님 기록은 연결하면 들어와요`}</p></section>` : '';
+  return `${paid}
   ${st && st.total > 0 ? `<div class="feed" style="margin-top:6px">${homeNotes(ym).match(/<div class="note us balance">[\s\S]*?<\/div><\/div><\/div>/)?.[0] || ''}</div>` : ''}
   ${couple() ? `
   <h2>연결</h2>
@@ -1078,9 +1096,11 @@ function viewTogether() {
 }
 function viewSet() {
   const mode = S.me.mode;
+  const keep = `<section class="keep"><h2>기록은 이 폰에 남아요</h2><p>서버가 멈춰도 기록은 그대로예요. 언제든 파일로 꺼낼 수 있어요.</p><button class="btn line" data-act="csv">CSV로 내보내기</button></section>`;
   const b = balances();
   const sync = S.hh ? (GGBSync.online() ? `실시간 연결됨${S.sync.last ? ' · ' + new Date(S.sync.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}` : '서버 없이 코드로 주고받는 중') : '아직 연결 안 됨';
   return `
+  ${keep}
   <div class="seg" role="group" aria-label="모드" style="margin-top:6px">${[['solo', '솔로'], ['dating', '연인'], ['couple', '부부']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div>
   <h2>나를 위한 기능</h2>
   <div class="list">
@@ -1311,11 +1331,21 @@ function bindTxSheet() {
 function drawTxSheetKeepFocus() { const y = sheetBody.scrollTop; drawTxSheet(); sheetBody.scrollTop = y; }
 function saveTx() {
   readTx();
+  if (F.recurId && !F._rc) {
+    const orig = S.txs.find((x) => x.id === F.id), r = S.recur.find((x) => x.id === F.recurId);
+    if (orig && r && !r.off && ['amt', 'merchant', 'acc', 'cat', 'forUs'].some((k) => orig[k] !== F[k])) {
+      $('.rc-choice')?.remove();
+        const box = document.createElement('div'); box.className = 'rc-choice';
+      box.innerHTML = `<p>어떻게 바꿀까요?</p><button class="btn" data-rc="once">이번 달만</button><button class="btn line" data-rc="all">앞으로 계속</button>`;
+      sheet.appendChild(box); return;
+    }
+  }
   if (!F.amt) { toast('금액을 입력해 주세요'); $('#fAmt')?.focus(); return; }
   if (F.t === 'xfer' && F.acc === F.to) { toast('보내는 계좌와 받는 계좌가 같아요'); return; }
   if (F.t === 'charge') { const la = acc(F.to); F.bonus = Math.round((F.amt * (la?.rate || 0)) / 100); F.cat = 'etc'; F.merchant = F.merchant || `${la?.name || '지역화폐'} 충전`; F.forUs = false; F.share = F.share || 'full'; }
   if (F.t === 'xfer') { F.merchant = F.merchant || `${acc(F.acc)?.name || ''} → ${acc(F.to)?.name || '다른 계좌'}`; F.forUs = false; if (!F.to) F.t = 'out'; }
-  const t = { ...F }; delete t._new; delete t._shareTouched; delete t._usTouched;
+  if (F._rc === 'all') { const r = S.recur.find((x) => x.id === F.recurId); if (r) for (const k of ['amt', 'merchant', 'acc', 'cat', 'forUs', 'share', 'memo']) r.tpl[k] = F[k]; }
+  const t = { ...F }; delete t._new; delete t._shareTouched; delete t._usTouched; delete t._rc;
   t.updated = Date.now(); t.created = t.created || Date.now();
   if (t.merchant && t.cat && t.t !== 'xfer' && t.t !== 'charge') S.mmap[t.merchant.replace(/\s+/g, '')] = t.cat;
   if (acc(t.acc)?.kind === 'local') t.local = true;
@@ -1757,6 +1787,21 @@ function viewPartnerTx(id) {
 }
 
 /* ───── 이벤트 ───── */
+// 키보드가 입력창을 가리지 않게: visualViewport 기준으로 띄운다
+if (window.visualViewport) {
+  const vv = window.visualViewport;
+  const fit = () => { const kb = Math.max(0, innerHeight - vv.height - vv.offsetTop); document.documentElement.style.setProperty('--kb', kb + 'px'); document.documentElement.classList.toggle('kb', kb > 80); };
+  vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit); fit();
+}
+// 입력 미리보기 한 줄: 무엇으로 적을지 먼저 보여 준다
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'bIn') return;
+  const v = e.target.value.trim(); let pv = $('#bPrev');
+  if (!pv) { pv = document.createElement('p'); pv.id = 'bPrev'; pv.className = 'bprev'; $('#bForm')?.appendChild(pv); }
+  if (!v || classifyIntent(v) !== 'record') { pv.textContent = ''; return; }
+  const rs = GGBCore.parseNL(v, { today: today(), accs: S.accs }).filter((r) => r.ok);
+  pv.textContent = rs.length === 1 ? (() => { const r = rs[0]; const mine = r.split > 2 || (r.split === 2 && !couple()); return mine ? `내 몫 ${wonK(r.amt / r.split)}으로 적을게요` : `${r.merchant || TYPE[r.t].l} ${won(r.amt)}${r.date !== today() ? ' · ' + dayLabel(r.date) : ''}${r.forUs ? ' · ' + usName() : ''}로 적을게요`; })() : rs.length ? `${rs.length}건으로 적을게요` : '';
+});
 document.addEventListener('submit', (e) => {
   if (e.target.id !== 'bForm') return;
   e.preventDefault(); const i = $('#bIn'); const v = i.value; i.value = ''; if (!v.trim()) return; UI.tab = 'badger'; badgerSay(v);
@@ -1773,6 +1818,7 @@ document.addEventListener('click', async (e) => {
   if (d.tab) { if (['home', 'list', 'stats'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, UI.tab === 'badger' ? document.body.scrollHeight : 0); return; }
   if (d.book) { UI.book = d.book; render(); return; }
   if (d.loan) { sheetLoan(d.loan); return; }
+  if (d.rc) { F._rc = d.rc; $('.rc-choice')?.remove(); saveTx(); if (d.rc === 'all') toast('앞으로도 이렇게 적을게요'); return; }
   if (d.quiet) { (S.quietOk ||= {})[d.quiet] = true; save(false); render(); toast('알겠어요. 그날은 다 들어온 걸로 할게요'); return; }
   if (d.recadd) { const r = S.recur.find((x) => x.id === d.recadd); if (r) { const t = { ...r.tpl, id: uid(), date: d.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }; S.txs.push(t); save(); render(); toast(afterLine([t]) || '기록했어요', () => { t.deleted = true; save(); render(); }); } return; }
   if (d.asset !== undefined) { const a = S.assets[+d.asset]; const v = prompt(`${a.name} 지금 가치 (비우면 삭제)`, a.value.toLocaleString('ko-KR')); if (v === null) return; const pv = GGBCore.parseAmount(v); if (pv) a.value = pv.amt; else S.assets.splice(+d.asset, 1); save(false); render(); return; }
@@ -1833,7 +1879,8 @@ document.addEventListener('click', async (e) => {
       $('#rOut').innerHTML = `<p class="result">${r.net > 0 ? `갈아타면 남은 기간 동안 <b class="num">${won(r.net)}</b> 아껴요` : `갈아타도 <b class="num">${won(-r.net)}</b> 손해예요`} (이자 ${wonK(r.before)} → ${wonK(r.after)}, 비용 ${wonK(fee)}).</p>`; break; }
     case 'csv': exportCSV(); break;
     case 'asset-new': { const n = prompt('무엇인가요? (예: 우리 집, 전세보증금, 자동차)', '우리 집'); if (!n) break; const v = GGBCore.parseAmount(prompt('지금 가치는 얼마쯤이에요? (예: 5억)') || ''); if (!v) break; (S.assets ||= []).push({ name: n.trim(), value: v.amt }); save(false); render(); break; }
-    case 'payday': { const v = prompt('월급일이 며칠이에요? (1~31, 비우면 끔)', S.payday || ''); if (v === null) break; S.payday = Math.min(31, Math.max(0, parseInt(v, 10) || 0)); save(false); render(); break; }
+    case 'payday': sheetPayday(); break;
+    case 'payday-save': { S.payday = Math.min(31, Math.max(0, parseInt($('#pdDay').value, 10) || 0)); S.paydayShift = $('#pdShift').getAttribute('aria-checked') === 'true'; save(false); closeSheet(); render(); toast(S.payday ? '월급날부터 새 달로 셀게요' : '달력 기준으로 셀게요'); break; }
     case 'pin': sheetPin(); break;
     case 'pin-on': { const v = ($('#pinIn').value || '').trim(); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 입력해 주세요'); break; } S.pin = await pinHash(v); sessionStorage.setItem('ggb.unlocked', '1'); save(false); closeSheet(); render(); toast('다음에 열 때부터 잠가요'); break; }
     case 'pin-off': S.pin = null; save(false); closeSheet(); render(); toast('잠금을 껐어요'); break;

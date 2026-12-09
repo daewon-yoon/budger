@@ -313,7 +313,35 @@
     return { missing: items.length, items };
   }
 
-  const api = { occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck };
+  /* 공휴일(대체공휴일 포함). 출처 kholidayz.com 2026·2027 목록(2026-12-09 확인), 매년 갱신 */
+  const KR_HOLIDAYS = new Set([
+    '2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18', '2026-03-01', '2026-03-02', '2026-05-01', '2026-05-05', '2026-05-24', '2026-05-25', '2026-06-03', '2026-06-06',
+    '2026-07-17', '2026-08-15', '2026-08-17', '2026-09-24', '2026-09-25', '2026-09-26', '2026-10-03', '2026-10-05', '2026-10-09', '2026-12-25',
+    '2027-01-01', '2027-02-06', '2027-02-07', '2027-02-08', '2027-02-09', '2027-03-01', '2027-05-01', '2027-05-03', '2027-05-05', '2027-05-13', '2027-06-06',
+    '2027-07-17', '2027-07-19', '2027-08-15', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-03', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25', '2027-12-27',
+  ]);
+  const dowOf = (s) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay();
+  const isOff = (s) => dowOf(s) === 0 || dowOf(s) === 6 || KR_HOLIDAYS.has(s);
+  function prevBusinessDay(s) { let d = s; for (let i = 0; i < 14 && isOff(d); i++) d = addDays(d, -1); return d; }
+  // 그 달 월급일(주말·공휴일이면 앞 영업일)
+  function paydayFor(ym, day, shift = true) { const d = clampDay(ym, day); return shift ? prevBusinessDay(d) : d; }
+  // 월급 주기: 직전 월급일(또는 실제 월급 입금일) ~ 다음 월급일 전날
+  function payPeriod(ref, day, shift = true, salaryDates = []) {
+    const ym = ref.slice(0, 7);
+    let start = paydayFor(ym, day, shift);
+    if (start > ref) start = paydayFor(ymShift(ym, -1), day, shift);
+    let next = paydayFor(ymShift(start.slice(0, 7), 1), day, shift);
+    // 실제 월급이 예정일 7일 전 안에 들어왔으면 그날부터 새 달
+    for (const sd of salaryDates) {
+      if (sd <= ref && sd > start && sd >= addDays(next, -7)) start = sd;
+      if (sd < start && sd >= addDays(start, -7) && sd <= ref) start = sd;
+      if (sd > ref && sd < next && sd >= addDays(next, -7)) next = sd;
+    }
+    if (next <= ref) { start = next; next = paydayFor(ymShift(next.slice(0, 7), 1), day, shift); }
+    return { start, end: addDays(next, -1), next };
+  }
+
+  const api = { occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -86,5 +86,14 @@ eq('3천5백만', C.parseAmount('3천5백만').amt, 35e6);
   eq('맞아요 하면 그날 완결', C.completenessCheck({ ...base, txs: days, quietOk: { '2026-12-09': true } }).missing, 0);
   eq('잔액 차이 1만 원 이상', C.completenessCheck({ ...base, txs: [], accs: [{ id: 'b', name: '통장', realBal: 88000 }], bal: { b: 100000 } }).items[0].amt, -12000);
 }
+// 월급일
+eq('12/25 성탄절 → 24일(목)', C.paydayFor('2026-12', 25), '2026-12-24');
+eq('2027-01-25 월요일 그대로', C.paydayFor('2027-01', 25), '2027-01-25');
+eq('토요일 → 금요일', C.paydayFor('2026-07', 25), '2026-07-24');
+eq('추석 연휴(9/25) → 9/23', C.paydayFor('2026-09', 25), '2026-09-23');
+eq('끄면 그대로', C.paydayFor('2026-12', 25, false), '2026-12-25');
+eq('주기: 12/10 → 11/25~12/23', C.payPeriod('2026-12-10', 25), { start: '2026-11-25', end: '2026-12-23', next: '2026-12-24' });
+eq('주기: 월급날 당일부터 새 달', C.payPeriod('2026-12-24', 25).start, '2026-12-24');
+eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22', 25, true, ['2026-12-22']).start, '2026-12-22');
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);
