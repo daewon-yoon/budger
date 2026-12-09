@@ -287,7 +287,7 @@ function render() {
   const showMonth = UI.tab === 'book';
   const ymLabel = (() => { const [y, m] = UI.ym.split('-').map(Number); return (y === new Date().getFullYear() ? '' : y + '년 ') + m + '월'; })();
   const online = S.hh && GGBSync.online();
-  const title = { badger: '오소리', us: couple() ? usName() : '목표', set: '설정' }[UI.tab];
+  const title = { badger: '', us: couple() ? usName() : '목표', set: '설정' }[UI.tab];
   root.innerHTML = `
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
@@ -403,7 +403,7 @@ function answerHero() {
     <button class="big num" data-act="exact" aria-label="정확한 금액 보기">${a.neg ? '<span class="sr">초과</span>' : ''}${esc(UI.exact && a.exact ? a.exact : a.big)}</button>
     <p class="line">${esc(a.line)}</p>
     ${a.act ? `<div class="act" style="justify-content:center;display:flex;margin-top:10px"><button class="btn" data-act="${a.act}">정산하기</button></div>` : ''}
-    ${ms.length ? `<div class="misses">${ms.join('')}</div>` : ''}
+    ${ms.length ? `<button class="misslink" data-say="뭐 놓친 거 없어?">확인할 것 ${ms.length}개</button>` : ''}
   </section>`;
 }
 function buyAnswer(amt, what) {
