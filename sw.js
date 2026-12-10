@@ -1,5 +1,5 @@
 /* 앱 셸 캐시: 오프라인에서도 열리고, 온라인이면 새 버전을 받아 둔다 */
-const V = 'budger-v11';
+const V = 'budger-v12';
 const SHELL = ['./', 'index.html', 'app.js', 'core.js', 'tax.js', 'parser.js', 'sync.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'mascot/budger-happy.svg', 'mascot.js', 'mascot/budger-default.svg', 'fonts/pretendard.css', 'changelog.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {

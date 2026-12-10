@@ -1306,7 +1306,7 @@ function sheetEvent(id) {
 function readEvent() { EF.title = $('#eTitle')?.value.trim() || ''; EF.date = $('#eDate')?.value || EF.date; EF.amt = GGBCore.parseAmount($('#eAmt')?.value || '')?.amt || 0; }
 
 /* ───── 믿음·의견 (specs/05): AI 하루 상한, 보낸 기록, 기기, 전부 지우기, 의견, 반영 기록 ───── */
-const AI_DAY_MAX = 10;
+const AI_MONTH_MAX = 100;
 const BODY_RE = /생리|배란|월경|임신|피임|가임/;
 const FB_RE = /불편|버그|이상해|건의|의견\s*(?:있|보내|줄)|있었으면\s*좋겠|헷갈려|짜증/;
 const aiUrl = () => (window.GGB_CONFIG || {}).aiUrl || '';
@@ -1323,24 +1323,24 @@ async function askAI(m) {
   const url = aiUrl(); const d = today();
   if (!url || !navigator.onLine) return;
   if (BODY_RE.test(m.q)) { m.why = 'body'; return; }
-  if (!S.aiDay || S.aiDay.day !== d) S.aiDay = { day: d, n: 0 };
-  if (S.aiDay.n >= AI_DAY_MAX) { m.why = 'cap'; return; }
+  if (!S.aiMonth || S.aiMonth.ym !== ymOf(d)) S.aiMonth = { ym: ymOf(d), n: 0 };
+  if (S.aiMonth.n >= AI_MONTH_MAX) { m.why = 'cap'; return; }
   const body = JSON.stringify({ q: maskNums(m.q).slice(0, 300), ctx: aiCtx(), anon: fbState().anon });
-  S.aiDay.n++; (S.aiLog ||= []).push({ at: Date.now(), body }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
+  S.aiMonth.n++; (S.aiLog ||= []).push({ at: Date.now(), body }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
   m.kind = 'ai-wait'; save(false); if ($('.bsheet')) sheetBadger();
   try {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
     const j = await r.json().catch(() => ({}));
-    if (j.output) { m.kind = 'ai'; m.text = String(j.output).slice(0, 1200); } else { m.kind = 'unknown'; m.why = j.fallback === 'cap' ? 'cap' : 'err'; if (j.fallback === 'cap') S.aiDay.n = AI_DAY_MAX; }
+    if (j.output) { m.kind = 'ai'; m.text = String(j.output).slice(0, 1200); } else { m.kind = 'unknown'; m.why = j.fallback === 'cap' ? (j.scope === 'total' ? 'total' : 'cap') : 'err'; if (j.fallback === 'cap' && j.scope !== 'total') S.aiMonth.n = AI_MONTH_MAX; }
   } catch { m.kind = 'unknown'; m.why = 'err'; }
   save(false); if (sheet.classList.contains('on') && $('.bsheet')) sheetBadger();
 }
 function aiReply(m) {
   if (m.kind === 'ai-wait') return '<p class="muted">생각하는 중이에요…</p>';
-  if (m.kind === 'ai') return `<p>${esc(m.text).replace(/\n/g, '<br>')}</p><p class="disc">AI 답이에요. 보낸 내용은 설정 › 내 데이터 지키기에서 글자 그대로 볼 수 있어요.</p>`;
+  if (m.kind === 'ai') { const left = AI_MONTH_MAX - (S.aiMonth?.n || 0); return `<p>${esc(m.text).replace(/\n/g, '<br>')}</p><p class="disc">AI 답이에요${left <= 20 ? ` · 이번 달 ${left}번 남았어요` : ''}. 보낸 내용은 설정 › 내 데이터 지키기에서 볼 수 있어요.</p>`; }
   return '';
 }
-const WHY_NOTE = { cap: '오늘은 기기 안 계산으로 답할게요. 내일 다시 더 똑똑해져요.', body: '몸 리듬 이야기는 기기 밖으로 보내지 않아요.', err: '지금은 연결이 안 돼서 기기 안 계산으로만 답해요.' };
+const WHY_NOTE = { cap: '이번 달 AI 100번을 다 썼어요. 다음 달 1일까지는 기기 안 계산으로 답할게요.', total: '오늘은 오소리가 많이 바빠서 기기 안 계산으로 답할게요.', body: '몸 리듬 이야기는 기기 밖으로 보내지 않아요.', err: '지금은 연결이 안 돼서 기기 안 계산으로만 답해요.' };
 
 /* 의견 */
 const SCREENS = [['book', '장부'], ['fin', '재무'], ['us', '우리'], ['badger', '오소리'], ['set', '설정'], ['etc', '기타']];
@@ -1422,7 +1422,7 @@ function sheetTrust() {
 }
 function sheetAiLog() {
   const L = (S.aiLog || []).slice().reverse();
-  openSheet(`<p class="small muted" style="margin:0">오소리가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가맹점, 메모, 몸 리듬은 보내지 않아요. 오늘 ${S.aiDay?.day === today() ? S.aiDay.n : 0}/${AI_DAY_MAX}번.</p>
+  openSheet(`<p class="small muted" style="margin:0">오소리가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가맹점, 메모, 몸 리듬은 보내지 않아요. 이번 달 ${S.aiMonth?.ym === ymOf(today()) ? S.aiMonth.n : 0}/${AI_MONTH_MAX}번 썼어요.</p>
     ${L.length ? L.map((l) => `<h2>${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h2><pre class="ailog">${esc(l.body)}</pre>`).join('') : `<p class="quiet">아직 보낸 게 없어요. ${aiUrl() ? '' : '지금은 오소리가 전부 기기 안에서 계산해요.'}</p>`}`);
 }
 function sheetDevices() {

@@ -69,7 +69,7 @@ grant execute on function ggb_push(uuid, text, jsonb) to anon, authenticated;
 grant execute on function ggb_pull(uuid, bigint) to anon, authenticated;
 
 -- ───── 오소리 AI 하루 상한 (specs/05) ─────
--- 익명 id별·전체 하루 호출 수만 센다. 질문 본문은 저장하지 않는다.
+-- 익명 id별 한 달·전체 하루 호출 수만 센다. 질문 본문은 저장하지 않는다.
 create table if not exists ai_usage (
   day   date not null,
   anon  text not null,
@@ -80,16 +80,17 @@ alter table ai_usage enable row level security;
 revoke all on ai_usage from anon, authenticated;
 
 create or replace function ai_take(p_anon text, p_user_max int, p_total_max int)
-returns boolean language plpgsql security definer set search_path = public as $$
+returns text language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'Asia/Seoul')::date; u int; t int;
 begin
   select coalesce(sum(n), 0) into t from ai_usage where day = d;
-  select coalesce(n, 0) into u from ai_usage where day = d and anon = left(p_anon, 64);
-  if coalesce(u, 0) >= least(p_user_max, 50) or t >= least(p_total_max, 100000) then return false; end if;
+  select coalesce(sum(n), 0) into u from ai_usage where day >= date_trunc('month', d)::date and anon = left(p_anon, 64);
+  if coalesce(u, 0) >= least(p_user_max, 300) then return 'user'; end if;
+  if t >= least(p_total_max, 100000) then return 'total'; end if;
   insert into ai_usage (day, anon, n) values (d, left(p_anon, 64), 1)
     on conflict (day, anon) do update set n = ai_usage.n + 1;
-  delete from ai_usage where day < d - 7;
-  return true;
+  delete from ai_usage where day < (date_trunc('month', d) - interval '1 month')::date;
+  return 'ok';
 end; $$;
 
 -- ───── 의견 (specs/05): 익명 id, 화면, 본문, 공감 수, 상태만. 거래 데이터·이메일·이름 없음 ─────

@@ -3,6 +3,7 @@
 window.GGB_CONFIG = {
   supabaseUrl: '',
   supabaseAnonKey: '',
-  // 오소리 AI(fal.ai) 서버 함수. Vercel에 올렸을 때만 켜진다. 키는 서버 env FAL_KEY에만.
-  aiUrl: /\.vercel\.app$/.test(location.hostname) ? '/api/badger' : '',
+  // 오소리 AI(fal.ai) 서버 함수. 키는 서버 env FAL_KEY에만. Vercel에 올린 뒤 aiOrigin에 그 주소를 넣으면 GitHub Pages에서도 켜진다.
+  aiOrigin: '',
+  get aiUrl() { return /\.vercel\.app$/.test(location.hostname) ? '/api/badger' : this.aiOrigin ? this.aiOrigin.replace(/\/$/, '') + '/api/badger' : ''; },
 };
