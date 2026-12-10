@@ -7,7 +7,31 @@
 const MODEL = process.env.AI_MODEL || 'google/gemini-3.8-flash';
 const USER_MONTH = +process.env.AI_USER_MONTH || 100;
 const TOTAL_DAY = +process.env.AI_TOTAL_DAY || 300;
+const CAT_MODEL = process.env.AI_CAT_MODEL || MODEL;   // 가게 이름 정리·분류
+const VISION_MODEL = process.env.AI_VISION_MODEL || MODEL; // 캡처 읽기 (이미지 입력이 되는 모델)
 const mem = new Map();
+const CATS = ['food', 'cafe', 'deliv', 'groc', 'conv', 'shop', 'trans', 'home', 'subs', 'health', 'beauty', 'fun', 'date', 'gift', 'edu', 'kid', 'send', 'loan', 'save', 'etc'];
+const CAT_SYS = [
+  '너는 한국 카드·은행 내역의 가게 이름을 정리하고 분류하는 도구야. JSON만 출력해.',
+  '입력: [{"i":번호,"m":"문자나 캡처에서 뽑은 가게 이름 조각"}]',
+  '출력: [{"i":번호,"n":"정리한 가게 이름(지점명은 남기고 카드사·승인·일시불·날짜·기호 같은 조각은 지움, 모르면 빈칸)","c":"분류 id"}]',
+  `분류 id: food 식비, cafe 카페, deliv 배달, groc 장보기, conv 편의점, shop 쇼핑, trans 교통·주차·주유, home 주거·공과금, subs 통신·구독, health 병원·약국, beauty 뷰티, fun 문화·여가, date 데이트, gift 경조사·선물, edu 교육·학교, kid 육아, send 사람에게 송금, loan 대출 이자, save 저축·투자, etc 모르겠음`,
+  '확실하지 않으면 etc. 이름을 지어내지 마.',
+].join('\n');
+const VIS_SYS = [
+  '너는 한국 카드·은행 앱 거래내역 캡처, 카드 문자 캡처, 영수증 사진에서 거래를 뽑는 도구야. JSON만 출력해.',
+  '출력: [{"date":"YYYY-MM-DD","time":"HH:MM 또는 빈칸","t":"spend|in|refund","amt":원 단위 정수,"merchant":"가게·보낸 사람 이름"}]',
+  '연도가 안 보이면 오늘 날짜(today) 기준으로 가장 가까운 과거. 잔액·누적·한도 금액은 거래가 아니니 빼. 취소는 refund.',
+  '카드번호·계좌번호는 적지 마. 거래가 없으면 [].',
+].join('\n');
+const jsonArr = (s) => { const m = String(s || '').match(/\[[\s\S]*\]/); try { const a = JSON.parse(m ? m[0] : 'null'); return Array.isArray(a) ? a : null; } catch { return null; } };
+async function fal(path, body) {
+  const r = await fetch(`https://fal.run/openrouter/router${path}`, {
+    method: 'POST', headers: { authorization: `Key ${process.env.FAL_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  return r.ok ? j.output : null;
+}
 
 const SYSTEM = [
   '너는 한국어 가계부 앱 Budger의 오소리야. 짧고 다정한 존댓말로 2~4문장 안에 답해.',
@@ -45,6 +69,8 @@ module.exports = async (req, res) => {
   if (!process.env.FAL_KEY) return res.status(200).json({ fallback: 'off' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
+  if (b?.op === 'cat' || b?.op === 'vision') return special(b, anon0, res);
   const q = String(b?.q || '').slice(0, 300).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[숫자 가림]' : m));
   const anon = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (!q || !anon) return res.status(400).json({ error: 'bad request' });
@@ -67,3 +93,36 @@ module.exports = async (req, res) => {
     return res.status(200).json({ fallback: 'err' });
   }
 };
+
+/* op=cat: 가게 이름 조각 최대 40개를 한 번에 정리·분류 (상한 1번 차감)
+   op=vision: 캡처 한 장(data URL jpeg/png, 3MB 이하)에서 거래 목록을 뽑음 (상한 1번 차감) */
+async function special(b, anon, res) {
+  if (!anon) return res.status(400).json({ error: 'bad request' });
+  const mask = (s) => String(s).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '' : m));
+  let input;
+  if (b.op === 'cat') {
+    input = (Array.isArray(b.items) ? b.items : []).slice(0, 40).map((x, i) => ({ i, m: mask(String(x?.m || '')).slice(0, 60) })).filter((x) => x.m && !/생리|배란|월경|임신|피임|가임/.test(x.m));
+    if (!input.length) return res.status(200).json({ out: [] });
+  } else {
+    input = String(b.img || '');
+    if (!/^data:image\/(jpeg|png|webp);base64,/.test(input) || input.length > 3e6) return res.status(400).json({ error: 'bad image' });
+  }
+  const g = await take(anon).catch(() => 'total');
+  if (g !== 'ok') return res.status(200).json({ fallback: 'cap', scope: g === 'user' ? 'user' : 'total' });
+  try {
+    if (b.op === 'cat') {
+      const out = jsonArr(await fal('', { model: CAT_MODEL, system_prompt: CAT_SYS, prompt: JSON.stringify(input), max_tokens: 1500, temperature: 0 }));
+      if (!out) return res.status(200).json({ fallback: 'err' });
+      return res.status(200).json({ out: out.filter((x) => Number.isInteger(x?.i) && input.some((y) => y.i === x.i)).map((x) => ({ i: x.i, n: String(x.n || '').slice(0, 30), c: CATS.includes(x.c) ? x.c : 'etc' })) });
+    }
+    const today = /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
+    const out = jsonArr(await fal('/vision', { model: VISION_MODEL, system_prompt: VIS_SYS, prompt: `today: ${today}`, image_urls: [input], max_tokens: 2500, temperature: 0 }));
+    if (!out) return res.status(200).json({ fallback: 'err' });
+    const recs = out.slice(0, 80).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x?.date) && +x.amt > 0).map((x) => ({
+      date: x.date, time: /^\d{1,2}:\d{2}$/.test(x.time) ? x.time : '', t: ['spend', 'in', 'refund'].includes(x.t) ? x.t : 'spend', amt: Math.round(+x.amt), merchant: mask(String(x.merchant || '')).slice(0, 40),
+    }));
+    return res.status(200).json({ records: recs });
+  } catch {
+    return res.status(200).json({ fallback: 'err' });
+  }
+}

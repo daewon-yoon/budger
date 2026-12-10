@@ -209,6 +209,7 @@ let saveT;
 function save(doSync = true) {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('저장 공간이 부족해요. 백업 후 오래된 내역을 정리해 주세요'); }
   if (doSync) { clearTimeout(saveT); saveT = setTimeout(() => syncNow(false), 1500); }
+  aiCatSoon();
 }
 
 /* 조회 헬퍼 */
@@ -241,6 +242,7 @@ function guessCat(merchant, t) {
   const key = merchant.replace(/\s+/g, '');
   if (S.mmap[key]) return S.mmap[key];
   for (const [c, re] of KEYWORDS) if (re.test(merchant)) return c;
+  const ai = S.aicat?.[key]; if (ai?.c && ai.c !== 'etc') return ai.c;
   if (t === 'out') return /^[가-힣]{2,4}$/.test(merchant) ? 'send' : 'etc';
   return 'etc';
 }
@@ -1376,7 +1378,7 @@ function makeSample() {
 /* ───── 기록 채워 넣기: 웹앱은 문자를 직접 못 읽으니, 한 번에 옮겨 오고 앞으로는 공유·단축어로 ───── */
 /* 채워 넣기: 폰에서 제일 익숙한 '캡처' 하나만 크게. 나머지 방법은 '다른 방법' 한 줄 뒤로 */
 function fillInHTML() {
-  return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. 글자는 이 폰 안에서 읽어요.</p>
+  return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. ${aiUrl() ? '오소리 AI가 캡처를 읽고, 안 되면 이 폰 안에서 읽어요.' : '글자는 이 폰 안에서 읽어요.'}</p>
     <button class="btn primary block fill-shot" data-act="shot">${ic('phone', 's')}캡처로 채우기</button>
     <button class="fill-more" data-act="fill-more">다른 방법</button></section>`;
 }
@@ -1547,6 +1549,8 @@ async function readShots(files) {
   try {
     for (let i = 0; i < files.length; i++) {
       out.innerHTML = `<p class="muted">글자 읽는 중 ${i + 1}/${files.length}…</p>`;
+      const v = await aiVision(files[i]);
+      if (v) { all.push(...v); continue; }
       const w = await ocrWorker((p) => { const el = $('#impOut p'); if (el) el.textContent = `글자 읽는 중 ${i + 1}/${files.length} · ${Math.round(p * 100)}%`; });
       const { data } = await w.recognize(files[i]);
       const sms = SmsParser.parseMessages(data.text || '');
@@ -1718,6 +1722,71 @@ async function askAI(m) {
   } catch { m.kind = 'unknown'; m.why = 'err'; }
   save(false); if (sheet.classList.contains('on') && $('.bsheet')) sheetBadger();
 }
+/* AI 정리·분류: 규칙으로 못 고른 '기타' 지출의 가게 이름만 모아 한 번에 보낸다.
+   결과는 가게별로 S.aicat에 캐시(다시 안 보냄). 사용자가 고친 분류(mmap·catEdited)가 늘 이긴다. */
+var aiCatT, aiCatBusy = false;
+const merKey = (m) => String(m || '').replace(/\s+/g, '');
+function aiCatTodo() {
+  S.aicat ||= {}; if (S.sample) return [];
+  const seen = new Set(), out = [];
+  for (const t of S.txs) {
+    if (t.deleted || t.partner || !SPENDS.has(t.t) || t.cat !== 'etc' || t.catEdited || t.cat === 'care') continue;
+    const m = t.merchant || ''; const k = merKey(m);
+    if (!k || S.aicat[k] || S.mmap[k] || seen.has(k) || BODY_RE.test(m)) continue;
+    seen.add(k); out.push(m); if (out.length >= 40) break;
+  }
+  return out;
+}
+function aiCatSoon(ms = 2500) {
+  try { if (!aiUrl() || aiCatBusy) return; } catch { return; } // 부팅 중(아직 정의 전)엔 건너뜀
+  clearTimeout(aiCatT); aiCatT = setTimeout(aiCatRun, ms);
+}
+function aiCatApply() {
+  let n = 0;
+  for (const t of S.txs) {
+    if (t.deleted || t.partner || !SPENDS.has(t.t) || t.catEdited) continue;
+    const a = S.aicat[merKey(t.merchant)]; if (!a) continue;
+    if (a.n && a.n !== t.merchant) { if (!t.rawMerchant) t.rawMerchant = t.merchant; t.merchant = a.n; t.updated = Date.now(); }
+    if (t.cat === 'etc' && a.c && a.c !== 'etc' && !S.mmap[merKey(t.merchant)]) { t.cat = a.c; t.share = defaultShare(a.c, t.acc); t.updated = Date.now(); n++; }
+  }
+  return n;
+}
+async function aiCatRun() {
+  const url = aiUrl(); if (!url || !navigator.onLine || aiCatBusy) return;
+  const items = aiCatTodo(); if (!items.length) return;
+  const d = today(); if (!S.aiMonth || S.aiMonth.ym !== ymOf(d)) S.aiMonth = { ym: ymOf(d), n: 0 };
+  if (S.aiMonth.n >= AI_MONTH_MAX) return;
+  const body = JSON.stringify({ op: 'cat', items: items.map((m) => ({ m: maskNums(m) })), anon: fbState().anon });
+  aiCatBusy = true;
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
+    const j = await r.json().catch(() => ({}));
+    if (!Array.isArray(j.out)) return; // 꺼짐·상한·오류: 다음에 다시
+    S.aiMonth.n++; (S.aiLog ||= []).push({ at: Date.now(), body }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
+    items.forEach((m, i) => { const o = j.out.find((x) => x.i === i); const c = o?.c || 'etc', n = o?.n && o.n !== m ? o.n : ''; S.aicat[merKey(m)] = { c, n }; if (n && !S.aicat[merKey(n)]) S.aicat[merKey(n)] = { c, n: '' }; });
+    const n = aiCatApply();
+    aiCatBusy = false; save(false); if (n) { render(); toast(`오소리가 ${n}건 분류했어요`); }
+    if (aiCatTodo().length) aiCatSoon(1500);
+  } catch { /* 네트워크: 다음 저장 때 다시 */ } finally { aiCatBusy = false; }
+}
+/* 캡처를 AI에게: 긴 변 1280px JPEG로 줄여 보낸다. 실패하면 null → 기기 안 글자 인식으로 */
+async function aiVision(file) {
+  const url = aiUrl(); if (!url || !navigator.onLine) return null;
+  const d = today(); if (!S.aiMonth || S.aiMonth.ym !== ymOf(d)) S.aiMonth = { ym: ymOf(d), n: 0 };
+  if (S.aiMonth.n >= AI_MONTH_MAX) return null;
+  try {
+    const bmp = await createImageBitmap(file); const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    const img = c.toDataURL('image/jpeg', 0.8);
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'vision', img, today: d, anon: fbState().anon }) });
+    const j = await r.json().catch(() => ({}));
+    if (!Array.isArray(j.records)) return null;
+    S.aiMonth.n++; (S.aiLog ||= []).push({ at: Date.now(), body: `캡처 이미지 1장 (${c.width}×${c.height}) → 거래 ${j.records.length}건 읽음` }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
+    save(false);
+    return j.records.map((x) => ({ date: x.date, time: x.time || '', t: x.t, amt: x.amt, merchant: x.merchant || '', memo: '' }));
+  } catch { return null; }
+}
 function aiReply(m) {
   if (m.kind === 'ai-wait') return '<p class="muted">생각하는 중이에요…</p>';
   if (m.kind === 'ai') { const left = AI_MONTH_MAX - (S.aiMonth?.n || 0); return `<p>${esc(m.text).replace(/\n/g, '<br>')}</p><p class="disc">AI 답이에요${left <= 20 ? ` · 이번 달 ${left}번 남았어요` : ''}. 보낸 내용은 설정 › 내 데이터 지키기에서 볼 수 있어요.</p>`; }
@@ -1805,7 +1874,7 @@ function sheetTrust() {
 }
 function sheetAiLog() {
   const L = (S.aiLog || []).slice().reverse();
-  openSheet(`<p class="small muted" style="margin:0">오소리가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가맹점, 메모, 몸 리듬은 보내지 않아요. 이번 달 ${S.aiMonth?.ym === ymOf(today()) ? S.aiMonth.n : 0}/${AI_MONTH_MAX}번 썼어요.</p>
+  openSheet(`<p class="small muted" style="margin:0">오소리가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가게 이름과 캡처는 정리·분류할 때만 보내요. 메모와 몸 리듬은 보내지 않아요. 이번 달 ${S.aiMonth?.ym === ymOf(today()) ? S.aiMonth.n : 0}/${AI_MONTH_MAX}번 썼어요.</p>
     ${L.length ? L.map((l) => `<h2>${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h2><pre class="ailog">${esc(l.body)}</pre>`).join('') : `<p class="quiet">아직 보낸 게 없어요. ${aiUrl() ? '' : '지금은 오소리가 전부 기기 안에서 계산해요.'}</p>`}`);
 }
 function sheetDevices() {
@@ -3072,6 +3141,6 @@ setTimeout(maybeWelcome, 900);
 instVisit();
 { const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
 bzIdleLoop();
-if (S.onboarded) { setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoPull(); }); }
+if (S.onboarded) { setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoPull(); }); }
 fbFlush();
 }
