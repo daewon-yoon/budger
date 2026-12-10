@@ -7,8 +7,8 @@
 const MODEL = process.env.AI_MODEL || 'google/gemini-3.8-flash';
 const USER_MONTH = +process.env.AI_USER_MONTH || 100;
 const TOTAL_DAY = +process.env.AI_TOTAL_DAY || 300;
-const CAT_MODEL = process.env.AI_CAT_MODEL || MODEL;   // 가게 이름 정리·분류
-const VISION_MODEL = process.env.AI_VISION_MODEL || MODEL; // 캡처 읽기 (이미지 입력이 되는 모델)
+const CAT_MODEL = process.env.AI_CAT_MODEL || 'qwen/qwen3-vl-30b-a3b-instruct';   // 가게 이름 정리·분류 (오픈웨이트, 싸고 한국어 됨)
+const VISION_MODEL = process.env.AI_VISION_MODEL || 'qwen/qwen3-vl-30b-a3b-instruct'; // 캡처 읽기 (오픈웨이트 비전 모델)
 const mem = new Map();
 const CATS = ['food', 'cafe', 'deliv', 'groc', 'conv', 'shop', 'trans', 'home', 'subs', 'health', 'beauty', 'fun', 'date', 'gift', 'edu', 'kid', 'send', 'loan', 'save', 'etc'];
 const CAT_SYS = [
