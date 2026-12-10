@@ -161,3 +161,30 @@ end; $$;
 revoke all on function ai_take(text, int, int), fb_send(text, text, text), fb_list(text), fb_like(text, bigint), ggb_wipe(uuid, text, text) from public;
 grant execute on function fb_send(text, text, text), fb_list(text), fb_like(text, bigint), ggb_wipe(uuid, text, text) to anon, authenticated;
 grant execute on function ai_take(text, int, int) to anon;
+
+-- ───── 아이폰 단축어 받은함 (api/inbox.js). 폰의 공개키로 잠근 문자만 잠깐 둔다 ─────
+-- code: 폰이 만든 비밀 코드(16~40자). 공개키는 처음 등록한 것만 유효(덮어쓰기 불가).
+-- drops: 앱이 가져가면 바로 지우고, 안 가져가도 7일 뒤 지운다. 코드당 최대 200개.
+create table if not exists drop_keys (code text primary key, pub jsonb not null, created timestamptz default now());
+create table if not exists drops (id bigserial primary key, code text not null references drop_keys(code) on delete cascade, wk text not null, iv text not null, ct text not null, at timestamptz default now());
+create index if not exists drops_code on drops(code);
+alter table drop_keys enable row level security;
+alter table drops enable row level security;
+
+create or replace function drop_key_set(p_code text, p_pub jsonb) returns void language sql security definer set search_path = public as $$
+  insert into drop_keys(code, pub) select p_code, p_pub where p_code ~ '^[A-Za-z0-9_-]{16,40}$' on conflict (code) do nothing;
+$$;
+create or replace function drop_key_get(p_code text) returns jsonb language sql security definer set search_path = public as $$
+  select pub from drop_keys where code = p_code;
+$$;
+create or replace function drop_put(p_code text, p_wk text, p_iv text, p_ct text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  delete from drops where at < now() - interval '7 days';
+  if (select count(*) from drops where code = p_code) >= 200 then return; end if;
+  insert into drops(code, wk, iv, ct) values (p_code, left(p_wk, 1000), left(p_iv, 40), left(p_ct, 6000));
+end $$;
+create or replace function drop_take(p_code text) returns setof drops language sql security definer set search_path = public as $$
+  delete from drops where code = p_code returning *;
+$$;
+revoke all on function drop_key_set(text, jsonb), drop_key_get(text), drop_put(text, text, text, text), drop_take(text) from public;
+grant execute on function drop_key_set(text, jsonb), drop_key_get(text), drop_put(text, text, text, text), drop_take(text) to anon;

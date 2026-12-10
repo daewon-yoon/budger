@@ -2468,9 +2468,15 @@ function sheetAuto() {
     <h2>안드로이드 (앱 없이)</h2>
     <ol class="steps"><li>이 앱을 <b>홈 화면에 설치</b>해요 (설정 › 홈 화면에 앱으로 설치).</li><li>카드 문자를 길게 눌러 <b>공유</b> › <b>Budger</b>를 고르면 바로 읽어 와요.</li><li>여러 문자를 복사해 + › 문자 붙여넣기로 한 번에 넣을 수도 있어요.</li></ol>
     <h2>아이폰 (단축어 자동화)</h2>
-    <ol class="steps"><li><b>단축어</b> 앱 › 자동화 › 새로운 자동화 › <b>메시지</b>.</li><li>'메시지에 포함' 에 <b>승인</b> 입력 (입금 알림도 받으려면 자동화를 하나 더 만들어 <b>입금</b>). <b>즉시 실행</b> 선택.</li><li>동작 추가: <b>URL 인코딩</b> (입력: 단축어 입력 › 메시지 내용).</li><li>동작 추가: <b>URL 열기</b> › 주소에 아래를 넣고 끝에 'URL 인코딩된 텍스트'를 붙여요.</li></ol>
+    ${inboxUrl() ? (S.drop?.reg ? `<p class="small muted">앱이 안 열리고 조용히 쌓였다가, Budger를 열 때 들어와요. 문자는 이 폰만 풀 수 있게 잠겨서 가고, 가져오면 서버에서 바로 지워져요.</p>
+    <ol class="steps"><li><b>단축어</b> 앱 › 자동화 › <b>+</b> › <b>메시지</b>.</li><li>'메시지에 포함'에 <b>승인</b> 입력, <b>즉시 실행</b> 선택. 입금도 받으려면 같은 자동화를 <b>입금</b>으로 하나 더.</li><li>동작 추가: <b>URL 내용 가져오기</b>. URL에 아래 주소를 붙여 넣어요.</li><li>방법 <b>POST</b>, 요청 본문 <b>JSON</b>, 키 <b>text</b>에 값 '단축어 입력 › 메시지 내용'.</li></ol>
+    <div class="code" style="margin-top:8px">${esc(inboxUrl())}?c=${esc(S.drop.code)}</div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-copy="${esc(inboxUrl())}?c=${esc(S.drop.code)}">${ic('copy', 's')}주소 복사</button></div>
+    <p class="small muted">이 주소는 이 폰 전용 열쇠예요. 다른 사람에게 보내지 마세요. ${S.drop.last ? `마지막으로 받은 때 ${new Date(S.drop.last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}</p>`
+    : `<p class="small muted">카드 문자가 오면 앱을 안 열어도 조용히 받아 뒀다가, Budger를 열 때 넣어 줘요. 문자는 이 폰만 풀 수 있게 잠겨서 가요.</p><button class="btn primary block" data-act="drop-on">조용히 받기 켜기</button>`)
+    : `<ol class="steps"><li><b>단축어</b> 앱 › 자동화 › 새로운 자동화 › <b>메시지</b>.</li><li>'메시지에 포함' 에 <b>승인</b> 입력 (입금 알림도 받으려면 자동화를 하나 더 만들어 <b>입금</b>). <b>즉시 실행</b> 선택.</li><li>동작 추가: <b>URL 인코딩</b> (입력: 단축어 입력 › 메시지 내용).</li><li>동작 추가: <b>URL 열기</b> › 주소에 아래를 넣고 끝에 'URL 인코딩된 텍스트'를 붙여요.</li></ol>
     <div class="code" style="margin-top:8px">${esc(url)}?text=</div>
-    <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-copy="${esc(url)}?text=">${ic('copy', 's')}주소 복사</button></div>
+    <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-copy="${esc(url)}?text=">${ic('copy', 's')}주소 복사</button></div>`}
     <div class="row card" style="margin-top:16px"><span class="grow"><b style="display:block">받으면 바로 저장</b><span class="small muted">공유·단축어로 들어온 문자가 확실하면 확인 없이 기록하고 되돌리기를 띄워요.</span></span><button class="switch" role="switch" aria-checked="${S.autoSave}" data-act="auto-toggle" aria-label="바로 저장"></button></div>
     <h2>지원하는 문자</h2>
     <p class="small muted">신한·KB국민·삼성·현대·롯데·하나·우리·BC·NH농협·IBK 카드 승인/취소, 은행 입출금, 토스·카카오뱅크 송금 알림, 경기지역화폐·온누리·서울사랑·인천e음·동백전 등 지역화폐 결제/충전.</p>`);
@@ -2986,6 +2992,7 @@ document.addEventListener('click', async (e) => {
     case 'backup-copy': copy(JSON.stringify(S)); break;
     case 'restore': try { const o = JSON.parse($('#restore').value); if (!o || o.v !== 1 || !Array.isArray(o.txs)) throw 0; S = o; load2(); save(false); closeSheet(); render(); toast('복원했어요'); } catch (err) { toast('백업 형식이 맞지 않아요'); } break;
     case 'reset': if (el.dataset.confirm) { localStorage.removeItem(KEY); location.reload(); } else { el.dataset.confirm = '1'; el.textContent = '정말 지울까요? 한 번 더 누르면 지워져요'; } break;
+    case 'drop-on': dropSetup().then(() => { sheetAuto(); toast('켰어요. 아래 순서대로 단축어를 만들어 주세요'); }).catch(() => toast('지금은 켤 수 없어요. 잠시 뒤 다시 해 주세요')); break;
     case 'clear-sample': S.txs = []; S.ptx = {}; S.goals = []; S.wish = []; S.sample = false; S.pprof = null; S.mmap = {}; if (S.budgetBy !== 'user') S.budget = 0; if (S.cycle.on) S.cycle.starts = []; save(false); render(); toast('깨끗해졌어요. 이제 진짜로 시작해요'); break;
     case 'profile': sheetProfile(); break;
     case 'profile-save': S.me.name = $('#pMe').value.trim(); if ($('#pYou')) S.partner.name = $('#pYou').value.trim(); S.me.updated = Date.now(); save(); closeSheet(); render(); break;
@@ -3025,14 +3032,50 @@ const NATIVE = () => window.BudgerNative && typeof window.BudgerNative.drain ===
 function nativeDrain() {
   if (!NATIVE() || !S.onboarded) return;
   let items = []; try { items = JSON.parse(window.BudgerNative.drain() || '[]'); } catch (e) { return; }
-  const texts = items.map((x) => x && x.text).filter(Boolean); if (!texts.length) return;
-  const r = texts.flatMap((t) => SmsParser.parseMessages(t)); if (!r.length) return;
-  const fresh = r.filter((x) => !isDup(x)); if (!fresh.length) return;
-  const list = fresh.map(toTx); addToInbox(list, 'android');
+  ingestTexts(items.map((x) => x && x.text).filter(Boolean), 'android', '카드·은행 알림');
+}
+function ingestTexts(texts, src, label) {
+  if (!texts.length) return 0;
+  const r = texts.flatMap((t) => SmsParser.parseMessages(t)); if (!r.length) return 0;
+  const fresh = r.filter((x) => !isDup(x)); if (!fresh.length) return 0;
+  const list = fresh.map(toTx); addToInbox(list, src);
   const small = S.autoRules?.small !== false ? list.filter((t, i) => t.t === 'spend' && t.amt <= 10000 && fresh[i].confidence >= 0.8) : [];
   if (small.length) confirmMany(small, `${small.length}건 바로 반영했어요`);
   const rest = list.length - small.length;
-  render(); if (rest) toast(`카드·은행 알림 ${rest}건이 받은편지함에 들어왔어요`);
+  render(); if (rest) toast(`${label} ${rest}건이 받은편지함에 들어왔어요`);
+  return list.length;
+}
+/* ───── 아이폰 단축어 받은함: 단축어가 서버에 조용히 보내면, 이 폰의 공개키로 잠겨 있다가 앱을 열 때 가져와 푼다 ─────
+   열쇠(개인키)는 이 폰 IndexedDB에만(꺼낼 수 없는 키). 서버는 못 읽는다. 가져가면 서버에서 바로 지워진다. */
+const inboxUrl = () => { const c = window.GGB_CONFIG || {}; return /\.vercel\.app$/.test(location.hostname) ? '/api/inbox' : c.aiOrigin ? c.aiOrigin.replace(/\/$/, '') + '/api/inbox' : ''; };
+const ub64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+async function idbGet(k) { const db = await idb(); return new Promise((res) => { const g = db.transaction('kv').objectStore('kv').get(k); g.onsuccess = () => res(g.result); g.onerror = () => res(null); }); }
+async function dropSetup() {
+  const u = inboxUrl(); if (!u) throw new Error('off');
+  if (S.drop?.reg && await idbGet('dropkey')) return S.drop.code;
+  const kp = await crypto.subtle.generateKey({ name: 'RSA-OAEP', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, false, ['wrapKey', 'unwrapKey']);
+  const pub = await crypto.subtle.exportKey('jwk', kp.publicKey);
+  const code = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(18)))).replace(/\+/g, '-').replace(/\//g, '_');
+  const r = await fetch(`${u}?op=key`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code, pub }) });
+  if (!r.ok) throw new Error('reg');
+  await idbSet('dropkey', kp.privateKey);
+  S.drop = { code, reg: true }; save(false); return code;
+}
+async function dropTake() {
+  const u = inboxUrl(); if (!u || !S.drop?.reg || !S.onboarded || !navigator.onLine) return 0;
+  try {
+    const key = await idbGet('dropkey'); if (!key) return 0;
+    const r = await fetch(`${u}?op=take`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: S.drop.code }) });
+    const j = await r.json().catch(() => ({})); const texts = [];
+    for (const d of j.drops || []) {
+      try {
+        const k = await crypto.subtle.unwrapKey('raw', ub64(d.wk), key, { name: 'RSA-OAEP' }, { name: 'AES-GCM' }, false, ['decrypt']);
+        texts.push(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: ub64(d.iv) }, k, ub64(d.ct))));
+      } catch { /* 못 푸는 건 버림 */ }
+    }
+    S.drop.last = Date.now(); save(false);
+    return ingestTexts(texts, 'shortcut', '단축어로 받은 문자');
+  } catch { return 0; }
 }
 /* 알림 읽기를 켜고 돌아오면 한 번: 오소리가 먹고 콩콩 → 지난 내역 채우기로 */
 async function nativeOnCheck() {
@@ -3141,6 +3184,6 @@ setTimeout(maybeWelcome, 900);
 instVisit();
 { const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
 bzIdleLoop();
-if (S.onboarded) { setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoPull(); }); }
+if (S.onboarded) { setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); } }); }
 fbFlush();
 }
