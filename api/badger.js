@@ -1,12 +1,12 @@
 /* 오소리 AI 서버 함수 (Vercel). fal.ai의 OpenRouter 라우터로 LLM을 부른다.
    - FAL_KEY는 Vercel 환경변수에만. 클라이언트·저장소에 두지 않는다.
-   - 사용자당 하루 상한(AI_USER_DAY, 기본 10)과 전체 하루 상한(AI_TOTAL_DAY, 기본 3000)을 넘으면
+   - 사용자당 하루 상한(AI_USER_DAY, 기본 10)과 전체 하루 상한(AI_TOTAL_DAY, 기본 300)을 넘으면
      {fallback:'cap'}을 돌려주고, 앱은 기기 안 계산으로 답한다. 유료 전환은 없다.
    - 상한 카운트는 Supabase ai_take RPC(있으면)로, 없으면 함수 인스턴스 메모리로(최선 노력).
    - 요청 본문은 저장하지 않는다. 로그도 남기지 않는다. */
 const MODEL = process.env.AI_MODEL || 'google/gemini-3.8-flash';
 const USER_DAY = +process.env.AI_USER_DAY || 10;
-const TOTAL_DAY = +process.env.AI_TOTAL_DAY || 3000;
+const TOTAL_DAY = +process.env.AI_TOTAL_DAY || 300;
 const mem = new Map();
 
 const SYSTEM = [
