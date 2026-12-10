@@ -834,7 +834,7 @@ function viewBadger() {
 function viewBook() {
   const cc = completeness(), p = monthPlan();
   const nMonth = myTx().filter((t) => t.date >= p.start && t.date <= p.end).length;
-  const status = cc.missing ? `<button class="status todo" data-act="todo">${nMonth}건 기록,<br><em>확인할 거 ${cc.missing}건</em><small>${cc.missing}건 확인하기</small></button>` : `<p class="status">${nMonth}건,<br>다 기록했어요<span class="ck" aria-label="완료">✓</span></p>`;
+  const status = cc.missing ? `<button class="status todo" data-act="todo">${nMonth}건 기록,<br><em>확인할 거 ${cc.missing}건</em><small>${cc.missing}건 확인하기</small></button>` : !myTx().length ? '<p class="status">아직<br>비어 있어요</p>' : `<p class="status">${nMonth}건,<br>다 기록했어요<span class="ck" aria-label="완료">✓</span></p>`;
   const left = p.free - p.todayS;
   const sum = `<button class="sumline" data-act="exact"><span>쓴 돈 <b class="num">${wonK(p.spent)}</b></span>${p.M ? `<span>남은 돈 <b class="num ${left < 0 && !cc.missing ? 'over' : ''}">${left < 0 ? '−' : ''}${cc.missing ? '약 ' : ''}${wonK(Math.abs(left))}</b></span>` : ''}</button>
     ${UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : ''}`;
@@ -853,7 +853,7 @@ function piggy(r, over) {
   return `<div class="piggy${over ? ' over' : ''}" role="img" aria-label="${r < 0 ? '오소리' : over ? '생활비를 넘었어요' : `남은 돈 ${Math.round(k * 100)}%`}" style="--k:${over ? 0 : k.toFixed(3)}"><svg viewBox="0 0 100 80"><g class="pg">
     <circle class="pb" cx="27" cy="20" r="8"/><circle class="pb" cx="73" cy="20" r="8"/>
     <path class="pb" d="M10 66C10 34 28 14 50 14S90 34 90 66Z"/>
-    <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/>${eyes}<ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
+    <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/><rect class="pw sun" x="46.5" y="16" width="7" height="9" rx="3"/>${eyes}<ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
     <rect class="pb" x="24" y="64" width="14" height="9" rx="4"/><rect class="pb" x="62" y="64" width="14" height="9" rx="4"/></g></svg></div>`;
 }
 // 내 장부 = 내 기록 전부(공유 여부와 무관). 우리 장부 = 둘의 '우리' 기록만.
@@ -862,6 +862,7 @@ function viewToday() {
   const T = today();
   const src = bookSrc(); const list = src.filter((t) => t.date === T).sort(sortTx);
   const nIn = inboxTx().length;
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return fillInHTML();
   return `${list.length ? list.map(txRow).join('') : '<p class="quiet" style="margin:18px 2px">오늘은 아직 기록이 없어요.</p>'}
   ${(() => { const y = src.filter((t) => t.date === addDays(T, -1)).sort(sortTx); return y.length ? `<h2>어제</h2>${y.map(txRow).join('')}` : ''; })()}`;
 }
@@ -1175,6 +1176,7 @@ function viewSet() {
     <button class="li" data-act="payday">${ic('clock')}<span class="t">월급일<small>${S.payday ? `매달 ${S.payday}일 · 그날은 이번 달 계획을 보여 줘요` : '정하지 않음'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 생활비<small>${S.budget ? won(S.budget) : '정하지 않음'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="pin">${ic('lock')}<span class="t">앱 잠금<small>${S.pin ? '켜짐 · 숫자 4자리' : '꺼짐'}</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 가져오기<small>엑셀·CSV 파일로 지난 기록을 한 번에</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="csv">${ic('share')}<span class="t">CSV로 내보내기<small>엑셀·구글 시트에서 열려요</small></span></button>
   </div>
   <h2>오소리</h2>
@@ -1267,6 +1269,64 @@ function makeSample() {
   }
 }
 
+
+/* ───── 기록 채워 넣기: 웹앱은 문자를 직접 못 읽으니, 한 번에 옮겨 오고 앞으로는 공유·단축어로 ───── */
+function fillInHTML() {
+  return `<section class="fillin"><h2>지난 기록부터<br>채워 넣어요</h2><p>은행·카드 앱에서 받은 파일 하나면 몇 달 치가 한 번에 들어와요. 앞으로는 결제하면 바로 들어오게 할 수 있어요.</p>
+    <div class="list">
+      <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 파일<small>엑셀·CSV · 몇 달 치가 한 번에</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="paste">${ic('msg')}<span class="t">문자 한꺼번에 붙여넣기<small>카드·은행 문자 여러 개를 복사해서</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="auto">${ic('refresh')}<span class="t">앞으로는 자동으로<small>안드로이드 공유 · 아이폰 단축어 자동화</small></span>${ic('right', 's')}</button>
+    </div></section>`;
+}
+let IMP = null;
+function sheetImport() {
+  IMP = null;
+  const def = S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0];
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">내역 파일로<br>한 번에 채우기</h3>
+    <p class="muted">파일은 이 폰 안에서만 읽어요. 서버로 보내지 않아요.</p>
+    <label class="imp-file"><input type="file" id="impFile" accept=".csv,.xls,.xlsx,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">${ic('plus', 's')} 파일 고르기 (엑셀·CSV)</label>
+    <h2>어느 계좌·카드 내역인가요?</h2>
+    <div class="chips" role="group" aria-label="계좌">${S.accs.map((a) => `<button class="chip" data-impacc="${a.id}" aria-pressed="${a.id === def?.id}">${esc(a.name)}</button>`).join('')}</div>
+    <div id="impOut"></div>
+    <h2>파일 받는 곳</h2>
+    <ul class="steps small">
+      <li><b>카드사 앱</b> › 이용내역 › 기간 선택 › 엑셀 저장(또는 이메일로 받기)</li>
+      <li><b>은행 앱·인터넷뱅킹</b> › 거래내역 조회 › 엑셀(파일) 저장</li>
+      <li><b>토스·카카오뱅크</b> › 계좌 › 거래내역 › 내보내기(엑셀)</li>
+    </ul>
+    <p class="small muted">암호가 걸린 파일은 열 수 없어요. 엑셀에서 암호를 풀고 저장한 뒤 골라 주세요.</p>`);
+  sheet.dataset.impacc = def?.id || '';
+  $('#impFile').addEventListener('change', (e) => readImport(e.target.files[0]));
+}
+async function readImport(file) {
+  const out = $('#impOut'); if (!file || !out) return;
+  out.innerHTML = '<p class="muted">읽는 중…</p>';
+  try {
+    const rows = await GGBImport.readFile(file);
+    const r = GGBImport.toRecords(rows, { year: +today().slice(0, 4) });
+    if (!r.ok) { out.innerHTML = `<p class="result">${r.reason === 'header' ? '날짜·금액 칸을 못 찾았어요. 은행·카드 앱에서 받은 원본 파일인지 확인해 주세요.' : '읽을 거래가 없어요.'}</p>`; return; }
+    const accId = sheet.dataset.impacc || S.accs[0]?.id;
+    const have = [...myTx(), ...inboxTx()];
+    const txs = []; let dup = 0;
+    for (const x of r.records) {
+      if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
+      const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', created: Date.now(), updated: Date.now() };
+      if (t.t === 'xfer') t.memo = (t.memo ? t.memo + ' · ' : '') + '카드값·저축(지출 아님)';
+      t.forUs = guessForUs(t.merchant, acc(accId)?.owner === 'us');
+      t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
+      txs.push(t);
+    }
+    IMP = txs;
+    const sp = txs.filter((t) => t.t === 'spend').reduce((a, t) => a + t.amt, 0), inc = txs.filter((t) => t.t === 'in').reduce((a, t) => a + t.amt, 0);
+    out.innerHTML = `<p class="imp-sum">${md(r.from)} ~ ${md(r.to)} · <b class="num">${txs.length}건</b></p>
+      <p class="small muted">쓴 돈 ${wonK(sp)} · 들어온 돈 ${wonK(inc)}${dup ? ` · 이미 있는 ${dup}건은 뺐어요` : ''}</p>
+      ${txs.slice(0, 5).map(txRow).join('')}${txs.length > 5 ? `<p class="small muted">외 ${txs.length - 5}건</p>` : ''}
+      ${txs.length ? `<button class="btn primary block" data-act="import-go" style="margin-top:12px">${txs.length}건 장부에 넣기</button>` : ''}`;
+  } catch (e) {
+    out.innerHTML = `<p class="result">${e.message === 'old-xls' ? '예전 엑셀(.xls) 형식이에요. 엑셀이나 구글 시트에서 열어 .xlsx나 CSV로 저장한 뒤 골라 주세요.' : '이 파일은 못 읽었어요. 엑셀(.xlsx)이나 CSV로 저장해서 다시 골라 주세요.'}</p>`;
+  }
+}
 
 /* ───── 공유 달력: 기념일·생일·여행·큰 지출 예정 (우리 탭 맨 위) ───── */
 const EV_KIND = { anniv: '기념일', birthday: '생일', trip: '여행', plan: '큰 지출' };
@@ -2133,6 +2193,7 @@ document.addEventListener('click', async (e) => {
   if (d.fbno) { const m = S.chat.find((x) => x.id === d.fbno); if (m) { m.no = true; save(false); sheetBadger(); } return; }
   if (d.fbscr) { UI.fbScr = d.fbscr; $$('[data-fbscr]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.fblike) { fbLike(d.fblike); return; }
+  if (d.impacc) { sheet.dataset.impacc = d.impacc; $$('[data-impacc]').forEach((b) => b.setAttribute('aria-pressed', b === el)); const f = $('#impFile')?.files?.[0]; if (f) readImport(f); return; }
   if (d.ev) { sheetEvent(d.ev); return; }
   if (d.evkind) { readEvent(); EF.kind = d.evkind; EF._keep = true; sheetEvent(); return; }
   if (el.id === 'eYear') { EF.yearly = !EF.yearly; el.setAttribute('aria-checked', EF.yearly); return; }
@@ -2192,6 +2253,8 @@ document.addEventListener('click', async (e) => {
       $('#rOut').innerHTML = `<p class="result">${r.net > 0 ? `갈아타면 남은 기간 동안 <b class="num">${won(r.net)}</b> 아껴요` : `갈아타도 <b class="num">${won(-r.net)}</b> 손해예요`} (이자 ${wonK(r.before)} → ${wonK(r.after)}, 비용 ${wonK(fee)}).</p>`; break; }
     case 'csv': exportCSV(); break;
     case 'trust': sheetTrust(); break;
+    case 'import': sheetImport(); break;
+    case 'import-go': { const list = IMP || []; if (!list.length) break; for (const t of list) { t.status = 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; save(); closeSheet(); render(); toast(`${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
