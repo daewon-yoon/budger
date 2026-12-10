@@ -45,6 +45,31 @@ const P = {
   laptop: '<rect x="5" y="5" width="14" height="10" rx="1.5"/><path d="M3 19h18"/>',
   down: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
   dots: '<circle cx="6" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="18" cy="12" r="1.2"/>',
+  b_ledger: "<rect x=\"4.5\" y=\"3.5\" width=\"15\" height=\"17\" rx=\"3.5\"/><path d=\"M8.5 8.5h7M8.5 12h7M8.5 15.5h4\"/>",
+  b_ledger_f: "<rect x=\"4.5\" y=\"3.5\" width=\"15\" height=\"17\" rx=\"3.5\" fill=\"currentColor\"/><path d=\"M8.5 8.5h7M8.5 12h7M8.5 15.5h4\" stroke=\"var(--bg)\"/>",
+  b_money: "<path d=\"M4 19.5h16\"/><rect x=\"5\" y=\"11\" width=\"3.6\" height=\"5.5\" rx=\"1.3\"/><rect x=\"10.2\" y=\"7\" width=\"3.6\" height=\"9.5\" rx=\"1.3\"/><rect x=\"15.4\" y=\"4\" width=\"3.6\" height=\"12.5\" rx=\"1.3\"/>",
+  b_money_f: "<path d=\"M4 19.5h16\"/><rect x=\"5\" y=\"11\" width=\"3.6\" height=\"5.5\" rx=\"1.3\" fill=\"currentColor\"/><rect x=\"10.2\" y=\"7\" width=\"3.6\" height=\"9.5\" rx=\"1.3\" fill=\"currentColor\"/><rect x=\"15.4\" y=\"4\" width=\"3.6\" height=\"12.5\" rx=\"1.3\" fill=\"currentColor\"/>",
+  b_us: "<circle cx=\"9\" cy=\"12\" r=\"5.5\"/><circle cx=\"15\" cy=\"12\" r=\"5.5\"/>",
+  b_us_f: "<circle cx=\"9\" cy=\"12\" r=\"5.5\" fill=\"currentColor\"/><circle cx=\"15\" cy=\"12\" r=\"5.5\"/>",
+  b_inbox: "<path d=\"M3.5 13.5 6 6.5a2 2 0 0 1 1.9-1.3h8.2A2 2 0 0 1 18 6.5l2.5 7v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z\"/><path d=\"M3.5 13.5h4.5l1.2 2h5.6l1.2-2h4.5\"/>",
+  b_bowl: "<path d=\"M4 11.5h16a8 8 0 0 1-16 0z\"/><path d=\"M9 8c0-1.6 1.4-1.6 1.4-3.2M13.6 8c0-1.6 1.4-1.6 1.4-3.2\"/>",
+  b_cup: "<path d=\"M5.5 9h10v4.5a5 5 0 0 1-10 0z\"/><path d=\"M15.5 10.5h1.2a2.3 2.3 0 0 1 0 4.6h-1.4\"/>",
+  b_cart: "<path d=\"M3.5 4.5h2.2l2 10.5h10.1l1.9-7.5H6.6\"/><circle cx=\"9.3\" cy=\"19\" r=\"1.2\"/><circle cx=\"16.3\" cy=\"19\" r=\"1.2\"/>",
+  b_bus: "<rect x=\"5\" y=\"3.5\" width=\"14\" height=\"14\" rx=\"3.5\"/><path d=\"M5 11h14M8.5 20.5v-3M15.5 20.5v-3\"/><circle cx=\"8.6\" cy=\"14.3\" r=\".9\" fill=\"currentColor\"/><circle cx=\"15.4\" cy=\"14.3\" r=\".9\" fill=\"currentColor\"/>",
+  b_film: "<rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"13\" rx=\"3\"/><path d=\"M3.5 9.5h17M8 5.5l2 4M13 5.5l2 4\"/>",
+  b_spark: "<path d=\"M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z\"/><path d=\"M18 16.5v3M16.5 18h3\"/>",
+  b_home: "<path d=\"M4.5 10.5 12 4l7.5 6.5V18a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z\"/><path d=\"M9.5 20v-5h5v5\"/>",
+  b_card: "<rect x=\"3.5\" y=\"5.5\" width=\"17\" height=\"13\" rx=\"3\"/><path d=\"M3.5 10h17M7 15h3\"/>",
+  b_target: "<circle cx=\"12\" cy=\"12\" r=\"8\"/><circle cx=\"12\" cy=\"12\" r=\"4.2\"/><circle cx=\"12\" cy=\"12\" r=\"1\" fill=\"currentColor\"/>",
+  b_bank: "<path d=\"M4 9.5 12 5l8 4.5M5.5 10.5v6.5M10 10.5v6.5M14 10.5v6.5M18.5 10.5v6.5M4 19.5h16\"/>",
+  b_plane: "<path d=\"M10.5 13.5 4 11l1.6-1.6 7 .6 3.9-3.9a1.9 1.9 0 0 1 2.7 2.7L15.3 12.7l.6 7-1.6 1.6-2.5-6.5\"/>",
+  b_heart: "<path d=\"M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z\"/>",
+  b_plus: "<path d=\"M12 5.5v13M5.5 12h13\"/>",
+  b_arrow: "<path d=\"M5 12h14M13.5 6.5 19 12l-5.5 5.5\"/>",
+  b_back: "<path d=\"M15 5.5 8.5 12l6.5 6.5\"/>",
+  b_del: "<path d=\"M9.3 5.5h9.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.3a2 2 0 0 1-1.5-.7L3.5 12l4.3-5.8a2 2 0 0 1 1.5-.7z\"/><path d=\"M12 9.5l5 5M17 9.5l-5 5\"/>",
+  b_link: "<path d=\"M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3\"/>",
+  b_chev: "<path d=\"M7 9.5l5 5 5-5\"/>",
   plus: '<path d="M12 5v14M5 12h14"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   us: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
@@ -269,7 +294,7 @@ function seesaw(st) {
   return `<svg class="seesaw" viewBox="0 0 ${W} ${H}" role="img" aria-label="${st.diff > 0 ? '내가 더 냈어요' : st.diff < 0 ? pName() + '님이 더 냈어요' : '균형이 맞아요'}">
     <path d="M${cx - 18} ${H - 14} L${cx} ${py + 6} L${cx + 18} ${H - 14} Z" style="fill:var(--us)"/>
     <rect x="${cx - 60}" y="${H - 16}" width="120" height="4" rx="2" style="fill:var(--line)"/>
-    <g class="plank" style="transform:rotate(${-deg}deg);transform-origin:${cx}px ${py}px">
+    <g class="plank" style="--deg:${-deg}deg;transform-origin:${cx}px ${py}px">
       <rect x="20" y="${py - 4}" width="${W - 40}" height="8" rx="4" style="fill:var(--ink)"/>
       <circle cx="44" cy="${py - 24}" r="18" style="fill:var(--me)"/><text x="44" y="${py - 19}" text-anchor="middle" class="sl" style="fill:var(--on-accent)">${esc(myName().slice(0, 2))}</text>
       <circle cx="${W - 44}" cy="${py - 24}" r="18" style="fill:var(--you)"/><text x="${W - 44}" y="${py - 19}" text-anchor="middle" class="sl" style="fill:var(--on-cool)">${esc(pName().slice(0, 2))}</text>
@@ -314,7 +339,7 @@ function render() {
       ${UI.tab !== 'set' ? `<button class="prof" data-tab="set" aria-label="설정">${esc((S.me.name || '나').slice(0, 1))}</button>` : ''}
       </div>
     </header>
-    <main>${views[UI.tab]()}</main>
+    <main class="${UI._lastTab === undefined ? 'enter' : UI._lastTab !== UI.tab ? 'tabin enter' : ''}">${views[UI.tab]()}</main>
     ${UI.tab !== 'set' ? peekHTML() : ''}
     ${dockHTML()}
   </div>`;
@@ -850,7 +875,7 @@ function viewBook() {
     ${UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : ''}`;
   const add = `<form class="addline" id="addForm" autocomplete="off"><span aria-hidden="true">＋</span><input id="addIn" enterkeyhint="done" placeholder="직접 적기: 점심 12000" aria-label="직접 적기"></form>`;
   const v = { today: viewToday, list: viewList, stats: viewStats, home: viewHome }[UI.book] || viewToday;
-  const scope = couple() ? `<div class="lscope" role="group" aria-label="장부 고르기"><button data-lscope="me" aria-pressed="${UI.lscope !== 'us'}">● 내 장부</button><button data-lscope="us" aria-pressed="${UI.lscope === 'us'}">◐ ${esc(usName())} 장부</button></div>` : '';
+  const scope = couple() ? `<div class="lscope" role="group" aria-label="장부 고르기"><button data-lscope="me" aria-pressed="${UI.lscope !== 'us'}"><i class="pdot"></i>내 장부</button><button data-lscope="us" aria-pressed="${UI.lscope === 'us'}"><i class="pdot us"></i>${esc(usName())} 장부</button></div>` : '';
   const why = UI.exact ? sum.slice(sum.indexOf('<dl class="why">')) : '';
   return `${scope}${bookHero()}${why}
   <div class="seg booktabs" role="group" aria-label="장부 보기">${[['today', '오늘'], ['list', '내역'], ['stats', '분석'], ['home', '한눈에']].map(([k, l]) => `<button data-book="${k}" aria-pressed="${UI.book === k}">${l}</button>`).join('')}</div>
@@ -864,7 +889,7 @@ function piggy(r, over) {
   return `<div class="piggy${over ? ' over' : ''}" role="img" aria-label="${r < 0 ? '오소리' : over ? '생활비를 넘었어요' : `남은 돈 ${Math.round(k * 100)}%`}" style="--k:${over ? 0 : k.toFixed(3)}"><svg viewBox="0 0 100 80"><g class="pg">
     <circle class="pb" cx="27" cy="20" r="8"/><circle class="pb" cx="73" cy="20" r="8"/>
     <path class="pb" d="M10 66C10 34 28 14 50 14S90 34 90 66Z"/>
-    <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/><rect class="pw sun" x="46.5" y="16" width="7" height="9" rx="3"/>${eyes}<ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
+    <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/><rect class="pw slot" x="46.5" y="16" width="7" height="9" rx="3"/><g class="eyes">${eyes}</g><ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
     <rect class="pb" x="24" y="64" width="14" height="9" rx="4"/><rect class="pb" x="62" y="64" width="14" height="9" rx="4"/></g></svg></div>`;
 }
 // 내 장부 = 내 기록 전부(공유 여부와 무관). 우리 장부 = 둘의 '우리' 기록만.
@@ -1357,15 +1382,15 @@ function wonM(n) {
 }
 const wonMs = (n) => { const w = wonM(n); return w.n + w.u; };
 const bigNum = (n) => { const w = wonM(n); return `<span class="num">${w.n}</span><small>${w.u}</small>`; };
-const CAT_IC = { food: 'bowl', cafe: 'cup', deliv: 'bag', groc: 'cart', conv: 'cart', shop: 'bag', trans: 'train', home: 'house', subs: 'phone', health: 'pill', care: 'drop', beauty: 'spark', fun: 'cloud', date: 'heart', gift: 'gift', edu: 'laptop', kid: 'user', send: 'swap', loan: 'bank', save: 'bank', etc: 'dots', salary: 'down', allow: 'down', side: 'down', refund: 'down', inetc: 'down' };
+const CAT_IC = { food: 'b_bowl', cafe: 'b_cup', deliv: 'bag', groc: 'b_cart', conv: 'b_cart', shop: 'bag', trans: 'b_bus', home: 'b_home', subs: 'phone', health: 'pill', care: 'drop', beauty: 'b_spark', fun: 'b_film', date: 'b_heart', gift: 'gift', edu: 'laptop', kid: 'user', send: 'b_arrow', loan: 'b_bank', save: 'b_target', etc: 'dots', salary: 'down', allow: 'down', side: 'down', refund: 'down', inetc: 'down' };
 const FEED_CATS = [['food', '식사'], ['cafe', '카페'], ['groc', '장보기'], ['trans', '교통'], ['beauty', '뷰티'], ['health', '병원'], ['home', '집'], ['etc', '기타']];
 const tileIc = (t) => (t.t === 'xfer' || t.t === 'repay' ? 'swap' : t.t === 'charge' ? 'coin' : CAT_IC[t.cat] || 'dots');
 
 function bookHero() {
   const cc = completeness(), p = monthPlan();
   const left = p.free - p.todayS;
-  const head = p.M ? `<p class="cap">남은 돈</p><p class="big ${left < 0 ? 'over' : ''}">${bigNum(left)}</p><p class="spent">쓴 돈 ${wonMs(p.spent)}${cc.missing ? ' · 약' : ''}</p>`
-    : `<p class="cap">이번 달 쓴 돈</p><p class="big">${bigNum(p.spent)}</p><p class="spent">${myTx().length ? `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건 기록` : '아직 비어 있어요'}</p>`;
+  const head = p.M ? `<p class="cap">남은 돈</p><p class="big ${left < 0 ? 'over' : ''}" data-roll="left" data-v="${left}">${bigNum(left)}</p><p class="spent">쓴 돈 ${wonMs(p.spent)}${cc.missing ? ' · 약' : ''}</p>`
+    : `<p class="cap">이번 달 쓴 돈</p><p class="big" data-roll="spent" data-v="${p.spent}">${bigNum(p.spent)}</p><p class="spent">${myTx().length ? `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건 기록` : '아직 비어 있어요'}</p>`;
   const chip = cc.missing ? `<button class="chk" data-act="todo" aria-label="확인할 거 ${cc.missing}건">${ic('inbox', 's')}<b class="num">${cc.missing}</b></button>` : myTx().length ? '<span class="chk ok" aria-label="다 기록했어요">' + ic('check', 's') + '</span>' : '';
   // 날짜 칸: 기록된 날 = 채움, 오늘 = 높게, 빠진 날 = 해바라기 테두리
   const days = []; for (let d = p.start; d <= p.end; d = addDays(d, 1)) days.push(d);
@@ -1379,17 +1404,17 @@ function bookHero() {
     <div class="track" aria-hidden="true">
       <div class="days">${days.map((d) => `<i class="${d === T ? 't' : miss.has(d) ? 'm' : rec.has(d) && d < T ? 'f' : ''}"></i>`).join('')}</div>
     </div>
-    <button class="walker ${UI.ate && Date.now() - UI.ate < 1500 ? 'ate' : ''}" data-act="badger" style="--x:${(pos / 100).toFixed(4)}" aria-label="오소리와 이야기하기">${piggy(p.M ? k : -1, p.M && left < 0)}</button>
+    <button class="walker ${UI.walked ? '' : 'walkin'}" data-act="badger" style="--x:${(pos / 100).toFixed(4)}" aria-label="오소리와 이야기하기">${piggy(p.M ? k : -1, p.M && left < 0)}</button>
   </section>`;
 }
 function dockHTML() {
   const cc = completeness(); const n = cc.missing;
-  const b = (id, i, l) => `<button class="tb tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''} aria-label="${l}">${ic(i)}</button>`;
+  const b = (id, i, l) => `<button class="tb tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''} aria-label="${l}">${ic(UI.tab === id ? i + '_f' : i)}</button>`;
   return `<nav class="tabs dock" aria-label="메뉴">
-    ${b('book', 'list', '장부')}${b('fin', 'chart', '재무')}
+    ${b('book', 'b_ledger', '장부')}${b('fin', 'b_money', '재무')}
     <button class="feed" data-act="feed" aria-label="기록하기">${piggy(-1)}</button>
-    ${b('us', couple() ? 'us' : 'user', couple() ? usName() : '나')}
-    <button class="tb" data-act="${n ? 'todo' : 'inbox'}" aria-label="받은편지함${n ? ` ${n}건` : ''}">${ic('inbox')}${n ? `<i class="cnt num">${n}</i>` : ''}</button>
+    ${b('us', 'b_us', couple() ? usName() : '나')}
+    <button class="tb" data-act="${n ? 'todo' : 'inbox'}" aria-label="받은편지함${n ? ` ${n}건` : ''}">${ic('b_inbox')}${n ? `<i class="cnt num">${n}</i>` : ''}</button>
   </nav>`;
 }
 /* 먹이 주기: 숫자 패드 + 분류 아이콘 */
@@ -1401,7 +1426,7 @@ function sheetFeed() {
     <p class="amt" id="fdAmt" aria-live="polite"><span class="num">0</span><small>원</small></p>
     <input id="fdMer" class="fdmer" maxlength="30" placeholder="어디서? (안 적어도 돼요)" aria-label="어디서">
     <div class="cats8" role="group" aria-label="분류">${FEED_CATS.map(([id, l]) => `<button data-fdcat="${id}" aria-pressed="${id === FD.cat}">${ic(CAT_IC[id])}<small>${l}</small></button>`).join('')}</div>
-    ${couple() ? `<div class="who2" role="group" aria-label="누구 돈"><button data-fdus="0" aria-pressed="true">● 나</button><button data-fdus="1" aria-pressed="false">◐ ${esc(usName())}</button></div>` : ''}
+    ${couple() ? `<div class="who2" role="group" aria-label="누구 돈"><button data-fdus="0" aria-pressed="true"><i class="pdot"></i>나</button><button data-fdus="1" aria-pressed="false"><i class="pdot us"></i>${esc(usName())}</button></div>` : ''}
     <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button data-key="${k}" aria-label="${k === 'del' ? '지우기' : k}">${k === 'del' ? ic('left') : k}</button>`).join('')}</div>
     <button class="go" data-act="feed-go">오소리에게 주기</button>
     <button class="linkrow center" data-act="badger">말로 적기 · 오소리와 이야기</button>
@@ -1420,6 +1445,7 @@ function feedGo() {
   t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
   S.txs.push(t); FD = null; UI.ate = Date.now(); save(); closeSheet(); render();
   toast(pingAfter([t]) || `${wonMs(amt)} 기록했어요`, () => { t.deleted = true; save(); render(); });
+  if (!S.instFirstRec && myTx().length === 1) { S.instFirstRec = true; save(false); setTimeout(() => instAsk('첫 기록 했어요. 홈 화면에 두면 다음엔 한 번에 열려요.'), 1000); }
 }
 
 
@@ -2358,7 +2384,103 @@ document.addEventListener('submit', (e) => {
   e.preventDefault(); const i = $('#bIn'); const v = i.value; i.value = ''; if (!v.trim()) return; badgerSay(v);
   setTimeout(() => $('#bIn')?.focus({ preventScroll: true }), 30);
 });
+
+/* 숫자 굴리기: 900ms ease-out-quart, 직전 값에서 새 값으로 */
+const ROLL = {};
+function rollNumbers() {
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for (const el of $$('[data-roll]')) {
+    const k = el.dataset.roll, to = +el.dataset.v, from = ROLL[k] ?? (k === 'left' ? 0 : 0);
+    ROLL[k] = to;
+    if (reduce || from === to) continue;
+    const t0 = performance.now(), D = 900;
+    const step = (now) => {
+      const x = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - x, 4), v = from + (to - from) * e;
+      if (!el.isConnected) return;
+      const w = wonM(v); const n = el.querySelector('.num'), u = el.querySelector('small');
+      if (n) n.textContent = w.n; if (u) u.textContent = w.u;
+      if (x < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+}
+/* 동전 먹기: 아래에서 포물선(위로 120px)으로 오소리 줄무늬까지 620ms → 몸 찌그러짐·줄무늬 반짝 */
+function coinFly() {
+  const w = $('.hero2 .walker'); if (!w) return;
+  const r = w.getBoundingClientRect(); const x1 = r.left + r.width / 2 - 9, y1 = r.top + r.height * 0.25;
+  const x0 = innerWidth / 2 - 9, y0 = innerHeight - 140;
+  const done = () => { w.classList.add('ate'); setTimeout(() => w.classList.remove('ate'), 450); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate) return done();
+  const c = document.createElement('i'); c.className = 'coin'; c.style.left = x0 + 'px'; c.style.top = y0 + 'px'; document.body.appendChild(c);
+  const top = Math.min(y0, y1) - 120;
+  const a = c.animate([{ transform: 'translate(0,0) scale(1)' }, { transform: `translate(${(x1 - x0) / 2}px,${top - y0}px) scale(1.1)`, offset: 0.5 }, { transform: `translate(${x1 - x0}px,${y1 - y0}px) scale(.6)` }], { duration: 620, easing: 'cubic-bezier(.33,.1,.3,1)' });
+  a.onfinish = () => { c.remove(); done(); };
+}
+
+/* 설치 유도 (디자인 motion3 README '설치 유도')
+   배너: 브라우저로 열 때마다 독 위. ✕ = 이번 방문 동안만 숨김. 앱으로 열려 있으면 절대 안 보임.
+   큰 안내 시트: 깔고 싶어질 순간에만 최대 3번(첫 기록 직후, 3일째 방문, 자동 기록·알림 켜기). 설치하면 끝. */
+const iosOther = () => isIOS() && /CriOS|FxiOS|EdgiOS|OPiOS|KAKAOTALK|NAVER|Instagram|FBAN|Line\//i.test(navigator.userAgent);
+const instHidden = () => { try { return sessionStorage.getItem('ggb.instx') === '1'; } catch (e) { return !!UI.instx; } };
+function instBar() {
+  const show = S.onboarded && !isStandalone() && !S.installed && !instHidden();
+  let b = $('#instbar');
+  if (!show) { b?.remove(); return; }
+  if (b) return;
+  b = document.createElement('div'); b.id = 'instbar'; b.className = 'instbar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', '앱 설치');
+  b.innerHTML = `<img class="ib-ic" src="icons/icon-192.png" alt="" width="38" height="38"><span class="ib-t"><b>홈 화면에 두기</b><small>앱처럼 바로 열려요</small></span><button class="btn primary ib-add" data-act="inst-open">추가</button><button class="ib-x" data-act="inst-later" aria-label="이번엔 닫기">${ic('x', 's')}</button>`;
+  document.body.appendChild(b);
+}
+function instAsk(why) {
+  if (isStandalone() || S.installed || (S.instAsk || 0) >= 3 || $('#sheet.on')) return false;
+  S.instAsk = (S.instAsk || 0) + 1; save(false); instOpen(why); return true;
+}
+function instOpen(why) {
+  if (deferredPrompt && !isIOS()) {
+    const dp = deferredPrompt; deferredPrompt = null; dp.prompt();
+    dp.userChoice?.then((r) => { if (r.outcome === 'accepted') { S.installed = true; save(false); instBar(); } });
+    return;
+  }
+  sheetInstallGuide(why);
+}
+function sheetInstallGuide(why) {
+  const home = `<div class="ih-home" aria-hidden="true">${'<i></i>'.repeat(7)}<i class="ih-me"><img src="icons/icon-192.png" alt=""></i></div>`;
+  const lead = why ? `<p class="muted">${esc(why)}</p>` : '<p class="muted">스토어 없이 바로 깔려요. 아이콘을 누르면 앱처럼 열려요.</p>';
+  if (iosOther()) {
+    openSheet(`<div class="iosinst">${home}<h3 id="sheetTitle" class="bigtitle">사파리에서 열어야<br>둘 수 있어요</h3>${lead}
+      <ol class="ih-steps"><li class="on">주소를 복사해요.</li><li>사파리를 열고 붙여넣어요.</li></ol>
+      <button class="btn primary block" data-act="inst-copy">${ic('copy', 's')}주소 복사</button>
+      <button class="btn block line" data-act="welcome-later" style="margin-top:10px">나중에</button></div>`);
+    return;
+  }
+  if (isIOS()) {
+    openSheet(`<div class="iosinst">${home}<h3 id="sheetTitle" class="bigtitle">홈 화면에 Budger 두기</h3>${lead}
+      <ol class="ih-steps"><li class="on" data-ih="1">아래쪽 <b>공유</b> <span class="ios-share" aria-hidden="true">${ic('share', 's')}</span> 누르기</li><li data-ih="2"><b>홈 화면에 추가</b> › 오른쪽 위 <b>추가</b></li></ol>
+      <button class="btn block line" data-act="welcome-later">나중에</button>
+      <div class="ih-arrow" aria-hidden="true">${ic('down')}</div></div>`);
+    return;
+  }
+  openSheet(`<div class="iosinst">${home}<h3 id="sheetTitle" class="bigtitle">홈 화면에 Budger 두기</h3>${lead}
+    <ol class="ih-steps"><li class="on">주소창 옆 메뉴 <b>⋮</b> 누르기</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b></li></ol>
+    <button class="btn block line" data-act="welcome-later">나중에</button></div>`);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible') return;
+  const two = $('.iosinst [data-ih="2"]');
+  if (two && !two.classList.contains('on')) { $('.iosinst [data-ih="1"]')?.classList.add('done'); two.classList.add('on'); $('.iosinst')?.classList.add('step2'); }
+});
+function instVisit() {
+  const now = Date.now();
+  if (!S.onboarded) return;
+  if (!S.firstSeen) { S.firstSeen = now; save(false); return; }
+  if (!S.instDay3 && now - S.firstSeen >= 2 * 864e5) { S.instDay3 = true; save(false); setTimeout(() => instAsk(), 1200); }
+}
 function afterRender() {
+  UI._lastTab = UI.tab;
+  instBar();
+  if ($('.walker.walkin')) setTimeout(() => { UI.walked = true; }, 1600);
+  rollNumbers();
+  if (UI.ate && Date.now() - UI.ate < 800) { UI.ate = 0; coinFly(); }
   const q = $('#q');
   if (q) q.addEventListener('input', () => { UI.q = q.value; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); });
 }
@@ -2484,7 +2606,7 @@ document.addEventListener('click', async (e) => {
     case 'reply-close': UI.reply = null; render(); break;
     case 'monthly-save': { const v = GGBCore.parseAmount($('#mIn')?.value || ''); if (!v) { toast('금액을 적어 주세요. 예: 250만'); break; } S.budget = v.amt < 10000 ? v.amt * 10000 : v.amt; S.budgetBy = 'user'; save(false); render(); break; }
     case 'wish-quick': { S.wish.push({ id: uid(), name: d.wname || '사고 싶은 것', amt: +d.wamt || 0, added: Date.now() }); save(false); toast('24시간 장바구니에 담았어요. 내일 다시 물어볼게요'); break; }
-    case 'notify': {
+    case 'notify': if (!isStandalone() && !S.installed && (S.instAsk || 0) < 3 && !S.instNotify) { S.instNotify = true; save(false); closeSheet(); instAsk('알림은 홈 화면에 둔 앱에서만 받을 수 있어요.'); break; } {
       if (!S.notify.on && 'Notification' in window && Notification.permission !== 'granted') { try { const r = await Notification.requestPermission(); if (r !== 'granted') { toast('알림이 허용되지 않았어요. 앱을 열 때는 한 줄 안내가 계속 떠요'); break; } } catch (err) { toast('이 브라우저는 알림을 못 보내요. 홈 화면에 설치하면 돼요'); break; } }
       S.notify.on = !S.notify.on; save(false); render(); break;
     }
@@ -2569,10 +2691,13 @@ document.addEventListener('click', async (e) => {
     case 'recur': sheetRecur(); break;
     case 'recur-new': closeSheet(); setTimeout(() => { sheetTx(null); F.repeat = true; drawTxSheet(); }, 300); break;
     case 'budget-save': S.budget = parseInt($('#bAll').value.replace(/[^\d]/g, ''), 10) || 0; $$('[data-bcat]').forEach((i) => { cat(i.dataset.bcat).budget = parseInt(i.value.replace(/[^\d]/g, ''), 10) || 0; }); save(false); closeSheet(); render(); break;
-    case 'auto': sheetAuto(); break;
+    case 'auto': if (!isStandalone() && !S.installed && (S.instAsk || 0) < 3 && !S.instAuto) { S.instAuto = true; save(false); closeSheet(); instAsk('문자 자동 기록은 홈 화면에 둔 앱에서만 돼요.'); break; } sheetAuto(); break;
     case 'auto-toggle': S.autoSave = !S.autoSave; el.setAttribute('aria-checked', S.autoSave); save(false); break;
     case 'install': sheetInstall(); break;
     case 'welcome-later': closeSheet(); break;
+    case 'inst-open': instOpen(); break;
+    case 'inst-later': try { sessionStorage.setItem('ggb.instx', '1'); } catch (e) { UI.instx = true; } instBar(); break;
+    case 'inst-copy': navigator.clipboard?.writeText(location.origin + location.pathname).then(() => toast('주소를 복사했어요. 사파리에 붙여넣어 주세요'), () => toast(location.origin + location.pathname)); break;
     case 'sex': { const order = ['', 'f', 'm']; S.me.sex = order[(order.indexOf(S.me.sex || '') + 1) % 3]; if (S.me.sex !== 'f') S.cycle.on = false; save(false); render(); break; }
     case 'install-go': deferredPrompt?.prompt(); deferredPrompt = null; closeSheet(); break;
     case 'backup': sheetBackup(); break;
@@ -2644,6 +2769,7 @@ function handleIncoming() {
 
 /* PWA */
 let deferredPrompt = null;
+window.addEventListener('appinstalled', () => { S.installed = true; save(false); instBar(); });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if ($('.welcome') && !$('.welcome [data-act=install-go]')) sheetWelcome(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -2668,5 +2794,6 @@ handleIncoming();
 syncNow(false);
 loadChangelog();
 setTimeout(maybeWelcome, 900);
+instVisit();
 fbFlush();
 }
