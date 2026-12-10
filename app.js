@@ -156,7 +156,7 @@ function migrate() {
     if (!r.last) r.last = r.lastYm ? GGBCore.clampDay(r.lastYm, r.day) : today();
   }
   if (!S.settle.mode) Object.assign(S.settle, { mode: 'ratio', incMe: 0, incYou: 0, catRatio: {}, history: [] });
-  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; S.loans ||= []; S.assets ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
+  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; if (S.cycle?.on && S.me?.sex !== 'f') { if (S.me && S.me.sex === undefined && S.onboarded) S.me.sex = 'f'; else S.cycle.on = false; } S.loans ||= []; S.assets ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
 }
 let saveT;
 function save(doSync = true) {
@@ -1166,7 +1166,7 @@ function viewSet() {
   <div class="seg" role="group" aria-label="모드" style="margin-top:6px">${[['solo', '솔로'], ['dating', '연인'], ['couple', '부부']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div>
   <h2>나를 위한 기능</h2>
   <div class="list">
-    <button class="li" data-act="cycle">${ic('drop')}<span class="t">몸 리듬 가계부<small>${S.cycle.on ? '켜짐 · 기록은 이 폰에만 있어요' : '생리·배란 주기와 소비를 함께 봐요'}</small></span>${ic('right', 's')}</button>
+    ${S.me.sex === 'f' ? `<button class="li" data-act="cycle">${ic('drop')}<span class="t">몸 리듬 가계부<small>${S.cycle.on ? '켜짐 · 기록은 이 폰에만 있어요' : '생리·배란 주기와 소비를 함께 봐요'}</small></span>${ic('right', 's')}</button>` : ''}
     <button class="li" data-act="auto">${ic('msg')}<span class="t">문자·알림 자동 입력<small>안드로이드 공유, 아이폰 단축어 설정법</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="install">${ic('phone')}<span class="t">홈 화면에 앱으로 설치<small>아이콘 눌러 바로 열기</small></span>${ic('right', 's')}</button>
   </div>
@@ -1187,6 +1187,7 @@ function viewSet() {
   </div>
   <h2>내 정보와 데이터</h2>
   <div class="list">
+    <button class="li" data-act="sex">${ic('user')}<span class="t">성별 (선택)<small>${{ f: '여성 · 몸 리듬 가계부를 쓸 수 있어요', m: '남성' }[S.me.sex] || '말 안 함'} · 이 폰에만 저장</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="profile">${ic('user')}<span class="t">이름<small>${esc(myName())}${couple() ? ' · ' + esc(pName()) : ''}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="backup">${ic('copy')}<span class="t">백업과 복원<small>모든 기록을 텍스트로 복사하거나 불러와요</small></span>${ic('right', 's')}</button>
     ${S.sample ? `<button class="li" data-act="clear-sample">${ic('trash')}<span class="t">예시 데이터 지우고 시작하기<small>둘러보기용 내역을 모두 지워요</small></span></button>` : ''}
@@ -1215,9 +1216,10 @@ function renderOnboard() {
       <p class="lead">나중에 설정에서 언제든 바꿀 수 있어요.</p>
       <div class="modes">${[['solo', '솔로', '나 혼자 꼼꼼하게. 예산과 하루 쓸 돈을 크게 보여 줘요.', 'user'], ['dating', '연인', '데이트 비용을 함께 기록하고 공평하게 나눠요.', 'heart'], ['couple', '부부', '생활비는 함께, 용돈은 따로. 공개 범위를 항목마다 정해요.', 'us']]
         .map(([k, l, d, i]) => `<button class="mode" data-obmode="${k}" aria-pressed="${OB.mode === k}">${ic(i)}<span><b>${l}</b><small>${d}</small></span></button>`).join('')}</div>
-      <label class="field"><span>내 이름</span><input class="input" id="obName" value="${esc(OB.name)}" placeholder="예: 대원" autocomplete="given-name" maxlength="12"></label>
-      ${OB.mode !== 'solo' ? `<label class="field"><span>함께 쓸 사람 이름</span><input class="input" id="obP" value="${esc(OB.pname)}" placeholder="예: 민지" maxlength="12"></label>` : ''}
-      <div class="row card" style="margin-top:6px"><span class="grow"><b style="display:block">몸 리듬 가계부</b><span class="small muted">생리·배란 주기와 소비를 연결해서 봐요. 이 기록은 상대에게 공유되지 않아요.</span></span><button class="switch" role="switch" aria-checked="${OB.cycle}" data-ob="cycle" aria-label="몸 리듬 가계부"></button></div>
+      <label class="field"><span>내 이름</span><input class="input" id="obName" value="${esc(OB.name)}" autocomplete="given-name" maxlength="12"></label>
+      ${OB.mode !== 'solo' ? `<label class="field"><span>함께 쓸 사람 이름</span><input class="input" id="obP" value="${esc(OB.pname)}" maxlength="12"></label>` : ''}
+      <div class="field"><span>성별 <span class="muted">(선택 · 이 폰에만)</span></span><div class="seg" role="group" aria-label="성별">${[['f', '여성'], ['m', '남성'], ['', '말 안 함']].map(([k, l]) => `<button data-obsex="${k}" aria-pressed="${(OB.sex || '') === k}">${l}</button>`).join('')}</div></div>
+      ${OB.sex === 'f' ? `<div class="row card" style="margin-top:6px"><span class="grow"><b style="display:block">몸 리듬 가계부</b><span class="small muted">생리·배란 주기와 소비를 연결해서 봐요. 이 기록은 상대에게 공유되지 않아요.</span></span><button class="switch" role="switch" aria-checked="${OB.cycle}" data-ob="cycle" aria-label="몸 리듬 가계부"></button></div>` : ''}
       <div style="margin-top:auto;padding-top:20px"><button class="btn primary block" data-ob="done">완료</button></div></div>`;
   }
 }
@@ -2017,6 +2019,26 @@ function sheetAuto() {
     <h2>지원하는 문자</h2>
     <p class="small muted">신한·KB국민·삼성·현대·롯데·하나·우리·BC·NH농협·IBK 카드 승인/취소, 은행 입출금, 토스·카카오뱅크 송금 알림, 경기지역화폐·온누리·서울사랑·인천e음·동백전 등 지역화폐 결제/충전.</p>`);
 }
+/* 처음 열 때 한 번: 홈 화면에 설치하거나, 짝꿍과 연결 */
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+function maybeWelcome() {
+  if (!S.onboarded || S.welcomed || $('#sheet.on') || new URL(location.href).searchParams.has('join')) return;
+  S.welcomed = true; save(false);
+  if (isStandalone()) { if (couple() && !S.hh) sheetConnect(); return; }
+  sheetWelcome();
+}
+function sheetWelcome() {
+  const ios = isIOS();
+  openSheet(`<div class="welcome"><div class="pr-bz" aria-hidden="true">${(window.BADGER || {}).happy || ''}</div>
+    <h3 id="sheetTitle" class="bigtitle">홈 화면에<br>Budger를 둘까요?</h3>
+    <p class="muted">스토어 없이 바로 깔려요. 아이콘을 누르면 앱처럼 열려요.</p>
+    ${ios ? `<ol class="steps ios"><li>아래쪽 <b>공유</b> 버튼 <span class="ios-share" aria-hidden="true">${ic('share', 's')}</span>을 눌러요.</li><li><b>홈 화면에 추가</b>를 골라요.</li><li>오른쪽 위 <b>추가</b>.</li></ol>`
+      : deferredPrompt ? '<button class="btn primary block" data-act="install-go">설치하기</button>'
+      : '<ol class="steps"><li>주소창 옆 메뉴 <b>⋮</b>를 눌러요.</li><li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>.</li></ol>'}
+    ${couple() && !S.hh ? `<button class="btn block" data-act="connect" style="margin-top:10px">${S.partner.name ? esc(pName()) + '님과' : '함께 쓸 사람과'} 연결하기</button>` : ''}
+    <button class="btn block line" data-act="welcome-later" style="margin-top:10px">나중에</button></div>`);
+}
 function sheetInstall() {
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
   openSheet(`<h3 id="sheetTitle">홈 화면에 앱으로 설치</h3>
@@ -2153,6 +2175,7 @@ document.addEventListener('click', async (e) => {
   if (d.settlemsg) { shareText(d.settlemsg); return; }
   if (d.ratio) { $('#ratio').value = d.ratio; $('#ratio').dispatchEvent(new Event('input')); return; }
   if (d.ob) return onboardAct(d.ob);
+  if (d.obsex !== undefined) { OB.name = $('#obName')?.value || OB.name; OB.pname = $('#obP')?.value || OB.pname; OB.sex = d.obsex; renderOnboard(); return; }
   if (d.obmode) { OB.name = $('#obName')?.value || OB.name; OB.pname = $('#obP')?.value || OB.pname; OB.monthly = $('#obM')?.value || OB.monthly; OB.mode = d.obmode; renderOnboard(); return; }
   if (d.pi !== undefined && e.target.matches('input[type=checkbox]')) { PARSED[+d.pi].on = e.target.checked; const b = $('[data-act=parse-save]'); if (b) b.textContent = `${PARSED.filter((x) => x.on).length}건 받은편지함에 넣기`; return; }
   const act = d.act; if (!act) return;
@@ -2285,6 +2308,8 @@ document.addEventListener('click', async (e) => {
     case 'auto': sheetAuto(); break;
     case 'auto-toggle': S.autoSave = !S.autoSave; el.setAttribute('aria-checked', S.autoSave); save(false); break;
     case 'install': sheetInstall(); break;
+    case 'welcome-later': closeSheet(); break;
+    case 'sex': { const order = ['', 'f', 'm']; S.me.sex = order[(order.indexOf(S.me.sex || '') + 1) % 3]; if (S.me.sex !== 'f') S.cycle.on = false; save(false); render(); break; }
     case 'install-go': deferredPrompt?.prompt(); deferredPrompt = null; closeSheet(); break;
     case 'backup': sheetBackup(); break;
     case 'backup-copy': copy(JSON.stringify(S)); break;
@@ -2302,16 +2327,16 @@ function load2() { const d = defaultState(); for (const k of Object.keys(d)) if 
 
 function onboardAct(a) {
   if (a === 'start') { OB.step = 1; renderOnboard(); return; }
-  if (a === 'sample') { OB.step = 1; OB.sample = true; OB.cycle = true; OB.name = '대원'; OB.pname = '민지'; renderOnboard(); return; }
+  if (a === 'sample') { OB.step = 1; OB.sample = true; OB.cycle = false; OB.name = '대원'; OB.pname = '민지'; renderOnboard(); return; }
   if (a === 'cycle') { OB.monthly = $('#obM')?.value || OB.monthly; OB.name = $('#obName')?.value || OB.name; OB.pname = $('#obP')?.value || OB.pname; OB.cycle = !OB.cycle; renderOnboard(); return; }
   if (a === 'done') {
     { const v = GGBCore.parseAmount($('#obM')?.value || ''); if (v) { S.budget = v.amt < 10000 ? v.amt * 10000 : v.amt; S.budgetBy = 'user'; } }
     S.me.name = ($('#obName')?.value || '').trim(); S.partner.name = ($('#obP')?.value || '').trim();
-    S.me.mode = OB.mode; S.me.updated = Date.now(); S.cycle.on = OB.cycle; S.onboarded = true;
+    S.me.mode = OB.mode; S.me.updated = Date.now(); S.me.sex = OB.sex || ''; S.cycle.on = OB.sex === 'f' && OB.cycle; S.onboarded = true;
     if (OB.mode === 'solo') { S.accs = S.accs.filter((x) => x.owner !== 'us'); }
     if (OB.mode === 'dating') { const u = S.accs.find((x) => x.id === 'a_us'); if (u) u.name = '데이트 통장'; }
     if (OB.sample) { const keep = S.budgetBy === 'user' ? S.budget : 0; makeSample(); if (keep) S.budget = keep; }
-    save(false); render(); handleIncoming();
+    save(false); render(); handleIncoming(); setTimeout(maybeWelcome, 600);
   }
 }
 function joinHousehold(code) {
@@ -2355,7 +2380,7 @@ function handleIncoming() {
 
 /* PWA */
 let deferredPrompt = null;
-window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; });
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if ($('.welcome') && !$('.welcome [data-act=install-go]')) sheetWelcome(); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
@@ -2378,5 +2403,6 @@ render();
 handleIncoming();
 syncNow(false);
 loadChangelog();
+setTimeout(maybeWelcome, 900);
 fbFlush();
 }
