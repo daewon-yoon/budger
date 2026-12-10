@@ -332,7 +332,7 @@ function render() {
   root.innerHTML = `
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
-      ${showMonth ? `<h1><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><span>${ymLabel}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></h1>`
+      ${showMonth ? `<h1 class="ttl"><span>장부</span><button class="mo" data-act="cal" aria-expanded="${!!UI.cal}" aria-label="${ymLabel} 달력 ${UI.cal ? '닫기' : '열기'}">${ymLabel}<svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5l5 5 5-5"/></svg></button></h1><button class="srch" data-act="srch" aria-pressed="${!!UI.srch}" aria-label="찾기">${ic('search', 's')}</button>`
         : UI.tab === 'set' ? `<h1><button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
       <div class="row" style="gap:6px">
       ${couple() && UI.tab !== 'set' ? `<button class="sync" data-act="sync" aria-label="동기화">${S.hh ? `<span class="dot ${online ? 'on' : ''}"></span>${online ? (S.sync.last ? '연결됨' : '연결 중') : '코드 공유'}` : `${ic('link', 's')}연결`}</button>` : ''}
@@ -340,7 +340,6 @@ function render() {
       </div>
     </header>
     <main class="${UI._lastTab === undefined ? 'enter' : UI._lastTab !== UI.tab ? 'tabin enter' : ''}">${views[UI.tab]()}</main>
-    ${UI.tab !== 'set' ? peekHTML() : ''}
     ${dockHTML()}
   </div>`;
   afterRender();
@@ -482,13 +481,24 @@ function netWorth() {
   const own = (S.assets || []).reduce((x, a) => x + (a.value || 0), 0);
   return { flow, saved, debt, cardDue, own, net: flow + saved + own - debt - cardDue };
 }
+function whereCard() {
+  const ym = ymOf(today());
+  const all = [...inMonth(myTx(), ym), ...(couple() ? inMonth(pTx(), ym) : [])];
+  const by = {}; for (const t of all) { const v = spendVal(t); if (!v || t.hidden) continue; by[t.cat] = (by[t.cat] || 0) + v; }
+  const top = Object.entries(by).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]).slice(0, 4);
+  if (!top.length) return '';
+  const max = top[0][1];
+  return `<button class="where card2" data-act="stats" aria-label="이번 달 어디에 썼는지 자세히"><p class="cap">이번 달 어디에</p>
+    ${top.map(([k, v]) => `<span class="wr"><span class="tile">${ic(CAT_IC[k] || 'dots')}</span><i style="--w:${Math.max(6, Math.round((v / max) * 100))}%"></i><b class="num">${wonMs(v)}</b></span>`).join('')}</button>`;
+}
+function sheetStats() { const ym = UI.ym; UI.ym = ymOf(today()); const h = viewStats(); UI.ym = ym; openSheet(`<h3 id="sheetTitle">이번 달 어디에</h3>${h}`); }
 function viewFin() {
   const w = netWorth(), b = balances(), e = taxEst();
   const loans = (S.loans || []).filter((l) => !l.done);
   const yearPay = loans.reduce((a, l) => a + loanRow(l).pay * 12, 0);
   const dsr = S.tax.gross ? Math.round((yearPay / S.tax.gross) * 100) : null;
   const locals = S.accs.filter((a) => a.kind === 'local');
-  return `
+  return `${whereCard()}
   <section class="answer fin">
     <p class="q">순자산</p>
     <button class="big num" data-act="exact">${esc(UI.exact ? won(w.net) : (w.net < 0 ? '−' : '') + wonK(Math.abs(w.net)))}</button>
@@ -867,20 +877,45 @@ function viewBadger() {
 }
 
 function viewBook() {
-  const cc = completeness(), p = monthPlan();
-  const nMonth = myTx().filter((t) => t.date >= p.start && t.date <= p.end).length;
-  const status = cc.missing ? `<button class="status todo" data-act="todo">${nMonth}건 기록,<br><em>확인할 거 ${cc.missing}건</em><small>${cc.missing}건 확인하기</small></button>` : !myTx().length ? '<p class="status">아직<br>비어 있어요</p>' : `<p class="status">${nMonth}건,<br>다 기록했어요<span class="ck" aria-label="완료">✓</span></p>`;
-  const left = p.free - p.todayS;
-  const sum = `<button class="sumline" data-act="exact"><span>쓴 돈 <b class="num">${wonK(p.spent)}</b></span>${p.M ? `<span>남은 돈 <b class="num ${left < 0 && !cc.missing ? 'over' : ''}">${left < 0 ? '−' : ''}${cc.missing ? '약 ' : ''}${wonK(Math.abs(left))}</b></span>` : ''}</button>
-    ${UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : ''}`;
-  const add = `<form class="addline" id="addForm" autocomplete="off"><span aria-hidden="true">＋</span><input id="addIn" enterkeyhint="done" placeholder="직접 적기: 점심 12000" aria-label="직접 적기"></form>`;
-  const v = { today: viewToday, list: viewList, stats: viewStats, home: viewHome }[UI.book] || viewToday;
+  const cc = completeness();
   const scope = couple() ? `<div class="lscope" role="group" aria-label="장부 고르기"><button data-lscope="me" aria-pressed="${UI.lscope !== 'us'}"><i class="pdot"></i>내 장부</button><button data-lscope="us" aria-pressed="${UI.lscope === 'us'}"><i class="pdot us"></i>${esc(usName())} 장부</button></div>` : '';
-  const why = UI.exact ? sum.slice(sum.indexOf('<dl class="why">')) : '';
-  return `${scope}${bookHero()}${why}
-  <div class="seg booktabs" role="group" aria-label="장부 보기">${[['today', '오늘'], ['list', '내역'], ['stats', '분석'], ['home', '한눈에']].map(([k, l]) => `<button data-book="${k}" aria-pressed="${UI.book === k}">${l}</button>`).join('')}</div>
-  ${v()}
-  <div class="bbar-sp"></div>`;
+  const p = monthPlan(), left = p.free - p.todayS;
+  const why = UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
+  if (UI.cal) return `${scope}${bookHero()}${why}${bookCal()}<div class="bbar-sp"></div>`;
+  const first = cc.items[0];
+  const todo = cc.missing ? `<button class="todo-row" id="bzTarget" data-act="todo"><span class="tile dsh">${ic('b_inbox')}</span><span class="tn"><b>확인할 거 <span class="num">${cc.missing}</span></b><small>${esc((first && first.text) || '')}</small></span>${ic('right', 's')}</button>` : '';
+  const pk = peekLine();
+  const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc" ${todo ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
+  const srch = UI.srch ? `<div class="search tl-q"><input class="input" id="q" type="search" placeholder="가게, 메모, 카테고리 찾기" value="${esc(UI.q)}" enterkeyhint="search" aria-label="찾기"><button class="btn" data-act="paste" aria-label="문자 붙여넣기">${ic('msg', 's')}</button></div>` : '';
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${scope}${bookHero()}${why}${todo}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
+  let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym || (t.date >= p.start && t.date <= p.end && UI.ym === ymOf(today())));
+  arr = [...new Map(arr.map((t) => [t.id, t])).values()];
+  if (UI.srch && UI.q) { const q = UI.q.toLowerCase(); arr = arr.filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''}`.toLowerCase().includes(q)); }
+  arr.sort(sortTx);
+  const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
+  const T = today();
+  const tl = (UI.ym === ymOf(T) && !groups[T] && !UI.q ? `<h2 class="sec">오늘</h2><p class="quiet" style="margin:6px 8px 16px">오늘은 아직 기록이 없어요.</p>` : '')
+    + Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
+    + (!arr.length && (UI.q || UI.ym !== ymOf(T)) ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
+  return `${scope}${bookHero()}${why}${todo}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
+}
+/* 12월 ▾ = 같은 자리에 달력 (한눈에 대신) */
+function bookCal() {
+  const [y, m] = UI.ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate();
+  const src = bookSrc().filter((t) => ymOf(t.date) === UI.ym);
+  const by = {}; for (const t of src) by[t.date] = (by[t.date] || 0) + spendVal(t);
+  const max = Math.max(1, ...Object.values(by));
+  const T = today(); const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
+  let cells = ''; for (let i = 0; i < first; i++) cells += '<span></span>';
+  for (let d = 1; d <= n; d++) {
+    const ds = `${UI.ym}-${String(d).padStart(2, '0')}`, v = by[ds] || 0;
+    cells += `<button class="${ds === T ? 'td' : ''}${miss.has(ds) ? ' m' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}"><em>${d}</em>${v ? `<i style="height:${Math.max(3, Math.round((v / max) * 16))}px"></i>` : '<i class="z"></i>'}</button>`;
+  }
+  const tot = Object.values(by).reduce((a, v) => a + v, 0);
+  return `<section class="bcal" aria-label="${y}년 ${m}월 달력">
+    <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y}년 ${m}월</b><span class="num">−${won(tot)}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
+    <div class="bcal-g">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<b>${w}</b>`).join('')}${cells}</div></section>`;
 }
 /* 오소리 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
 function piggy(r, over) {
@@ -1241,8 +1276,8 @@ let OB = { step: 0, mode: 'couple', name: '', pname: '', cycle: false };
 function renderOnboard() {
   if (OB.step === 0) {
     root.innerHTML = `<div class="ob">
-      <div class="hero" style="margin-top:8px">${piggy(0.7)}</div>
-      <div class="row" style="gap:10px;margin-top:6px"><img src="mascot/budger-happy.svg" alt="" width="44" height="44"><b style="font-size:20px;letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
+      <div class="ob-tile" aria-hidden="true"><span class="hole">${BZ_TILE}</span></div>
+      <div class="row" style="gap:10px;margin-top:6px"><b style="font-size:20px;letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
       <h1>우리 같이 잘 살아보자.<br>혼자라면, 계획대로 부자 되자.</h1>
       <p class="lead">둘이 같이 쓰되, 무엇을 보여 줄지는 각자 정해요. 카드 문자를 붙여넣으면 알아서 기록하고, 지역화폐와 정산까지 챙겨요.</p>
       <div style="margin-top:auto;display:grid;gap:10px">
@@ -1391,7 +1426,7 @@ function bookHero() {
   const left = p.free - p.todayS;
   const head = p.M ? `<p class="cap">남은 돈</p><p class="big ${left < 0 ? 'over' : ''}" data-roll="left" data-v="${left}">${bigNum(left)}</p><p class="spent">쓴 돈 ${wonMs(p.spent)}${cc.missing ? ' · 약' : ''}</p>`
     : `<p class="cap">이번 달 쓴 돈</p><p class="big" data-roll="spent" data-v="${p.spent}">${bigNum(p.spent)}</p><p class="spent">${myTx().length ? `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건 기록` : '아직 비어 있어요'}</p>`;
-  const chip = cc.missing ? `<button class="chk" data-act="todo" aria-label="확인할 거 ${cc.missing}건">${ic('inbox', 's')}<b class="num">${cc.missing}</b></button>` : myTx().length ? '<span class="chk ok" aria-label="다 기록했어요">' + ic('check', 's') + '</span>' : '';
+  const chip = cc.missing ? '' : myTx().length ? '<span class="chk ok" aria-label="다 기록했어요">' + ic('check', 's') + '</span>' : '';
   // 날짜 칸: 기록된 날 = 채움, 오늘 = 높게, 빠진 날 = 해바라기 테두리
   const days = []; for (let d = p.start; d <= p.end; d = addDays(d, 1)) days.push(d);
   const rec = new Set(myTx().map((t) => t.date));
@@ -1404,18 +1439,15 @@ function bookHero() {
     <div class="track" aria-hidden="true">
       <div class="days">${days.map((d) => `<i class="${d === T ? 't' : miss.has(d) ? 'm' : rec.has(d) && d < T ? 'f' : ''}"></i>`).join('')}</div>
     </div>
-    <button class="walker ${UI.walked ? '' : 'walkin'}" data-act="badger" style="--x:${(pos / 100).toFixed(4)}" aria-label="오소리와 이야기하기">${piggy(p.M ? k : -1, p.M && left < 0)}</button>
   </section>`;
 }
+const BZ_TILE = `<svg class="bb" viewBox="-10 20 280 200"><g class="body"><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><circle cx="62" cy="62" r="18" fill="#0b0b0c"/><circle cx="198" cy="62" r="18" fill="#0b0b0c"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="#0b0b0c"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="#f4f4f5"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="#0b0b0c"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="#f4f4f5"/><circle cx="164" cy="118" r="7" fill="#f4f4f5"/></g></g></svg>`;
+const BZ_FREE = `<svg viewBox="-30 0 320 240"><g class="body"><g stroke="#f4f4f5" stroke-width="22" stroke-linejoin="round" fill="#f4f4f5"><rect x="66" y="190" width="34" height="22" rx="11"/><rect x="160" y="190" width="34" height="22" rx="11"/><circle cx="62" cy="62" r="18"/><circle cx="198" cy="62" r="18"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z"/><rect x="70" y="150" width="120" height="50"/></g><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><circle cx="62" cy="62" r="18" fill="#0b0b0c"/><circle cx="198" cy="62" r="18" fill="#0b0b0c"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="#0b0b0c"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="#f4f4f5"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="#0b0b0c"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="#f4f4f5"/><circle cx="164" cy="118" r="7" fill="#f4f4f5"/></g></g></svg>`;
 function dockHTML() {
-  const cc = completeness(); const n = cc.missing;
+  const n = completeness().missing;
   const b = (id, i, l) => `<button class="tb tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''} aria-label="${l}">${ic(UI.tab === id ? i + '_f' : i)}</button>`;
-  return `<nav class="tabs dock" aria-label="메뉴">
-    ${b('book', 'b_ledger', '장부')}${b('fin', 'b_money', '재무')}
-    <button class="feed" data-act="feed" aria-label="기록하기">${piggy(-1)}</button>
-    ${b('us', 'b_us', couple() ? usName() : '나')}
-    <button class="tb" data-act="${n ? 'todo' : 'inbox'}" aria-label="받은편지함${n ? ` ${n}건` : ''}">${ic('b_inbox')}${n ? `<i class="cnt num">${n}</i>` : ''}</button>
-  </nav>`;
+  return `<nav class="tabs dock dock3" aria-label="메뉴">${b('book', 'b_ledger', '장부')}${b('fin', 'b_money', '재무')}${b('us', 'b_us', couple() ? usName() : '나')}</nav>
+    <button class="bztile${UI.bzOut ? ' out' : ''}" id="bzTile" data-act="feed" aria-label="기록하기. 길게 누르면 오소리에게 묻기"><span class="hole">${BZ_TILE}</span>${n ? `<i class="cnt num" aria-hidden="true">${n}</i>` : ''}</button>`;
 }
 /* 먹이 주기: 숫자 패드 + 분류 아이콘 */
 let FD = null;
@@ -2405,8 +2437,48 @@ function rollNumbers() {
   }
 }
 /* 동전 먹기: 아래에서 포물선(위로 120px)으로 오소리 줄무늬까지 620ms → 몸 찌그러짐·줄무늬 반짝 */
+function bzFree() { let f = $('#bzFree'); if (!f) { f = document.createElement('div'); f.id = 'bzFree'; f.className = 'bzfree'; f.setAttribute('aria-hidden', 'true'); f.innerHTML = BZ_FREE; document.body.appendChild(f); } return f; }
+const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate;
+function bzAt(f, x, y) { f.style.left = (x - 38) + 'px'; f.style.top = (y - 62) + 'px'; }
+async function bzHop(f, x0, y0, x1, y1, h, ms) {
+  await f.animate([{ transform: 'translate(0,0)' }, { transform: `translate(${(x1 - x0) / 2}px,${(y1 - y0) / 2 - h}px) rotate(${x1 < x0 ? -8 : 8}deg)`, offset: 0.5 }, { transform: `translate(${x1 - x0}px,${y1 - y0}px)` }], { duration: ms, easing: 'cubic-bezier(.33,0,.4,1)', fill: 'forwards' }).finished;
+  bzAt(f, x1, y1); f.getAnimations().forEach((a) => a.cancel());
+  f.querySelector('.body')?.animate([{ transform: 'scale(1.08,.9)' }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.23,1,.32,1)' });
+}
+const tileXY = () => { const r = $('#bzTile')?.getBoundingClientRect(); return r ? [r.left + r.width / 2 + scrollX, r.top + 6 + scrollY] : [innerWidth - 47, innerHeight - 90 + scrollY]; };
+async function bzOut() {
+  const t = $('#bzTarget'); if (!t || UI.bzOut || UI.bzBusy) return;
+  UI.bzBusy = true; S.bzDay = today(); save(false);
+  t.classList.add('pulse2');
+  if (RM()) { UI.bzBusy = false; return; }
+  const f = bzFree(); const tile = $('#bzTile');
+  let [x, y] = tileXY();
+  tile?.classList.add('peek'); await sleep(380);
+  UI.bzOut = true; tile?.classList.add('out'); tile?.classList.remove('peek');
+  bzAt(f, x, y); f.classList.add('on');
+  await f.animate([{ transform: 'translateY(30px) scale(.9)', opacity: 0.5 }, { transform: 'translateY(-8px) scale(1.03)', offset: 0.6, opacity: 1 }, { transform: 'none', opacity: 1 }], { duration: 340, easing: 'cubic-bezier(.23,1,.32,1)' }).finished;
+  const r = t.getBoundingClientRect(); const mx = r.left + r.width * 0.62 + scrollX, my = r.top + 4 + scrollY;
+  const midx = (x + mx) / 2 + 20, midy = Math.min(y, my) + (Math.abs(y - my) * 0.45);
+  await bzHop(f, x, y, midx, midy, 70, 420);
+  await bzHop(f, midx, midy, mx, my, 90, 520);
+  UI.bzBusy = false;
+  if (!$('#bzTarget')) bzIn();
+}
+async function bzIn() {
+  if (!UI.bzOut || UI.bzBusy) return;
+  UI.bzBusy = true; const f = bzFree();
+  const x0 = parseFloat(f.style.left) + 38, y0 = parseFloat(f.style.top) + 62; const [hx, hy] = tileXY();
+  if (!RM()) {
+    await bzHop(f, x0, y0, hx, hy, 80, 520);
+    await f.animate([{ transform: 'none' }, { transform: 'translateY(40px) scale(.92)', opacity: 0 }], { duration: 220, easing: 'ease-in', fill: 'forwards' }).finished;
+    f.getAnimations().forEach((a) => a.cancel());
+  }
+  f.classList.remove('on'); UI.bzOut = false; UI.bzBusy = false;
+  const tile = $('#bzTile'); tile?.classList.remove('out'); tile?.classList.add('back'); setTimeout(() => tile?.classList.remove('back'), 420);
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function coinFly() {
-  const w = $('.hero2 .walker'); if (!w) return;
+  const w = $('#bzTile'); if (!w) return;
   const r = w.getBoundingClientRect(); const x1 = r.left + r.width / 2 - 9, y1 = r.top + r.height * 0.25;
   const x0 = innerWidth / 2 - 9, y0 = innerHeight - 140;
   const done = () => { w.classList.add('ate'); setTimeout(() => w.classList.remove('ate'), 450); };
@@ -2478,15 +2550,20 @@ function instVisit() {
 function afterRender() {
   UI._lastTab = UI.tab;
   instBar();
-  if ($('.walker.walkin')) setTimeout(() => { UI.walked = true; }, 1600);
+  if (UI.bzOut && !UI.bzBusy && !$('#bzTarget')) bzIn();
+  if (UI.tab === 'book' && !UI.cal && $('#bzTarget') && S.bzDay !== today() && !UI.bzOut && !UI.bzBusy) { clearTimeout(UI.bzT); UI.bzT = setTimeout(() => { if ($('#bzTarget') && !$('#sheet.on')) bzOut(); }, 1400); }
+  if (UI.jump) { const el = $(`[data-day="${UI.jump}"]`); UI.jump = null; if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: RM() ? 'auto' : 'smooth' }); }
   rollNumbers();
   if (UI.ate && Date.now() - UI.ate < 800) { UI.ate = 0; coinFly(); }
   const q = $('#q');
   if (q) q.addEventListener('input', () => { UI.q = q.value; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); });
 }
 document.addEventListener('click', async (e) => {
+  if (UI.lp && e.target.closest('#bzTile')) { UI.lp = false; return; }
   const el = e.target.closest('button,[data-scope],label.pitem,[data-ibedit],.hero2');
   if (!el) return;
+  if (UI.bzOut && el.closest('#bzTarget')) setTimeout(bzIn, 120);
+  if (el.dataset.calday) { UI.cal = false; UI.jump = el.dataset.calday; render(); return; }
   const d = el.dataset;
   if (d.tab) { if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); return; }
   if (d.book) { UI.book = d.book; render(); return; }
@@ -2559,6 +2636,9 @@ document.addEventListener('click', async (e) => {
   if (d.pi !== undefined && e.target.matches('input[type=checkbox]')) { PARSED[+d.pi].on = e.target.checked; const b = $('[data-act=parse-save]'); if (b) b.textContent = `${PARSED.filter((x) => x.on).length}건 받은편지함에 넣기`; return; }
   const act = d.act; if (!act) return;
   switch (act) {
+    case 'cal': UI.cal = !UI.cal; render(); break;
+    case 'srch': UI.srch = !UI.srch; if (!UI.srch) UI.q = ''; render(); if (UI.srch) $('#q')?.focus(); break;
+    case 'stats': sheetStats(); break;
     case 'ym-1': UI.ym = ymShift(UI.ym, -1); render(); break;
     case 'ym+1': UI.ym = ymShift(UI.ym, 1); render(); break;
     case 'add': sheetTx(null); break;
@@ -2601,7 +2681,7 @@ document.addEventListener('click', async (e) => {
     case 'exact': UI.exact = !UI.exact; render(); break;
     case 'badger': sheetBadger(); break;
     case 'todo': if (inboxTx().length && completeness().items.every((i) => i.kind === 'inbox')) sheetInbox(); else badgerSay('뭐 놓친 거 없어?'); break;
-    case 'peek-x': S.peekDay = today(); UI.peekGone = true; save(false); $('.peek')?.classList.add('gone'); break;
+    case 'peek-x': S.peekDay = today(); UI.peekGone = true; save(false); bzIn(); render(); break;
     case 'why': UI.why = !UI.why; render(); break;
     case 'reply-close': UI.reply = null; render(); break;
     case 'monthly-save': { const v = GGBCore.parseAmount($('#mIn')?.value || ''); if (!v) { toast('금액을 적어 주세요. 예: 250만'); break; } S.budget = v.amt < 10000 ? v.amt * 10000 : v.amt; S.budgetBy = 'user'; save(false); render(); break; }
@@ -2793,6 +2873,14 @@ render();
 handleIncoming();
 syncNow(false);
 loadChangelog();
+/* 오소리 타일: 누르면 기록, 길게 누르면 묻기 */
+document.addEventListener('pointerdown', (e) => {
+  const t = e.target.closest('#bzTile'); if (!t) return;
+  UI.lp = false; clearTimeout(UI.lpT);
+  UI.lpT = setTimeout(() => { UI.lp = true; navigator.vibrate?.(12); sheetBadger(); }, 480);
+});
+['pointerup', 'pointercancel', 'pointerleave'].forEach((ev) => document.addEventListener(ev, () => clearTimeout(UI.lpT), true));
+document.addEventListener('contextmenu', (e) => { if (e.target.closest('#bzTile')) e.preventDefault(); });
 setTimeout(maybeWelcome, 900);
 instVisit();
 fbFlush();
