@@ -1187,6 +1187,7 @@ function viewSet() {
     <button class="li" data-act="payday">${ic('clock')}<span class="t">월급일<small>${S.payday ? `매달 ${S.payday}일 · 그날은 이번 달 계획을 보여 줘요` : '정하지 않음'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 생활비<small>${S.budget ? won(S.budget) : '정하지 않음'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="pin">${ic('lock')}<span class="t">앱 잠금<small>${S.pin ? '켜짐 · 숫자 4자리' : '꺼짐'}</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="link">${ic('link')}<span class="t">계좌·카드 연결<small>${(S.links || []).length ? S.links.map((l) => esc(l.name)).join(', ') : '은행·카드사에서 바로 가져오기'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 가져오기<small>엑셀·CSV 파일로 지난 기록을 한 번에</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="csv">${ic('share')}<span class="t">CSV로 내보내기<small>엑셀·구글 시트에서 열려요</small></span></button>
   </div>
@@ -1285,6 +1286,7 @@ function makeSample() {
 function fillInHTML() {
   return `<section class="fillin"><h2>지난 기록부터<br>채워 넣어요</h2><p>은행·카드 앱에서 받은 파일 하나면 몇 달 치가 한 번에 들어와요. 앞으로는 결제하면 바로 들어오게 할 수 있어요.</p>
     <div class="list">
+      <button class="li" data-act="link">${ic('link')}<span class="t">계좌·카드 연결<small>은행·카드사에서 바로 가져오기</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 파일<small>엑셀·CSV · 몇 달 치가 한 번에</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="shot">${ic('phone')}<span class="t">캡처·사진으로<small>다른 앱 거래내역 캡처, 영수증 사진 여러 장</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="paste">${ic('msg')}<span class="t">문자 한꺼번에 붙여넣기<small>카드·은행 문자 여러 개를 복사해서</small></span>${ic('right', 's')}</button>
@@ -1460,6 +1462,59 @@ async function readShots(files) {
   } catch (e) { out.innerHTML = '<p class="result">글자 인식 파일을 못 받았어요. 인터넷 연결을 확인하고 다시 골라 주세요.</p>'; return; }
   if (!all.length) { out.innerHTML = '<p class="result">금액을 못 찾았어요. 날짜와 금액이 보이게 캡처해 주세요.</p>'; return; }
   previewRecords(all);
+}
+
+/* ───── 계좌·카드 연결 (CODEF, 서버 함수 /api/codef). 연결 번호만 이 폰에 저장 ───── */
+const LINK_ORGS = {
+  card: [['0306', '신한카드'], ['0301', 'KB국민카드'], ['0303', '삼성카드'], ['0302', '현대카드'], ['0311', '롯데카드'], ['0313', '하나카드'], ['0309', '우리카드'], ['0305', 'BC카드'], ['0304', 'NH농협카드']],
+  bank: [['0004', 'KB국민은행'], ['0088', '신한은행'], ['0020', '우리은행'], ['0081', '하나은행'], ['0011', 'NH농협은행'], ['0003', 'IBK기업은행'], ['0090', '카카오뱅크'], ['0092', '토스뱅크']],
+};
+const codefUrl = () => { const c = window.GGB_CONFIG || {}; return /\.vercel\.app$/.test(location.hostname) ? '/api/codef' : c.aiOrigin ? c.aiOrigin.replace(/\/$/, '') + '/api/codef' : ''; };
+async function codef(body) {
+  const r = await fetch(codefUrl(), { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  return r.json();
+}
+let LK = { kind: 'card', org: '0306' };
+function sheetLink() {
+  S.links ||= [];
+  const on = !!codefUrl();
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">계좌·카드<br>연결하기</h3>
+    ${S.links.length ? `<div class="list">${S.links.map((l) => `<div class="li"><span class="t">${esc(l.name)}<small>${l.last ? `마지막 ${new Date(l.last).toLocaleDateString('ko-KR')}` : '아직 안 가져옴'}</small></span><button class="btn" data-linkpull="${l.id}">가져오기</button><button class="btn line" data-linkdel="${l.id}" aria-label="${esc(l.name)} 연결 끊기">${ic('x', 's')}</button></div>`).join('')}</div>` : ''}
+    ${on ? `<div class="seg" role="group" aria-label="종류"><button data-lkkind="card" aria-pressed="${LK.kind === 'card'}">카드</button><button data-lkkind="bank" aria-pressed="${LK.kind === 'bank'}">은행</button></div>
+    <div class="chips" role="group" aria-label="기관">${LINK_ORGS[LK.kind].map(([c, n]) => `<button class="chip" data-lkorg="${c}" aria-pressed="${LK.org === c}">${n}</button>`).join('')}</div>
+    <label class="field"><span>${LK.kind === 'card' ? '카드사' : '은행'} 홈페이지 아이디</span><input class="input" id="lkId" autocomplete="off" autocapitalize="off"></label>
+    <label class="field"><span>비밀번호</span><input class="input" id="lkPw" type="password" autocomplete="off"></label>
+    <p class="small muted">아이디·비밀번호는 연결 한 번에만 쓰고 어디에도 저장하지 않아요. 연결 번호만 이 폰에 남아요. 계좌번호는 앱으로 오지 않아요.</p>
+    <button class="btn primary block" data-act="link-go">연결하고 3달 치 가져오기</button>
+    <div id="impOut"></div>`
+    : `<p class="muted">은행·카드사와 직접 연결하는 기능은 준비 중이에요. 서버 연결이 끝나면 여기서 켜져요. 그동안은 내역 파일이나 캡처로 채워 주세요.</p>
+    <div class="list"><button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 파일</span>${ic('right', 's')}</button><button class="li" data-act="shot">${ic('phone')}<span class="t">캡처·사진으로</span>${ic('right', 's')}</button></div>`}`);
+}
+async function linkPull(l, out) {
+  const end = today(); const start = l.last ? addDays(new Date(l.last).toISOString().slice(0, 10), -3) : addDays(end, -92);
+  if (out) out.innerHTML = '<p class="muted">가져오는 중…</p>';
+  const r = await codef({ op: 'fetch', kind: l.kind, org: l.org, connectedId: S.linkCid, start: start.replace(/-/g, ''), end: end.replace(/-/g, '') }).catch(() => ({ error: 'net', message: '연결 서비스에 닿지 않아요' }));
+  if (r.error) { if (out) out.innerHTML = `<p class="result">${esc(r.message || '가져오지 못했어요')}</p>`; return 0; }
+  l.last = Date.now(); save(false);
+  sheet.dataset.impacc = l.acc || '';
+  if (out) previewRecords(r.records || []);
+  return (r.records || []).length;
+}
+async function linkGo() {
+  const id = $('#lkId')?.value.trim(), pw = $('#lkPw')?.value; const out = $('#impOut');
+  if (!id || !pw) { toast('아이디와 비밀번호를 적어 주세요'); return; }
+  out.innerHTML = '<p class="muted">연결하는 중…</p>';
+  const r = await codef({ op: 'connect', kind: LK.kind, org: LK.org, id, pw, connectedId: S.linkCid || '' }).catch(() => ({ error: 'net', message: '연결 서비스에 닿지 않아요' }));
+  $('#lkPw').value = '';
+  if (r.error) { out.innerHTML = `<p class="result">${esc(r.message || '연결하지 못했어요')}</p>`; return; }
+  S.linkCid = r.connectedId;
+  const name = LINK_ORGS[LK.kind].find(([c]) => c === LK.org)?.[1] || '';
+  // 같은 이름의 내 계좌가 있으면 그쪽으로, 없으면 새로 만든다
+  let a = S.accs.find((x) => x.name.includes(name.replace(/카드|은행/, '')) && x.kind === (LK.kind === 'card' ? 'card' : 'bank'));
+  if (!a) { a = { id: uid(), name, kind: LK.kind === 'card' ? 'card' : 'bank', owner: 'me', share: 'full' }; S.accs.push(a); }
+  const l = { id: uid(), kind: LK.kind, org: LK.org, name, acc: a.id, last: 0 };
+  S.links = (S.links || []).filter((x) => !(x.kind === l.kind && x.org === l.org)); S.links.push(l); save(false);
+  await linkPull(l, out);
 }
 
 /* ───── 공유 달력: 기념일·생일·여행·큰 지출 예정 (우리 탭 맨 위) ───── */
@@ -2329,6 +2384,10 @@ document.addEventListener('click', async (e) => {
   if (d.fblike) { fbLike(d.fblike); return; }
   if (d.impacc) { sheet.dataset.impacc = d.impacc; $$('[data-impacc]').forEach((b) => b.setAttribute('aria-pressed', b === el)); const f = $('#impFile')?.files?.[0]; if (f) readImport(f); return; }
   if (d.key) { feedKey(d.key); return; }
+  if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
+  if (d.lkorg) { LK.org = d.lkorg; $$('[data-lkorg]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
+  if (d.linkpull) { const l = (S.links || []).find((x) => x.id === d.linkpull); if (l) linkPull(l, $('#impOut') || null); return; }
+  if (d.linkdel) { const l = (S.links || []).find((x) => x.id === d.linkdel); if (l && confirm(`${l.name} 연결을 끊을까요? 가져온 기록은 그대로 남아요.`)) { codef({ op: 'disconnect', kind: l.kind, org: l.org, connectedId: S.linkCid }).catch(() => {}); S.links = S.links.filter((x) => x !== l); save(false); sheetLink(); } return; }
   if (d.fdcat) { FD.cat = d.fdcat; $$('[data-fdcat]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.fdus !== undefined) { FD.forUs = d.fdus === '1'; $$('[data-fdus]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.ev) { sheetEvent(d.ev); return; }
@@ -2393,6 +2452,8 @@ document.addEventListener('click', async (e) => {
     case 'feed': sheetFeed(); break;
     case 'feed-go': feedGo(); break;
     case 'import': sheetImport(); break;
+    case 'link': sheetLink(); break;
+    case 'link-go': linkGo(); break;
     case 'shot': sheetShot(); break;
     case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) t.acc = a2; } for (const t of list) { t.status = 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; save(); closeSheet(); render(); toast(`${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
