@@ -124,7 +124,7 @@ const KEYWORDS = [
   ['conv', /GS25|CU|씨유|세븐일레븐|이마트24|미니스톱|편의점/i],
   ['groc', /이마트|홈플러스|롯데마트|코스트코|트레이더스|마트|컬리|오아시스|SSG|하나로|식자재/i],
   ['shop', /쿠팡|11번가|G마켓|지마켓|옥션|무신사|29CM|지그재그|에이블리|올웨이즈|알리|테무|네이버페이|다이소|하이마트|유니클로|자라|H&M|백화점|아울렛/i],
-  ['trans', /택시|카카오T|카카오모빌리티|티머니|지하철|버스|코레일|KTX|SRT|주유|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일|주차|하이패스|쏘카|타다/i],
+  ['trans', /나이스인프라|나이스파크|하이파킹|아마노|파킹|택시|카카오T|카카오모빌리티|티머니|지하철|버스|코레일|KTX|SRT|주유|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일|주차|하이패스|쏘카|타다/i],
   ['home', /관리비|전기|가스|수도|월세|도시가스|한전/],
   ['subs', /넷플릭스|NETFLIX|유튜브|YOUTUBE|멜론|스포티파이|티빙|웨이브|왓챠|쿠팡플레이|디즈니|애플|APPLE|구글|GOOGLE|SKT|KT |LG유플러스|통신/i],
   ['health', /병원|의원|약국|치과|한의원|내과|정형외과|피부과|안과|산부인과/],
@@ -132,7 +132,7 @@ const KEYWORDS = [
   ['beauty', /올리브영|미용실|헤어|네일|화장품|시코르|세포라|아리따움/],
   ['fun', /CGV|메가박스|롯데시네마|영화|노래|PC방|볼링|공연|티켓|인터파크|야놀자|여기어때|에어비앤비|호텔/i],
   ['gift', /꽃|플라워|선물|축의|부의/],
-  ['edu', /교보|영풍|서점|학원|클래스|인프런|패스트캠퍼스/],
+  ['edu', /대학교|대학원|학교|교보|영풍|서점|학원|클래스|인프런|패스트캠퍼스/],
   ['kid', /키즈|유아|아기|베이비|토이저러스/],
   ['food', /점심|저녁|아침|식사|회식|밥|식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|서브웨이|국밥|고기|삼겹|초밥|스시|라멘|짜장|중국집|한식|분식|떡볶이|BHC|BBQ|교촌|본죽|도시락|푸드/i],
 ];
@@ -182,6 +182,16 @@ function load() {
   for (const k of Object.keys(d)) if (S[k] === undefined) S[k] = d[k];
   for (const c of d.cats) if (!S.cats.find((x) => x.id === c.id)) S.cats.push(c);
   migrate();
+  // 한 번: 이미 들어온 기록의 가게 이름 정리 + '기타'로 떨어진 것 다시 분류 (사용자가 고친 분류는 그대로)
+  if ((S.cleanV || 0) < 1) {
+    for (const t of S.txs || []) {
+      if (t.deleted || t.partner || !t.merchant) continue;
+      const c = cleanMerchant(t.merchant);
+      if (c !== t.merchant) { if (!t.rawMerchant) t.rawMerchant = t.merchant; t.merchant = c; t.updated = Date.now(); }
+      if (t.cat === 'etc' && SPENDS.has(t.t) && !t.catEdited) { const g = guessCat(t.merchant, t.t); if (g !== 'etc') { t.cat = g; t.updated = Date.now(); } }
+    }
+    S.cleanV = 1;
+  }
 }
 function migrate() {
   for (const t of S.txs) {
@@ -214,6 +224,16 @@ const SPENDS = new Set(['spend', 'out']);
 const TYPE = {
   spend: { l: '지출', i: 'spend' }, in: { l: '입금', i: 'in' }, out: { l: '출금', i: 'out' }, xfer: { l: '이체', i: 'swap' }, charge: { l: '지역화폐', i: 'coin' }, refund: { l: '환불', i: 'in' }, repay: { l: '원금 상환', i: 'bank' },
 };
+/* 가게 이름 정리: 문자·캡처 조각(괄호, @, 본인, 일시불, 승인 같은 말)을 걷어 낸다. 이름이 안 남으면 빈칸 */
+const MER_NOISE = /\b(?:본인|가족|일시불|할부|\d+개월|승인|취소|체크|신용|누적|잔액|결제|사용|해외|국내|일반|[0-9*]{3,}|\d{1,2}\/\d{1,2}|\d{1,2}:\d{2})\b/g;
+function cleanMerchant(m) {
+  if (!m) return '';
+  let x = String(m).replace(/\(\s*\)|\[\s*\]/g, ' ').replace(/[|@#*•·>~^_=]+/g, ' ');
+  x = x.replace(/(본인|가족|일시불|할부|승인|취소|누적|체크카드|신용카드)/g, ' ').replace(MER_NOISE, ' ');
+  x = x.replace(/^[\s)\]}.,:;\-–]+|[\s(\[{.,:;\-–]+$/g, '').replace(/\s{2,}/g, ' ').trim();
+  x = x.replace(/^(?:씨유|CU)(?=\s|$)/i, 'CU').replace(/\(\s*([^)]*?)\s*\)/g, (a, b) => (b ? ` ${b}` : ' ')).replace(/\s{2,}/g, ' ').trim();
+  return /[가-힣A-Za-z]{2,}/.test(x) ? x.slice(0, 30) : '';
+}
 function guessCat(merchant, t) {
   if (t === 'in') return /급여|월급|salary/i.test(merchant) ? 'salary' : 'inetc';
   if (t === 'refund') return 'refund';
@@ -1391,7 +1411,7 @@ function sheetImport() {
 function toTxs(records, accId) {
     const have = [...myTx(), ...inboxTx()];
     const txs = []; let dup = 0;
-    for (const x of records) {
+    for (const x0 of records) { const x = { ...x0, merchant: cleanMerchant(x0.merchant) };
       if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
       const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', created: Date.now(), updated: Date.now() };
       if (t.t === 'xfer') t.memo = (t.memo ? t.memo + ' · ' : '') + '카드값·저축(지출 아님)';
@@ -1961,7 +1981,7 @@ function saveTx() {
   if (F._rc === 'all') { const r = S.recur.find((x) => x.id === F.recurId); if (r) for (const k of ['amt', 'merchant', 'acc', 'cat', 'forUs', 'share', 'memo']) r.tpl[k] = F[k]; }
   const t = { ...F }; delete t._new; delete t._shareTouched; delete t._usTouched; delete t._rc;
   t.updated = Date.now(); t.created = t.created || Date.now();
-  if (t.merchant && t.cat && t.t !== 'xfer' && t.t !== 'charge') S.mmap[t.merchant.replace(/\s+/g, '')] = t.cat;
+  if (t.merchant && t.cat && t.t !== 'xfer' && t.t !== 'charge') { S.mmap[t.merchant.replace(/\s+/g, '')] = t.cat; t.catEdited = true; }
   if (acc(t.acc)?.kind === 'local') t.local = true;
   const fromInbox = t.status === 'inbox';
   if (!t.status) { t.status = 'inbox'; t.source = 'manual'; }
@@ -1995,7 +2015,7 @@ function confirmTx(t) {
     const kids = parts.map((pp) => ({ ...t, id: pp.n === 1 ? t.id : uid(), amt: pp.amt, date: pp.date, installment: { gid, total: t.amt, months: t.install, startMonth: t.date.slice(0, 7), n: pp.n }, install: 0, created: Date.now(), updated: Date.now() }));
     S.txs.splice(i, 1, ...kids);
   }
-  if (t.merchant && t.cat && t.t !== 'xfer' && t.t !== 'charge') S.mmap[t.merchant.replace(/\s+/g, '')] = t.cat;
+  if (t.merchant && t.cat && t.t !== 'xfer' && t.t !== 'charge') { S.mmap[t.merchant.replace(/\s+/g, '')] = t.cat; t.catEdited = true; }
 }
 function confirmMany(list, label) {
   const snap = JSON.stringify(S.txs);
@@ -2107,6 +2127,7 @@ function accForIssuer(p) {
 function toTx(p) {
   let t = p.t === 'refund' ? 'refund' : p.t;
   const accId = accForIssuer(p);
+  p = { ...p, merchant: cleanMerchant(p.merchant) };
   const tx = { id: uid(), t, amt: p.amt, date: p.date, time: p.time, merchant: p.merchant, memo: p.install ? `${p.install}개월 할부` : '', cat: guessCat(p.merchant, t), acc: accId, to: '', forUs: acc(accId)?.owner === 'us', src: 'sms', raw: p.raw, install: p.install, created: Date.now(), updated: Date.now() };
   if (t === 'charge') { const la = S.accs.find((a) => a.kind === 'local'); tx.to = la?.id; tx.acc = S.accs.find((a) => a.kind === 'bank')?.id; tx.bonus = Math.round((p.amt * (la?.rate || 0)) / 100); tx.cat = 'etc'; tx.merchant = tx.merchant || `${p.issuer} 충전`; }
   if (p.local) tx.local = true;
