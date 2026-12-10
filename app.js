@@ -1258,8 +1258,8 @@ function makeSample() {
     { id: uid(), rule: { freq: 'm', day: nd(5) }, last: addDays(T, 5 - 30), auto: true, tpl: { t: 'spend', amt: 65000, merchant: 'SKT 통신비', cat: 'subs', acc: 'a_card', forUs: false, share: 'full', memo: '', time: '09:00' } },
   ];
   if (S.cycle.on) S.cycle.starts = [addDays(T, -64), addDays(T, -35), addDays(T, -6)];
-  S.pprof = { name: S.partner.name || '민지', care: null };
-  for (const p of SmsParser.parseMessages(`[Web발신]\n신한카드(1234)승인 대*원 12,500원(일시불)${md(T)} 08:12 스타벅스역삼 누적1,234,000원\n\n[경기지역화폐] 9,000원 결제 완료 (가맹점: 동네김밥) 잔액 38,000원`)) { const t = toTx(p); t.status = 'inbox'; t.source = 'paste'; S.txs.push(t); }
+  S.pprof = { name: S.partner.name || '', care: null };
+  for (const p of SmsParser.parseMessages(`[Web발신]\n신한카드(1234)승인 12,500원(일시불)${md(T)} 08:12 스타벅스역삼 누적1,234,000원\n\n[경기지역화폐] 9,000원 결제 완료 (가맹점: 동네김밥) 잔액 38,000원`)) { const t = toTx(p); t.status = 'inbox'; t.source = 'paste'; S.txs.push(t); }
   function mk(o) {
     const t = { id: uid(), status: 'confirmed', source: 'manual', t: 'spend', time: `${pad(8 + Math.floor(Math.random() * 13))}:${pad(Math.floor(Math.random() * 60))}`, memo: '', created: Date.now(), updated: Date.now(), src: 'manual', forUs: false, ...o };
     if (!t.share) t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
@@ -1298,7 +1298,7 @@ function sheetEvent(id) {
   delete EF._keep;
   openSheet(`<h3 id="sheetTitle">${EF._new ? '날 추가' : '날 고치기'}</h3>
     <div class="chips" role="group" aria-label="종류">${Object.entries(EV_KIND).map(([k, l]) => `<button class="chip" data-evkind="${k}" aria-pressed="${EF.kind === k}">${l}</button>`).join('')}</div>
-    <label class="field"><span>이름</span><input class="input" id="eTitle" maxlength="30" value="${esc(EF.title)}" placeholder="${EF.kind === 'birthday' ? '예: 민지 생일' : EF.kind === 'trip' ? '예: 제주 여행' : EF.kind === 'plan' ? '예: 자동차 보험' : '예: 결혼기념일'}"></label>
+    <label class="field"><span>이름</span><input class="input" id="eTitle" maxlength="30" value="${esc(EF.title)}" placeholder="${EF.kind === 'birthday' ? '예: 짝꿍 생일' : EF.kind === 'trip' ? '예: 제주 여행' : EF.kind === 'plan' ? '예: 자동차 보험' : '예: 결혼기념일'}"></label>
     <label class="field"><span>날짜</span><input class="input" id="eDate" type="date" value="${esc(EF.date)}"></label>
     <label class="field"><span>예상 금액 <span class="muted">(선택)</span></span><input class="input num" id="eAmt" inputmode="numeric" value="${EF.amt ? EF.amt.toLocaleString('ko-KR') : ''}" placeholder="예: 30만"></label>
     <button class="row card" id="eYear" role="switch" aria-checked="${!!EF.yearly}" style="width:100%;border:0;text-align:left;padding:14px 16px;margin-top:4px"><span class="grow"><b style="display:block;font-size:15px">매년 반복</b></span><span class="sw"></span></button>
@@ -2327,7 +2327,7 @@ function load2() { const d = defaultState(); for (const k of Object.keys(d)) if 
 
 function onboardAct(a) {
   if (a === 'start') { OB.step = 1; renderOnboard(); return; }
-  if (a === 'sample') { OB.step = 1; OB.sample = true; OB.cycle = false; OB.name = '대원'; OB.pname = '민지'; renderOnboard(); return; }
+  if (a === 'sample') { OB.step = 1; OB.sample = true; OB.cycle = false; renderOnboard(); return; }
   if (a === 'cycle') { OB.monthly = $('#obM')?.value || OB.monthly; OB.name = $('#obName')?.value || OB.name; OB.pname = $('#obP')?.value || OB.pname; OB.cycle = !OB.cycle; renderOnboard(); return; }
   if (a === 'done') {
     { const v = GGBCore.parseAmount($('#obM')?.value || ''); if (v) { S.budget = v.amt < 10000 ? v.amt * 10000 : v.amt; S.budgetBy = 'user'; } }
