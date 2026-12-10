@@ -2460,6 +2460,7 @@ function ensureTile() {
   t.classList.toggle('out', !!UI.bzOut);
   return t;
 }
+function ghClear(b) { b.gh.forEach((g) => { g.getAnimations().forEach((a) => a.cancel()); g.setAttribute('opacity', '0'); }); }
 function rigReset(b) { b.root.querySelectorAll('*').forEach((e) => e.getAnimations && e.getAnimations().forEach((a) => a.cancel())); b.chL.style.transform = b.chR.style.transform = 'scale(0)'; b.face('eo'); }
 const bzActor = () => (Sb && Sb.root.isConnected && $('#sheet.on .bsheet') ? Sb : UI.bzOut && Fb ? Fb : T);
 /* 이벤트 → 클립. 줄인 움직임이면 얼굴만 잠깐 바꾼다(찌그러짐·잔상·먼지 없음) */
@@ -2467,7 +2468,7 @@ const RM_FACE = { eat: 'eh', bounce: 'eh', flip: 'eh', deflate: 'ef', shy: 'ec',
 async function bzPlay(clip, who) {
   const b = who || bzActor(); if (!RG || !b) return;
   if (RM()) { b.face(RM_FACE[clip] || 'eo'); await RG.sl(900); b.face('eo'); return; }
-  BUSY++; try { rigReset(b); await RG.C[clip](b); } catch (e) {} finally { BUSY--; if (clip === 'flip') b.rig.getAnimations().forEach((a) => a.cancel()); }
+  BUSY++; try { rigReset(b); await RG.C[clip](b); } catch (e) {} finally { BUSY--; if (clip === 'flip') b.rig.getAnimations().forEach((a) => a.cancel()); ghClear(b); }
 }
 function bzIdleLoop() { setInterval(() => { if (!BUSY && T && !UI.bzOut && !RM() && document.visibilityState === 'visible') bzPlay('idle', T); }, 5600); }
 function bzFree() {
@@ -2496,7 +2497,7 @@ async function leap(dxp, dyp, h = 160) {
   b.dust.forEach((d, i) => { const s2 = i % 2 ? 1 : -1; d.animate([{ opacity: 0.9, transform: `translate(${dx}px,${dy}px) scale(.4)` }, { opacity: 0, transform: `translate(${dx + s2 * (30 + i * 8)}px,${dy - 10 - i * 3}px) scale(1.4)` }], { duration: 480, easing: EO, fill: 'forwards' }); });
   b.a(b.earL, [{ transform: 'rotate(-8deg) translateY(-16px)' }, { transform: 'rotate(22deg) translateY(6px)' }, { transform: 'rotate(-6deg)' }, { transform: 'none' }], 600); b.a(b.earR, [{ transform: 'rotate(8deg) translateY(-16px)' }, { transform: 'rotate(-22deg) translateY(6px)' }, { transform: 'rotate(6deg)' }, { transform: 'none' }], 600);
   await b.a(b.rig, [{ transform: `translate(${dx}px,${dy}px) scale(1.34,.66)` }, { transform: `translate(${dx}px,${dy}px) scale(.9,1.1)`, offset: 0.35 }, { transform: `translate(${dx}px,${dy}px) scale(1.04,.97)`, offset: 0.65 }, { transform: `translate(${dx}px,${dy}px)` }], 560);
-  await sl(60); rigReset(b); F.style.left = (parseFloat(F.style.left) + dxp) + 'px'; F.style.top = (parseFloat(F.style.top) + dyp) + 'px';
+  await sl(60); rigReset(b); ghClear(b); F.style.left = (parseFloat(F.style.left) + dxp) + 'px'; F.style.top = (parseFloat(F.style.top) + dyp) + 'px';
 }
 async function bzOut() {
   const t = $('#bzTarget'); if (!t || UI.bzOut || UI.bzBusy) return;

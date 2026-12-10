@@ -4,13 +4,14 @@ const DOME="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z",STRIPE="M130 
 const K='#0b0b0c',Wh='#f4f4f5';
 function badgerSVG(id,{sticker=false,vb="-70 -200 400 440"}={}){
  const sil=`<circle cx="62" cy="62" r="18"/><circle cx="198" cy="62" r="18"/><path d="${DOME}"/><rect x="66" y="180" width="34" height="32" rx="11"/><rect x="160" y="180" width="34" height="32" rx="11"/>`;
- const gh=[.32,.18,.09].map(o=>`<g class="gh" opacity="0" fill="${K}" data-o="${o}">${sil}</g>`).join('');
+ // 스티커(어두운 바탕)면 잔상은 흰색·옅게, 필터 그룹 밖에 (외곽선이 붙어 회색 판이 되지 않게)
+ const gh=(sticker?[.22,.12,.06]:[.32,.18,.09]).map(o=>`<g class="gh" opacity="0" fill="${sticker?Wh:K}" data-o="${o}">${sil}</g>`).join('');
  return `<svg viewBox="${vb}" class="bsvg" id="${id}" overflow="visible">
  <defs><filter id="st-${id}" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="11" result="d"/><feFlood flood-color="${Wh}"/><feComposite in2="d" operator="in" result="o"/><feMerge><feMergeNode in="o"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
  <ellipse class="shadow" cx="130" cy="216" rx="96" ry="9" fill="${K}" opacity=".14"/>
  <g class="dust" fill="#c4c4c8">${[[40,206],[220,206],[10,196],[250,196],[90,212],[170,212]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" opacity="0"/>`).join('')}</g>
  <g class="lines" stroke="${K}" stroke-width="6" stroke-linecap="round" opacity="0"><path d="M70 230v40M130 236v56M190 230v40"/></g>
- <g ${sticker?`filter="url(#st-${id})"`:''}>${gh}
+ ${sticker?gh:''}<g ${sticker?`filter="url(#st-${id})"`:''}>${sticker?'':gh}
  <g class="rig">
   <g class="ftL"><rect x="66" y="190" width="34" height="22" rx="11" fill="${K}"/></g><g class="ftR"><rect x="160" y="190" width="34" height="22" rx="11" fill="${K}"/></g>
   <g class="head">
