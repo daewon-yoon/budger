@@ -5,9 +5,8 @@
 <title>Budger</title>
 <meta name="claude:search" content="Budger(버저), 둘이 쓰는 가계부 앱. 오소리 캐릭터가 안내한다. 나·우리·너 세 지갑으로 지출을 나눠 보고, 항목마다 공개 범위를 정하며, 카드·은행·지역화폐 문자를 붙여넣어 자동 기록한다. 커플·부부·솔로 모드와 몸 리듬 소비 인사이트, 정산, 목표 저축을 제공하는 모바일 가계부.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0c0b0e">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#0e0d11">
+<meta name="color-scheme" content="dark">
 <meta name="description" content="Budger(버저): 나·우리·너, 세 지갑으로 보는 둘이 가계부">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -578,6 +577,63 @@ html.kb .bzbtn,html.kb .peek{display:none}
 .seg button[aria-pressed=true]{box-shadow:inset 0 -3px 0 var(--sun)}
 .piggy .pw.sun{fill:var(--sun)}
 .fbform .send{background:var(--sun);color:var(--on-sun)}
+/* ───── 앱답게 v3 (design/v2/app): 어두운 바탕 기본, 카드·깊이, 독 ───── */
+:root{color-scheme:dark;--bg:#0e0d11;--card:#1a1920;--card2:#26252d;--surface:var(--card);--ink:#f4f1ea;--ink2:#aaa6b0;--ink3:#77737f;--line:#2a2930;--sun:#ffc21a;--accent:#ffc21a;--over:#ffc21a;--on-sun:#141217}
+body{background:var(--bg)}
+#app header.top{background:transparent}
+.booktop,.bzbtn{display:none!important}
+.peek .pk-face{display:none}
+.peek{left:50%!important;right:auto!important;transform:translateX(-50%);bottom:calc(112px + var(--safe-b))!important}
+.hero2{position:relative;margin:10px 0 6px;border-radius:32px;padding:22px 22px 0;height:268px;background:radial-gradient(120% 90% at 90% 0%,#302d38 0%,#1c1b22 55%,#16151b 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 20px 40px rgba(0,0,0,.45);overflow:hidden;cursor:pointer;transition:transform var(--d-press) var(--ease-out)}
+.hero2:active{transform:scale(.98)}
+.hero2 .cap{margin:0;color:var(--ink2);font:700 14px var(--font)}
+.hero2 .big{margin:2px 0 0;font:850 72px/1 var(--font);letter-spacing:-.055em;font-variant-numeric:tabular-nums}
+.hero2 .big small{font-size:28px;letter-spacing:0;margin-left:3px;font-weight:800}.hero2 .big.over{color:var(--sun)}
+.hero2 .spent{margin:8px 0 0;color:var(--ink3);font:700 14px var(--font)}
+.hero2 .chk{position:absolute;top:20px;right:20px;display:flex;align-items:center;gap:5px;color:var(--sun);font:850 17px var(--font);background:rgba(255,194,26,.1);border:0;border-radius:99px;padding:7px 12px;min-height:36px}
+.hero2 .chk.ok{color:var(--ink2);background:rgba(255,255,255,.06)}
+.hero2 .track{position:absolute;left:22px;right:22px;bottom:20px;height:22px}
+.hero2 .days{position:absolute;left:0;right:0;bottom:0;display:flex;gap:3px;align-items:flex-end;height:22px}
+.hero2 .days i{flex:1;height:14px;border-radius:3px;background:#2c2b33}.hero2 .days i.f{background:var(--ink)}.hero2 .days i.t{background:var(--ink);height:22px}.hero2 .days i.m{background:transparent;box-shadow:inset 0 0 0 1.5px var(--sun)}
+.walker{position:absolute;bottom:42px;transform:translateX(-50%);width:84px;margin-left:0;border:0;background:none;padding:0;filter:drop-shadow(0 6px 10px rgba(0,0,0,.5));animation:breathe 4s ease-in-out infinite}
+.walker .piggy{width:84px;height:68px}
+.hero2 .walker{left:calc(22px + (100% - 44px) * var(--x,0))}
+@keyframes breathe{50%{transform:translateX(-50%) translateY(-1%) scaleY(1.01)}}
+.walker.ate .pg{animation:ate .42s var(--ease-out)}
+@keyframes ate{40%{transform:scaleX(.9) scaleY(1.06)}}
+@media (prefers-reduced-motion:reduce){.walker,.walker.ate .pg{animation:none}}
+.grp{background:var(--card);border-radius:24px;padding:4px 14px;margin:0 0 6px}
+.grp .tx{min-height:66px;border-bottom:0;padding:10px 0}.grp .tx+.tx{border-top:1px solid var(--line)}
+.tile{width:42px;height:42px;border-radius:14px;background:var(--card2);display:grid;place-items:center;flex:none;color:var(--ink);position:relative}
+.tile .who{position:absolute;right:-2px;bottom:-2px;width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px var(--card)}
+.tx .a{font-variant-numeric:tabular-nums;font-weight:800}
+#app main{padding-bottom:calc(120px + var(--safe-b))}
+.tabs.dock{position:fixed;left:max(16px,calc(50vw - 259px));right:max(16px,calc(50vw - 259px));bottom:calc(16px + var(--safe-b));height:72px;border-radius:36px;background:rgba(32,31,38,.82);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.5);display:flex!important;justify-content:space-around;align-items:center;border:0;padding:0;z-index:6}
+.dock .tb{width:48px;height:48px;display:grid;place-items:center;color:var(--ink3);position:relative;border:0;background:none;padding:0}
+.dock .tb span{display:none}.dock .tb[aria-current=page]{color:var(--ink)}
+.dock .tb[aria-current=page]::after{content:"";position:absolute;bottom:2px;left:50%;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--ink)}
+.dock .cnt{position:absolute;top:4px;right:2px;min-width:18px;height:18px;border-radius:9px;background:var(--sun);color:var(--on-sun);font:850 11px/18px var(--font);font-style:normal;padding:0 4px}
+.dock .feed{width:64px;height:64px;border-radius:50%;background:var(--ink);display:grid;place-items:end center;overflow:hidden;margin-top:-26px;box-shadow:0 10px 24px rgba(0,0,0,.55),0 0 0 6px var(--bg);border:0;padding:0}
+.dock .feed .piggy{width:56px;height:46px;margin-bottom:-4px}.dock .feed .pb{fill:var(--bg)}.dock .feed .pw{fill:var(--ink)}.dock .feed .pw.sun{fill:var(--sun)}
+.dock .feed:active{transform:scale(.94)}
+.feedsheet{position:relative;padding-top:40px}
+.feedsheet .mouth{position:absolute;left:50%;top:-60px;width:96px;transform:translateX(-50%)}.feedsheet .mouth svg{width:100%;height:auto}
+.feedsheet .amt{margin:0;text-align:center;font:850 52px/1.1 var(--font);letter-spacing:-.04em}.feedsheet .amt small{font-size:22px;margin-left:3px}
+.fdmer{display:block;margin:6px auto 0;width:70%;border:0;background:none;color:var(--ink);text-align:center;font:600 15px var(--font);padding:8px;border-bottom:1px solid var(--line)}
+.cats8{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;margin:14px 0 0}
+.cats8 button{display:grid;justify-items:center;gap:4px;padding:8px 0;border-radius:14px;color:var(--ink3);border:0;background:none}
+.cats8 button[aria-pressed=true]{background:var(--card2);color:var(--ink)}.cats8 small{font:700 10.5px var(--font)}
+.who2{display:flex;gap:8px;justify-content:center;margin:12px 0 4px}.who2 button{padding:6px 14px;border-radius:99px;background:var(--card2);color:var(--ink3);font:800 13px var(--font);border:0;min-height:36px}
+.who2 button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}
+.keys button{height:50px;border-radius:16px;display:grid;place-items:center;font:700 24px var(--font);background:#212027;color:var(--ink);border:0}
+.keys button:active{background:var(--card2);transform:scale(.97)}
+.feedsheet .go{margin-top:12px;width:100%;height:58px;border-radius:20px;background:var(--ink);color:var(--bg);font:850 17px var(--font);border:0}
+.linkrow.center{justify-content:center;width:100%}
+.seg.booktabs{background:var(--card)}
+.feedsheet{padding-top:70px}.feedsheet .mouth{top:-6px;width:84px}
+.walker{bottom:34px}
+.toast,body:has(.bbar) .toast{bottom:calc(104px + var(--safe-b))!important}
 </style>
 </head>
 <body>
