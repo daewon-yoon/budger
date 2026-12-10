@@ -786,6 +786,10 @@ function badgerSay(q) {
     const arr = inMonth(myTx(), ym).filter((t) => (!c || t.cat === c.id) && (!mw || (t.merchant || '').toLowerCase().includes(mw.toLowerCase())));
     m.ym = ym; m.cat = c?.id || ''; m.merch = mw; m.sum = arr.reduce((a, t) => a + spendVal(t), 0); m.n = arr.filter((t) => spendVal(t) > 0).length;
   }
+  if (intent !== 'unknown') { // 같은 질문을 또 누르면 예전 문답은 지우고 맨 아래 하나만 (쌓이지 않게)
+    const meI = S.chat.length - 1;
+    S.chat = S.chat.filter((x, i) => i === meI || x === m || !((x.who === 'me' && x.text === q) || (x.who === 'b' && x.q === q && x.kind === intent)));
+  }
   if (!S.chat.includes(m)) S.chat.push(m);
   if (intent === 'unknown') setTimeout(() => bzPlay('no'), 260);
   if (S.chat.length > 80) S.chat = S.chat.slice(-80);
