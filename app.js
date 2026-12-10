@@ -1216,23 +1216,24 @@ function viewTogether() {
     <p class="small muted">${S.hh ? '함께 채운 만큼이에요' : `${esc(pName())}님 기록은 연결하면 들어와요`}</p></section>` : '';
   return `${calendarHTML()}${paid}
   ${st && st.total > 0 ? `<div class="feed" style="margin-top:6px">${homeNotes(ym).match(/<div class="note us balance">[\s\S]*?<\/div><\/div><\/div>/)?.[0] || ''}</div>` : ''}
-  ${couple() ? `
-  <h2>연결</h2>
-  <div class="list">
+  ${couple() && !S.hh ? `<button class="btn block" data-act="connect" style="margin-top:14px">${ic('link', 's')}${esc(pName())}님과 연결</button>` : ''}
+  <div class="bbar-sp"></div>`;
+}
+/* 설정 안으로 옮긴 것: 함께 쓰기(연결·공개 범위·상대 눈·정산 비율), 예산과 목표 */
+function setMoreRows() {
+  const sync = S.hh ? (GGBSync.online() ? '실시간 연결됨' : '코드로 주고받는 중') : '아직 연결 전';
+  return `${couple() ? `<h2>함께 쓰기</h2><div class="list">
     <button class="li" data-act="connect">${ic('link')}<span class="t">${esc(pName())}님과 연결<small>${esc(sync)}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="rules">${ic('half')}<span class="t">공개 범위 규칙<small>카테고리·계좌마다 보여 줄 범위를 정해요</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="pview">${ic('eye')}<span class="t">${esc(pName())}님 눈으로 보기<small>상대에게 실제로 보이는 화면을 미리 봐요</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="rules">${ic('half')}<span class="t">공개 범위 규칙<small>카테고리·계좌마다 보여 줄 범위</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="pview">${ic('eye')}<span class="t">${esc(pName())}님 눈으로 보기<small>상대에게 보이는 화면 미리 보기</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="settle">${ic('us')}<span class="t">정산 비율<small>${esc(myName())} ${S.settle.ratio} : ${100 - S.settle.ratio} ${esc(pName())}</small></span>${ic('right', 's')}</button>
   </div>` : ''}
-  <h2>예산과 목표</h2>
-  <div class="list">
-    <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 예산<small>${S.budget ? won(S.budget) : '정하지 않음'} · 카테고리별 예산도 정할 수 있어요</small></span>${ic('right', 's')}</button>
+  <h2>예산과 목표</h2><div class="list">
+    <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 예산<small>${S.budget ? won(S.budget) : '정하지 않음'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="goals">${ic('gift')}<span class="t">${couple() ? '함께 모으기·기념일' : '모으기 목표'}<small>${S.goals.filter((g) => !g.deleted).length}개</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="recur">${ic('refresh')}<span class="t">고정 지출·수입<small>${(S.recur || []).filter((r) => !r.off).length}개 · 매달 ${won((S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in').reduce((a, r) => a + r.tpl.amt, 0))}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="wish">${ic('clock')}<span class="t">24시간 장바구니<small>충동구매 전에 하루만 기다려요 · ${S.wish.filter((w) => !w.state).length}개 대기</small></span>${ic('right', 's')}</button>
-  </div>
-  ${!couple() ? '<p class="small muted" style="margin:18px 2px 0">연인·부부 모드로 바꾸면 함께 쓰는 지갑과 정산이 생겨요. 설정에서 바꿀 수 있어요.</p>' : ''}
-  <div class="bbar-sp"></div>`;
+    <button class="li" data-act="recur">${ic('refresh')}<span class="t">고정 지출·수입<small>${(S.recur || []).filter((r) => !r.off).length}개</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="wish">${ic('clock')}<span class="t">24시간 장바구니<small>${S.wish.filter((w) => !w.state).length}개 대기</small></span>${ic('right', 's')}</button>
+  </div>`;
 }
 function viewSet() {
   const mode = S.me.mode;
@@ -1245,6 +1246,7 @@ function viewSet() {
   return `
   ${keep}
   <div class="seg" role="group" aria-label="모드" style="margin-top:6px">${[['solo', '솔로'], ['dating', '연인'], ['couple', '부부']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div>
+  ${setMoreRows()}
   <h2>나를 위한 기능</h2>
   <div class="list">
     ${S.me.sex === 'f' ? `<button class="li" data-act="cycle">${ic('drop')}<span class="t">몸 리듬 가계부<small>${S.cycle.on ? '켜짐 · 기록은 이 폰에만 있어요' : '생리·배란 주기와 소비를 함께 봐요'}</small></span>${ic('right', 's')}</button>` : ''}
@@ -1352,15 +1354,19 @@ function makeSample() {
 
 
 /* ───── 기록 채워 넣기: 웹앱은 문자를 직접 못 읽으니, 한 번에 옮겨 오고 앞으로는 공유·단축어로 ───── */
+/* 채워 넣기: 폰에서 제일 익숙한 '캡처' 하나만 크게. 나머지 방법은 '다른 방법' 한 줄 뒤로 */
 function fillInHTML() {
-  return `<section class="fillin"><h2>지난 기록부터<br>채워 넣어요</h2><p>은행·카드 앱에서 받은 파일 하나면 몇 달 치가 한 번에 들어와요. 앞으로는 결제하면 바로 들어오게 할 수 있어요.</p>
-    <div class="list">
-      <button class="li" data-act="link">${ic('link')}<span class="t">계좌·카드 연결<small>은행·카드사에서 바로 가져오기</small></span>${ic('right', 's')}</button>
-      <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 파일<small>엑셀·CSV · 몇 달 치가 한 번에</small></span>${ic('right', 's')}</button>
-      <button class="li" data-act="shot">${ic('phone')}<span class="t">캡처·사진으로<small>다른 앱 거래내역 캡처, 영수증 사진 여러 장</small></span>${ic('right', 's')}</button>
-      <button class="li" data-act="paste">${ic('msg')}<span class="t">문자 한꺼번에 붙여넣기<small>카드·은행 문자 여러 개를 복사해서</small></span>${ic('right', 's')}</button>
-      <button class="li" data-act="auto">${ic('refresh')}<span class="t">앞으로는 자동으로<small>안드로이드 공유 · 아이폰 단축어 자동화</small></span>${ic('right', 's')}</button>
-    </div></section>`;
+  return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. 글자는 이 폰 안에서 읽어요.</p>
+    <button class="btn primary block fill-shot" data-act="shot">${ic('phone', 's')}캡처로 채우기</button>
+    <button class="fill-more" data-act="fill-more">다른 방법</button></section>`;
+}
+function sheetFillMore() {
+  openSheet(`<h3 id="sheetTitle">다른 방법으로 채우기</h3><div class="list">
+      <button class="li" data-act="link">${ic('link')}<span class="t">카드·은행 연결<small>한 번 연결하면 3달 치, 그 뒤로는 알아서</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="paste">${ic('msg')}<span class="t">문자 붙여넣기<small>카드·은행 문자 여러 개를 복사해서</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="import">${ic('share')}<span class="t">내역 파일<small>엑셀·CSV</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="auto">${ic('refresh')}<span class="t">앞으로는 자동으로<small>안드로이드 자동 기록 앱 · 아이폰 단축어</small></span>${ic('right', 's')}</button>
+    </div>`);
 }
 let IMP = null;
 function sheetImport() {
@@ -2875,6 +2881,7 @@ document.addEventListener('click', async (e) => {
     case 'recur': sheetRecur(); break;
     case 'recur-new': closeSheet(); setTimeout(() => { sheetTx(null); F.repeat = true; drawTxSheet(); }, 300); break;
     case 'budget-save': S.budget = parseInt($('#bAll').value.replace(/[^\d]/g, ''), 10) || 0; $$('[data-bcat]').forEach((i) => { cat(i.dataset.bcat).budget = parseInt(i.value.replace(/[^\d]/g, ''), 10) || 0; }); save(false); closeSheet(); render(); break;
+    case 'fill-more': sheetFillMore(); break;
     case 'nat-noti': try { window.BudgerNative.openNotiSettings(); } catch (e) {} break;
     case 'auto': if (NATIVE()) { sheetAuto(); break; } if (!isStandalone() && !S.installed && (S.instAsk || 0) < 3 && !S.instAuto) { S.instAuto = true; save(false); closeSheet(); instAsk('문자 자동 기록은 홈 화면에 둔 앱에서만 돼요.'); break; } sheetAuto(); break;
     case 'auto-toggle': S.autoSave = !S.autoSave; el.setAttribute('aria-checked', S.autoSave); save(false); break;
