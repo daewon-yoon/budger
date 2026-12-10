@@ -790,6 +790,14 @@ body:has(.iosinst) .bztile{transform:translateY(140%);transition:transform .3s c
 .pullq input::-webkit-search-cancel-button{filter:invert(.6)}
 @keyframes pqin{from{opacity:0;transform:translateY(-10px)}}
 @media (prefers-reduced-motion:reduce){.pullq{animation:none}}
+/* 리그 오소리 */
+.bztile .hole .bsvg{position:absolute;left:-22px;top:-54px;width:110px;transition:transform .3s cubic-bezier(.23,1,.32,1)}
+.bztile.bzpeek .hole .bsvg{transform:translateY(-16px)}.bztile.out .hole .bsvg{transform:translateY(90px);transition:none}
+.bzfree{width:150px!important;opacity:1!important;visibility:hidden}.bzfree.on{visibility:visible}.bzfree .bsvg{display:block;width:100%;height:auto;overflow:visible}
+.bzfree.under{z-index:6!important}
+.bhead .mascot.rigm{position:relative;width:64px;height:56px;overflow:visible}.bhead .mascot.rigm .bsvg{position:absolute;left:-18px;top:-48px;width:100px;overflow:visible}
+html,body{overflow-x:clip}
+#bzLayer{position:absolute;left:0;top:0;width:100%;overflow:clip;pointer-events:none;z-index:8}body:has(#sheet.on) #bzLayer{z-index:4}#bzLayer:has(.under){z-index:6}
 </style>
 </head>
 <body>
@@ -805,6 +813,7 @@ body:has(.iosinst) .bztile{transform:translateY(140%);transition:transform .3s c
 <script src="parser.js"></script>
 <script src="sync.js"></script>
 <script src="importer.js"></script>
+<script src="badger-rig.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
