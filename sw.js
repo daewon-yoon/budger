@@ -1,5 +1,5 @@
 /* 앱 셸 캐시: 오프라인에서도 열리고, 온라인이면 새 버전을 받아 둔다 */
-const V = 'budger-v23';
+const V = 'budger-v24';
 const SHELL = ['./', 'index.html', 'app.js', 'badger-rig.js', 'core.js', 'tax.js', 'parser.js', 'sync.js', 'importer.js', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon.svg', 'mascot/budger-happy.svg', 'mascot.js', 'mascot/budger-default.svg', 'fonts/pretendard.css', 'changelog.json'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => {
@@ -22,3 +22,22 @@ self.addEventListener('fetch', (e) => {
     return hit || net;
   }));
 });
+
+/* 설치한 안드로이드 크롬: 앱을 안 열어도 하루 몇 번 연결한 카드·은행에서 가져와 IndexedDB에 쌓아 둔다(열면 장부에 합침) */
+function idb() { return new Promise((res, rej) => { const q = indexedDB.open('budger', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+function idbGet(db, k) { return new Promise((res) => { const g = db.transaction('kv').objectStore('kv').get(k); g.onsuccess = () => res(g.result); g.onerror = () => res(null); }); }
+function idbPut(db, k, v) { return new Promise((res) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); }
+const d8 = (ms) => new Date(ms + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+async function bgPull() {
+  const db = await idb(); const cfg = await idbGet(db, 'link'); if (!cfg?.url || !cfg.cid) return;
+  const drops = (await idbGet(db, 'drops')) || [];
+  for (const l of cfg.links) {
+    const since = Math.max(l.last || 0, ...drops.filter((d) => d.id === l.id).map((d) => d.at)) || Date.now() - 92 * 864e5;
+    try {
+      const r = await fetch(cfg.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'fetch', kind: l.kind, org: l.org, connectedId: cfg.cid, start: d8(since - 3 * 864e5), end: d8(Date.now()) }) }).then((x) => x.json());
+      if (!r.error && r.records?.length) drops.push({ id: l.id, at: Date.now(), records: r.records });
+    } catch (e) {}
+  }
+  await idbPut(db, 'drops', drops.slice(-30));
+}
+self.addEventListener('periodicsync', (e) => { if (e.tag === 'budger-pull') e.waitUntil(bgPull()); });

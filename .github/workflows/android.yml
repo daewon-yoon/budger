@@ -1,0 +1,38 @@
+# 안드로이드 자동 기록 앱(APK) 빌드 → GitHub Releases 고정 주소
+# https://github.com/daewon-yoon/budger/releases/latest/download/budger.apk
+name: android-apk
+on:
+  push:
+    branches: [main]
+    paths: ['android/**', '.github/workflows/android.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: '8.9' }
+      - name: 서명 키 (비밀값에서만)
+        env: { KS_B64: '${{ secrets.ANDROID_KS_B64 }}' }
+        run: |
+          # 서명 키가 매번 바뀌면 업데이트가 안 깔리므로, 비밀값이 없으면 만들지 않는다
+          if [ -z "$KS_B64" ]; then echo "::error::Settings > Secrets > Actions에 ANDROID_KS_B64, ANDROID_KS_PASS를 넣어 주세요"; exit 1; fi
+          echo "$KS_B64" | base64 -d > "$RUNNER_TEMP/budger.jks"; echo "KS_FILE=$RUNNER_TEMP/budger.jks" >> "$GITHUB_ENV"
+      - name: 빌드
+        working-directory: android
+        env:
+          KS_PASS: '${{ secrets.ANDROID_KS_PASS }}'
+          VERSION_CODE: '${{ github.run_number }}'
+          VERSION_NAME: '0.${{ github.run_number }}'
+        run: gradle --no-daemon assembleRelease
+      - name: 릴리스에 올리기
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk budger.apk
+          TAG="android-${{ github.run_number }}"
+          gh release create "$TAG" budger.apk --title "Budger 자동 기록 앱 0.${{ github.run_number }}" --notes "카드·은행 문자와 알림만 골라 폰 안에서 장부로 옮겨요. 설치: 출처 허용 → 설치 → 앱에서 알림 접근 허용." --latest

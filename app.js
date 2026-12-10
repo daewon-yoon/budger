@@ -1382,20 +1382,23 @@ function sheetImport() {
   sheet.dataset.impacc = def?.id || '';
   $('#impFile').addEventListener('change', (e) => readImport(e.target.files[0]));
 }
-function previewRecords(records) {
-  const out = $('#impOut'); if (!out) return;
-  const r = { records, from: records.map((x) => x.date).sort()[0], to: records.map((x) => x.date).sort().pop() };
-    const accId = sheet.dataset.impacc || S.accs[0]?.id;
+function toTxs(records, accId) {
     const have = [...myTx(), ...inboxTx()];
     const txs = []; let dup = 0;
-    for (const x of r.records) {
+    for (const x of records) {
       if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
       const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', created: Date.now(), updated: Date.now() };
       if (t.t === 'xfer') t.memo = (t.memo ? t.memo + ' · ' : '') + '카드값·저축(지출 아님)';
       t.forUs = guessForUs(t.merchant, acc(accId)?.owner === 'us');
       t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
-      txs.push(t);
+      txs.push(t); have.push(t);
     }
+    return { txs, dup };
+}
+function previewRecords(records) {
+  const out = $('#impOut'); if (!out) return;
+  const r = { records, from: records.map((x) => x.date).sort()[0], to: records.map((x) => x.date).sort().pop() };
+    const { txs, dup } = toTxs(records, sheet.dataset.impacc || S.accs[0]?.id);
     IMP = txs;
     const sp = txs.filter((t) => t.t === 'spend').reduce((a, t) => a + t.amt, 0), inc = txs.filter((t) => t.t === 'in').reduce((a, t) => a + t.amt, 0);
     out.innerHTML = `<p class="imp-sum">${md(r.from)} ~ ${md(r.to)} · <b class="num">${txs.length}건</b></p>
@@ -1546,7 +1549,7 @@ function sheetLink() {
   S.links ||= [];
   const on = !!codefUrl();
   openSheet(`<h3 id="sheetTitle" class="bigtitle">계좌·카드<br>연결하기</h3>
-    ${S.links.length ? `<div class="list">${S.links.map((l) => `<div class="li"><span class="t">${esc(l.name)}<small>${l.last ? `마지막 ${new Date(l.last).toLocaleDateString('ko-KR')}` : '아직 안 가져옴'}</small></span><button class="btn" data-linkpull="${l.id}">가져오기</button><button class="btn line" data-linkdel="${l.id}" aria-label="${esc(l.name)} 연결 끊기">${ic('x', 's')}</button></div>`).join('')}</div>` : ''}
+    ${S.links.length ? `<div class="list">${S.links.map((l) => `<div class="li"><span class="t">${esc(l.name)}<small>${l.err ? esc(l.err) : '자동'} · ${l.last ? `마지막 ${new Date(l.last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : '아직 안 가져옴'}</small></span><button class="btn line" data-linkdel="${l.id}" aria-label="${esc(l.name)} 연결 끊기">${ic('x', 's')}</button></div>`).join('')}</div>` : ''}
     ${on ? `<div class="seg" role="group" aria-label="종류"><button data-lkkind="card" aria-pressed="${LK.kind === 'card'}">카드</button><button data-lkkind="bank" aria-pressed="${LK.kind === 'bank'}">은행</button></div>
     <div class="chips" role="group" aria-label="기관">${LINK_ORGS[LK.kind].map(([c, n]) => `<button class="chip" data-lkorg="${c}" aria-pressed="${LK.org === c}">${n}</button>`).join('')}</div>
     <label class="field"><span>${LK.kind === 'card' ? '카드사' : '은행'} 홈페이지 아이디</span><input class="input" id="lkId" autocomplete="off" autocapitalize="off"></label>
@@ -1557,15 +1560,47 @@ function sheetLink() {
     : `<p class="muted">은행·카드사와 직접 연결하는 기능은 준비 중이에요. 서버 연결이 끝나면 여기서 켜져요. 그동안은 내역 파일이나 캡처로 채워 주세요.</p>
     <div class="list"><button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 파일</span>${ic('right', 's')}</button><button class="li" data-act="shot">${ic('phone')}<span class="t">캡처·사진으로</span>${ic('right', 's')}</button></div>`}`);
 }
-async function linkPull(l, out) {
+/* 연결한 카드·은행은 자동: 연결 직후 3달 치, 그 뒤로는 앱을 열 때마다 마지막 이후분 (버튼 없음) */
+async function linkPull(l) {
   const end = today(); const start = l.last ? addDays(new Date(l.last).toISOString().slice(0, 10), -3) : addDays(end, -92);
-  if (out) out.innerHTML = '<p class="muted">가져오는 중…</p>';
   const r = await codef({ op: 'fetch', kind: l.kind, org: l.org, connectedId: S.linkCid, start: start.replace(/-/g, ''), end: end.replace(/-/g, '') }).catch(() => ({ error: 'net', message: '연결 서비스에 닿지 않아요' }));
-  if (r.error) { if (out) out.innerHTML = `<p class="result">${esc(r.message || '가져오지 못했어요')}</p>`; return 0; }
-  l.last = Date.now(); save(false);
-  sheet.dataset.impacc = l.acc || '';
-  if (out) previewRecords(r.records || []);
-  return (r.records || []).length;
+  if (r.error) { l.err = r.message || '가져오지 못했어요'; save(false); return { n: 0, err: l.err }; }
+  delete l.err; l.last = Date.now();
+  const { txs } = toTxs(r.records || [], l.acc);
+  for (const t of txs) { t.status = 'confirmed'; t.source = 'link'; S.txs.push(t); }
+  save(); return { n: txs.length };
+}
+function idb() { return new Promise((res, rej) => { const q = indexedDB.open('budger', 1); q.onupgradeneeded = () => q.result.createObjectStore('kv'); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function idbSet(k, v) { const db = await idb(); return new Promise((res) => { const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(v, k); t.oncomplete = res; t.onerror = res; }); }
+async function idbTake(k) { const db = await idb(); return new Promise((res) => { const t = db.transaction('kv', 'readwrite'); const st = t.objectStore('kv'); const g = st.get(k); g.onsuccess = () => { st.delete(k); }; t.oncomplete = () => res(g.result); t.onerror = () => res(null); }); }
+async function bgSyncSetup() {
+  try {
+    if (!('indexedDB' in window) || !S.linkCid || !(S.links || []).length) return;
+    await idbSet('link', { url: codefUrl(), cid: S.linkCid, links: S.links.map((l) => ({ id: l.id, kind: l.kind, org: l.org, last: l.last })) });
+    const reg = await navigator.serviceWorker?.ready; if (!reg?.periodicSync) return;
+    const st = await navigator.permissions.query({ name: 'periodic-background-sync' }).catch(() => null);
+    if (st?.state === 'granted') await reg.periodicSync.register('budger-pull', { minInterval: 6 * 3600e3 });
+  } catch (e) {}
+}
+async function mergeBgDrops() {
+  try {
+    const drops = await idbTake('drops'); if (!drops?.length) return 0;
+    let n = 0;
+    for (const d of drops) { const l = (S.links || []).find((x) => x.id === d.id); if (!l) continue; const { txs } = toTxs(d.records || [], l.acc); for (const t of txs) { t.status = 'confirmed'; t.source = 'link'; S.txs.push(t); } n += txs.length; if (d.at > (l.last || 0)) l.last = d.at; }
+    if (n) save(); return n;
+  } catch (e) { return 0; }
+}
+let PULLING = false;
+async function autoPull(force) {
+  if (PULLING || !codefUrl() || !S.linkCid || !(S.links || []).length || !navigator.onLine) return;
+  if (!force && Date.now() - (S.linkTry || 0) < 20 * 60e3) return;
+  PULLING = true; S.linkTry = Date.now(); save(false);
+  let n = 0; const errs = [];
+  try { for (const l of S.links) { const r = await linkPull(l); n += r.n; if (r.err) errs.push(l.name); } } finally { PULLING = false; }
+  n += await mergeBgDrops();
+  if (n) { UI.ate = Date.now(); render(); toast(`${(S.links.length === 1 ? S.links[0].name : '카드·은행')}에서 ${n}건 가져왔어요`); }
+  else if (errs.length && force) toast(`${errs.join(', ')}에서 가져오지 못했어요`);
+  bgSyncSetup();
 }
 async function linkGo() {
   const id = $('#lkId')?.value.trim(), pw = $('#lkPw')?.value; const out = $('#impOut');
@@ -1581,7 +1616,11 @@ async function linkGo() {
   if (!a) { a = { id: uid(), name, kind: LK.kind === 'card' ? 'card' : 'bank', owner: 'me', share: 'full' }; S.accs.push(a); }
   const l = { id: uid(), kind: LK.kind, org: LK.org, name, acc: a.id, last: 0 };
   S.links = (S.links || []).filter((x) => !(x.kind === l.kind && x.org === l.org)); S.links.push(l); save(false);
-  await linkPull(l, out);
+  out.innerHTML = '<p class="muted">3달 치 가져오는 중…</p>';
+  const res = await linkPull(l);
+  closeSheet(); UI.tab = 'book'; UI.ate = Date.now(); render();
+  toast(res.err ? `연결했어요. 가져오기는 잠시 뒤 다시 해 볼게요` : `${name} 3달 치 ${res.n}건 가져왔어요. 앞으로는 열 때마다 알아서 가져와요`);
+  bgSyncSetup();
 }
 
 /* ───── 공유 달력: 기념일·생일·여행·큰 지출 예정 (우리 탭 맨 위) ───── */
@@ -2321,11 +2360,16 @@ function readSettleInputs() {
   if ($('#ratio')) S.settle.ratio = +$('#ratio').value;
   if ($('#incMe')) { S.settle.incMe = parseInt($('#incMe').value.replace(/[^\d]/g, ''), 10) || 0; S.settle.incYou = parseInt($('#incYou').value.replace(/[^\d]/g, ''), 10) || 0; }
 }
+const APK_URL = 'https://github.com/daewon-yoon/budger/releases/latest/download/budger.apk';
 function sheetAuto() {
   const url = appUrl();
   openSheet(`<h3 id="sheetTitle">문자·알림 자동 입력</h3>
     <div class="note"><div class="ic">${ic('phone')}</div><div><b>왜 '전부 자동 스캔'은 안 되나요?</b><p>아이폰은 어떤 앱도 문자를 읽을 수 없게 막혀 있고, 안드로이드도 웹앱(브라우저)에는 문자 권한이 없어요. 그래서 아래 방법으로 탭 한두 번에 기록되게 했어요.</p></div></div>
-    <h2>안드로이드</h2>
+    ${NATIVE() ? (() => { const pm = nativePerms(); return `<h2>이 폰 자동 기록</h2><div class="list">
+      <button class="li" data-act="nat-noti">${ic(pm.noti ? 'check' : 'msg')}<span class="t">카드·은행 알림 읽기 (문자 알림 포함)<small>${pm.noti ? '켜짐' : '꺼짐 · 눌러서 허용'}</small></span>${ic('right', 's')}</button></div>
+      <p class="small muted">결제·입출금 알림과 문자만 골라 이 폰 안에서 장부로 옮겨요. 다른 문자는 읽어도 저장하거나 보내지 않아요.</p>`; })()
+    : /android/i.test(navigator.userAgent) ? `<h2>안드로이드 완전 자동</h2><p class="small muted">자동 기록 앱을 깔면 카드·은행 문자와 알림이 저절로 들어와요. 스토어 없이 파일로 설치해요.</p><a class="btn primary block" href="${APK_URL}" rel="noopener">자동 기록 앱 받기</a>` : ''}
+    <h2>안드로이드 (앱 없이)</h2>
     <ol class="steps"><li>이 앱을 <b>홈 화면에 설치</b>해요 (설정 › 홈 화면에 앱으로 설치).</li><li>카드 문자를 길게 눌러 <b>공유</b> › <b>Budger</b>를 고르면 바로 읽어 와요.</li><li>여러 문자를 복사해 + › 문자 붙여넣기로 한 번에 넣을 수도 있어요.</li></ol>
     <h2>아이폰 (단축어 자동화)</h2>
     <ol class="steps"><li><b>단축어</b> 앱 › 자동화 › 새로운 자동화 › <b>메시지</b>.</li><li>'메시지에 포함' 에 <b>승인</b> 입력 (입금 알림도 받으려면 자동화를 하나 더 만들어 <b>입금</b>). <b>즉시 실행</b> 선택.</li><li>동작 추가: <b>URL 인코딩</b> (입력: 단축어 입력 › 메시지 내용).</li><li>동작 추가: <b>URL 열기</b> › 주소에 아래를 넣고 끝에 'URL 인코딩된 텍스트'를 붙여요.</li></ol>
@@ -2336,7 +2380,7 @@ function sheetAuto() {
     <p class="small muted">신한·KB국민·삼성·현대·롯데·하나·우리·BC·NH농협·IBK 카드 승인/취소, 은행 입출금, 토스·카카오뱅크 송금 알림, 경기지역화폐·온누리·서울사랑·인천e음·동백전 등 지역화폐 결제/충전.</p>`);
 }
 /* 처음 열 때 한 번: 홈 화면에 설치하거나, 짝꿍과 연결 */
-const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+const isStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone || /BudgerApp\//.test(navigator.userAgent);
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function maybeWelcome() {
   if (!S.onboarded || S.welcomed || $('#sheet.on') || new URL(location.href).searchParams.has('join')) return;
@@ -2642,7 +2686,7 @@ document.addEventListener('click', async (e) => {
   if (d.key) { feedKey(d.key); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
   if (d.lkorg) { LK.org = d.lkorg; $$('[data-lkorg]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
-  if (d.linkpull) { const l = (S.links || []).find((x) => x.id === d.linkpull); if (l) linkPull(l, $('#impOut') || null); return; }
+
   if (d.linkdel) { const l = (S.links || []).find((x) => x.id === d.linkdel); if (l && confirm(`${l.name} 연결을 끊을까요? 가져온 기록은 그대로 남아요.`)) { codef({ op: 'disconnect', kind: l.kind, org: l.org, connectedId: S.linkCid }).catch(() => {}); S.links = S.links.filter((x) => x !== l); save(false); sheetLink(); } return; }
   if (d.fdcat) { FD.cat = d.fdcat; $$('[data-fdcat]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.fdus !== undefined) { FD.forUs = d.fdus === '1'; $$('[data-fdus]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
@@ -2831,7 +2875,8 @@ document.addEventListener('click', async (e) => {
     case 'recur': sheetRecur(); break;
     case 'recur-new': closeSheet(); setTimeout(() => { sheetTx(null); F.repeat = true; drawTxSheet(); }, 300); break;
     case 'budget-save': S.budget = parseInt($('#bAll').value.replace(/[^\d]/g, ''), 10) || 0; $$('[data-bcat]').forEach((i) => { cat(i.dataset.bcat).budget = parseInt(i.value.replace(/[^\d]/g, ''), 10) || 0; }); save(false); closeSheet(); render(); break;
-    case 'auto': if (!isStandalone() && !S.installed && (S.instAsk || 0) < 3 && !S.instAuto) { S.instAuto = true; save(false); closeSheet(); instAsk('문자 자동 기록은 홈 화면에 둔 앱에서만 돼요.'); break; } sheetAuto(); break;
+    case 'nat-noti': try { window.BudgerNative.openNotiSettings(); } catch (e) {} break;
+    case 'auto': if (NATIVE()) { sheetAuto(); break; } if (!isStandalone() && !S.installed && (S.instAsk || 0) < 3 && !S.instAuto) { S.instAuto = true; save(false); closeSheet(); instAsk('문자 자동 기록은 홈 화면에 둔 앱에서만 돼요.'); break; } sheetAuto(); break;
     case 'auto-toggle': S.autoSave = !S.autoSave; el.setAttribute('aria-checked', S.autoSave); save(false); break;
     case 'install': sheetInstall(); break;
     case 'welcome-later': closeSheet(); break;
@@ -2877,6 +2922,33 @@ function joinHousehold(code) {
 }
 
 /* 공유·단축어·초대 링크로 들어온 경우 */
+/* 안드로이드 자동 기록 앱(APK): 폰 안에서 카드·은행 문자와 알림만 걸러 모아 두면, 여기서 받아 받은편지함에 넣는다.
+   금융과 상관없는 문자는 앱 쪽에서 아예 안 모은다. 어디에도 보내지 않고 이 폰 안에서만 오간다. */
+const NATIVE = () => window.BudgerNative && typeof window.BudgerNative.drain === 'function';
+function nativeDrain() {
+  if (!NATIVE() || !S.onboarded) return;
+  let items = []; try { items = JSON.parse(window.BudgerNative.drain() || '[]'); } catch (e) { return; }
+  const texts = items.map((x) => x && x.text).filter(Boolean); if (!texts.length) return;
+  const r = texts.flatMap((t) => SmsParser.parseMessages(t)); if (!r.length) return;
+  const fresh = r.filter((x) => !isDup(x)); if (!fresh.length) return;
+  const list = fresh.map(toTx); addToInbox(list, 'android');
+  const small = S.autoRules?.small !== false ? list.filter((t, i) => t.t === 'spend' && t.amt <= 10000 && fresh[i].confidence >= 0.8) : [];
+  if (small.length) confirmMany(small, `${small.length}건 바로 반영했어요`);
+  const rest = list.length - small.length;
+  render(); if (rest) toast(`카드·은행 알림 ${rest}건이 받은편지함에 들어왔어요`);
+}
+/* 알림 읽기를 켜고 돌아오면 한 번: 오소리가 먹고 콩콩 → 지난 내역 채우기로 */
+async function nativeOnCheck() {
+  if (!NATIVE() || !S.onboarded || S.nativeOn) return;
+  if (!nativePerms().noti) return;
+  S.nativeOn = true; save(false);
+  for (let i = 0; i < 3; i++) await bzPlay('eat', T);
+  await bzPlay('bounce', T);
+  toast('이제 카드·은행 알림이 저절로 들어와요');
+  if ((S.links || []).length) autoPull(true); else if (!myTx().length) setTimeout(sheetLink, 400);
+}
+window.addEventListener('budger-native', () => { nativeDrain(); nativeOnCheck(); });
+function nativePerms() { try { return JSON.parse(window.BudgerNative.perms() || '{}'); } catch (e) { return {}; } }
 function handleIncoming() {
   const u = new URL(location.href);
   const text = [u.searchParams.get('title'), u.searchParams.get('text'), u.searchParams.get('url')].filter(Boolean).join('\n');
@@ -2972,5 +3044,6 @@ setTimeout(maybeWelcome, 900);
 instVisit();
 { const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
 bzIdleLoop();
+if (S.onboarded) { setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') autoPull(); }); }
 fbFlush();
 }
