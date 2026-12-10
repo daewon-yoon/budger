@@ -332,7 +332,7 @@ function render() {
   root.innerHTML = `
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
-      ${showMonth ? `<h1 class="ttl"><span>장부</span><button class="mo" data-act="cal" aria-expanded="${!!UI.cal}" aria-label="${ymLabel} 달력 ${UI.cal ? '닫기' : '열기'}">${ymLabel}<svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5l5 5 5-5"/></svg></button></h1><button class="srch" data-act="srch" aria-pressed="${!!UI.srch}" aria-label="찾기">${ic('search', 's')}</button>`
+      ${showMonth ? `<h1 class="ttl"><span>장부</span><button class="mo" data-act="cal" aria-expanded="${!!UI.cal}" aria-label="${ymLabel} 달력 ${UI.cal ? '닫기' : '열기'}">${ymLabel}<svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5l5 5 5-5"/></svg></button></h1>`
         : UI.tab === 'set' ? `<h1><button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
       <div class="row" style="gap:6px">
       ${couple() && UI.tab !== 'set' ? `<button class="sync" data-act="sync" aria-label="동기화">${S.hh ? `<span class="dot ${online ? 'on' : ''}"></span>${online ? (S.sync.last ? '연결됨' : '연결 중') : '코드 공유'}` : `${ic('link', 's')}연결`}</button>` : ''}
@@ -710,6 +710,11 @@ function draftToTx(r) {
   t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
   return t;
 }
+function merchWord(q) {
+  const w = q.replace(/이번\s*달|지난\s*달|저번\s*달|얼마(?:나)?|썼어|썼지|씀|나갔어|에서|에|\?/g, ' ').trim().split(/\s+/).filter((x) => x.length >= 2);
+  const names = myTx().map((t) => (t.merchant || '').toLowerCase());
+  return w.find((x) => names.some((n) => n.includes(x.toLowerCase()))) || '';
+}
 function classifyIntent(q) {
   const s = q.replace(/\s+/g, ' ');
   if (/사도\s*돼|살까|사고\s*싶|지를까|질러도|사면\s*(?:안|돼)/.test(s)) return GGBCore.parseAmount(s) ? 'buy' : 'buyask';
@@ -726,6 +731,7 @@ function classifyIntent(q) {
   if (/얼마\s*(?:썼|씀|나갔|들었)|얼마야|합계|총\s*얼마/.test(s) && !GGBCore.parseAmount(s)) return 'query';
   if (/정산|얼마\s*보내|시소/.test(s) && !GGBCore.parseAmount(s)) return 'settle';
   if (/브리핑|요약|오늘\s*(?:어때|뭐)|구독|고정\s*지출/.test(s)) return 'brief';
+  if (!GGBCore.parseAmount(s) && /이번\s*달|지난\s*달|저번\s*달|얼마/.test(s) && merchWord(s)) return 'query';
   if (GGBCore.parseAmount(s)) return 'record';
   return 'unknown';
 }
@@ -753,8 +759,9 @@ function badgerSay(q) {
   if (intent === 'query') {
     const lastM = /지난\s*달|저번\s*달/.test(q); const ym = lastM ? ymShift(ymOf(today()), -1) : ymOf(today());
     const c = S.cats.filter((c) => c.name.split('·').some((w) => q.includes(w))).sort((a, b) => b.name.length - a.name.length)[0];
-    const arr = inMonth(myTx(), ym).filter((t) => !c || t.cat === c.id);
-    m.ym = ym; m.cat = c?.id || ''; m.sum = arr.reduce((a, t) => a + spendVal(t), 0); m.n = arr.filter((t) => spendVal(t) > 0).length;
+    const mw = c ? '' : merchWord(q);
+    const arr = inMonth(myTx(), ym).filter((t) => (!c || t.cat === c.id) && (!mw || (t.merchant || '').toLowerCase().includes(mw.toLowerCase())));
+    m.ym = ym; m.cat = c?.id || ''; m.merch = mw; m.sum = arr.reduce((a, t) => a + spendVal(t), 0); m.n = arr.filter((t) => spendVal(t) > 0).length;
   }
   if (!S.chat.includes(m)) S.chat.push(m);
   if (S.chat.length > 80) S.chat = S.chat.slice(-80);
@@ -809,7 +816,7 @@ function badgerReply(m) {
     }
     case 'query': {
       const c = m.cat ? cat(m.cat) : null; const [, mo] = m.ym.split('-').map(Number);
-      return `<p>${mo}월 ${c ? esc(c.name) + '에' : '전체'} <b class="num">${won(m.sum)}</b> 썼어요${m.n ? ` (${m.n}건)` : ''}.</p><p class="small muted">내 기록 기준이에요.</p><div class="act"><button class="btn" data-tab="list">내역 보기</button></div>`;
+      return `<p>${mo}월 ${m.merch ? esc(m.merch) + '에서' : c ? esc(c.name) + '에' : '전체'} <b class="num">${won(m.sum)}</b> 썼어요${m.n ? ` (${m.n}건)` : ''}.</p><p class="small muted">내 기록 기준이에요.</p><div class="act"><button class="btn" data-act="findq" data-q="${esc(m.merch || (c ? c.name.split('·')[0] : ''))}">기록 보기</button></div>`;
     }
     case 'settle': {
       if (!couple()) return '<p>정산은 연인·부부 모드에서 할 수 있어요.</p>';
@@ -886,11 +893,11 @@ function viewBook() {
   const todo = cc.missing ? `<button class="todo-row" id="bzTarget" data-act="todo"><span class="tile dsh">${ic('b_inbox')}</span><span class="tn"><b>확인할 거 <span class="num">${cc.missing}</span></b><small>${esc((first && first.text) || '')}</small></span>${ic('right', 's')}</button>` : '';
   const pk = peekLine();
   const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc" ${todo ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
-  const srch = UI.srch ? `<div class="search tl-q"><input class="input" id="q" type="search" placeholder="가게, 메모, 카테고리 찾기" value="${esc(UI.q)}" enterkeyhint="search" aria-label="찾기"><button class="btn" data-act="paste" aria-label="문자 붙여넣기">${ic('msg', 's')}</button></div>` : '';
+  const srch = UI.srch ? `<label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label>` : '';
   if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${scope}${bookHero()}${why}${todo}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
   let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym || (t.date >= p.start && t.date <= p.end && UI.ym === ymOf(today())));
   arr = [...new Map(arr.map((t) => [t.id, t])).values()];
-  if (UI.srch && UI.q) { const q = UI.q.toLowerCase(); arr = arr.filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''}`.toLowerCase().includes(q)); }
+  if (UI.srch && UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = arr.filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
   arr.sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
   const T = today();
@@ -2377,11 +2384,6 @@ function viewPartnerTx(id) {
     <p class="small muted">상대의 기록은 상대만 고칠 수 있어요.</p>`);
 }
 
-/* ───── 이벤트 ───── */
-// 장부 맨 위에서 아래로 당기면 오소리를 부른다
-{ let y0 = null; addEventListener('touchstart', (e) => { y0 = scrollY <= 0 && !sheet.classList.contains('on') && UI.tab === 'book' ? e.touches[0].clientY : null; }, { passive: true });
-  addEventListener('touchmove', (e) => { if (y0 == null) return; const dy = e.touches[0].clientY - y0; document.documentElement.style.setProperty('--pull', Math.max(0, Math.min(90, dy * 0.5)) + 'px'); }, { passive: true });
-  addEventListener('touchend', () => { if (y0 == null) return; const v = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--pull')) || 0; document.documentElement.style.setProperty('--pull', '0px'); y0 = null; if (v >= 70) sheetBadger(); }, { passive: true }); }
 // 키보드가 입력창을 가리지 않게: visualViewport 기준으로 띄운다
 if (window.visualViewport) {
   const vv = window.visualViewport;
@@ -2552,6 +2554,7 @@ function afterRender() {
   instBar();
   if (UI.bzOut && !UI.bzBusy && !$('#bzTarget')) bzIn();
   if (UI.tab === 'book' && !UI.cal && $('#bzTarget') && S.bzDay !== today() && !UI.bzOut && !UI.bzBusy) { clearTimeout(UI.bzT); UI.bzT = setTimeout(() => { if ($('#bzTarget') && !$('#sheet.on')) bzOut(); }, 1400); }
+  pullHint();
   if (UI.jump) { const el = $(`[data-day="${UI.jump}"]`); UI.jump = null; if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: RM() ? 'auto' : 'smooth' }); }
   rollNumbers();
   if (UI.ate && Date.now() - UI.ate < 800) { UI.ate = 0; coinFly(); }
@@ -2637,6 +2640,7 @@ document.addEventListener('click', async (e) => {
   const act = d.act; if (!act) return;
   switch (act) {
     case 'cal': UI.cal = !UI.cal; render(); break;
+    case 'findq': UI.tab = 'book'; UI.cal = false; UI.srch = true; UI.q = el.dataset.q || ''; closeSheet(); render(); scrollTo(0, 0); break;
     case 'srch': UI.srch = !UI.srch; if (!UI.srch) UI.q = ''; render(); if (UI.srch) $('#q')?.focus(); break;
     case 'stats': sheetStats(); break;
     case 'ym-1': UI.ym = ymShift(UI.ym, -1); render(); break;
@@ -2873,6 +2877,33 @@ render();
 handleIncoming();
 syncNow(false);
 loadChangelog();
+/* 장부 맨 위에서 당기면 찾기 창 (iOS 메일처럼). 놓으면 머물고, 스크롤하면 숨음 */
+const PULL = { y0: null, dy: 0 };
+document.addEventListener('touchstart', (e) => {
+  if (UI.tab !== 'book' || UI.cal || UI.srch || scrollY > 0 || $('#sheet.on') || !e.target.closest('main')) { PULL.y0 = null; return; }
+  PULL.y0 = e.touches[0].clientY; PULL.dy = 0;
+}, { passive: true });
+document.addEventListener('touchmove', (e) => {
+  if (PULL.y0 == null) return; const m = $('main'); if (!m) return;
+  PULL.dy = Math.max(0, e.touches[0].clientY - PULL.y0);
+  const d = Math.min(64, PULL.dy * 0.45); m.style.transition = 'none'; m.style.transform = d ? `translateY(${d}px)` : '';
+}, { passive: true });
+document.addEventListener('touchend', () => {
+  if (PULL.y0 == null) return; const m = $('main'); PULL.y0 = null;
+  const open = PULL.dy * 0.45 >= 44; PULL.dy = 0;
+  if (m) { m.style.transition = 'transform .32s cubic-bezier(.23,1,.32,1)'; m.style.transform = ''; }
+  if (open) { UI.srch = true; UI.pulled = true; render(); }
+});
+addEventListener('scroll', () => {
+  if (!UI.srch || UI.q || UI.tab !== 'book') return;
+  const q = $('#pullq'); if (!q || document.activeElement === $('#q')) return;
+  if (scrollY > 60) { const h = q.offsetHeight + 12; UI.srch = false; q.remove(); scrollBy(0, -h); }
+}, { passive: true });
+function pullHint() {
+  if (S.pullHint || UI.tab !== 'book' || UI.cal || !myTx().length || RM()) return;
+  S.pullHint = true; save(false);
+  setTimeout(() => $('main')?.animate([{ transform: 'none' }, { transform: 'translateY(12px)', offset: 0.45 }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.23,1,.32,1)' }), 900);
+}
 /* 오소리 타일: 누르면 기록, 길게 누르면 묻기 */
 document.addEventListener('pointerdown', (e) => {
   const t = e.target.closest('#bzTile'); if (!t) return;
