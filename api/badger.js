@@ -25,7 +25,23 @@ const VIS_SYS = [
   '카드번호·계좌번호는 적지 마. 거래가 없으면 [].',
 ].join('\n');
 const jsonArr = (s) => { const m = String(s || '').match(/\[[\s\S]*\]/); try { const a = JSON.parse(m ? m[0] : 'null'); return Array.isArray(a) ? a : null; } catch { return null; } };
+/* 내 GPU 서버(Ollama·vLLM 등 OpenAI 호환)가 있으면 그쪽 먼저: LOCAL_AI_URL(예: https://ai.example.com/v1), LOCAL_AI_KEY, LOCAL_AI_MODEL */
+async function local(body) {
+  const u = process.env.LOCAL_AI_URL; if (!u) return null;
+  const content = body.image_urls ? [{ type: 'text', text: body.prompt }, ...body.image_urls.map((url) => ({ type: 'image_url', image_url: { url } }))] : body.prompt;
+  try {
+    const r = await fetch(`${u.replace(/\/$/, '')}/chat/completions`, {
+      method: 'POST', signal: AbortSignal.timeout(25000),
+      headers: { 'content-type': 'application/json', ...(process.env.LOCAL_AI_KEY ? { authorization: `Bearer ${process.env.LOCAL_AI_KEY}` } : {}) },
+      body: JSON.stringify({ model: process.env.LOCAL_AI_MODEL || 'qwen3-vl:8b', messages: [{ role: 'system', content: body.system_prompt }, { role: 'user', content }], max_tokens: body.max_tokens, temperature: body.temperature }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? j.choices?.[0]?.message?.content || null : null;
+  } catch { return null; } // PC가 꺼져 있으면 fal로
+}
 async function fal(path, body) {
+  const lo = await local(body); if (lo) return lo;
+  if (!process.env.FAL_KEY) return null;
   const r = await fetch(`https://fal.run/openrouter/router${path}`, {
     method: 'POST', headers: { authorization: `Key ${process.env.FAL_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
   });
@@ -66,9 +82,9 @@ module.exports = async (req, res) => {
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('vary', 'origin'); }
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
-  if (!process.env.FAL_KEY) return res.status(200).json({ fallback: 'off' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  if (!process.env.FAL_KEY && !(process.env.LOCAL_AI_URL && (b?.op === 'cat' || b?.op === 'vision'))) return res.status(200).json({ fallback: 'off' });
   const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (b?.op === 'cat' || b?.op === 'vision') return special(b, anon0, res);
   const q = String(b?.q || '').slice(0, 300).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[숫자 가림]' : m));
