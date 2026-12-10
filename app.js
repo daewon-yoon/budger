@@ -1286,6 +1286,7 @@ function fillInHTML() {
   return `<section class="fillin"><h2>지난 기록부터<br>채워 넣어요</h2><p>은행·카드 앱에서 받은 파일 하나면 몇 달 치가 한 번에 들어와요. 앞으로는 결제하면 바로 들어오게 할 수 있어요.</p>
     <div class="list">
       <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 파일<small>엑셀·CSV · 몇 달 치가 한 번에</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="shot">${ic('phone')}<span class="t">캡처·사진으로<small>다른 앱 거래내역 캡처, 영수증 사진 여러 장</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="paste">${ic('msg')}<span class="t">문자 한꺼번에 붙여넣기<small>카드·은행 문자 여러 개를 복사해서</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="auto">${ic('refresh')}<span class="t">앞으로는 자동으로<small>안드로이드 공유 · 아이폰 단축어 자동화</small></span>${ic('right', 's')}</button>
     </div></section>`;
@@ -1310,13 +1311,9 @@ function sheetImport() {
   sheet.dataset.impacc = def?.id || '';
   $('#impFile').addEventListener('change', (e) => readImport(e.target.files[0]));
 }
-async function readImport(file) {
-  const out = $('#impOut'); if (!file || !out) return;
-  out.innerHTML = '<p class="muted">읽는 중…</p>';
-  try {
-    const rows = await GGBImport.readFile(file);
-    const r = GGBImport.toRecords(rows, { year: +today().slice(0, 4) });
-    if (!r.ok) { out.innerHTML = `<p class="result">${r.reason === 'header' ? '날짜·금액 칸을 못 찾았어요. 은행·카드 앱에서 받은 원본 파일인지 확인해 주세요.' : '읽을 거래가 없어요.'}</p>`; return; }
+function previewRecords(records) {
+  const out = $('#impOut'); if (!out) return;
+  const r = { records, from: records.map((x) => x.date).sort()[0], to: records.map((x) => x.date).sort().pop() };
     const accId = sheet.dataset.impacc || S.accs[0]?.id;
     const have = [...myTx(), ...inboxTx()];
     const txs = []; let dup = 0;
@@ -1334,6 +1331,15 @@ async function readImport(file) {
       <p class="small muted">쓴 돈 ${wonK(sp)} · 들어온 돈 ${wonK(inc)}${dup ? ` · 이미 있는 ${dup}건은 뺐어요` : ''}</p>
       ${txs.slice(0, 5).map(txRow).join('')}${txs.length > 5 ? `<p class="small muted">외 ${txs.length - 5}건</p>` : ''}
       ${txs.length ? `<button class="btn primary block" data-act="import-go" style="margin-top:12px">${txs.length}건 장부에 넣기</button>` : ''}`;
+}
+async function readImport(file) {
+  const out = $('#impOut'); if (!file || !out) return;
+  out.innerHTML = '<p class="muted">읽는 중…</p>';
+  try {
+    const rows = await GGBImport.readFile(file);
+    const r = GGBImport.toRecords(rows, { year: +today().slice(0, 4) });
+    if (!r.ok) { out.innerHTML = `<p class="result">${r.reason === 'header' ? '날짜·금액 칸을 못 찾았어요. 은행·카드 앱에서 받은 원본 파일인지 확인해 주세요.' : '읽을 거래가 없어요.'}</p>`; return; }
+    previewRecords(r.records);
   } catch (e) {
     out.innerHTML = `<p class="result">${e.message === 'old-xls' ? '예전 엑셀(.xls) 형식이에요. 엑셀이나 구글 시트에서 열어 .xlsx나 CSV로 저장한 뒤 골라 주세요.' : '이 파일은 못 읽었어요. 엑셀(.xlsx)이나 CSV로 저장해서 다시 골라 주세요.'}</p>`;
   }
@@ -1412,6 +1418,48 @@ function feedGo() {
   t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
   S.txs.push(t); FD = null; UI.ate = Date.now(); save(); closeSheet(); render();
   toast(pingAfter([t]) || `${wonMs(amt)} 기록했어요`, () => { t.deleted = true; save(); render(); });
+}
+
+
+/* 캡처·사진으로 채우기: 글자 인식은 이 폰 안에서 (tesseract.js, 한국어) */
+let OCRW = null;
+async function ocrWorker(onp) {
+  if (OCRW) return OCRW;
+  if (!window.Tesseract) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'ocr/tesseract.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
+  const base = new URL('ocr/', location.href).href;
+  OCRW = await Tesseract.createWorker('kor', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core/', langPath: base + 'lang', gzip: true, logger: (m) => onp && m.status === 'recognizing text' && onp(m.progress) });
+  return OCRW;
+}
+function sheetShot() {
+  IMP = null;
+  const def = S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0];
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">캡처·사진으로<br>채우기</h3>
+    <p class="muted">다른 앱의 거래내역 캡처, 영수증 사진 여러 장을 한 번에 골라요. 글자는 이 폰 안에서 읽어요.</p>
+    <label class="imp-file"><input type="file" id="shotFile" accept="image/*" multiple>${ic('plus', 's')} 캡처·사진 고르기</label>
+    <h2>어느 계좌·카드 내역인가요?</h2>
+    <div class="chips" role="group" aria-label="계좌">${S.accs.map((a) => `<button class="chip" data-impacc="${a.id}" aria-pressed="${a.id === def?.id}">${esc(a.name)}</button>`).join('')}</div>
+    <div id="impOut"></div>
+    <p class="small muted">처음 한 번은 글자 인식 파일(약 9MB)을 받아요. 와이파이에서 하면 좋아요.</p>`);
+  sheet.dataset.impacc = def?.id || '';
+  $('#shotFile').addEventListener('change', (e) => readShots([...e.target.files]));
+}
+async function readShots(files) {
+  const out = $('#impOut'); if (!files.length || !out) return;
+  const all = [];
+  try {
+    for (let i = 0; i < files.length; i++) {
+      out.innerHTML = `<p class="muted">글자 읽는 중 ${i + 1}/${files.length}…</p>`;
+      const w = await ocrWorker((p) => { const el = $('#impOut p'); if (el) el.textContent = `글자 읽는 중 ${i + 1}/${files.length} · ${Math.round(p * 100)}%`; });
+      const { data } = await w.recognize(files[i]);
+      const sms = SmsParser.parseMessages(data.text || '');
+      const ocr = GGBImport.parseOcr(data.text || '', today());
+      const smsLike = /Web\s*발신|승인|일시불|할부/.test(data.text || '');
+      const recs = smsLike && sms.length >= ocr.length ? sms.map((p) => ({ date: p.date, time: p.time || '', t: p.t, amt: p.amt, merchant: p.merchant || '', memo: '' })) : ocr;
+      all.push(...recs);
+    }
+  } catch (e) { out.innerHTML = '<p class="result">글자 인식 파일을 못 받았어요. 인터넷 연결을 확인하고 다시 골라 주세요.</p>'; return; }
+  if (!all.length) { out.innerHTML = '<p class="result">금액을 못 찾았어요. 날짜와 금액이 보이게 캡처해 주세요.</p>'; return; }
+  previewRecords(all);
 }
 
 /* ───── 공유 달력: 기념일·생일·여행·큰 지출 예정 (우리 탭 맨 위) ───── */
@@ -2345,7 +2393,8 @@ document.addEventListener('click', async (e) => {
     case 'feed': sheetFeed(); break;
     case 'feed-go': feedGo(); break;
     case 'import': sheetImport(); break;
-    case 'import-go': { const list = IMP || []; if (!list.length) break; for (const t of list) { t.status = 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; save(); closeSheet(); render(); toast(`${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
+    case 'shot': sheetShot(); break;
+    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) t.acc = a2; } for (const t of list) { t.status = 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; save(); closeSheet(); render(); toast(`${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }

@@ -178,7 +178,43 @@
     return { ok: recs.length > 0, reason: recs.length ? '' : 'empty', records: recs, from: dates[0], to: dates[dates.length - 1], header: h };
   }
 
-  const api = { readFile, readCsv, readHtmlTable, readXlsx, toRecords, parseDate, findHeader };
+
+  /* ── 캡처 글자(OCR) → 거래: 목록 캡처·영수증 공용, 줄 단위 ── */
+  function parseOcr(text, todayStr) {
+    const T = todayStr || new Date().toISOString().slice(0, 10);
+    const y0 = +T.slice(0, 4);
+    const add = (d, n) => { const x = new Date(d + 'T00:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
+    let cur = T, prev = '';
+    const out = [];
+    const lines = String(text || '').split(/\n+/).map((l) => l.replace(/[|_~`'"“”]+/g, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
+    for (const raw of lines) {
+      let l = raw;
+      // 날짜 머리줄
+      let m = l.match(/(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/) || null, dt = null;
+      if (m) dt = `${m[1]}-${pad(m[2])}-${pad(m[3])}`;
+      else if ((m = l.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/))) dt = `${y0}-${pad(m[1])}-${pad(m[2])}`;
+      else if ((m = l.match(/^(\d{1,2})[./](\d{1,2})(?![\d,])/))) dt = `${y0}-${pad(m[1])}-${pad(m[2])}`;
+      else if (/^오늘\b|^오늘$/.test(l)) dt = T; else if (/^어제\b|^어제$/.test(l)) dt = add(T, -1);
+      if (dt) { if (dt > T) dt = `${y0 - 1}${dt.slice(4)}`; cur = dt; l = l.replace(m ? m[0] : /오늘|어제/, ' ').trim(); }
+      if (/잔액|누적|한도|포인트|적립|합계|총\s*(?:결제|이용|금액)|청구|결제\s*예정|할인/.test(l)) { prev = ''; continue; }
+      const amts = [...l.matchAll(/([+\-−]?)\s?(\d{1,3}(?:[,.]\d{3})+|\d{4,8})\s*원?/g)].filter((a) => !/\d{1,2}:\d{2}/.test(a[0]));
+      if (!amts.length) { if (!dt && l.length >= 2 && /[가-힣A-Za-z]/.test(l)) prev = l; continue; }
+      const a = amts[amts.length - 1];
+      const amt = +a[2].replace(/[,.]/g, ''); if (!amt || amt < 100 || amt > 1e9) continue;
+      const tm = l.match(/(\d{1,2}):(\d{2})/);
+      let name = l.replace(a[0], ' ').replace(/(\d{1,2}):(\d{2})(:\d{2})?/g, ' ').replace(/[원₩*·•>]+/g, ' ').replace(/\b\d{1,3}\b/g, ' ').replace(/\s+/g, ' ').trim();
+      if (!/[가-힣A-Za-z]{2,}/.test(name)) name = prev;
+      const sign = a[1];
+      const t = /취소|환불/.test(l) ? 'refund' : sign === '+' || /입금|받음|급여|월급/.test(l) ? 'in' : /송금|이체|보냄/.test(l) ? 'out' : 'spend';
+      out.push({ date: cur, time: tm ? `${pad(tm[1])}:${tm[2]}` : '', t, amt, merchant: (name || '').replace(/^(카드|체크|승인)\s*/, '').slice(0, 40), memo: '' });
+      prev = '';
+    }
+    // 같은 날·같은 금액·같은 이름은 하나로 (캡처 겹침)
+    const seen = new Set();
+    return out.filter((r) => { const k = r.date + r.amt + r.merchant; if (seen.has(k)) return false; seen.add(k); return true; });
+  }
+
+  const api = { parseOcr, readFile, readCsv, readHtmlTable, readXlsx, toRecords, parseDate, findHeader };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.GGBImport = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -15,5 +15,7 @@ const file = (f) => ({ arrayBuffer: async () => { const b = fs.readFileSync(path
   eq('날짜: 엑셀 숫자', I.parseDate('46357.5'), { date: '2026-12-01', time: '12:00' });
   eq('날짜: 연도 없음', I.parseDate('12/09 13:20', 2026), { date: '2026-12-09', time: '13:20' });
   eq('머리줄 없음', I.toRecords([['a', 'b'], ['1', '2']]).ok, false);
+  const o = I.parseOcr('12월 9일\n스타벅스 역삼점\n-4,500원\n12:41 회사앞국수 -12,000원\n잔액 1,234,000원\n어제\n급여 +3,400,000원', '2026-12-10');
+  eq('캡처 글자', o.map((x) => [x.date, x.t, x.amt, x.merchant]), [['2026-12-09', 'spend', 4500, '스타벅스 역삼점'], ['2026-12-09', 'spend', 12000, '회사앞국수'], ['2026-12-09', 'in', 3400000, '급여']]);
   console.log(bad ? `${bad}/${n} failed` : `all passed ${n}`); process.exit(bad ? 1 : 0);
 })();
