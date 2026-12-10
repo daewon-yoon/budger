@@ -519,7 +519,7 @@ function sheetStats() { const ym = UI.ym; UI.ym = ymOf(today()); const h = viewS
 /* 내 카드: 상품을 고른 카드마다 전월 실적·이번 달 혜택, 놓친 혜택 한 줄, 어디서 무슨 카드 */
 function myCards() {
   const CC = window.GGBCards, ym = ymOf(today()), txs = myTx();
-  return S.accs.filter((a) => a.kind === 'card' && !(couple() && a.owner === 'us')).map((a) => { const card = a.product ? CC.byId(a.product) : null; return { accId: a.id, a, card, ...(card ? CC.month(card, a.id, txs, ym) : {}) }; });
+  return S.accs.filter((a) => a.kind === 'card' && !(couple() && a.owner === 'us')).map((a) => { const card = a.product ? CC.byId(a.product) : a.customCard ? { id: 'custom', issuer: '', name: a.name, mine: true, ...a.customCard } : null; return { accId: a.id, a, card, ...(card ? CC.month(card, a.id, txs, ym) : {}) }; });
 }
 function finCards() {
   const CC = window.GGBCards, cs = myCards(), ym = ymOf(today());
@@ -543,7 +543,7 @@ function finCards() {
   return `<h2>내 카드 <small><button class="btn ghost" data-act="acc-new">추가</button></small></h2>
     ${withP.length ? `<p class="line" style="margin:0 2px 8px">이번 달 받은 혜택 약 <b class="num">${wonK(earned)}</b>${miss.sum >= 1000 ? ` · 다른 카드로 냈으면 <b class="num">+${wonK(miss.sum)}</b>` : ''}</p>` : ''}
     <div class="list">${cs.map(row).join('')}</div>${pick}
-    ${withP.length ? `<p class="small muted" style="margin:8px 2px 0">혜택은 ${CC.AS_OF} 공개 요약 기준 추정이에요. 한도·제외 가맹점은 카드사에서 확인하세요.</p>` : ''}`;
+    ${withP.some((c) => !c.card.mine) ? `<p class="small muted" style="margin:8px 2px 0">혜택은 ${CC.AS_OF} 공개 요약 기준 추정이에요. 한도·제외 가맹점은 카드사에서 확인하세요.</p>` : ''}`;
 }
 /* 세금: 직장인(연말정산) / 사업자(부가세·종소세·신고 일정) */
 function finTax(e) {
@@ -2447,6 +2447,10 @@ function sheetAcc(id, preset = {}) {
     <label class="field"><span>${a.kind === 'card' ? '시작 금액 (보통 0)' : '현재 잔액'}</span><input class="input" id="aInit" inputmode="numeric" value="${a.init ? (+a.init).toLocaleString() : ''}" placeholder="0"></label>
     ${a._new || a.kind === 'card' ? '' : `<label class="field"><span>앱 밖 실제 잔액 (선택 · 기록과 1만 원 넘게 다르면 알려 줘요)</span><input class="input" id="aReal" inputmode="numeric" value="${a.realBal != null ? (+a.realBal).toLocaleString() : ''}" placeholder="은행 앱에 보이는 잔액"></label>`}
     <label class="field" id="aProdF" ${a.kind === 'card' ? '' : 'hidden'}><span>카드 상품 (혜택·실적을 챙겨요 · 카드번호는 안 받아요)</span><select class="input" id="aProd"><option value="">고르지 않음 / 목록에 없어요</option>${CC.CATALOG.map((c) => `<option value="${c.id}" ${a.product === c.id ? 'selected' : ''}>${esc(c.issuer)} ${esc(c.name)}</option>`).join('')}</select></label>
+    ${(() => { const cu = a.customCard || { prev: '', cap: '', b: [] }; const outs = S.cats.filter((c) => c.kind === 'out' && !['loan', 'save', 'send', 'etc'].includes(c.id)); const row = (i) => { const r = cu.b[i] || {}; return `<div class="row" style="gap:8px;margin-bottom:6px"><select class="input grow" id="aCc${i}"><option value="">혜택 ${i + 1}: 분류 고르기</option><option value="*" ${r.cats?.[0] === '*' ? 'selected' : ''}>어디서나</option>${outs.map((c) => `<option value="${c.id}" ${r.cats?.[0] === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select><input class="input" style="width:80px" id="aCr${i}" inputmode="decimal" placeholder="%" value="${r.rate ? Math.round(r.rate * 1000) / 10 : ''}"></div>`; };
+      return `<details class="field" id="aCustF" ${a.kind === 'card' ? '' : 'hidden'} ${a.customCard ? 'open' : ''}><summary class="small muted">목록에 없으면 혜택을 직접 적어요</summary>
+      <div class="row" style="gap:8px;margin:8px 0"><label class="field grow" style="margin:0"><span>전월 실적 (원)</span><input class="input" id="aCprev" inputmode="numeric" value="${cu.prev ? (+cu.prev).toLocaleString() : ''}" placeholder="예: 30만, 없으면 0"></label><label class="field grow" style="margin:0"><span>월 할인 한도 (원)</span><input class="input" id="aCcap" inputmode="numeric" value="${cu.cap ? (+cu.cap).toLocaleString() : ''}" placeholder="모르면 비움"></label></div>
+      ${[0, 1, 2].map(row).join('')}</details>`; })()}
     ${S.biz?.on ? `<div class="row card" style="padding:12px 14px;margin-top:8px"><span class="grow"><b style="display:block;font-size:15px">사업용</b><span class="small muted">여기서 쓴 돈은 경비, 들어온 돈은 매출로 잡아요</span></span><button class="switch" role="switch" id="aBiz" aria-checked="${!!a.biz}" aria-label="사업용"></button></div>` : ''}
     <label class="field" id="aRateF" ${a.kind === 'local' ? '' : 'hidden'}><span>충전 인센티브 (%)</span><input class="input" id="aRate" inputmode="decimal" value="${a.rate || ''}" placeholder="예: 10"></label>
     ${couple() ? `<div class="row card" style="padding:12px 14px;margin-top:8px"><span class="grow"><b style="display:block;font-size:15px">${usName()} 공동 계좌</b><span class="small muted">여기서 쓴 돈은 자동으로 ${usName()} 지출이 돼요</span></span><button class="switch" role="switch" id="aUs" aria-checked="${a.owner === 'us'}" aria-label="공동 계좌"></button></div>` : ''}
@@ -2900,7 +2904,7 @@ document.addEventListener('click', async (e) => {
     save(false); render(); return;
   }
   if (d.acc) { sheetAcc(d.acc); return; }
-  if (d.akind) { $$('[data-akind]').forEach((b) => b.setAttribute('aria-pressed', b === el)); sheet.dataset.akind = d.akind; $('#aRateF').hidden = d.akind !== 'local'; if ($('#aProdF')) $('#aProdF').hidden = d.akind !== 'card'; return; }
+  if (d.akind) { $$('[data-akind]').forEach((b) => b.setAttribute('aria-pressed', b === el)); sheet.dataset.akind = d.akind; $('#aRateF').hidden = d.akind !== 'local'; if ($('#aProdF')) $('#aProdF').hidden = d.akind !== 'card'; if ($('#aCustF')) $('#aCustF').hidden = d.akind !== 'card'; return; }
   if (d.biztype) { S.biz.type = d.biztype; save(false); sheetBiz(); render(); return; }
   if (d.bizsec) { S.biz.sector = d.bizsec; save(false); sheetBiz(); render(); return; }
   if (d.bizacc) { const a = acc(d.bizacc); a.biz = !a.biz; save(false); sheetBiz(); render(); return; }
@@ -3037,6 +3041,11 @@ document.addEventListener('click', async (e) => {
       a.init = parseInt($('#aInit').value.replace(/[^\d-]/g, ''), 10) || 0; a.rate = parseFloat($('#aRate').value) || 0;
       a.owner = $('#aUs')?.getAttribute('aria-checked') === 'true' ? 'us' : 'me';
       if ($('#aProd')) { if (a.kind === 'card' && $('#aProd').value) a.product = $('#aProd').value; else delete a.product; }
+      if ($('#aCustF')) {
+        const num = (id) => { const v = ($('#' + id)?.value || '').trim(); return v ? (GGBCore.parseAmount(v)?.amt ?? (parseInt(v.replace(/[^\d]/g, ''), 10) || 0)) : null; };
+        const b = [0, 1, 2].map((i) => ({ c: $('#aCc' + i).value, r: parseFloat($('#aCr' + i).value) || 0 })).filter((x) => x.c && x.r > 0 && x.r <= 100).map((x) => ({ cats: [x.c], rate: x.r / 100, label: `${x.c === '*' ? '어디서나' : cat(x.c).name} ${x.r}%` }));
+        if (a.kind === 'card' && !a.product && b.length) a.customCard = { prev: num('aCprev'), cap: num('aCcap'), b }; else delete a.customCard;
+      }
       if ($('#aBiz')) a.biz = $('#aBiz').getAttribute('aria-checked') === 'true';
       if ($('#aReal')) { const v = $('#aReal').value.replace(/[^\d-]/g, ''); if (v) { a.realBal = parseInt(v, 10); a.realAt = today(); } else delete a.realBal; }
       if (isNew) S.accs.push(a); save(false); closeSheet(); render();
