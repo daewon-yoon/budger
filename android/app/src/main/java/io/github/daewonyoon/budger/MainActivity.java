@@ -86,7 +86,15 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
-                try { startActivityForResult(p.createIntent(), 7); } catch (Exception e) { fileCb = null; return false; }
+                // 사진첩·파일 고르기. 여러 장(캡처 여러 장)도 받는다. p.createIntent()는 여러 장 결과를 못 읽어서 직접 만든다
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                String[] acc = p.getAcceptTypes();
+                String type = acc != null && acc.length > 0 && acc[0] != null && !acc[0].isEmpty() && !acc[0].startsWith(".") ? acc[0] : "*/*";
+                i.setType(type);
+                if (acc != null && acc.length > 1) i.putExtra(Intent.EXTRA_MIME_TYPES, acc);
+                if (p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                try { startActivityForResult(Intent.createChooser(i, null), 7); } catch (Exception e) { fileCb = null; return false; }
                 return true;
             }
         });
@@ -135,7 +143,14 @@ public class MainActivity extends Activity {
     @Override protected void onPause() { super.onPause(); live = new WeakReference<>(null); }
 
     @Override protected void onActivityResult(int req, int res, Intent data) {
-        if (req == 7 && fileCb != null) { fileCb.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(res, data)); fileCb = null; return; }
+        if (req == 7 && fileCb != null) {
+            Uri[] out = null;
+            if (res == RESULT_OK && data != null) {
+                if (data.getClipData() != null) { int n = data.getClipData().getItemCount(); out = new Uri[n]; for (int k = 0; k < n; k++) out[k] = data.getClipData().getItemAt(k).getUri(); }
+                else if (data.getData() != null) out = new Uri[] { data.getData() };
+            }
+            fileCb.onReceiveValue(out); fileCb = null; return;
+        }
         super.onActivityResult(req, res, data);
     }
 

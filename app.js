@@ -1965,7 +1965,7 @@ function payInput(place, amt) {
 }
 function sheetPay(pre) {
   const g = payGuess();
-  PY = { amt: '', place: g.sure ? g.top[0].id : '', guess: g, guessed: g.sure };
+  PY = { amt: '', place: '', guess: g, guessed: false }; // 장소는 골라도 되고 안 골라도 됨 (금액만으로 답)
   if (pre) { PY.amt = String(pre.amt || ''); if (pre.place) { PY.place = pre.place; PY.guessed = false; } }
   const n = completeness().missing;
   openSheet(`<div class="paysheet">
@@ -1991,8 +1991,8 @@ function payRender() {
   if (!cs.length && !liveAccs().some((a) => a.kind === 'local')) {
     box.innerHTML = `<button class="pay-card idle" data-act="card-shot"><b>카드를 알려 주면 골라 드려요</b><small>카드 앞면 사진 한 장 · 번호는 안 받아요</small></button>`; return;
   }
-  if (!PY.place) { box.innerHTML = `<div class="pay-card idle"><b>어디서 내요?</b><small>위에서 하나 골라 주세요</small></div>`; return; }
-  const r = GGBAdvisor.advise(payInput(PY.place, Number(PY.amt) || 0));
+  if (!PY.place && !PY.amt) { box.innerHTML = `<div class="pay-card idle"><b>얼마 내요?</b><small>금액만 눌러도 골라 드려요 · 어디서인지 고르면 더 정확해요</small></div>`; return; }
+  const r = GGBAdvisor.advise(payInput(PY.place || '', Number(PY.amt) || 0));
   PY.res = r;
   const b = r.best; if (!b) { box.innerHTML = `<div class="pay-card idle"><b>여기선 아낄 방법을 못 찾았어요</b></div>`; return; }
   const [dots, sl] = SURE[r.sure] || SURE[2];
@@ -3442,7 +3442,7 @@ document.addEventListener('click', async (e) => {
   if (d.famdel != null) { const p = S.family[+d.famdel]; if (p && confirm(`${p.name} 지울까요?`)) { S.family.splice(+d.famdel, 1); save(false); sheetFamily($('[data-act=fam-add]')?.dataset.from); } return; }
   if (d.memotag) { const m = $('#fMemo'); if (!m) return; const parts = m.value.split('·').map((x) => x.trim()).filter(Boolean), k = parts.indexOf(d.memotag); if (k >= 0) parts.splice(k, 1); else parts.push(d.memotag); m.value = parts.join(' · '); el.setAttribute('aria-pressed', String(k < 0)); return; }
   if (d.taxcheck) { e.stopPropagation(); e.preventDefault(); const t = S.txs.find((x) => x.id === d.taxcheck); if (t) { const m = GGBBiz.classifyExpense(t, acc(t.acc), GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); const txt = `${t.date} ${t.merchant || ''} ${won(t.amt)} · ${acc(t.acc)?.name || ''}\n메모: ${m ? m.line : ''}\n확인할 것: 이 지출의 사업 관련 비율과 증빙\n(${GGBTax.RULES.year}년 귀속 규칙 기준 일반 정보)`; navigator.clipboard?.writeText(txt).then(() => toast('요약을 복사했어요'), () => toast('복사하지 못했어요')); } return; }
-  if (d.pplace) { PY.place = d.pplace; PY.guessed = false; $('#payGuess')?.remove(); $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', b === el)); payRender(); return; }
+  if (d.pplace) { PY.place = PY.place === d.pplace ? '' : d.pplace; PY.guessed = false; const gh = $('#payGuess'); if (gh) gh.hidden = true; $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pplace === PY.place))); payRender(); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
   if (d.lkorg) { LK.org = d.lkorg; $$('[data-lkorg]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
 

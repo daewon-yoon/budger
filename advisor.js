@@ -69,7 +69,7 @@
 
   function advise(input) {
     const t0 = (typeof performance !== 'undefined' ? performance : Date).now();
-    const pl = placeOf(input.place) || { id: 'etc', label: '여기', cat: input.cat || 'etc', typical: 10000, local: null };
+    const pl = placeOf(input.place) || { id: 'etc', label: '어디서든', cat: input.cat || 'etc', typical: 10000, local: null };
     const guessedAmt = !(input.amt > 0), amt = guessedAmt ? (input.typical || pl.typical) : Math.round(input.amt);
     const today = input.today, ctx = {
       cat: pl.cat, merchant: input.merchant || '', date: today, time: input.time || '12:00',
