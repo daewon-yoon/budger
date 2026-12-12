@@ -43,6 +43,24 @@
     { id: 'woori-jungseok2-super', issuer: '우리카드', name: '카드의정석2 SUPER', prev: 0, cap: 100000, b: [
       { cats: ['*'], rate: 0.02, label: '어디서나 2% (월 10만 원까지)' }] },
   ];
+  // 카드마다 기준일·원본 (기획팀 검수 카탈로그로 갈아 끼울 자리). excludes: 실적에서 빠지는 것
+  //  discounted=할인받은 결제 통째, giftcard=상품권, utility=공과금·세금, insurance=보험, installfree=무이자 할부
+  //  countBy: 'approval'(승인 기준, 기본) / transitPrevPrev: 대중교통은 전전월 이용분이 실적에 들어감
+  for (const c of CATALOG) { c.asOf = c.asOf || AS_OF + '-01'; c.src = c.src || SRC; c.countBy = c.countBy || 'approval'; c.excludes = c.excludes || ['giftcard', 'utility', 'insurance']; }
+  const EXCL_RX = { giftcard: /상품권|기프트카드|선불|충전/i, utility: /국세|지방세|세금|공과금|관리비|전기요금|도시가스|수도요금|한국전력|아파트/i, insurance: /보험|생명|화재|손해/i };
+  function excluded(card, t) { // 이 결제가 이 카드 실적에서 빠지나
+    if (NO_PERF.has(t.cat)) return true;
+    const ex = card.excludes || [];
+    for (const k of ex) { if (EXCL_RX[k] && EXCL_RX[k].test(t.merchant || '')) return true; }
+    if (ex.includes('discounted') && rule(card, t)) return true;
+    return false;
+  }
+  // 카드 정보 나이: 90일 넘으면 '오래된 정보', 180일 넘으면 추천에서 뺌
+  function staleness(card, todayStr) {
+    if (!card || !card.asOf) return { days: 0, old: false, out: false };
+    const days = Math.floor((new Date(todayStr + 'T00:00:00') - new Date(card.asOf.length === 7 ? card.asOf + '-01' : card.asOf)) / 864e5);
+    return { days, old: days > 90, out: days > 180 };
+  }
   const byId = (id) => CATALOG.find((c) => c.id === id) || null;
   const NO_BENEFIT = new Set(['loan', 'save', 'send', 'home']); // 실적·할인에서 흔히 빠지는 것 (공과금은 카드별)
   const NO_PERF = new Set(['loan', 'save', 'send']); // 전월 실적에서 빠지는 것
@@ -66,14 +84,15 @@
   const ymPrev = (ym) => { const [y, m] = ym.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
   // 카드 하나의 이번 달: 전월 실적 충족, 이번 달 실적, 받은 혜택(한도 적용)
   function month(card, accId, txs, ym) {
-    const spends = (y) => txs.filter((t) => t.acc === accId && t.t === 'spend' && t.date.slice(0, 7) === y && !NO_PERF.has(t.cat));
+    const mine = (y) => txs.filter((t) => t.acc === accId && t.t === 'spend' && t.date.slice(0, 7) === y && !t.canceledBy && !t.deleted);
+    const spends = (y) => mine(y).filter((t) => !excluded(card, t));
     const sum = (a) => a.reduce((s, t) => s + t.amt, 0);
-    const prevSpent = sum(spends(ymPrev(ym))), thisArr = spends(ym), spent = sum(thisArr);
+    const prevSpent = sum(spends(ymPrev(ym))), thisArr = mine(ym), counted = thisArr.filter((t) => !excluded(card, t)), spent = sum(counted), out = sum(thisArr) - spent;
     const met = card.prev == null ? null : prevSpent >= card.prev;
     let earned = 0;
     if (met !== false) for (const t of thisArr) { const r = rule(card, t); if (r) earned += t.amt * r.rate; }
     if (card.cap) earned = Math.min(earned, card.cap);
-    return { prevSpent, spent, met, earned: Math.round(earned), toGo: card.prev ? Math.max(0, card.prev - spent) : 0 };
+    return { prevSpent, spent, out, met, earned: Math.round(earned), toGo: card.prev ? Math.max(0, card.prev - spent) : 0 };
   }
   // 등록한 카드들 중 이 거래에 가장 좋은 카드 (전월 실적 못 채운 카드는 뺌)
   function best(cards, tx) {
@@ -94,6 +113,6 @@
     }
     return { sum, by };
   }
-  const api = { CATALOG, AS_OF, SRC, byId, rule, month, best, missed };
+  const api = { CATALOG, AS_OF, SRC, byId, rule, month, best, missed, excluded, staleness, NO_BENEFIT, NO_PERF };
   if (typeof module !== 'undefined') module.exports = api; else root.GGBCards = api;
 })(typeof window !== 'undefined' ? window : globalThis);

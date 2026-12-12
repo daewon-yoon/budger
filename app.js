@@ -433,7 +433,7 @@ function afterLine(list) {
 }
 function monthLeft() { const p = monthPlan(); return p.free - p.todayS; }
 function pingAfter(list) {
-  const line = afterLine(list); if (!line) return '';
+  const line = payAfter(list) || afterLine(list); if (!line) return '';
   const n = S.notify; if (!n?.on || !('Notification' in window) || Notification.permission !== 'granted') return line;
   const h = new Date().getHours(); if (h >= 23 || h < 8) return line;
   const d = today(); if (n.day !== d) { n.day = d; n.count = 0; }
@@ -1762,6 +1762,111 @@ function feedGo() {
 }
 
 
+/* ───── 버저 버튼 = 결제 추천 (specs/08·09, 화면 design/v2/pay) ─────
+   숫자 패드는 질문: 금액을 치면 기록이 아니라 "뭘로 낼까" 답이 바뀐다. 계산은 advisor.js(기기 안), AI·네트워크 없음. */
+let PY = null;
+const PLACE_OF_TX = (t) => (t.cat === 'trans' && /주유|오일|에너지|S-OIL|칼텍스/i.test(t.merchant || '') ? 'fuel' : ['conv', 'cafe', 'food', 'groc', 'shop', 'deliv', 'health'].includes(t.cat) ? t.cat : null);
+// A 상황 추측: 최근 30일 같은 시간대(±1시간)·평일/주말 기록으로 장소와 금액을 미리
+function payGuess(now = new Date()) {
+  const h = now.getHours(), wk = now.getDay() % 6 === 0, from = addDays(today(), -30), cnt = {}, amts = {};
+  for (const t of myTx()) {
+    if (t.t !== 'spend' || t.date < from || !t.time) continue;
+    const p = PLACE_OF_TX(t); if (!p) continue;
+    const th = parseInt(t.time, 10), tw = new Date(t.date + 'T00:00:00').getDay() % 6 === 0;
+    (amts[p] = amts[p] || []).push(t.amt);
+    if (Math.abs(th - h) > 1 || tw !== wk) continue;
+    cnt[p] = (cnt[p] || 0) + 1;
+  }
+  const tot = Object.values(cnt).reduce((a, b) => a + b, 0);
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([id, n]) => ({ id, p: n / tot }));
+  const med = (a) => { if (!a || a.length < 3) return 0; const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
+  const typical = Object.fromEntries(Object.entries(amts).map(([k, v]) => [k, Math.round(med(v) / 500) * 500]));
+  const sure = tot >= 3 && top[0] && top[0].p >= 0.35;
+  return { top: tot >= 3 ? top : [], typical, sure, why: sure ? `${h < 11 ? '아침' : h < 14 ? '점심시간' : h < 18 ? '오후' : h < 22 ? '저녁' : '밤'} ${GGBAdvisor.placeOf(top[0].id).label}으로 봤어요` : '' };
+}
+function payInput(place, amt) {
+  const AD = window.GGBAdvisor, txs = myTx(), T = today(), from60 = addDays(T, -60);
+  const [y, m] = ymOf(T).split('-').map(Number), last = new Date(y, m, 0).getDate();
+  const cards = myCards().filter((c) => c.card).map((c) => ({ accId: c.accId, name: c.a.name || c.card.name, card: c.card, spent: c.spent || 0, prevSpent: c.prevSpent || 0, met: c.met, earned: c.earned || 0, debit: GGBTax.cardType(c.a) === 'debit',
+    uses: txs.filter((t) => t.acc === c.accId && t.date >= from60).length, vel: AD.velocity(c.accId, txs, T), nextB: AD.nextBenefit(c.card, c.accId, txs, ymOf(T)) }));
+  const locals = liveAccs().filter((a) => a.kind === 'local' && !(couple() && a.owner === 'us')).map((a) => ({ accId: a.id, name: a.name, bal: GGBCore.wallet(a, txs, T).bal || 0, rate: +a.rate || 0 }));
+  const e = taxEst();
+  return { today: T, time: nowHM(), daysLeft: last - Number(T.slice(8)), place, amt, cards, locals, coupons: (S.coupons || []).filter((k) => !k.used), wallets: S.wallets || [], taxOver: !!(e && e.over), typical: (PY && PY.guess && PY.guess.typical[place]) || 0, placeGuessed: !!(PY && PY.guessed) };
+}
+function sheetPay() {
+  const g = payGuess();
+  PY = { amt: '', place: g.sure ? g.top[0].id : '', guess: g, guessed: g.sure };
+  const n = completeness().missing;
+  openSheet(`<div class="paysheet">
+    <div class="pay-top"><button class="pt" data-act="badger">${ic('msg', 's')}묻기</button><button class="pt" data-act="feed">${ic('plus', 's')}적기</button>${n ? `<button class="pt on" data-act="todo">확인 <b class="num">${n}</b></button>` : ''}</div>
+    <p class="pay-amt" id="payAmt" aria-live="polite"><span class="num">0</span><small>원</small></p>
+    <div class="places" role="group" aria-label="어디서">${GGBAdvisor.PLACES.map((p) => `<button data-pplace="${p.id}" aria-pressed="${p.id === PY.place}">${ic(p.ic, 's')}<small>${p.label}</small></button>`).join('')}</div>
+    <div id="payAns" class="pay-ans" aria-live="polite"></div>
+    <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button data-pkey="${k}" aria-label="${k === 'del' ? '지우기' : k}">${k === 'del' ? ic('left') : k}</button>`).join('')}</div>
+  </div>`);
+  payRender();
+}
+function payKey(k) {
+  if (!PY) return;
+  if (k === 'del') PY.amt = PY.amt.slice(0, -1); else if ((PY.amt + k).length <= 9) PY.amt = (PY.amt + k).replace(/^0+/, '');
+  const el = $('#payAmt .num'); if (el) el.textContent = PY.amt ? Number(PY.amt).toLocaleString('ko-KR') : '0';
+  payRender();
+}
+const SURE = { 3: ['●●●', '확실'], 2: ['●●○', '거의'], 1: ['●○○', '확인해 보세요'] };
+function payRender() {
+  const box = $('#payAns'); if (!box || !PY) return;
+  const cs = myCards().filter((c) => c.card);
+  if (!cs.length && !liveAccs().some((a) => a.kind === 'local')) {
+    box.innerHTML = `<button class="pay-card idle" data-act="card-shot"><b>카드를 알려 주면 골라 드려요</b><small>카드 앞면 사진 한 장 · 번호는 안 받아요</small></button>`; return;
+  }
+  if (!PY.place) { box.innerHTML = `<div class="pay-card idle"><b>어디서 내요?</b><small>위에서 하나 골라 주세요</small></div>`; return; }
+  const r = GGBAdvisor.advise(payInput(PY.place, Number(PY.amt) || 0));
+  PY.res = r;
+  const b = r.best; if (!b) { box.innerHTML = `<div class="pay-card idle"><b>여기선 아낄 방법을 못 찾았어요</b></div>`; return; }
+  const [dots, sl] = SURE[r.sure] || SURE[2];
+  const art = (accId) => { const x = cs.find((y) => y.accId === accId); return x ? cardArt(x.card) : `<span class="fx-art loc" aria-hidden="true"></span>`; };
+  const steps = b.steps.length > 1 ? `<ol class="pay-steps">${b.steps.map((s) => `<li>${esc(s.line)}</li>`).join('')}</ol>` : '';
+  const c = b.card;
+  const bar = c && c.prev > 0 ? (() => { const done = c.spent + (c.counted || 0), a = Math.min(1, c.spent / c.prev), w = Math.min(1 - a, (c.counted || 0) / c.prev); return `<span class="pay-bar" aria-hidden="true"><i style="width:${a * 100}%"></i><i class="new" style="left:${a * 100}%;width:${w * 100}%"></i></span><span class="pay-meta"><span>실적 ${manOf(done)} / ${manOf(c.prev)}</span><span>${done >= c.prev ? '채움' : `${manOf(c.prev - done)} 남음`}</span></span>`; })() : '';
+  const why = b.why.filter((w) => !/^실적 .*남음$/.test(w)).slice(0, 3);
+  const alt = r.alt ? `<div class="pay-alt">${r.alt.card ? art(r.alt.card.accId) : `<span class="fx-art loc" aria-hidden="true"></span>`}<span class="grow">${r.both ? '거의 같아요 · ' : '다른 방법 · '}${esc(r.alt.head)}</span><b class="num">${r.alt.save ? '−' + r.alt.save.toLocaleString('ko-KR') : '0'}</b></div>` : '';
+  const foot = [c && c.asOf ? `${c.asOf.slice(0, 7)} 상품설명서 요약 기준` : '', ...b.tags].filter(Boolean);
+  box.innerHTML = `<button class="pay-card" data-act="pay-go">
+      <span class="sure s${r.sure}"><i>${dots}</i>${sl}</span>
+      <span class="pay-head">${c ? art(c.accId) : `<span class="fx-art loc" aria-hidden="true"></span>`}<b class="grow">${esc(b.head)}</b><b class="num save">${b.save ? '−' + b.save.toLocaleString('ko-KR') : '0'}</b></span>
+      ${steps}${bar}
+      ${why.length ? `<span class="pay-why">${why.map(esc).join(' · ')}</span>` : ''}
+      ${r.guessedAmt ? `<span class="pay-why">${manOf(r.amt)}쯤 쓴다고 보고 계산했어요</span>` : ''}
+      ${PY.guessed && PY.guess.why ? `<span class="pay-why">${esc(PY.guess.why)} · 위에서 바꾸기</span>` : ''}
+    </button>${alt}${r.excluded.length ? `<p class="pay-foot">${esc(r.notes[0])}</p>` : ''}<p class="pay-foot">${esc(foot.join(' · '))}${c && c.src ? ` · <a href="${esc(c.src)}" target="_blank" rel="noopener">원본</a>` : ''}</p>`;
+}
+function payGo() {
+  const r = PY && PY.res, b = r && r.best; if (!b) return;
+  S.lastAdvice = { at: Date.now(), amt: r.amt, place: r.place.id, accId: (b.card && b.card.accId) || (b.local && b.local.accId) || '', save: b.save }; save(false);
+  const c = b.card ? myCards().find((x) => x.accId === b.card.accId) : null;
+  openSheet(`<div class="paygo">
+    <p class="muted">${r.amt.toLocaleString("ko-KR")}원 · ${esc(r.place.label)}</p>
+    <div class="paygo-art">${c ? cardArt(c.card) : `<span class="fx-art loc" aria-hidden="true"></span>`}<b>${esc(b.head)}</b></div>
+    ${b.steps.length > 1 ? `<ol class="pay-steps big">${b.steps.map((s) => `<li>${esc(s.line)}</li>`).join('')}</ol>` : ''}
+    <p class="paygo-save">${b.save ? `<span class="num">${b.save.toLocaleString('ko-KR')}</span><small>원 아껴요</small>` : '<small>이번엔 할인이 없어요</small>'}</p>
+    <p class="small muted">결제 알림이 오면 기록은 버저가 알아서 해요.</p>
+    <button class="btn primary block" data-act="pay-done">알겠어요</button>
+  </div>`);
+  bzPlay('bounce');
+}
+// 결제 뒤 비교: 오늘 카드 결제가 새로 들어오면 (차이 500원 이상, 하루 1번)
+function payAfter(txs) {
+  if (!window.GGBAdvisor || S.afterPayDay === today()) return '';
+  const cs = payInput('food', 0).cards;
+  for (const t of txs || []) {
+    if (t.t !== 'spend' || t.date !== today() || t.src === 'manual') continue;
+    const a = GGBAdvisor.afterPay(t, cs, { today: today() });
+    if (a) { S.afterPayDay = today(); save(false); return `${a.name}였으면 ${a.more.toLocaleString('ko-KR')}원 더 아꼈어요`; }
+  }
+  return '';
+}
+
+
 /* 캡처·사진으로 채우기: 글자 인식은 이 폰 안에서 (tesseract.js, 한국어) */
 let OCRW = null;
 async function ocrWorker(onp) {
@@ -2942,8 +3047,8 @@ let T = null, Fb = null, Sb = null, BUSY = 0;
 function ensureTile() {
   let t = $('#bzTile');
   if (!t) {
-    t = document.createElement('button'); t.id = 'bzTile'; t.className = 'bztile'; t.dataset.act = 'feed';
-    t.setAttribute('aria-label', '기록하기. 길게 누르면 버저에게 묻기');
+    t = document.createElement('button'); t.id = 'bzTile'; t.className = 'bztile'; t.dataset.act = 'pay';
+    t.setAttribute('aria-label', '뭘로 낼까 묻기. 길게 누르면 버저와 이야기');
     t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: VB.join(' ') }) : BZ_TILE}</span><span class="tplus" aria-hidden="true">${ic('plus')}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
     document.body.appendChild(t);
     if (RG) { T = RG.B(t.querySelector('.hole')); T.shadow.style.display = 'none'; }
@@ -3134,6 +3239,8 @@ document.addEventListener('click', async (e) => {
   if (d.fblike) { fbLike(d.fblike); return; }
   if (d.impacc) { sheet.dataset.impacc = d.impacc; $$('[data-impacc]').forEach((b) => b.setAttribute('aria-pressed', b === el)); const f = $('#impFile')?.files?.[0]; if (f) readImport(f); return; }
   if (d.key) { feedKey(d.key); return; }
+  if (d.pkey) { payKey(d.pkey); return; }
+  if (d.pplace) { PY.place = d.pplace; PY.guessed = false; $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', b === el)); payRender(); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
   if (d.lkorg) { LK.org = d.lkorg; $$('[data-lkorg]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
 
@@ -3211,6 +3318,9 @@ document.addEventListener('click', async (e) => {
     case 'csv': exportCSV(); break;
     case 'trust': sheetTrust(); break;
     case 'feed': sheetFeed(); break;
+    case 'pay': sheetPay(); break;
+    case 'pay-go': payGo(); break;
+    case 'pay-done': closeSheet(); break;
     case 'feed-go': feedGo(); break;
     case 'import': sheetImport(); break;
     case 'link': sheetLink(); break;
