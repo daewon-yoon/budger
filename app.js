@@ -345,7 +345,25 @@ const wishSaved = () => S.wish.filter((w) => w.state === 'skip').reduce((a, w) =
 const UI = { tab: 'book', book: 'today', ym: ymOf(today()), scope: 'all', type: 'all', q: '', pview: false };
 const root = $('#root');
 
+/* 첫 방문(설치 안 한 브라우저, 아직 시작 전)이거나 ?get=1이면 받기 화면 한 장. '브라우저로 바로 쓰기'를 누르면 앱으로 */
+function landingOn() {
+  if (UI.noLanding) return false;
+  const q = new URL(location.href).searchParams.has('get');
+  if (q) return true;
+  return !S.onboarded && !isStandalone() && !localStorage.getItem('ggb.web') && !new URL(location.href).searchParams.has('join');
+}
+function renderLanding() {
+  if ($('#landing')) return;
+  root.innerHTML = `<iframe id="landing" class="landing" src="landing.html" title="Budger 받기"></iframe>`;
+}
+window.addEventListener('message', (e) => {
+  if (e.origin !== location.origin || e.data !== 'budger-use-web') return;
+  localStorage.setItem('ggb.web', '1'); UI.noLanding = true;
+  const u = new URL(location.href); if (u.searchParams.has('get')) { u.searchParams.delete('get'); history.replaceState(null, '', u.pathname + u.search); }
+  render();
+});
 function render() {
+  if (landingOn()) return renderLanding();
   if (!S.onboarded) return renderOnboard();
   if (S.pin && !sessionStorage.getItem('ggb.unlocked')) return lockScreen();
   const views = { book: viewBook, fin: viewFin, us: viewTogether, set: viewSet };
@@ -1087,7 +1105,7 @@ function viewHome() {
   const nIn = inboxTx().length;
   return `
   ${nIn ? `<button class="inbox-pill" data-act="inbox">${ic('msg', 's')}<span>확인할 기록 <b class="num">${nIn}</b>건</span>${ic('right', 's')}</button>` : ''}
-  <section class="hero calm" aria-label="이번 달">${piggy(budget ? Math.max(0, left) / budget : -1, budget && left < 0)}<p class="promise-line">${couple() ? '우리 같이 잘 살아보자' : '아껴서, 계획대로, 부자 되자'}</p></section>
+  <section class="hero calm" aria-label="이번 달">${piggy(budget ? Math.max(0, left) / budget : -1, budget && left < 0)}</section>
   <div class="total">
     <div><div class="muted small">${couple() ? '이번 달 함께 쓴 돈 전체' : '이번 달 쓴 돈'}</div><div class="v num">${won(total)}</div></div>
     ${prevTotal || prevSame ? `<div class="d ${delta > 0 ? 'up' : 'down'} num">${isNow ? '지난달 이맘때보다' : '지난달보다'}<br>${delta > 0 ? '+' : '−'}${won(Math.abs(delta))}</div>` : ''}
@@ -1388,8 +1406,6 @@ function renderOnboard() {
     root.innerHTML = `<div class="ob">
       <div class="ob-tile" aria-hidden="true"><span class="hole">${BZ_TILE}</span></div>
       <div class="row" style="gap:10px;margin-top:6px"><b style="font-size:20px;letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
-      <h1>우리 같이 잘 살아보자.<br>혼자라면, 계획대로 부자 되자.</h1>
-      <p class="lead">둘이 같이 쓰되, 무엇을 보여 줄지는 각자 정해요. 카드 문자를 붙여넣으면 알아서 기록하고, 지역화폐와 정산까지 챙겨요.</p>
       <div style="margin-top:auto;display:grid;gap:10px">
         <button class="btn primary block" data-ob="start">시작하기</button>
         <button class="btn block" data-ob="sample">예시 데이터로 둘러보기</button>
@@ -1748,7 +1764,6 @@ function calendarHTML() {
   const list = upcoming(120);
   const dd = (d) => { const n = diffDays(today(), d); return n === 0 ? '오늘' : `D-${n}`; };
   return `<section class="ucal">
-    <p class="promise-top">${couple() ? '우리 같이 잘 살아보자' : '아껴서, 계획대로, 부자 되자'}</p>
     <div class="cal-h"><h2>${couple() ? '우리 달력' : '내 달력'}</h2><button class="btn" data-act="ev-new">${ic('plus', 's')}추가</button></div>
     ${list.length ? `<ul class="evs">${list.slice(0, 8).map((e) => `<li><button ${e.goal ? 'data-act="goals"' : `data-ev="${e.id}"`}><span class="d">${md(e.on)}<small>${dd(e.on)}</small></span><span class="t">${esc(e.title)}<small>${e.goal ? '모으는 돈' : EV_KIND[e.kind] || ''}${e.amt ? ` · ${e.goal ? '남은 ' : '예상 '}${wonK(e.amt)}` : ''}${e.yearly ? ' · 매년' : ''}</small></span></button></li>`).join('')}</ul>` : `<p class="quiet">기념일이나 여행을 적어 두면 ${couple() ? '둘 다' : ''} 여기서 미리 봐요.</p>`}
   </section>`;
