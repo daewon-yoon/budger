@@ -682,8 +682,7 @@ function viewFin() {
     ${empty ? `<p class="fx-big ghost">—<small>만</small></p><div class="fx-bar"><i class="e" style="flex:1"></i></div>`
     : `<button class="fx-big" data-act="exact">${UI.exact ? `${(w.net < 0 ? '−' : '') + Math.abs(w.net).toLocaleString('ko-KR')}<small>원</small>` : `${w.net < 0 ? '−' : ''}${man(Math.abs(w.net))}<small>만</small>`}</button>
       <div class="fx-bar">${has ? `<i class="a" style="flex:${has}"></i>` : ''}${owe ? `<i class="d" style="flex:${owe}"></i>` : ''}${!has && !owe ? '<i class="e" style="flex:1"></i>' : ''}</div>
-      <p class="fx-lg"><span><i class="a"></i>가진 것 ${manOf(has)}</span><span><i class="d"></i>빚 ${manOf(owe)}</span></p>
-      ${!w.own && loans.some((l) => l.kind === 'mortgage' || l.kind === 'jeonse') ? `<button class="misslink" data-act="asset-new">집값·전세보증금을 넣으면 순자산이 정확해져요</button>` : ''}`}
+      <p class="fx-lg"><span><i class="a"></i>가진 것 ${manOf(has)}</span><span><i class="d"></i>빚 ${manOf(owe)}</span><button class="fx-chip" data-act="asset-new" aria-label="집·보증금 같은 자산 넣기">+${ic('home', 's')}</button></p>`}
   </section>`;
   if (empty) return `${hero}
     <section class="fx-fill"><div class="fx-stack">${['bank', 'card', 'coin', 'cash'].map((i) => `<span>${ic(i)}</span>`).join('')}</div>
@@ -719,7 +718,7 @@ function viewFin() {
   // 빚
   const loanSec = loans.length ? `<p class="fx-sec">빚 <span>${manOf(loans.reduce((x, l) => x + l.bal, 0))}</span></p><div class="fx-list">${loans.map((l) => { const r = loanRow(l), nx = loanNext(l); return `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic(l.kind === 'mortgage' || l.kind === 'jeonse' ? 'home' : 'bank', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>${md(nx)} · ${manOf(r.pay)}</small></span><em>${manOf(l.bal)}</em></button>`; }).join('')}</div>` : '';
   // 세금
-  const taxSec = taxOn ? `<p class="fx-sec">세금</p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, "")}` : '';
+  const taxSec = taxOn ? `<p class="fx-sec">세금 <button class="fx-chip txt" data-act="tax-pick">${S.biz?.on ? '개인사업자' : '직장인'}</button></p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, '').replace(/<div class="seg" role="group" aria-label="세금 종류"[^]*?<\/div>/, '')}` : '';
   return `${hero}${myMoney}${cardSec}${goalSec}${loanSec}${taxSec}${moreTiles(goals, loans, taxOn, !mine.some((a) => a.kind !== 'card'), !cards.length)}<div class="bbar-sp"></div>`;
 }
 /* 아직 없는 것만 작은 타일로 */
@@ -735,7 +734,7 @@ function moreTiles(goals, loans, taxOn, noWallet, noCard) {
 function sheetAccs(kind) {
   const b = balances(), L = liveAccs().filter((a) => a.kind === kind && !(couple() && a.owner === 'us'));
   openSheet(`<h3 id="sheetTitle">${{ bank: '통장', local: '지역화폐', cash: '현금' }[kind] || '계좌'}</h3>
-    <div class="list">${L.map((a) => `<button class="li" data-acc="${a.id}"><span class="t">${esc(a.name)}<small>${kind === 'local' && a.rate ? `인센티브 ${a.rate}%` : a.biz ? '사업용' : ''}</small></span><b class="num">${won(b[a.id] || 0)}</b>${ic('right', 's')}</button>`).join('')}</div>
+    <div class="list">${L.map((a) => `<button class="li" data-acc="${a.id}"><span class="t">${esc(a.name)}<small>${kind === 'local' ? [a.rate ? `인센티브 ${a.rate}%` : '', (() => { const y = GGBCore.wallet(a, myTx(), today()).yearSaved; return y ? `올해 ${manOf(y)} 아낌` : ''; })()].filter(Boolean).join(' · ') : a.biz ? '사업용' : ''}</small></span><b class="num">${won(b[a.id] || 0)}</b>${ic('right', 's')}</button>`).join('')}</div>
     <button class="btn block" style="margin-top:12px" data-act="acc-new" data-kind="${kind}">추가</button>`);
 }
 function sheetTaxPick() {
