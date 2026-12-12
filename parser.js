@@ -199,7 +199,7 @@
     if (wallet && merchant) confidence = Math.max(confidence, 0.8);
     return {
       t, amt, date, time, merchant, issuer: issuer.name, local: issuer.local, app, wallet,
-      install: inst ? +inst[1] : 0, card4, appr, raw: raw.trim(), confidence: Math.min(1, confidence),
+      install: inst ? +inst[1] : 0, card4, appr, raw: raw.trim(), confidence: Math.min(1, confidence), cum: (() => { const c = s.match(/누적(?:이용)?(?:금액)?\s*[:：]?\s*([\d,]+)\s*원/); return c ? +c[1].replace(/,/g, '') : 0; })(),
     };
   }
 

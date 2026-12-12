@@ -20,9 +20,14 @@ const CAT_SYS = [
 ].join('\n');
 const VIS_SYS = [
   '너는 한국 카드·은행 앱 거래내역 캡처, 카드 문자 캡처, 영수증 사진에서 거래를 뽑는 도구야. JSON만 출력해.',
-  '출력: [{"date":"YYYY-MM-DD","time":"HH:MM 또는 빈칸","t":"spend|in|refund","amt":원 단위 정수,"merchant":"가게·보낸 사람 이름"}]',
-  '연도가 안 보이면 오늘 날짜(today) 기준으로 가장 가까운 과거. 잔액·누적·한도 금액은 거래가 아니니 빼. 취소는 refund.',
-  '카드번호·계좌번호는 적지 마. 거래가 없으면 [].',
+  '출력: {"rows":[{"date":"YYYY-MM-DD","time":"HH:MM 또는 빈칸","t":"spend|in|refund","amt":원 단위 정수,"merchant":"가게·보낸 사람 이름","inst":일시불이면 0·할부면 개월 수,"discount":할인 원 또는 0,"fx":{"cur":"USD","amt":외화} 또는 null,"slip":"접수|미접수|빈칸"}],"issuer":"카드사·은행 이름 또는 빈칸","screenTotal":정수 또는 null,"screenCount":정수 또는 null,"more":true|false}',
+  '카드 이용내역 목록이면 한 줄도 빠뜨리지 말고 위에서 아래 순서대로 모두. 금액은 그 줄의 이용금액(할부도 전체 금액).',
+  '외화 줄: 원화 금액이 보이면 amt=원화, fx={"cur":"USD","amt":외화}. 원화가 없으면(미접수 등) amt=null, fx만.',
+  '"할인 −6,000"처럼 바로 위 결제에 붙은 할인 줄은 따로 줄로 만들지 말고 그 결제의 discount(양수)로. 전액 할인이면 discount=amt.',
+  '매출전표 접수·미접수 표시가 보이면 slip="접수"|"미접수".',
+  '화면 위·아래의 이용금액 합계는 screenTotal, 건수는 screenCount, "더보기"나 "1/3"처럼 뒤에 화면이 더 있으면 more=true.',
+  '연도가 안 보이면 오늘 날짜(today) 기준으로 가장 가까운 과거. 잔액·누적·한도·포인트 금액은 거래가 아니니 rows에서 빼. 취소·승인취소는 t=refund, 금액은 양수.',
+  '카드번호·끝자리·계좌번호는 적지 마. 거래가 없으면 rows는 [].',
 ].join('\n');
 const DRINK_SYS = [
   '너는 영수증 사진에서 술 품목만 뽑는 도구야. JSON만 출력해.',
@@ -47,6 +52,7 @@ async function local(body) {
   } catch { return null; } // PC가 꺼져 있으면 fal로
 }
 /* Google Gemini API (GEMINI_API_KEY, 서버 env에만). FAL_KEY가 없을 때 쓴다. 모델은 GEMINI_MODEL(기본 gemini-3.8-flash), 생각은 low(답이 잘리지 않게) */
+let LAST_USAGE = null; // 마지막 호출 토큰 수(비용 측정용, 내용 없음)
 async function gemini(body) {
   const key = process.env.GEMINI_API_KEY; if (!key) return null;
   const parts = [{ text: body.prompt }];
@@ -57,6 +63,7 @@ async function gemini(body) {
       body: JSON.stringify({ systemInstruction: { parts: [{ text: body.system_prompt }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: body.max_tokens, temperature: body.temperature, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
     });
     const j = await r.json().catch(() => ({}));
+    if (j.usageMetadata) LAST_USAGE = { in: j.usageMetadata.promptTokenCount || 0, out: (j.usageMetadata.candidatesTokenCount || 0) + (j.usageMetadata.thoughtsTokenCount || 0) };
     return r.ok ? (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') || null : null;
   } catch { return null; }
 }
@@ -174,12 +181,16 @@ async function special(b, anon, res) {
       return res.status(200).json({ store: typeof o.store === 'string' ? mask(o.store).slice(0, 40) : null, date: /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : null, items });
     }
     const today = /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
-    const out = jsonArr(await fal('/vision', { model: VISION_MODEL, system_prompt: VIS_SYS, prompt: `today: ${today}`, image_urls: [input], max_tokens: 2500, temperature: 0 }));
+    LAST_USAGE = null;
+    const raw = await fal('/vision', { model: VISION_MODEL, system_prompt: VIS_SYS, prompt: `today: ${today}`, image_urls: [input], max_tokens: 4000, temperature: 0 });
+    const o = jsonObj(raw), out = o && Array.isArray(o.rows) ? o.rows : jsonArr(raw);
     if (!out) return res.status(200).json({ fallback: 'err' });
-    const recs = out.slice(0, 80).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x?.date) && +x.amt > 0).map((x) => ({
-      date: x.date, time: /^\d{1,2}:\d{2}$/.test(x.time) ? x.time : '', t: ['spend', 'in', 'refund'].includes(x.t) ? x.t : 'spend', amt: Math.round(+x.amt), merchant: mask(String(x.merchant || '')).slice(0, 40),
+    const recs = out.slice(0, 80).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x?.date) && (+x.amt > 0 || x.fx)).map((x) => ({
+      date: x.date, time: /^\d{1,2}:\d{2}$/.test(x.time) ? x.time : '', t: ['spend', 'in', 'refund'].includes(x.t) ? x.t : 'spend', amt: +x.amt > 0 ? Math.round(+x.amt) : null, merchant: mask(String(x.merchant || '')).slice(0, 40), inst: Math.max(0, Math.min(60, Math.round(+x.inst) || 0)),
+      discount: +x.discount > 0 ? Math.round(+x.discount) : 0, fx: x.fx && typeof x.fx === 'object' && +x.fx.amt ? { cur: String(x.fx.cur || '').slice(0, 3), amt: +x.fx.amt } : null, slip: ['접수', '미접수'].includes(x.slip) ? x.slip : '',
     }));
-    return res.status(200).json({ records: recs });
+    const num = (v) => (Number.isFinite(+v) && +v > 0 ? Math.round(+v) : null); // 카드 끝자리는 받지도 돌려주지도 않는다
+    return res.status(200).json({ records: recs, issuer: o && typeof o.issuer === 'string' ? o.issuer.slice(0, 20) : '', screenTotal: num(o?.screenTotal), screenCount: num(o?.screenCount), more: !!o?.more, usage: LAST_USAGE });
   } catch {
     return res.status(200).json({ fallback: 'err' });
   }

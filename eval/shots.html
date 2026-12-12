@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>캡처 읽기 시험</title>
+<style>
+body{font:15px/1.5 system-ui,sans-serif;background:#0b0b0c;color:#f4f4f5;margin:0;padding:20px;max-width:760px}
+h1{font-size:20px}label{display:block;margin:12px 0 4px;color:#a1a1aa}button{font:700 15px system-ui;background:#fff;color:#000;border:0;border-radius:14px;padding:12px 18px;margin-top:14px}
+table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}td,th{border-top:1px solid #27272a;padding:5px 4px;text-align:left}td.n{text-align:right;font-variant-numeric:tabular-nums}
+.ok{color:#86efac}.no{color:#fca5a5}.sum{background:#141416;border-radius:14px;padding:12px 14px;margin:14px 0}small{color:#a1a1aa}
+</style></head><body>
+<h1>캡처 읽기 시험 (op=vision)</h1>
+<p><small>고른 파일은 이 기기에만 있어요. 캡처만 앱과 똑같이(긴 변 1280px JPEG) 버저 AI로 가고, 정답표는 어디에도 안 보내요. AI 한 번 = 이번 달 한도 1번.</small></p>
+<label>캡처 (여러 장)</label><input type="file" id="img" accept="image/*" multiple>
+<label>정답표 truth.json</label><input type="file" id="truth" accept="application/json,.json">
+<label>가격 (1M 토큰당 USD, 입력 / 출력) · 환율</label>
+<input id="pin" value="0.75" size="5"> / <input id="pout" value="3.75" size="5"> · <input id="fx" value="1450" size="6">원
+<br><button id="go">시험하기</button>
+<div id="out"></div>
+<script>
+const $ = (s) => document.querySelector(s);
+const norm = (s) => String(s || '').toLowerCase().replace(/\(주\)|주식회사|[\s()（）_*.\-]/g, '');
+const merOk = (a, b) => { a = norm(a); b = norm(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
+async function jpeg(file) {
+  const bmp = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8);
+}
+function score(shot, got) {
+  const used = new Set(), rows = [];
+  for (const l of shot.lines) {
+    const i = got.findIndex((g, k) => !used.has(k) && g.date === l.date && (l.amt == null ? g.amt == null && g.fx && Math.abs(Math.abs(g.fx.amt) - Math.abs(l.fx.amt)) < 0.01 : g.amt === l.amt) && merOk(g.merchant, l.merchant));
+    if (i >= 0) used.add(i);
+    const near = i < 0 ? got.find((g) => g.date === l.date && merOk(g.merchant, l.merchant)) : null;
+    rows.push({ l, ok: i >= 0, got: i >= 0 ? got[i] : near });
+  }
+  const extra = got.filter((g, k) => !used.has(k));
+  return { rows, extra, hit: rows.filter((r) => r.ok).length };
+}
+$('#go').onclick = async () => {
+  const files = [...$('#img').files], tf = $('#truth').files[0];
+  if (!files.length || !tf) { $('#out').textContent = '캡처와 정답표를 골라 주세요'; return; }
+  const truth = JSON.parse(await tf.text()), out = $('#out'); out.innerHTML = '';
+  const pin = +$('#pin').value, pout = +$('#pout').value, fx = +$('#fx').value;
+  let H = 0, N = 0, T = 0, W = 0, n = 0, miss = 0;
+  for (const f of files) {
+    const shot = truth.shots.find((s) => s.file === f.name); if (!shot) { out.insertAdjacentHTML('beforeend', `<p>${f.name}: 정답표에 없음</p>`); continue; }
+    const img = await jpeg(f), t0 = performance.now();
+    const r = await fetch('/api/badger', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'vision', img, today: (shot.period || [])[1] || new Date().toISOString().slice(0, 10), anon: 'eval-' + (localStorage.evalId ||= Math.random().toString(36).slice(2)) }) });
+    const ms = Math.round(performance.now() - t0), j = await r.json().catch(() => ({}));
+    if (!Array.isArray(j.records)) { out.insertAdjacentHTML('beforeend', `<p class="no">${f.name}: AI 응답 없음 (${JSON.stringify(j).slice(0, 80)})</p>`); continue; }
+    const s = score(shot, j.records), u = j.usage || {}, won = ((u.in || 0) * pin + (u.out || 0) * pout) / 1e6 * fx;
+    const sum = j.records.reduce((a, x) => a + (x.amt || 0) * (x.t === 'refund' ? -1 : 1), 0);
+    H += s.hit; N += shot.lines.length; T += ms; W += won; n++; miss += shot.lines.length - s.hit;
+    out.insertAdjacentHTML('beforeend', `<h2>${f.name} <small>${shot.issuer}</small></h2>
+      <p>${s.hit}/${shot.lines.length}줄 맞음 · 엉뚱한 줄 ${s.extra.length} · ${(ms / 1000).toFixed(1)}초 · 토큰 ${u.in ?? '?'}+${u.out ?? '?'} ≈ ${won.toFixed(2)}원</p>
+      <p><small>줄 합계 ${sum.toLocaleString()} / 화면 총액 ${j.screenTotal?.toLocaleString() ?? '-'} (정답 ${shot.screenTotal?.toLocaleString() ?? '-'}) · 건수 ${j.screenCount ?? '-'} · 더보기 ${j.more ? '예' : '아니오'} (정답 ${shot.complete ? '아니오' : '예'})</small></p>
+      <table><tr><th></th><th>날짜</th><th>정답 가게</th><th class="n">정답 금액</th><th>읽은 값</th></tr>${s.rows.map((x) => `<tr><td class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : '✗'}</td><td>${x.l.date}</td><td>${x.l.merchant}</td><td class="n">${x.l.amt?.toLocaleString() ?? (x.l.fx ? x.l.fx.cur + ' ' + x.l.fx.amt : '')}</td><td>${x.got ? `${x.got.merchant} ${x.got.amt?.toLocaleString() ?? ''}${x.got.discount ? ' 할인' + x.got.discount : ''}` : '—'}</td></tr>`).join('')}
+      ${s.extra.map((g) => `<tr><td class="no">+</td><td>${g.date}</td><td colspan="2">(정답에 없음)</td><td>${g.merchant} ${g.amt?.toLocaleString() ?? ''}</td></tr>`).join('')}</table>`);
+  }
+  if (n) out.insertAdjacentHTML('afterbegin', `<div class="sum"><b>정확도 ${(H / N * 100).toFixed(1)}%</b> (${H}/${N}줄, 기준 98%) · 놓친 줄 ${miss} · 장당 ${(T / n / 1000).toFixed(1)}초 (기준 5초) · 장당 ${(W / n).toFixed(2)}원 (기준 2원)</div>`);
+};
+</script></body></html>

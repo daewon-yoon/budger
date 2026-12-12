@@ -1003,6 +1003,7 @@ function todayAnswer() {
 function missed() {
   const out = [];
   const n = inboxTx().length; if (n) out.push(`<button class="miss" data-act="inbox">확인할 기록 ${n}건</button>`);
+  for (const g of cumGaps()) out.push(`<button class="miss" data-act="cum-shot" data-cumacc="${g.id}">${esc(g.name)} 약 ${wonK(g.gap)} 빠졌어요 · 이용내역 캡처 한 장</button>`);
   for (const L of (S.loans || []).filter((l) => !l.done)) { const dd = diffDays(today(), loanNext(L)); if (dd >= 0 && dd <= 3) out.push(`<button class="miss" data-loan="${L.id}">${esc(L.name)} 상환 ${dd ? 'D-' + dd : '오늘'} · ${wonK(loanRow(L).pay)}</button>`); }
   const due = S.wish.filter((w) => !w.state && Date.now() - w.added >= 864e5).length; if (due) out.push(`<button class="miss" data-act="wish">장바구니 ${due}개 결정할 때</button>`);
   const known = new Set([...(S.radarSeen || []), ...(S.recur || []).filter((r) => !r.off).map((r) => (r.tpl.merchant || '').replace(/\s+/g, '').toLowerCase())]);
@@ -1280,10 +1281,11 @@ function viewBook() {
   if (UI.cal) return `${scope}${bookHero()}${why}${bookCal()}<div class="bbar-sp"></div>`;
   const first = cc.items[0];
   const todo = cc.missing ? `<button class="todo-row" id="bzTarget" data-act="todo"><span class="tile dsh">${ic('b_inbox')}</span><span class="tn"><b>확인할 거 <span class="num">${cc.missing}</span></b><small>${esc((first && first.text) || '')}</small></span>${ic('right', 's')}</button>` : '';
+  const gapRow = UI.lscope === 'us' ? '' : cumGaps().slice(0, 1).map((g) => `<button class="todo-row" data-act="cum-shot" data-cumacc="${g.id}"><span class="tile dsh">${ic('camera')}</span><span class="tn"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b><small>이용내역 캡처 한 장이면 채워요</small></span>${ic('right', 's')}</button>`).join('');
   const pk = peekLine();
   const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc${pk.big ? ' pk2' : ''}" ${todo ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="pk-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="pk-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
   const srch = UI.srch ? `<label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label>` : '';
-  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${scope}${bookHero()}${why}${todo}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${scope}${bookHero()}${why}${todo}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
   let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym || (t.date >= p.start && t.date <= p.end && UI.ym === ymOf(today())));
   arr = [...new Map(arr.map((t) => [t.id, t])).values()];
   if (UI.srch && UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = arr.filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
@@ -1294,7 +1296,7 @@ function viewBook() {
     + Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length && (UI.q || UI.ym !== ymOf(T)) ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  return `${scope}${mv}${bookHero()}${why}${dedBar()}${todo}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
+  return `${scope}${mv}${bookHero()}${why}${dedBar()}${todo}${gapRow}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
 }
 /* 12월 ▾ = 같은 자리에 달력 (한눈에 대신) */
 function bookCal() {
@@ -1799,28 +1801,44 @@ function sheetImport() {
   sheet.dataset.impacc = def?.id || '';
   $('#impFile').addEventListener('change', (e) => readImport(e.target.files[0]));
 }
+let IMPD = [], SHOT = [];
+function shotHint() {
+  const sc = SHOT.filter((x) => x.total || x.more); if (!sc.length) return '';
+  const total = sc.reduce((a, x) => a + x.total, 0), sum = sc.reduce((a, x) => a + x.sum, 0), more = sc.some((x) => x.more);
+  const cnt = sc.reduce((a, x) => a + x.count, 0), rows = sc.reduce((a, x) => a + x.rows, 0);
+  if (!more && (!total || Math.abs(total - sum) <= 10)) return `<p class="small muted">${ic('check', 's')} 화면 합계 ${won(total)}과 맞아요</p>`;
+  const left = cnt > rows ? Math.ceil((cnt - rows) / Math.max(1, rows)) : 1;
+  return `<p class="shot-more">${ic('camera', 's')} 아래로 이어지는 화면 ${left}장 더 캡처해 주세요${cnt ? ` · ${cnt}건 중 ${rows}건 읽음` : ''}</p>`;
+}
 function toTxs(records, accId) {
     const have = [...myTx(), ...inboxTx()];
-    const txs = []; let dup = 0;
+    const txs = [], diff = []; let dup = 0;
     for (const x0 of records) { const x = { ...x0, merchant: cleanMerchant(x0.merchant) };
       if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
+      // 같은 날(±1일)·같은 카드·비슷한 가게인데 금액만 다름 → 새로 넣지 않고 '금액 다름'으로
+      const h = have.find((y) => !y.deleted && y.t === x.t && y.acc === accId && y.amt !== x.amt && Math.abs(diffDays(y.date, x.date)) <= 1 && x.merchant && GGBCore.merSimilar(y.merchant, x.merchant));
+      if (h) { diff.push({ h, x }); continue; }
       const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', appr: x.appr || '', created: Date.now(), updated: Date.now() };
       linkCancel(t, have);
       if (t.t === 'xfer') t.memo = (t.memo ? t.memo + ' · ' : '') + '카드값·저축(지출 아님)';
       t.forUs = guessForUs(t.merchant, acc(accId)?.owner === 'us');
       t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
+      if (x.inst > 1) { t.memo = (t.memo ? t.memo + ' · ' : '') + `${x.inst}개월 할부`; t.install = x.inst; }
       txs.push(t); have.push(t);
     }
-    return { txs, dup };
+    return { txs, dup, diff };
 }
 function previewRecords(records) {
   const out = $('#impOut'); if (!out) return;
   const r = { records, from: records.map((x) => x.date).sort()[0], to: records.map((x) => x.date).sort().pop() };
-    const { txs, dup } = toTxs(records, sheet.dataset.impacc || S.accs[0]?.id);
-    IMP = txs;
+    const { txs, dup, diff } = toTxs(records, sheet.dataset.impacc || S.accs[0]?.id);
+    IMP = txs; IMPD = diff;
     const sp = txs.filter((t) => t.t === 'spend').reduce((a, t) => a + t.amt, 0), inc = txs.filter((t) => t.t === 'in').reduce((a, t) => a + t.amt, 0);
     out.innerHTML = `<p class="imp-sum">${md(r.from)} ~ ${md(r.to)} · <b class="num">${txs.length}건</b></p>
-      <p class="small muted">쓴 돈 ${wonK(sp)} · 들어온 돈 ${wonK(inc)}${dup ? ` · 이미 있는 ${dup}건은 뺐어요` : ''}</p>
+      <p class="small muted">쓴 돈 ${wonK(sp)} · 들어온 돈 ${wonK(inc)}</p>
+      <div class="recon"><span><b class="num">${txs.length}</b>새 결제</span><span><b class="num">${dup}</b>이미 있음</span><span class="${diff.length ? 'warn' : ''}"><b class="num">${diff.length}</b>금액 다름</span></div>
+      ${diff.map((d, i) => `<div class="li recon-diff"><span class="t">${esc(d.h.merchant)} <small>${md(d.h.date)} · 장부 ${won(d.h.amt)} → 캡처 ${won(d.x.amt)}</small></span><button class="btn" data-act="imp-fix" data-i="${i}">캡처대로</button></div>`).join('')}
+      ${shotHint()}
       ${txs.slice(0, 5).map(txRow).join('')}${txs.length > 5 ? `<p class="small muted">외 ${txs.length - 5}건</p>` : ''}
       ${txs.length ? `<button class="btn primary block" data-act="import-go" style="margin-top:12px">${txs.length}건 장부에 넣기</button>` : ''}`;
 }
@@ -2028,9 +2046,9 @@ async function ocrWorker(onp) {
   OCRW = await Tesseract.createWorker('kor', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core/', langPath: base + 'lang', gzip: true, logger: (m) => onp && m.status === 'recognizing text' && onp(m.progress) });
   return OCRW;
 }
-function sheetShot() {
+function sheetShot(accId) {
   IMP = null;
-  const def = S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0];
+  const def = (accId && acc(accId)) || S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0];
   openSheet(`<h3 id="sheetTitle" class="bigtitle">캡처·사진으로<br>채우기</h3>
     <p class="muted">다른 앱의 거래내역 캡처, 영수증 사진 여러 장을 한 번에 골라요. 글자는 이 폰 안에서 읽어요.</p>
     <label class="imp-file"><input type="file" id="shotFile" accept="image/*" multiple>${ic('plus', 's')} 캡처·사진 고르기</label>
@@ -2042,7 +2060,7 @@ function sheetShot() {
   $('#shotFile').addEventListener('change', (e) => readShots([...e.target.files]));
 }
 async function readShots(files) {
-  const out = $('#impOut'); if (!files.length || !out) return;
+  const out = $('#impOut'); if (!files.length || !out) return; SHOT = [];
   const all = [];
   try {
     for (let i = 0; i < files.length; i++) {
@@ -2289,7 +2307,11 @@ async function aiVision(file) {
     if (!Array.isArray(j.records)) return null;
     S.aiMonth.n++; (S.aiLog ||= []).push({ at: Date.now(), body: `캡처 이미지 1장 (${c.width}×${c.height}) → 거래 ${j.records.length}건 읽음` }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
     save(false);
-    return j.records.map((x) => ({ date: x.date, time: x.time || '', t: x.t, amt: x.amt, merchant: x.merchant || '', memo: '' }));
+    // 화면 총액 검산: 줄 합계(취소는 빼기, 외화 미접수는 0)와 화면 합계가 다르거나 '더보기'면 이어지는 캡처를 부탁
+    const rowsSum = j.records.reduce((a, x) => a + (x.amt || 0) * (x.t === 'refund' ? -1 : 1), 0);
+    SHOT.push({ total: j.screenTotal || 0, count: j.screenCount || 0, rows: j.records.length, sum: rowsSum, more: !!j.more });
+    return j.records.filter((x) => x.amt > 0).map((x) => ({ date: x.date, time: x.time || '', t: x.t, amt: x.amt, merchant: x.merchant || '', inst: x.inst || 0,
+      memo: [x.discount ? (x.discount >= x.amt ? '전액 할인' : `할인 ${won(x.discount)}`) : '', x.fx ? `${x.fx.cur} ${x.fx.amt}` : ''].filter(Boolean).join(' · ') }));
   } catch { return null; }
 }
 function aiReply(m) {
@@ -2704,6 +2726,7 @@ function accForIssuer(p) {
     || S.accs.find((a) => a.kind === kindPref && a.owner === 'me') || S.accs[0])?.id;
 }
 function toTx(p) {
+  if (p.cum) noteCum([p]);
   let t = p.t === 'refund' ? 'refund' : p.t;
   const accId = accForIssuer(p);
   p = { ...p, merchant: cleanMerchant(p.merchant) };
@@ -3587,6 +3610,8 @@ document.addEventListener('click', async (e) => {
       break; }
     case 'tax-pick': sheetTaxPick(); break;
     case 'tips': sheetTips(); break;
+    case 'cum-shot': sheetShot(el.dataset.cumacc); break;
+    case 'imp-fix': { const d = IMPD[+el.dataset.i]; if (!d) break; d.h.amt = d.x.amt; d.h.updated = Date.now(); save(); el.closest('.recon-diff')?.remove(); toast(`${d.h.merchant} 금액을 ${won(d.x.amt)}으로 고쳤어요`); render(); break; }
     case 'family': FM = null; sheetFamily(); break;
     case 'fam-add': { famRead(); if (!FM.name) { toast('호칭을 적어 주세요'); break; } const gd = $('#fmGd')?.value, gv = GGBCore.parseAmount($('#fmGa')?.value || ''), ga = gv ? gv.amt || gv : 0; const p = { rel: FM.rel, name: FM.name.slice(0, 12), adult: FM.adult, married: FM.married, weddingDate: FM.married ? FM.weddingDate || '' : '', gifts: gd && ga > 0 ? [{ date: gd, amount: ga }] : [] }; S.family.push(p); save(false); FM = null; toast(`${p.name} 넣었어요`); sheetFamily(el.dataset.from); break; }
     case 'fam-done': { const f = el.dataset.from; FM = null; if (f) sheetTip(f); else closeSheet(); render(); break; }
@@ -3709,7 +3734,22 @@ function looseNoti(t) {
   const at = new Date(t.at || Date.now()), app = (String(t.text).match(/^\[([^\]\n]{1,20})\]/) || [])[1] || '';
   return [{ t: /입금|받았|들어왔/.test(t.text) ? 'in' : /환불|취소/.test(t.text) ? 'refund' : 'spend', amt, date: `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`, time: `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`, merchant: '', issuer: '', local: false, app, wallet: '', install: 0, card4: '', appr: '', raw: String(t.text).trim(), confidence: 0.3, maybe: true }];
 }
-function ingestParsed(r, src, label) { if (!r.length) return 0;
+/* 카드사 알림의 '누적이용금액'을 카드별로 기억 → 장부 합계보다 크면 빠진 결제가 있다는 뜻 */
+function noteCum(r) {
+  for (const x of r) { if (!x.cum || x.wallet) continue; const a = accForIssuer(x); if (!a) continue;
+    const at = `${x.date} ${x.time || '23:59'}`, c = (S.cum ||= {})[a];
+    if (!c || c.at <= at) S.cum[a] = { ym: ymOf(x.date), amt: x.cum, at }; }
+}
+function cumGaps() {
+  const ym = ymOf(today()), out = [];
+  for (const [id, c] of Object.entries(S.cum || {})) {
+    if (c.ym !== ym || !acc(id)) continue;
+    const led = [...myTx(), ...inboxTx()].filter((t) => !t.deleted && t.acc === id && ymOf(t.date) === ym && `${t.date} ${t.time || '00:00'}` <= c.at).reduce((s, t) => s + (t.t === 'spend' ? t.amt : t.t === 'refund' ? -t.amt : 0), 0);
+    const gap = c.amt - led; if (gap >= 1000) out.push({ id, gap, name: acc(id).name });
+  }
+  return out;
+}
+function ingestParsed(r, src, label) { if (!r.length) return 0; noteCum(r); // 중복으로 빠지는 알림의 누적도 기억
   // 같은 결제가 카드사 앱과 지갑(삼성 월렛 등)에서 둘 다 오면 하나로: 카드사 쪽을 남기고, 먼저 들어온 지갑 기록은 카드 정보로 고친다
   r.sort((a, b) => (a.wallet ? 1 : 0) - (b.wallet ? 1 : 0));
   const pool = [...myTx(), ...inboxTx()], fresh = []; let fixed = 0;
