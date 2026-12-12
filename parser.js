@@ -176,7 +176,9 @@
     if (am) s = s.slice(am[0].length);
     if (/고지서|납부\s*예정|청구\s*안내|납부하실/.test(s) && !/(결제|승인)\s*(완료|되었|\))|^\(결제\)/.test(s)) return null; // 내야 할 돈 안내는 기록 아님
     const wallet = WALLET.test(app) ? app : '';
-    const issuer = wallet ? { name: '', local: false } : findIssuer((app ? app + '\n' : '') + s);
+    // 지갑 알림은 카드사를 모름. 단, 글 안에 'OO카드'가 따로 적혀 있으면(애플페이 단축어가 카드 이름을 붙임) 그 카드사
+    const cardLine = wallet ? (s.match(/^\s*(.{1,12}카드)(?:\s.*)?$/m) || [])[1] : '';
+    const issuer = wallet ? (cardLine ? findIssuer(cardLine) : { name: '', local: false }) : findIssuer((app ? app + '\n' : '') + s);
     const t = detectType(s, issuer);
     const amt = findAmount(s, t);
     if (!t || !amt) return null;

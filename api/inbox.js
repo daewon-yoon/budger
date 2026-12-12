@@ -6,7 +6,7 @@
 const { webcrypto } = require('crypto');
 const subtle = webcrypto.subtle;
 const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https://budger-eta.vercel.app,https://mybudger.vercel.app').split(',');
-const MONEY = (t) => /[0-9][0-9,]*\s*원|[0-9.]+\s*만\s*원/.test(t) && /승인|결제|취소|입금|출금|이체|송금|충전|사용|일시불|할부|납부|환불/.test(t);
+const MONEY = (t) => /[0-9][0-9,]*\s*원|[0-9.]+\s*만\s*원|[₩￦]\s?[0-9]/.test(t) && /승인|결제|취소|입금|출금|이체|송금|충전|사용|일시불|할부|납부|환불|보냈|받았/.test(t);
 const b64 = (buf) => Buffer.from(new Uint8Array(buf)).toString('base64');
 
 async function rpc(fn, body) {

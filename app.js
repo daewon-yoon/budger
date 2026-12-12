@@ -3051,7 +3051,11 @@ function sheetAuto() {
     <h2>아이폰 (단축어 자동화)</h2>
     ${inboxUrl() ? (S.drop?.reg ? `<p class="small muted">앱이 안 열리고 조용히 쌓였다가, Budger를 열 때 들어와요. 문자는 이 폰만 풀 수 있게 잠겨서 가고, 가져오면 서버에서 바로 지워져요.</p>
     ${(window.GGB_CONFIG || {}).shortcutUrl ? `<button class="btn primary block" data-act="sc-get">1. 단축어 'Budger 기록' 받기</button><p class="small muted" style="margin:6px 2px 12px">누르면 내 주소가 복사돼요. 단축어를 추가할 때 묻는 칸에 붙여 넣기만 하면 돼요.</p>
-    <ol class="steps" start="2"><li><b>단축어</b> 앱 › 자동화 › <b>+</b> › <b>메시지</b>.</li><li>'메시지에 포함'에 <b>승인</b>, <b>즉시 실행</b> 선택 › 다음 › <b>Budger 기록</b>. 입금도 받으려면 <b>입금</b>으로 하나 더.</li></ol>
+    <ol class="steps" start="2"><li><b>문자</b>: 단축어 앱 › 자동화 › <b>+</b> › <b>메시지</b> › '메시지에 포함' <b>승인</b> › <b>즉시 실행</b> › <b>단축어 실행 › Budger 기록</b> (입력: 메시지 내용). 입금도 받으려면 <b>입금</b>으로 하나 더.</li>
+      <li><b>Apple Pay</b>: 자동화 › <b>+</b> › <b>지갑</b> › 내 카드 › <b>즉시 실행</b> › <b>텍스트</b>에 <span class="code" style="display:inline-block;padding:2px 6px">[Apple Pay]⏎결제 (금액)⏎(판매자)⏎(카드)</span> › <b>단축어 실행 › Budger 기록</b>.</li>
+      <li><b>그 밖의 알림</b>(카드 앱 푸시·카톡 알림톡): 알림을 캡처 › 공유 › <b>Budger 캡처</b>. 글자는 아이폰이 읽고 사진은 안 보내요.</li></ol>
+    ${(window.GGB_CONFIG || {}).captureUrl ? `<a class="btn block" href="${esc(window.GGB_CONFIG.captureUrl)}" target="_blank" rel="noopener" style="margin-bottom:12px">단축어 'Budger 캡처' 받기</a>` : ''}
+    <p class="small muted" style="margin:0 2px 12px">카드 알림이 카톡으로만 오면 문자로는 못 받아요. 카드사 앱에서 문자 알림으로 바꾸거나 캡처를 써요.</p>
     <details><summary class="small muted">단축어를 직접 만들고 싶다면</summary>` : ''}
     <ol class="steps"><li><b>단축어</b> 앱 › 자동화 › <b>+</b> › <b>메시지</b>.</li><li>'메시지에 포함'에 <b>승인</b> 입력, <b>즉시 실행</b> 선택. 입금도 받으려면 같은 자동화를 <b>입금</b>으로 하나 더.</li><li>동작 추가: <b>URL 내용 가져오기</b>. URL에 아래 주소를 붙여 넣어요.</li><li>방법 <b>POST</b>, 요청 본문 <b>JSON</b>, 키 <b>text</b>에 값 '단축어 입력 › 메시지 내용'.</li></ol>
     <div class="code" style="margin-top:8px">${esc(inboxUrl())}?c=${esc(S.drop.code)}</div>
