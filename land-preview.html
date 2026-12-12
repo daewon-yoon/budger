@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Budger 받기</title>
+<meta name="description" content="Spend. Forget. Budger remembers. 카드·은행 문자와 알림이 저절로 장부에 들어와요.">
+<meta name="theme-color" content="#0b0b0c">
+<link rel="icon" href="icons/favicon.svg">
+<link rel="stylesheet" href="fonts/pretendard.css">
+<link rel="preload" href="fonts/brand/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+:root{color-scheme:dark;--bg:#0b0b0c;--s1:#141416;--s2:#1c1c1f;--hair:rgba(255,255,255,.08);--t1:#f4f4f5;--t2:#a1a1aa;--t3:#71717a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font-family:Pretendard,-apple-system,system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+main{max-width:480px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 22px calc(40px + env(safe-area-inset-bottom))}
+.bz{width:76px;height:76px;border-radius:22px;background:#f4f4f5;display:grid;place-items:center;margin-bottom:22px}
+.bz svg{width:56px}
+h1{font-size:30px;line-height:1.25;letter-spacing:-.02em;margin:0 0 10px}
+.lead{color:var(--t2);margin:0 0 28px;font-size:16px}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--s1);border-radius:14px;padding:4px;margin-bottom:22px}
+.seg button{border:0;background:none;color:var(--t2);font:inherit;font-weight:600;padding:10px;border-radius:10px}
+.seg button[aria-pressed=true]{background:var(--s2);color:var(--t1)}
+.btn{display:block;width:100%;text-align:center;background:var(--t1);color:#0b0b0c;font-weight:700;font-size:17px;padding:16px;border-radius:16px;text-decoration:none;border:0;font-family:inherit}
+.btn.line{background:var(--s1);color:var(--t1);box-shadow:inset 0 0 0 1px var(--hair)}
+ol{padding:0;margin:22px 0 0;list-style:none;counter-reset:s}
+ol li{counter-increment:s;position:relative;padding:0 0 16px 40px;color:var(--t2)}
+ol li::before{content:counter(s);position:absolute;left:0;top:-1px;width:26px;height:26px;border-radius:50%;background:var(--s2);color:var(--t1);display:grid;place-items:center;font-size:13px;font-weight:700}
+ol li b{color:var(--t1)}
+.box{background:var(--s1);border-radius:18px;padding:18px;margin-top:22px;box-shadow:inset 0 0 0 1px var(--hair)}
+.box h2{font-size:15px;margin:0 0 6px}
+.box p{margin:0;color:var(--t2);font-size:14px}
+.small{font-size:13px;color:var(--t3);margin-top:22px}
+[hidden]{display:none!important}
+.qr{display:none}
+/* PC: 폰으로 찍을 QR + 두 폰 안내를 나란히 + PC에서 바로 쓰기 */
+body.desk main{max-width:980px}
+body.desk .seg,body.desk #desk{display:none}
+body.desk .qr{display:block;background:var(--s1);border-radius:22px;padding:22px;box-shadow:inset 0 0 0 1px var(--hair);margin-top:8px}
+body.desk .qr img{display:block;width:100%;border-radius:12px;background:#fff}
+body.desk .qr p{color:var(--t2);font-size:14px;margin:12px 0 0;text-align:center}
+body.desk .both{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+body.desk .both section{display:block!important;background:var(--s1);border-radius:22px;padding:22px;box-shadow:inset 0 0 0 1px var(--hair)}
+body.desk .both h3{display:block}
+body.desk .both .btn{display:none}
+body.desk .both ol{margin-top:6px}
+body.desk .both .box{background:var(--bg)}
+.both h3{display:none;font-size:18px;margin:0 0 8px}
+body.desk .pc{display:block}
+.pc{display:none;margin-top:18px}
+
+@font-face{font-family:"Bricolage Grotesque";src:url(fonts/brand/bricolage-800.woff2) format("woff2");font-weight:800;font-display:swap}
+:root{--s3:#26262a;--hair2:rgba(255,255,255,.12);--eo:cubic-bezier(.23,1,.32,1)}
+html,body{overscroll-behavior:none}
+/* 버저의 탄생 (디자인 design/v2/land/birth.html·desk.html) */
+.hero{position:relative;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden}
+.stage{position:relative;width:calc(390px*var(--k,1));height:calc(844px*var(--k,1))}
+.ph{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:var(--bg);transform:scale(var(--k,1));transform-origin:0 0;font-family:Pretendard,system-ui,sans-serif}
+.ph h1{position:absolute;left:0;right:0;top:76px;margin:0;text-align:center;font:800 25px/1.2 "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.w{display:inline-block;opacity:0;transform:translateY(12px) scale(.9);transition:all .55s cubic-bezier(.3,1.5,.5,1)}.w.in{opacity:1;transform:none}.w.dim{opacity:.35;filter:blur(1.5px)}
+.ph .i{width:22px;height:22px}
+.drop{position:absolute;left:183px;top:-30px;width:24px;height:30px;background:#000;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 0 3px #f4f4f5;z-index:5}
+.pud{position:absolute;left:195px;top:470px;width:0;height:0;border-radius:50%;background:#000;box-shadow:0 0 0 3px #f4f4f5;transform:translate(-50%,-50%);z-index:4}
+.spl{position:absolute;width:8px;height:8px;border-radius:50%;background:#f4f4f5;z-index:4}
+.free{position:absolute;width:150px;z-index:6;pointer-events:none}.free svg{display:block;width:100%;overflow:visible}
+.rc{position:absolute;width:74px;padding:9px 9px 13px;background:#e9e9ec;color:#0b0b0c;border-radius:4px 4px 0 0;font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;z-index:3;-webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 5px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 5px repeat-x;mask:linear-gradient(#000 0 0) top/100% calc(100% - 5px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 5px repeat-x}
+.rc i{display:block;height:4px;width:60%;background:#c4c4c8;border-radius:2px;margin:0 0 6px auto}
+.ad{position:absolute;padding:10px 12px;border-radius:16px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--hair2);display:flex;gap:8px;align-items:center;color:var(--t3);font-weight:800;font-size:18px;z-index:3}
+.bur{position:absolute;left:70px;top:150px;width:250px;height:430px;border-radius:40px;background:var(--s1);box-shadow:inset 0 0 0 1.5px var(--hair2);opacity:0;transform:scale(.4);transform-origin:50% 100%;transition:all .7s cubic-bezier(.3,1.3,.5,1);z-index:1}.bur.in{opacity:1;transform:none}
+.hole{position:absolute;left:50%;bottom:-2px;width:150px;height:62px;margin-left:-75px;border-radius:75px 75px 0 0;background:#060607;box-shadow:inset 0 1.5px 0 var(--hair2)}
+.led{position:absolute;left:12px;right:12px;top:40px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:14px;background:var(--s2);transform:translateY(30px) scale(.6);opacity:0;transition:all .5s cubic-bezier(.3,1.4,.5,1)}.row.in{transform:none;opacity:1}
+.row .tile{width:26px;height:26px;border-radius:8px;background:var(--s3);display:grid;place-items:center}.row .tile .i{width:16px;height:16px}.row b{margin-left:auto;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--t2)}.sk{height:7px;border-radius:4px;background:var(--s3)}
+.chk{width:18px;height:18px;border-radius:50%;background:var(--t1);color:#0b0b0c;display:grid;place-items:center}.chk .i{width:12px;height:12px}
+.lock{position:absolute;left:50%;top:132px;width:36px;height:36px;margin-left:-18px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--hair2);display:grid;place-items:center;z-index:3;opacity:0;transform:translateY(-30px);transition:all .45s cubic-bezier(.3,1.5,.5,1)}.lock.in{opacity:1;transform:none}
+.lock .sh{transition:transform .3s cubic-bezier(.5,0,.4,1.6);transform:translateY(-4px)}.lock.shut .sh{transform:none}.lock.shut{animation:ring .7s var(--eo)}@keyframes ring{0%{box-shadow:inset 0 0 0 1.5px var(--hair2),0 0 0 0 rgba(255,255,255,.4)}100%{box-shadow:inset 0 0 0 1.5px var(--hair2),0 0 0 20px rgba(255,255,255,0)}}
+.trust{display:flex;justify-content:center;gap:14px}
+.ph .trust{position:absolute;left:0;right:0;top:612px}
+.trust>*{width:52px;height:52px;border-radius:17px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);display:grid;place-items:center;color:var(--t2);opacity:0;transform:translateY(10px) scale(.8);transition:all .5s cubic-bezier(.3,1.5,.5,1);border:0;padding:0;font:inherit;cursor:pointer;text-decoration:none}.trust>.in{opacity:1;transform:none}
+.trust .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+.tip{position:absolute;left:20px;right:20px;top:574px;text-align:center;color:var(--t2);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}.tip.on{opacity:1}
+.cta{position:absolute;left:24px;right:24px;top:692px;height:58px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font:700 17px Pretendard,system-ui,sans-serif;opacity:0;transform:translateY(12px);transition:all .5s var(--eo);pointer-events:none}.cta.in{opacity:1;transform:none;pointer-events:auto}.cta .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cta:active{transform:scale(.97)}
+.web{position:absolute;left:0;right:0;top:766px;text-align:center;color:var(--t3);font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:0;transition:opacity .5s .2s;pointer-events:none}.web.in{opacity:1;pointer-events:auto}
+.skip{position:absolute;inset:0;z-index:2}
+.dl{display:none}
+#guide{scroll-margin-top:12px}
+/* PC(넓은 화면): 왼쪽 큰 한 줄 + 아이콘 + QR, 오른쪽 폰 무대 */
+body.desk .hero{grid-template-columns:minmax(0,620px) auto;gap:72px;justify-content:center;align-content:center;padding:24px 40px}
+body.desk .dl{display:block}
+body.desk .ph .mo{visibility:hidden}
+body.desk .stage{border-radius:calc(44px*var(--k,1));overflow:hidden;box-shadow:inset 0 0 0 1px var(--hair2),0 40px 120px rgba(0,0,0,.6)}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.02em;margin-bottom:64px}.logo i{width:30px;height:30px;border-radius:10px;background:var(--t1);display:grid;place-items:center}
+.dl h1{margin:0 0 40px;font:800 clamp(48px,5.4vw,76px)/1.02 "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.04em}
+.dl .trust{justify-content:flex-start}.dl .trust>*{width:56px;height:56px;border-radius:18px}
+.dl .tipd{height:22px;margin:12px 0 18px;color:var(--t2);font-size:14px}
+.qr2{display:flex;align-items:center;gap:22px;opacity:0;transform:translateY(12px);transition:all .6s var(--eo)}.qr2.in{opacity:1;transform:none}
+.qr2 img{width:148px;height:148px;background:#f4f4f5;border-radius:22px;padding:12px;display:block}
+.qr2 p{margin:0 0 12px;color:var(--t2);font-size:15px}
+.qr2 .pc{display:inline-block;width:auto;padding:12px 18px;font-size:15px;margin:0}
+body.desk main{display:block;padding-top:40px}
+</style>
+</head>
+<body>
+<div class="hero" id="hero">
+  <div class="dl">
+    <div class="logo"><i><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 18c0-7 3.5-11 8-11s8 4 8 11z" fill="#0b0b0c"/><path d="M11 7.2h2l.6 5h-3.2z" fill="#f4f4f5"/></svg></i>Budger</div>
+    <h1><span class="w w1">Spend.</span> <span class="w w2">Forget.</span><br><span class="w w3">Budger remembers.</span></h1>
+    <div class="trust"><button type="button" title="기록은 이 폰 안에만 있어요" aria-label="기록은 이 폰 안에만 있어요" data-tip="기록은 이 폰 안에만 있어요"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><rect x="9.2" y="11" width="5.6" height="4.6" rx="1.2"/><path d="M10.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11"/></svg></button><button type="button" title="결제·입출금 알림만 읽어요" aria-label="결제·입출금 알림만 읽어요" data-tip="결제·입출금 알림만 읽어요"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 9.5h18M6.5 14.5h4"/></svg></button><a href="https://github.com/daewon-yoon/budger" target="_blank" rel="noopener" title="코드가 공개돼 있어요 (GitHub)" aria-label="코드가 공개돼 있어요 (GitHub)" data-tip="코드가 공개돼 있어요 (GitHub)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></svg></a><button type="button" title="광고도, 상품 권유도 없어요" aria-label="광고도, 상품 권유도 없어요" data-tip="광고도, 상품 권유도 없어요"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/><path d="M3.5 3.5l17 17"/></svg></button></div>
+    <div class="tipd" aria-live="polite"></div>
+    <div class="qr2"><img src="qr.svg" alt="Budger 주소 QR 코드" width="148" height="148"><div><p>폰 카메라로 찍으면<br>Budger가 열려요</p><a class="btn line pc" href="./" data-web>PC에서 바로 쓰기</a></div></div>
+  </div>
+  <div class="stage" id="stage"><div class="ph" id="ph">
+    <h1 class="mo" aria-label="Spend. Forget. Budger remembers."><span class="w w1">Spend.</span> <span class="w w2">Forget.</span> <span class="w w3">Budger remembers.</span></h1>
+    <div class="bur" id="bur" aria-hidden="true"><div class="led" id="led"></div><div class="hole"></div></div>
+    <div class="lock" id="lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path class="sh" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/></svg></div>
+    <div class="drop" id="drop" aria-hidden="true"></div><div class="pud" id="pud" aria-hidden="true"></div>
+    <div class="free" id="free" aria-hidden="true"></div>
+    <button class="skip" id="skip" aria-label="애니메이션 건너뛰기"></button>
+    <div class="tip mo" aria-live="polite"></div>
+    <div class="trust mo"><button type="button" title="기록은 이 폰 안에만 있어요" aria-label="기록은 이 폰 안에만 있어요" data-tip="기록은 이 폰 안에만 있어요"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="3"/><rect x="9.2" y="11" width="5.6" height="4.6" rx="1.2"/><path d="M10.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11"/></svg></button><button type="button" title="결제·입출금 알림만 읽어요" aria-label="결제·입출금 알림만 읽어요" data-tip="결제·입출금 알림만 읽어요"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 9.5h18M6.5 14.5h4"/></svg></button><a href="https://github.com/daewon-yoon/budger" target="_blank" rel="noopener" title="코드가 공개돼 있어요 (GitHub)" aria-label="코드가 공개돼 있어요 (GitHub)" data-tip="코드가 공개돼 있어요 (GitHub)"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></svg></a><button type="button" title="광고도, 상품 권유도 없어요" aria-label="광고도, 상품 권유도 없어요" data-tip="광고도, 상품 권유도 없어요"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/><path d="M3.5 3.5l17 17"/></svg></button></div>
+    <button class="cta mo" id="cta"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg>받기</button>
+    <a class="web mo" href="./" data-web>설치 없이 바로 쓰기</a>
+  </div></div>
+</div>
+<main id="guide">
+<div class="both">
+  <div class="seg" role="group" aria-label="내 폰"><button data-os="android">안드로이드</button><button data-os="ios">아이폰</button></div>
+
+  <section id="android" hidden><h3>안드로이드</h3>
+    <div class="box inapp" id="inapp" hidden><h2>이 화면에서는 설치가 막혀요</h2><p>카카오톡·인스타그램 같은 앱 안의 브라우저는 앱 파일을 설치하지 못해요. 크롬에서 열면 바로 돼요.</p><a class="btn" id="toChrome" target="_top" href="#" style="margin-top:14px">크롬에서 열기</a><p style="margin-top:10px">안 열리면 오른쪽 위 ⋮ 메뉴 › <b>다른 브라우저로 열기</b>를 눌러요.</p></div>
+    <a class="btn" id="apk" target="_top" href="https://github.com/daewon-yoon/budger/releases/latest/download/budger.apk">안드로이드 앱 받기</a>
+    <ol>
+      <li><b>받기</b>를 누르고, 다운로드가 끝나면 화면 아래에 뜨는 <b>열기</b>를 눌러요. 놓쳤다면 크롬 ⋮ › <b>다운로드</b>에서 budger.apk를 눌러요.</li>
+      <li>"이 출처의 앱 설치"를 묻는다면 <b>허용</b>을 켜고 돌아와요.</li>
+      <li><b>설치</b> › <b>열기</b>. 처음 열면 '알림 읽기' 설정이 떠요. <b>Budger</b>를 켜요.</li>
+    </ol>
+    <div class="box"><h2>무엇을 읽나요</h2><p>카드사·은행·간편결제 앱 알림과 문자 앱 알림 중 <b>금액과 결제·입출금 말이 함께 있는 것만</b> 골라 장부로 옮겨요. 다른 알림과 문자는 저장하지도, 밖으로 보내지도 않아요. 문자 권한은 쓰지 않아요.</p></div>
+    <div class="box"><h2>'앱이 차단됨'이 뜬다면</h2><p>구글 Play 프로텍트는 스토어 밖에서 받은 앱 중 알림을 읽는 앱의 설치를 막아요. 그럴 땐 아래 <b>설치 없이 브라우저로 쓰기</b>로 시작해 홈 화면에 추가하고, 카드 문자는 길게 눌러 <b>공유</b> › <b>Budger</b>로 넣어요.</p></div>
+    <a class="btn line" href="./" data-web style="margin-top:14px">설치 없이 브라우저로 쓰기</a>
+  </section>
+
+  <section id="ios" hidden><h3>아이폰</h3>
+    <a class="btn" id="open" href="./" data-web>여기서 바로 시작</a>
+    <ol>
+      <li>사파리로 열고 아래 <b>공유</b> › <b>홈 화면에 추가</b>.</li>
+      <li>홈 화면의 Budger에서 <b>조용히 받기 켜기</b> › <b>단축어 받기</b>. 내 주소가 복사되니 단축어를 추가할 때 붙여 넣어요.</li>
+      <li><b>단축어</b> 앱 › 자동화 › <b>+</b> › <b>메시지</b> › '메시지에 포함' <b>승인</b> › <b>즉시 실행</b> › <b>Budger 기록</b>.</li>
+    </ol>
+    <div class="box"><h2>무엇을 읽나요</h2><p>아이폰은 앱이 문자나 다른 앱 알림을 읽을 수 없게 막혀 있어요. 그래서 '승인'이 들어간 카드 문자만 단축어가 조용히 보내고, 이 폰만 풀 수 있게 잠겨서 가요. 카드사 앱 푸시만 쓰는 카드는 계좌·카드 연결로 가져와요.</p></div>
+  </section>
+
+  </div>
+</main>
+<script src="badger-rig.js"></script>
+<script>
+(() => {
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /android/i.test(ua);
+  const show = (os) => { for (const b of document.querySelectorAll('[data-os]')) b.setAttribute('aria-pressed', b.dataset.os === os); document.getElementById('android').hidden = os !== 'android'; document.getElementById('ios').hidden = os !== 'ios'; };
+  // 앱(부모 창)에 '브라우저로 바로 쓰기'를 알림. 단독으로 열렸으면 그냥 링크로
+  for (const a of document.querySelectorAll('[data-web]')) a.addEventListener('click', (e) => { if (window.parent !== window) { e.preventDefault(); window.parent.postMessage('budger-use-web', location.origin); } else { try { localStorage.setItem('ggb.web', '1'); } catch {} } });
+  document.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('[data-os]'); if (b) show(b.dataset.os); });
+  show(ios ? 'ios' : 'android');
+  // 앱 안 브라우저(카카오톡·네이버·인스타·페북·라인·웹뷰 등)는 APK 설치를 못 넘긴다 → 크롬으로
+  const inApp = android && /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|everytimeApp|; wv\)|Claude/i.test(ua);
+  if (inApp) {
+    document.getElementById('inapp').hidden = false;
+    document.getElementById('apk').classList.add('line');
+    const top0 = (() => { try { return window.top.location.href; } catch { return location.href; } })();
+    const here = top0.replace(/^https?:\/\//, '');
+    const chrome = `intent://${here}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(top0)};end`;
+    const a = document.getElementById('toChrome');
+    a.href = /KAKAOTALK/i.test(ua) ? `kakaotalk://web/openExternal?url=${encodeURIComponent(top0)}` : chrome;
+  }
+  const desk = !ios && !android && matchMedia('(min-width: 760px)').matches;
+  document.body.classList.toggle('desk', desk);
+})();
+</script>
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s), $$ = (s) => document.querySelectorAll(s);
+  const ph = $('#ph'), R = window.BRig;
+  const desk = document.body.classList.contains('desk');
+  const guide = $('#guide');
+  if (!desk) guide.hidden = true;
+  // 무대 크기: 폰은 화면에 꽉, PC는 높이에 맞춤
+  const fit = () => { const k = desk ? Math.min(1, (innerHeight - 48) / 844) : Math.min(innerWidth / 390, innerHeight / 844); document.documentElement.style.setProperty('--k', k.toFixed(4)); };
+  fit(); addEventListener('resize', fit);
+  // 신뢰 아이콘: 누르면 한 줄 설명
+  let tipT;
+  for (const el of $$('[data-tip]')) el.addEventListener('click', (e) => { if (el.tagName === 'A') return; e.stopPropagation(); for (const t of $$('.tip,.tipd')) { t.textContent = el.dataset.tip; t.classList.add('on'); } clearTimeout(tipT); tipT = setTimeout(() => { for (const t of $$('.tip')) t.classList.remove('on'); }, 2600); });
+  // 받기 → 내 폰 설치 안내로
+  $('#cta').addEventListener('click', () => { guide.hidden = false; requestAnimationFrame(() => guide.scrollIntoView({ behavior: 'smooth' })); });
+  const W3 = (n, op, c) => { for (const e of $$('.w' + n)) e.classList[op](c); };
+  const trustIn = (now) => [...$$('.trust>*')].forEach((e, i) => now ? e.classList.add('in') : setTimeout(() => e.classList.add('in'), (i % 4) * 90));
+  const SEEN = 'ggb.landSeen';
+  const seen = (() => { try { return localStorage.getItem(SEEN) === '1'; } catch (e) { return false; } })();
+  const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate || !R;
+  const done = () => { try { localStorage.setItem(SEEN, '1'); } catch (e) {} $('#skip').remove(); };
+  const IC = { food: '<path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.6 1.4-1.6 1.4-3.2M13.6 8c0-1.6 1.4-1.6 1.4-3.2"/>', bus: '<rect x="5" y="3.5" width="14" height="14" rx="3.5"/><path d="M5 11h14M8.5 20.5v-3M15.5 20.5v-3"/>', cart: '<path d="M3.5 4.5h2.2l2 10.5h10.1l1.9-7.5H6.6"/><circle cx="9.3" cy="19" r="1.2"/><circle cx="16.3" cy="19" r="1.2"/>', ck: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', ad: '<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/>' };
+  const ic = (k, w = 1.75) => `<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+  const AMTS = [['food', '−12,000'], ['bus', '−1,500'], ['cart', '−84,300']];
+  const addRow = ([k, a], now) => { const r = document.createElement('div'); r.className = 'row' + (now ? ' in' : ''); r.innerHTML = `<span class="tile">${ic(k)}</span><i class="sk" style="width:54px"></i><b>${a}</b><span class="chk">${ic('ck', 3)}</span>`; $('#led').appendChild(r); if (!now) requestAnimationFrame(() => requestAnimationFrame(() => r.classList.add('in'))); };
+  if (!R) { finalStatic(); return; }
+  const { sl, EO, C } = R;
+  const VB = [-90, -260, 440, 500]; let W = 150;
+  const F = $('#free'); F.innerHTML = R.badgerSVG('bb', { sticker: true, vb: VB.join(' ') }); const b = R.B(F);
+  b.shadow.style.display = 'none'; b.root.querySelector('.dust').setAttribute('fill', '#71717a'); b.spark.setAttribute('stroke', '#f4f4f5'); F.style.visibility = 'hidden'; b.coin.style.display = 'none';
+  const U = () => VB[2] / W;
+  function place(x, y) { const s = W / VB[2]; F.style.width = W + 'px'; F.style.left = (x - (130 - VB[0]) * s) + 'px'; F.style.top = (y - (212 - VB[1]) * s) + 'px'; }
+  function foot() { const s = W / VB[2]; return [parseFloat(F.style.left) + (130 - VB[0]) * s, parseFloat(F.style.top) + (212 - VB[1]) * s]; }
+  function reset() { b.root.querySelectorAll('*').forEach((e) => e.getAnimations && e.getAnimations().forEach((a) => a.cancel())); b.chL.style.transform = b.chR.style.transform = 'scale(0)'; }
+  // 무대 좌표(390×844)로: 화면에 맞춰 줄였으니 화면 좌표를 k로 나눔
+  const loc = (el) => { const r = el.getBoundingClientRect(), p = ph.getBoundingClientRect(), k = p.width / 390; return { left: (r.left - p.left) / k, width: r.width / k, bottom: (r.bottom - p.top) / k }; };
+  const A = (el, kf, d, e = EO) => el.animate(kf, { duration: d, easing: e, fill: 'forwards' }).finished;
+  let stop = false; const SKIP = {}; const go = () => { if (stop) throw SKIP; };
+  async function leap(dxp, dyp, h = 60, spin = 0) {
+    const u = U(), dx = dxp * u, dy = dyp * u, ap = Math.min(dy, 0) - h * u;
+    b.face('ec'); await b.a(b.rig, [{ transform: 'none' }, { transform: 'scale(1.26,.7)' }], 170); b.face('eo');
+    const up = [{ transform: 'scale(1.26,.7)' }, { transform: `translate(${dx * 0.2}px,${ap * 0.45}px) scale(.62,1.48) rotate(${dx > 0 ? 10 : -10}deg)`, offset: 0.28 }, { transform: `translate(${dx * 0.55}px,${ap}px) rotate(${spin}deg)` }];
+    b.gh.forEach((g, i) => { g.animate(up, { duration: 290, delay: (i + 1) * 35, easing: 'cubic-bezier(.15,.85,.35,1)', fill: 'forwards' }); g.animate([{ opacity: 0 }, { opacity: g.dataset.o, offset: 0.15 }, { opacity: 0 }], { duration: 400, delay: (i + 1) * 35, fill: 'forwards' }); });
+    b.a(b.earL, [{ transform: 'none' }, { transform: 'rotate(22deg) translateY(-10px)' }], 320); b.a(b.earR, [{ transform: 'none' }, { transform: 'rotate(-22deg) translateY(-10px)' }], 320);
+    await b.a(b.rig, up, 290, 'cubic-bezier(.15,.85,.35,1)');
+    await b.a(b.rig, [{ transform: `translate(${dx * 0.55}px,${ap}px) rotate(${spin}deg)` }, { transform: `translate(${dx}px,${dy}px) scale(.86,1.18) rotate(${spin * 2}deg)` }], 230, 'cubic-bezier(.5,0,.9,.5)');
+    b.dust.forEach((d, i) => { const s = i % 2 ? 1 : -1; d.animate([{ opacity: 0.9, transform: `translate(${dx}px,${dy}px) scale(.4)` }, { opacity: 0, transform: `translate(${dx + s * (30 + i * 8)}px,${dy - 10 - i * 3}px) scale(1.4)` }], { duration: 460, easing: EO, fill: 'forwards' }); });
+    b.a(b.earL, [{ transform: 'rotate(22deg)' }, { transform: 'rotate(-10deg)' }, { transform: 'none' }], 500); b.a(b.earR, [{ transform: 'rotate(-22deg)' }, { transform: 'rotate(10deg)' }, { transform: 'none' }], 500);
+    await b.a(b.rig, [{ transform: `translate(${dx}px,${dy}px) scale(1.3,.7) rotate(${spin * 2}deg)` }, { transform: `translate(${dx}px,${dy}px) scale(.94,1.06)`, offset: 0.4 }, { transform: `translate(${dx}px,${dy}px)` }], 400);
+    await sl(20); reset(); F.style.left = (parseFloat(F.style.left) + dxp) + 'px'; F.style.top = (parseFloat(F.style.top) + dyp) + 'px';
+  }
+  // 통통해지기: 너비를 키우고 발 위치 유지
+  async function plump(w) { const [x, y] = foot(); const from = W; const t0 = performance.now(); await new Promise((r) => { (function f() { const k = Math.min(1, (performance.now() - t0) / 380), e = 1 - Math.pow(1 - k, 3); W = from + (w - from) * e + Math.sin(k * Math.PI * 3) * (1 - k) * 8; place(x, y); k < 1 ? requestAnimationFrame(f) : r(); })(); }); }
+  function receipt(x, y, amt) { const r = document.createElement('div'); r.className = 'rc'; r.innerHTML = `<i></i>${amt}`; r.style.left = x + 'px'; r.style.top = y + 'px'; ph.appendChild(r); return r; }
+  // 마지막 장면: 다시 왔을 때·움직임 줄이기·건너뛰기
+  function final() {
+    ph.querySelectorAll('.rc,.ad,.spl').forEach((e) => e.remove());
+    for (const id of ['#drop', '#pud']) { const e = $(id); e.getAnimations().forEach((a) => a.cancel()); e.style.display = 'none'; }
+    reset(); b.face('eo'); b.stripe.style.opacity = 1; W = 150; place(195, 578); F.style.visibility = 'visible';
+    for (const n of [1, 2, 3]) { W3(n, 'add', 'in'); W3(n, 'remove', 'dim'); }
+    $('#bur').classList.add('in'); $('#led').innerHTML = ''; AMTS.forEach((a) => addRow(a, true));
+    $('#lock').classList.add('in', 'shut'); trustIn(true); $('#cta').classList.add('in'); $('.web').classList.add('in'); $('.qr2').classList.add('in');
+    done();
+  }
+  async function play() {
+    await sl(400); go();
+    // 1) 잉크 한 방울 → 버저 탄생
+    const d = $('#drop'); await A(d, [{ transform: 'translateY(0) scaleY(1)' }, { transform: 'translateY(470px) scaleY(1.35)' }], 620, 'cubic-bezier(.55,0,1,.45)'); go();
+    d.style.display = 'none'; const p = $('#pud');
+    for (let i = 0; i < 6; i++) { const s = document.createElement('div'); s.className = 'spl'; s.style.left = '191px'; s.style.top = '466px'; ph.appendChild(s); const a = (i / 6) * Math.PI + Math.PI; A(s, [{ transform: 'translate(0,0) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * 60}px,${Math.sin(a) * 46 - 10}px) scale(.3)`, opacity: 0 }], 520); }
+    await A(p, [{ width: '0px', height: '0px' }, { width: '130px', height: '22px', offset: 0.5 }, { width: '96px', height: '18px' }], 420);
+    await sl(250); go(); await A(p, [{ transform: 'translate(-50%,-50%) scale(1,1)' }, { transform: 'translate(-50%,-50%) scale(.9,1.4)' }, { transform: 'translate(-50%,-50%) scale(1.05,.8)' }, { transform: 'translate(-50%,-50%) scale(1)' }], 420, 'ease-in-out'); go();
+    place(195, 478); F.style.visibility = 'visible'; b.face('ec'); b.stripe.style.opacity = 0;
+    const grow = b.a(b.rig, [{ transform: 'scale(1.3,.05)' }, { transform: 'scale(.72,1.35)', offset: 0.45 }, { transform: 'scale(1.14,.86)', offset: 0.75 }, { transform: 'none' }], 620, EO);
+    b.earL.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: 0.5 }, { transform: 'scale(1.3)', offset: 0.8 }, { transform: 'none' }], { duration: 700, fill: 'forwards' });
+    b.earR.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: 0.55 }, { transform: 'scale(1.3)', offset: 0.85 }, { transform: 'none' }], { duration: 720, fill: 'forwards' });
+    A(p, [{ opacity: 1 }, { opacity: 0 }], 200); await grow; go();
+    b.stripe.style.opacity = 1; await A(b.stripe, [{ transform: 'scaleY(0)', transformOrigin: '130px 40px' }, { transform: 'scaleY(1)', transformOrigin: '130px 40px' }], 380);
+    await sl(200); b.face('eo'); await b.a(b.eyes, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.1)' }, { transform: 'scaleY(1)' }], 200); await sl(120); await b.a(b.eyes, [{ transform: 'scaleY(1)' }, { transform: 'scaleY(.1)' }, { transform: 'scaleY(1)' }], 160); go();
+    await b.a(b.rig, [{ transform: 'none' }, { transform: 'translateY(-40px) scale(.9,1.12)', offset: 0.45 }, { transform: 'scale(1.12,.88)', offset: 0.85 }, { transform: 'none' }], 460, 'ease-in-out'); reset(); go();
+    // 2) Spend. 영수증이 날아오고 → Forget. 흐려지며 떠내려감
+    W3(1, 'add', 'in');
+    const rs = [receipt(-80, 250, '12,000'), receipt(-80, 330, '1,500'), receipt(-80, 210, '84,300')]; const tx = [60, 250, 150], ty = [300, 360, 240];
+    rs.forEach((r, i) => A(r, [{ transform: 'translate(0,0) rotate(-20deg)' }, { transform: `translate(${tx[i] + 80}px,${ty[i] - parseFloat(r.style.top)}px) rotate(${[8, -6, 4][i]}deg)` }], 900 + i * 150, 'cubic-bezier(.2,.9,.3,1)'));
+    await sl(800); go(); W3(2, 'add', 'in');
+    rs.forEach((r, i) => r.animate([{ transform: `translate(${tx[i] + 80}px,${ty[i] - parseFloat(r.style.top)}px) rotate(${[8, -6, 4][i]}deg)`, opacity: 1 }, { transform: `translate(${tx[i] + 80 + [30, -20, 10][i]}px,${ty[i] - parseFloat(r.style.top) - 40}px) rotate(${[16, -14, 10][i]}deg)`, opacity: 0.4 }], { duration: 900, easing: 'ease-in-out', fill: 'forwards' }));
+    await sl(300); go();
+    // 3) Budger remembers. 하나씩 받아먹고 통통
+    W3(3, 'add', 'in'); W3(1, 'add', 'dim'); W3(2, 'add', 'dim');
+    const ws = [170, 190, 210];
+    for (const i of [0, 2, 1]) {
+      const r = rs[i]; const rr = loc(r); const [fx, fy] = foot(); const gx = rr.left + rr.width / 2, gy = rr.bottom + 16;
+      await leap(gx - fx, gy - fy, 40, i == 2 ? -8 : 8); go(); r.getAnimations().forEach((a) => a.commitStyles && a.commitStyles()); r.getAnimations().forEach((a) => a.cancel());
+      A(r, [{ opacity: 1 }, { transform: r.style.transform + ' translateY(50px) scale(.1)', opacity: 0 }], 260, 'cubic-bezier(.5,0,.9,.4)');
+      await Promise.race([C.eat(b), sl(650)]); reset(); b.chL.style.transform = b.chR.style.transform = 'scale(1)'; await plump(ws.shift()); go();
+    }
+    const [fx2, fy2] = foot(); await leap(195 - fx2, 478 - fy2, 30); reset(); go();
+    // 4) 광고가 슬쩍 → 퇴짜
+    const ad = document.createElement('div'); ad.className = 'ad'; ad.innerHTML = ic('ad') + '%'; ad.style.left = '400px'; ad.style.top = '380px'; ph.appendChild(ad);
+    await A(ad, [{ transform: 'translateX(0)' }, { transform: 'translateX(-130px) rotate(-6deg)' }], 600, 'cubic-bezier(.3,1.4,.5,1)'); go();
+    await C.no(b); reset(); go();
+    b.a(b.rig, [{ transform: 'none' }, { transform: 'translateX(20px) rotate(14deg) scale(1.05,.95)' }, { transform: 'none' }], 360); await sl(150);
+    await A(ad, [{ transform: 'translateX(-130px) rotate(-6deg)' }, { transform: 'translateX(220px) translateY(-160px) rotate(220deg)', opacity: 0 }], 620, 'cubic-bezier(.3,0,.6,1)'); go();
+    // 5) 굴(폰)이 솟고, 기억한 것들이 줄로, 자물쇠 철컥
+    $('#bur').classList.add('in'); await plump(150); const [fx3, fy3] = foot(); await leap(195 - fx3, 578 - fy3, 40); reset(); go();
+    for (const a of AMTS) { addRow(a); await sl(220); }
+    W3(1, 'remove', 'dim'); W3(2, 'remove', 'dim');
+    $('#lock').classList.add('in'); await sl(400); $('#lock').classList.add('shut'); C.bounce(b); await sl(600);
+    trustIn(); await sl(600); $('#cta').classList.add('in'); $('.web').classList.add('in'); $('.qr2').classList.add('in');
+    done();
+  }
+  function finalStatic() { for (const n of [1, 2, 3]) W3(n, 'add', 'in'); $('#bur').classList.add('in'); AMTS.forEach((a) => addRow(a, true)); $('#lock').classList.add('in', 'shut'); trustIn(true); $('#cta').classList.add('in'); $('.web').classList.add('in'); $('.qr2').classList.add('in'); $('#skip').remove(); }
+  $('#skip').addEventListener('click', () => { stop = true; });
+  if (seen || RM) final();
+  else play().catch((e) => { if (e !== SKIP) console.warn(e); final(); });
+})();
+</script>
+</body>
+</html>
