@@ -39,15 +39,15 @@ async function local(body) {
     return r.ok ? j.choices?.[0]?.message?.content || null : null;
   } catch { return null; } // PC가 꺼져 있으면 fal로
 }
-/* Google Gemini API (GEMINI_API_KEY, 서버 env에만). FAL_KEY가 없을 때 쓴다. 모델은 GEMINI_MODEL(기본 gemini-flash-latest) */
+/* Google Gemini API (GEMINI_API_KEY, 서버 env에만). FAL_KEY가 없을 때 쓴다. 모델은 GEMINI_MODEL(기본 gemini-3.8-flash), 생각은 low(답이 잘리지 않게) */
 async function gemini(body) {
   const key = process.env.GEMINI_API_KEY; if (!key) return null;
   const parts = [{ text: body.prompt }];
   for (const u of body.image_urls || []) { const m = String(u).match(/^data:(image\/[a-z]+);base64,(.+)$/); if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } }); }
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-flash-latest'}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({ systemInstruction: { parts: [{ text: body.system_prompt }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: body.max_tokens, temperature: body.temperature } }),
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: body.system_prompt }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: body.max_tokens, temperature: body.temperature, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
     });
     const j = await r.json().catch(() => ({}));
     return r.ok ? (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') || null : null;
