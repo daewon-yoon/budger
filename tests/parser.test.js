@@ -23,5 +23,15 @@ const multi = parseMessages(cases.slice(0, 3).map(c => c[0]).join('\n'), now);
 if (multi.length !== 3) { fail++; console.log('FAIL multi split', multi.length); }
 const blank = parseMessages('스타벅스 4,500원 결제\n\n[KB]12/09 입금 300,000 엄마', now);
 if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length); }
+// 앱 푸시 알림 (안드로이드가 "[앱 이름]" 줄을 붙여 줌): 카드사 앱·지갑 앱
+{ const at = new Date(2026, 11, 12, 14, 45, 40);
+  const h = parseMessages('[하나Pay]\n(결제) 30,000원\n포옹남홍대 / 신용(일시불,7*3*) / 12.12 14:45 / 누적이용금액 801,410원', at, { push: true })[0];
+  if (!h || h.amt !== 30000 || h.merchant !== '포옹남홍대' || h.issuer !== '하나' || h.time !== '14:45' || h.t !== 'spend') { fail++; console.log('FAIL hana push', JSON.stringify(h)); }
+  const w = parseMessages('[삼성 월렛]\n₩30,000 결제 완료\n포옹남 홍대', at, { push: true })[0];
+  if (!w || w.amt !== 30000 || w.merchant !== '포옹남 홍대' || !w.wallet || w.issuer || w.time !== '14:45' || w.confidence < 0.8) { fail++; console.log('FAIL wallet push', JSON.stringify(w)); }
+  if (!require('../core.js').isDuplicate(w, [h])) { fail++; console.log('FAIL hana+wallet dup'); }
+  const bill = parseMessages('[하나Pay]\n지방세입 전자고지\n2026년 자동차세(자동차) 납세 고지서 123,000원', at, { push: true });
+  if (bill.length) { fail++; console.log('FAIL bill should skip'); }
+}
 console.log(fail ? `${fail} failed` : 'all passed', cases.length + 2);
 process.exit(fail ? 1 : 0);

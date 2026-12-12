@@ -18,6 +18,9 @@
   ];
   const NOISE = /^(\[?web발신\]?|\[?국외발신\]?|\[?국제발신\]?|광고|\(광고\))$/i;
   const MASKED = /^[가-힣A-Za-z]{0,3}\*+[가-힣A-Za-z]{0,3}(님)?$/; // 홍*동, 홍**
+  // 결제 알림을 보낸 앱 이름 줄 (안드로이드 앱이 "[하나Pay]"처럼 붙여 줌). 간편결제 지갑이면 카드사를 모름
+  const APP_LINE = /^\[(?!(?:web|국외|국제)발신)([^\]\n]{2,30})\]\s*\n/i;
+  const WALLET = /월렛|wallet|삼성\s*페이|samsung\s*pay|애플\s*페이|apple\s*pay|토스페이|페이코|payco|google\s*pay|구글\s*페이/i;
   const NUM = (s) => parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0;
 
   function split(text) {
@@ -54,6 +57,7 @@
   }
 
   function findAmount(s, t) {
+    s = s.replace(/[₩￦]\s?([\d,]+)/g, '$1원');
     // 누적/잔액/한도 뒤 금액은 제외
     const cleaned = s.replace(/(누적|잔액|잔고|한도|가능|포인트|적립|이용가능)\s*:?\s*-?[\d,]+\s*원?/g, ' ');
     let m = cleaned.match(/(-?[\d]{1,3}(?:,\d{3})+|-?\d+)\s*원/);
@@ -93,6 +97,15 @@
   }
 
   function findMerchant(s, t, issuerName) {
+    s = s.replace(/[₩￦]\s?([\d,]+)/g, '$1원');
+    // 푸시 알림의 '가게 / 신용(일시불) / 12.12 14:45 / 누적…' 한 줄
+    for (const l of s.split(/\n/)) {
+      if (!/\s\/\s/.test(l)) continue;
+      for (const seg of l.split(/\s*\/\s*/).map((x) => x.trim())) {
+        if (!seg || /[\d,]+\s*원|누적|잔액|한도|^\(?(신용|체크|일시불|할부|승인|결제)|\d+\*|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}/.test(seg)) continue;
+        if (/[가-힣A-Za-z]/.test(seg) && seg.length <= 30) return cleanLine(seg);
+      }
+    }
     // 지역화폐/간편결제: "가맹점: OO", "(가맹점 OO)", "OO에서 결제"
     let m = s.match(/가맹점\s*[:명]?\s*([^\n,)]+)/);
     if (m) return cleanLine(m[1]);
@@ -145,20 +158,25 @@
     }
     // 마지막 수단: 금액 다음에 나오는 짧은 텍스트
     for (const l of lines) {
-      if (isJunk(l) || l.includes(issuerName) || /[\d,]+\s*원/.test(l) || /\d{1,2}[/.]\d{1,2}/.test(l) || /\d{2,}\*+/.test(l)) continue;
+      if (isJunk(l) || (issuerName && l.includes(issuerName)) || /[\d,]+\s*원/.test(l) || /\d{1,2}[/.]\d{1,2}/.test(l) || /\d{2,}\*+/.test(l)) continue;
       if (/^(승인|입금|출금|이체|일시불|체크카드|신용카드|결제)$/.test(l)) continue;
       if (l.length >= 2 && l.length <= 24) return l;
     }
     return '';
   }
 
-  function parseOne(raw, now) {
-    const s = raw.replace(/ /g, ' ');
-    const issuer = findIssuer(s);
+  function parseOne(raw, now, opt = {}) {
+    let s = raw.replace(/\u00a0/g, ' ');
+    const am = s.match(APP_LINE), app = am ? am[1].trim() : '';
+    if (am) s = s.slice(am[0].length);
+    if (/고지서|납부\s*예정|청구\s*안내|납부하실/.test(s) && !/(결제|승인)\s*(완료|되었|\))|^\(결제\)/.test(s)) return null; // 내야 할 돈 안내는 기록 아님
+    const wallet = WALLET.test(app) ? app : '';
+    const issuer = wallet ? { name: '', local: false } : findIssuer((app ? app + '\n' : '') + s);
     const t = detectType(s, issuer);
     const amt = findAmount(s, t);
     if (!t || !amt) return null;
-    const { date, time } = findDate(s, now);
+    let { date, time } = findDate(s, now);
+    if (!time && opt.push) time = `${pad(now.getHours())}:${pad(now.getMinutes())}`; // 알림 도착 시각
     let merchant = findMerchant(s, t, issuer.name);
     merchant = merchant.replace(/\s{2,}/g, ' ').slice(0, 30);
     const inst = s.match(/(\d{1,2})\s*개월/);
@@ -168,15 +186,17 @@
     if (issuer.name) confidence += 0.2;
     if (merchant) confidence += 0.2;
     if (time) confidence += 0.1;
-    if (/원/.test(s)) confidence += 0.1;
+    if (/원|₩/.test(s)) confidence += 0.1;
+    if (wallet && merchant) confidence = Math.max(confidence, 0.8);
     return {
-      t, amt, date, time, merchant, issuer: issuer.name, local: issuer.local,
+      t, amt, date, time, merchant, issuer: issuer.name, local: issuer.local, app, wallet,
       install: inst ? +inst[1] : 0, card4, appr, raw: raw.trim(), confidence: Math.min(1, confidence),
     };
   }
 
-  function parseMessages(text, now = new Date()) {
-    return split(text).map((p) => parseOne(p, now)).filter(Boolean);
+  function parseMessages(text, now = new Date(), opt = {}) {
+    if (opt.push) { const p = parseOne(String(text || '').trim(), now, opt); return p ? [p] : []; } // 알림 한 건 = 결제 한 건
+    return split(text).map((p) => parseOne(p, now, opt)).filter(Boolean);
   }
 
   const api = { parseMessages, parseOne, split };

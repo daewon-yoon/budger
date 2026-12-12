@@ -81,7 +81,7 @@
       if (card) proof = '카드 증빙'; else if (t.receipt) proof = '현금영수증'; else if (t.amt > over && account !== '경조사비') proof = '증빙 부족'; else proof = '영수증 보관';
     }
     if (kind === '개인') return personal(account);
-    const parts = [kind, account, proof || '', extra].filter(Boolean);
+    const parts = [kind, account, proof || '', extra, check ? '확인 필요' : ''].filter(Boolean);
     return { kind, account, proof, check, short: proof === '증빙 부족', line: parts.join(' · ') };
   }
   const api = { YEAR, AS_OF, DISCLAIMER, SIMPLE_RATE, estimate, schedule, incomeTax, vatPeriod, classifyExpense };
