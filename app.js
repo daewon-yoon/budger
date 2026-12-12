@@ -578,7 +578,21 @@ function whereCard() {
     ${top.map(([k, v]) => `<span class="wr"><span class="tile">${ic(CAT_IC[k] || 'dots')}</span><i style="--w:${Math.max(6, Math.round((v / max) * 100))}%"></i><b class="num">${wonMs(v)}</b></span>`).join('')}</button>`;
 }
 /* 달별 카테고리 통계 시트: 도넛(큰 5개 + 기타) · 목록(지난달 대비) · 버저 한 줄. 좌우로 밀어 달 넘기기, 누르면 그 카테고리 기록 */
-const ST_SHADE = ['#f4f4f5', '#c9c9ce', '#9d9da6', '#76767f', '#57575e', '#3a3a40'];
+// 도넛 색: 카테고리 고유 색(칩·아이콘과 같은 색). 어두운 시트 위에서 너무 어두우면 밝혀 쓰고, 한 도넛 안에서 겹치면 남는 색으로. 기타·비공개는 회색
+const ST_OTHER = '#4a4a51', ST_HIDDEN = '#8a8a93';
+const stLum = (h) => { const n = parseInt(h.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }).reduce((a, v, i) => a + v * [0.2126, 0.7152, 0.0722][i], 0); };
+const stMix = (h, t) => '#' + [0, 1, 2].map((i) => { const v = parseInt(h.slice(1 + i * 2, 3 + i * 2), 16); return Math.round(v + (255 - v) * t).toString(16).padStart(2, '0'); }).join('');
+const stLift = (h) => { if (!/^#[0-9a-f]{6}$/i.test(h || '')) return ST_HIDDEN; const bg = stLum('#141416'); for (let t = 0; t <= 0.6; t += 0.05) { const c = stMix(h, t); if ((stLum(c) + 0.05) / (bg + 0.05) >= 3.2) return c; } return stMix(h, 0.6); };
+function stColors(r) {
+  const out = {}, used = new Set();
+  for (const s of r.slices) {
+    if (s.other) { s.keys.forEach((k) => (out[k] = ST_OTHER)); continue; }
+    let c = s.key === 'hidden' ? ST_HIDDEN : (cat(s.key).color || '').toLowerCase();
+    if (s.key !== 'hidden' && used.has(c)) c = CAT_COLORS.find((x) => !used.has(x)) || c;
+    used.add(c); out[s.key] = s.key === 'hidden' ? c : stLift(c);
+  }
+  return out;
+}
 const stName = (k) => (k === 'hidden' ? '비공개' : cat(k).name);
 const josa = (w, a, b) => { const c = String(w || '').charCodeAt(String(w || '').length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
 const stTx = (ym) => [...inMonth(myTx(), ym), ...(couple() ? inMonth(pTx(), ym) : [])];
@@ -599,10 +613,10 @@ function stLine(r) {
   return `${stName(c.key)}에 제일 많이 썼어요. 전체의 ${c.pct}%예요`;
 }
 const stDelta = (x, r) => (!r.prevTotal ? '' : !x.pv ? '새로' : Math.abs(x.d) < 1000 ? '비슷' : (x.d > 0 ? '+' : '−') + wonMs(Math.abs(x.d)));
-function stDonut(r) {
+function stDonut(r, col) {
   const R = 70, C = 2 * Math.PI * R, gap = r.slices.length > 1 ? 2.5 : 0;
   let off = 0;
-  const segs = r.slices.map((s, i) => { const len = (s.v / r.total) * C; const h = `<circle class="seg" cx="90" cy="90" r="${R}" data-stcat="${esc(s.keys.join(','))}" style="stroke:${ST_SHADE[s.other ? 5 : i]};stroke-dasharray:${Math.max(0.5, len - gap).toFixed(2)} ${C.toFixed(2)};stroke-dashoffset:${(-off).toFixed(2)}"/>`; off += len; return h; }).join('');
+  const segs = r.slices.map((s, i) => { const len = (s.v / r.total) * C; const h = `<circle class="seg" cx="90" cy="90" r="${R}" data-stcat="${esc(s.keys.join(','))}" style="stroke:${col[s.keys[0]]};stroke-dasharray:${Math.max(0.5, len - gap).toFixed(2)} ${C.toFixed(2)};stroke-dashoffset:${(-off).toFixed(2)}"/>`; off += len; return h; }).join('');
   const label = r.slices.map((s) => `${s.other ? '기타' : stName(s.key)} ${s.pct}%`).join(', ');
   return `<div class="st-dn"><svg viewBox="0 0 180 180" role="img" aria-label="${esc(label)}"><g transform="rotate(-90 90 90)">${segs}</g></svg><div class="ctr"><span>${couple() ? '함께 쓴 돈' : '쓴 돈'}</span><b>${bigNum(r.total)}</b></div></div>`;
 }
@@ -612,12 +626,12 @@ function stHTML() {
   const head = `<div class="st-h"><button data-act="st-prev" aria-label="이전 달" ${ym > stFirstYm() ? '' : 'disabled'}>${ic('left', 's')}</button><h3 id="sheetTitle">${label} 어디에 썼나</h3><button data-act="st-next" aria-label="다음 달" ${ym < T ? '' : 'disabled'}>${ic('right', 's')}</button></div>`;
   const r = catStats(ym), anim = UI.st.dir ? ` style="--sx:${UI.st.dir > 0 ? 28 : -28}px" data-in="1"` : '';
   if (!r.total) return `${head}<div class="st-sw"${anim}><div class="empty"><b>${m}월은 지출 기록이 없어요</b>${ym > stFirstYm() ? '옆으로 밀면 지난달을 볼 수 있어요.' : ''}</div></div>`;
-  const shade = {}; r.slices.forEach((s, i) => s.keys.forEach((k) => (shade[k] = ST_SHADE[s.other ? 5 : i])));
+  const shade = stColors(r);
   const vs = r.prevTotal ? `<p class="st-vs">${r.vs} <b class="num">${r.total >= r.prevTotal ? '+' : '−'}${wonMs(Math.abs(r.total - r.prevTotal))}</b></p>` : '';
   const line = stLine(r);
   const list = r.rows.map((x) => `<button class="st-row" data-stcat="${esc(x.key)}"><i style="background:${shade[x.key]}"></i><span class="n">${esc(stName(x.key))}<small>${x.pct}%</small></span><span class="a"><b class="num">${won(x.v)}</b>${stDelta(x, r) ? `<small>${stDelta(x, r)}</small>` : ''}</span>${ic('right', 's')}</button>`).join('');
   const more = (() => { const keep = UI.ym; UI.ym = ym; const h = viewStats(); UI.ym = keep; return h; })();
-  return `${head}<div class="st-sw"${anim}>${stDonut(r)}${vs}${line ? `<p class="st-say">${esc(line)}</p>` : ''}<div class="st-list">${list}</div></div>${more}`;
+  return `${head}<div class="st-sw"${anim}>${stDonut(r, shade)}${vs}${line ? `<p class="st-say">${esc(line)}</p>` : ''}<div class="st-list">${list}</div></div>${more}`;
 }
 function stCatHTML() {
   const ym = UI.st.ym, m = +ym.slice(5), keys = UI.st.cat.split(','), set = new Set(keys);
