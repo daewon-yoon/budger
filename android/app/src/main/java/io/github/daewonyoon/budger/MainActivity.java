@@ -8,6 +8,7 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.webkit.GeolocationPermissions;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -28,6 +29,8 @@ public class MainActivity extends Activity {
     private WebView web;
     private volatile String curUrl = HOME;
     private ValueCallback<Uri[]> fileCb;
+    private GeolocationPermissions.Callback geoCb;
+    private String geoOrigin;
 
     /** 새 글이 들어오면, 앱이 떠 있을 때 웹앱에 알린다. */
     static void poke() {
@@ -68,6 +71,7 @@ public class MainActivity extends Activity {
         s.setDomStorageEnabled(true);
         s.setDatabaseEnabled(true);
         s.setAllowFileAccess(false);
+        s.setGeolocationEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         s.setUserAgentString(s.getUserAgentString() + " BudgerApp/" + BuildConfigLite.VERSION);
         web.addJavascriptInterface(new Bridge(), "BudgerNative");
@@ -82,6 +86,16 @@ public class MainActivity extends Activity {
             @Override public void onPageFinished(WebView v, String url) { curUrl = url; notifyWeb(); }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            // 근처 가게: 사용자가 버튼을 눌렀을 때만 웹앱이 묻는다. 우리 주소에만 허락, 기억하지 않음
+            @Override public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback cb) {
+                Uri o = Uri.parse(origin);
+                if (!HOST.equals(o.getHost())) { cb.invoke(origin, false, false); return; }
+                if (checkSelfPermission(android.Manifest.permission.ACCESS_COARSE_LOCATION) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                    cb.invoke(origin, true, false); return;
+                }
+                geoCb = cb; geoOrigin = origin;
+                requestPermissions(new String[]{android.Manifest.permission.ACCESS_COARSE_LOCATION}, 8);
+            }
             // 내역 파일·캡처 고르기
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
@@ -104,6 +118,14 @@ public class MainActivity extends Activity {
         if (!notiOn() && !sp.getBoolean("asked", false)) {
             sp.edit().putBoolean("asked", true).apply();
             web.postDelayed(this::askNoti, 1200);
+        }
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == 8 && geoCb != null) {
+            boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
+            geoCb.invoke(geoOrigin, ok, false);
+            geoCb = null; geoOrigin = null;
         }
     }
 
