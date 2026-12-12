@@ -58,8 +58,8 @@ public class MainActivity extends Activity {
         setContentView(root);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             root.setOnApplyWindowInsetsListener((v, ins) -> {
-                android.graphics.Insets b = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime() | android.view.WindowInsets.Type.displayCutout());
-                v.setPadding(b.left, b.top, b.right, b.bottom);
+                android.graphics.Insets sb = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime() | android.view.WindowInsets.Type.displayCutout());
+                v.setPadding(sb.left, sb.top, sb.right, sb.bottom);
                 return android.view.WindowInsets.CONSUMED;
             });
         }
