@@ -12,7 +12,7 @@ html,body{margin:0;background:#000}
 <div class="s"><h1 id="h"></h1><p id="p"></p><div class="ph"><iframe id="f" src="index.html"></iframe></div></div>
 <script>
 const q=new URLSearchParams(location.search);
-document.getElementById('h').innerHTML=q.get('h')||'';
+const h=document.getElementById('h');(q.get('h')||'').split('/').forEach((line,li)=>{if(li)h.append(document.createElement('br'));line.split('*').forEach((t,i)=>{if(i%2){const e=document.createElement('em');e.textContent=t;h.append(e)}else h.append(document.createTextNode(t))})});
 document.getElementById('p').textContent=q.get('p')||'';
 </script>
 </body></html>
