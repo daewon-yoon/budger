@@ -2551,9 +2551,13 @@ function sheetAuto() {
     <ol class="steps"><li>이 앱을 <b>홈 화면에 설치</b>해요 (설정 › 홈 화면에 앱으로 설치).</li><li>카드 문자를 길게 눌러 <b>공유</b> › <b>Budger</b>를 고르면 바로 읽어 와요.</li><li>여러 문자를 복사해 + › 문자 붙여넣기로 한 번에 넣을 수도 있어요.</li></ol>
     <h2>아이폰 (단축어 자동화)</h2>
     ${inboxUrl() ? (S.drop?.reg ? `<p class="small muted">앱이 안 열리고 조용히 쌓였다가, Budger를 열 때 들어와요. 문자는 이 폰만 풀 수 있게 잠겨서 가고, 가져오면 서버에서 바로 지워져요.</p>
+    ${(window.GGB_CONFIG || {}).shortcutUrl ? `<button class="btn primary block" data-act="sc-get">1. 단축어 'Budger 기록' 받기</button><p class="small muted" style="margin:6px 2px 12px">누르면 내 주소가 복사돼요. 단축어를 추가할 때 묻는 칸에 붙여 넣기만 하면 돼요.</p>
+    <ol class="steps" start="2"><li><b>단축어</b> 앱 › 자동화 › <b>+</b> › <b>메시지</b>.</li><li>'메시지에 포함'에 <b>승인</b>, <b>즉시 실행</b> 선택 › 다음 › <b>Budger 기록</b>. 입금도 받으려면 <b>입금</b>으로 하나 더.</li></ol>
+    <details><summary class="small muted">단축어를 직접 만들고 싶다면</summary>` : ''}
     <ol class="steps"><li><b>단축어</b> 앱 › 자동화 › <b>+</b> › <b>메시지</b>.</li><li>'메시지에 포함'에 <b>승인</b> 입력, <b>즉시 실행</b> 선택. 입금도 받으려면 같은 자동화를 <b>입금</b>으로 하나 더.</li><li>동작 추가: <b>URL 내용 가져오기</b>. URL에 아래 주소를 붙여 넣어요.</li><li>방법 <b>POST</b>, 요청 본문 <b>JSON</b>, 키 <b>text</b>에 값 '단축어 입력 › 메시지 내용'.</li></ol>
     <div class="code" style="margin-top:8px">${esc(inboxUrl())}?c=${esc(S.drop.code)}</div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-copy="${esc(inboxUrl())}?c=${esc(S.drop.code)}">${ic('copy', 's')}주소 복사</button></div>
+    ${(window.GGB_CONFIG || {}).shortcutUrl ? '</details>' : ''}
     <p class="small muted">이 주소는 이 폰 전용 열쇠예요. 다른 사람에게 보내지 마세요. ${S.drop.last ? `마지막으로 받은 때 ${new Date(S.drop.last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}</p>`
     : `<p class="small muted">카드 문자가 오면 앱을 안 열어도 조용히 받아 뒀다가, Budger를 열 때 넣어 줘요. 문자는 이 폰만 풀 수 있게 잠겨서 가요.</p><button class="btn primary block" data-act="drop-on">조용히 받기 켜기</button>`)
     : `<ol class="steps"><li><b>단축어</b> 앱 › 자동화 › 새로운 자동화 › <b>메시지</b>.</li><li>'메시지에 포함' 에 <b>승인</b> 입력 (입금 알림도 받으려면 자동화를 하나 더 만들어 <b>입금</b>). <b>즉시 실행</b> 선택.</li><li>동작 추가: <b>URL 인코딩</b> (입력: 단축어 입력 › 메시지 내용).</li><li>동작 추가: <b>URL 열기</b> › 주소에 아래를 넣고 끝에 'URL 인코딩된 텍스트'를 붙여요.</li></ol>
@@ -3091,6 +3095,7 @@ document.addEventListener('click', async (e) => {
     case 'us-add': openSheet(`<h3 id="sheetTitle">${esc(usName())} 재무에 추가</h3><div class="list"><button class="li" data-act="us-acc">${ic('bank')}<span class="t">공동 통장·카드</span>${ic('right', 's')}</button><button class="li" data-act="us-loan">${ic('bank')}<span class="t">함께 갚는 대출</span>${ic('right', 's')}</button><button class="li" data-act="goals">${ic('target')}<span class="t">함께 모으기</span>${ic('right', 's')}</button></div>`); break;
     case 'us-acc': sheetAcc(null, { owner: 'us', kind: 'bank' }); break;
     case 'us-loan': sheetLoan(null, { owner: 'us', share: 'full' }); break;
+    case 'sc-get': { const u = `${inboxUrl()}?c=${S.drop.code}`; (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast('내 주소를 복사했어요. 단축어 추가할 때 붙여 넣어 주세요')).catch(() => toast('주소 복사를 못 했어요. 아래 주소를 길게 눌러 복사해 주세요')); setTimeout(() => { location.href = window.GGB_CONFIG.shortcutUrl; }, 400); break; }
     case 'drop-on': dropSetup().then(() => { sheetAuto(); toast('켰어요. 아래 순서대로 단축어를 만들어 주세요'); }).catch(() => toast('지금은 켤 수 없어요. 잠시 뒤 다시 해 주세요')); break;
     case 'clear-sample': S.txs = []; S.ptx = {}; S.goals = []; S.wish = []; S.sample = false; S.pprof = null; S.mmap = {}; if (S.budgetBy !== 'user') S.budget = 0; if (S.cycle.on) S.cycle.starts = []; save(false); render(); toast('깨끗해졌어요. 이제 진짜로 시작해요'); break;
     case 'profile': sheetProfile(); break;

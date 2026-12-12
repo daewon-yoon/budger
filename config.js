@@ -5,5 +5,7 @@ window.GGB_CONFIG = {
   supabaseAnonKey: '',
   // 오소리 AI(fal.ai) 서버 함수. 키는 서버 env FAL_KEY에만. Vercel에 올린 뒤 aiOrigin에 그 주소를 넣으면 GitHub Pages에서도 켜진다.
   aiOrigin: '',
+  // 아이폰 단축어 'Budger 기록' iCloud 링크 (https://www.icloud.com/shortcuts/...). 비우면 직접 만드는 안내만 보여 줘요.
+  shortcutUrl: '',
   get aiUrl() { return /\.vercel\.app$/.test(location.hostname) ? '/api/badger' : this.aiOrigin ? this.aiOrigin.replace(/\/$/, '') + '/api/badger' : ''; },
 };
