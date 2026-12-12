@@ -95,5 +95,29 @@ eq('끄면 그대로', C.paydayFor('2026-12', 25, false), '2026-12-25');
 eq('주기: 12/10 → 11/25~12/23', C.payPeriod('2026-12-10', 25), { start: '2026-11-25', end: '2026-12-23', next: '2026-12-24' });
 eq('주기: 월급날 당일부터 새 달', C.payPeriod('2026-12-24', 25).start, '2026-12-24');
 eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22', 25, true, ['2026-12-22']).start, '2026-12-22');
+// 달별 카테고리 통계
+{
+  const cur = [{ key: 'food', v: 300000 }, { key: 'food', v: 20000 }, { key: 'cafe', v: 50000 }, { key: 'home', v: 500000 }, { key: 'shop', v: 120000 }, { key: 'trans', v: 60000 }, { key: 'fun', v: 30000 }, { key: 'etc', v: 10000 }, { key: 'shop', v: -20000 }, { key: 'gift', v: 5000 }, { key: 'gift', v: -5000 }];
+  const prev = [{ key: 'food', v: 280000 }, { key: 'home', v: 500000 }, { key: 'shop', v: 150000 }];
+  const r = C.catMonth(cur, prev);
+  eq('큰 순서, 환불 빼고, 0원은 빠짐', r.rows.map((x) => x.key), ['home', 'food', 'shop', 'trans', 'cafe', 'fun', 'etc']);
+  eq('합계', r.total, 1070000);
+  eq('지난달 합계', r.prevTotal, 930000);
+  eq('큰 5개 + 기타(작은 것 + 원래 기타)', r.slices.map((x) => x.key), ['home', 'food', 'shop', 'trans', 'cafe', 'etc']);
+  eq('기타에 묶인 카테고리', r.slices[5].keys, ['etc', 'fun']);
+  eq('기타 금액', r.slices[5].v, 40000);
+  eq('증감', r.rows.find((x) => x.key === 'food').d, 40000);
+  eq('새로 쓴 카테고리는 전부 증가', r.rows.find((x) => x.key === 'trans').pv, 0);
+  eq('비율', r.rows[0].pct, 47);
+  eq('한 줄: 제일 많이 늘어난 곳', C.catComment(r), { kind: 'up', key: 'trans', d: 60000 });
+  const few = C.catMonth([{ key: 'food', v: 10000 }, { key: 'etc', v: 5000 }, { key: 'cafe', v: 7000 }], []);
+  eq('5개 이하면 그대로, 기타는 끝', few.slices.map((x) => x.key), ['food', 'cafe', 'etc']);
+  eq('지난달 없으면 제일 많이 쓴 곳', C.catComment(few), { kind: 'top', key: 'food', pct: 45 });
+  const less = C.catMonth([{ key: 'food', v: 100000 }], [{ key: 'food', v: 105000 }, { key: 'shop', v: 50000 }]);
+  eq('덜 쓴 달', C.catComment(less), { kind: 'down', d: 55000 });
+  eq('기록 없으면 한 줄 없음', C.catComment(C.catMonth([], [])), null);
+  eq('정확히 5개+기타 없이 6개면 다섯+기타', C.catMonth(['a', 'b', 'c', 'd', 'e', 'f'].map((k, i) => ({ key: k, v: 100 - i })), []).slices.map((x) => x.keys.length), [1, 1, 1, 1, 1, 1]);
+  eq('말로 읽는 금액', [32400, 30000, 8000, 5400, 99600, 125000000].map(C.wonSay), ['3만 2천 원', '3만 원', '8천 원', '5,400원', '10만 원', '1억 2,500만 원']);
+}
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);

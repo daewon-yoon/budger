@@ -536,7 +536,68 @@ function whereCard() {
   return `<button class="where card2" data-act="stats" aria-label="이번 달 어디에 썼는지 자세히"><p class="cap">이번 달 어디에</p>
     ${top.map(([k, v]) => `<span class="wr"><span class="tile">${ic(CAT_IC[k] || 'dots')}</span><i style="--w:${Math.max(6, Math.round((v / max) * 100))}%"></i><b class="num">${wonMs(v)}</b></span>`).join('')}</button>`;
 }
-function sheetStats() { const ym = UI.ym; UI.ym = ymOf(today()); const h = viewStats(); UI.ym = ym; openSheet(`<h3 id="sheetTitle">이번 달 어디에</h3>${h}`); }
+/* 달별 카테고리 통계 시트: 도넛(큰 5개 + 기타) · 목록(지난달 대비) · 버저 한 줄. 좌우로 밀어 달 넘기기, 누르면 그 카테고리 기록 */
+const ST_SHADE = ['#f4f4f5', '#c9c9ce', '#9d9da6', '#76767f', '#57575e', '#3a3a40'];
+const stName = (k) => (k === 'hidden' ? '비공개' : cat(k).name);
+const josa = (w, a, b) => { const c = String(w || '').charCodeAt(String(w || '').length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? a : b; };
+const stTx = (ym) => [...inMonth(myTx(), ym), ...(couple() ? inMonth(pTx(), ym) : [])];
+const stRows = (ym, upTo) => stTx(ym).filter((t) => !upTo || +t.date.slice(8) <= upTo).map((t) => ({ key: t.hidden ? 'hidden' : t.cat, v: spendVal(t) })).filter((x) => x.v);
+function stFirstYm() { let f = ymOf(today()); for (const t of [...myTx(), ...(couple() ? pTx() : [])]) if (t.date && ymOf(t.date) < f) f = ymOf(t.date); return f; }
+// 이번 달은 지난달 같은 날짜까지와 비교, 지난 달은 그 전달 전체와
+function catStats(ym) {
+  const isNow = ym === ymOf(today());
+  const r = GGBCore.catMonth(stRows(ym), stRows(ymShift(ym, -1), isNow ? new Date().getDate() : 0));
+  r.vs = isNow ? '지난달 이맘때보다' : `${+ymShift(ym, -1).slice(5)}월보다`;
+  return r;
+}
+function stLine(r) {
+  const c = GGBCore.catComment(r); if (!c) return '';
+  const W = GGBCore.wonSay;
+  if (c.kind === 'up') { const n = stName(c.key); return r.rows.find((x) => x.key === c.key).pv ? `${n}${josa(n, '이', '가')} ${r.vs} ${W(c.d)} 늘었어요` : `${n}에 ${W(c.d)}을 새로 썼어요`; }
+  if (c.kind === 'down') return `${r.vs} ${W(c.d)} 덜 썼어요. 잘하고 있어요`;
+  return `${stName(c.key)}에 제일 많이 썼어요. 전체의 ${c.pct}%예요`;
+}
+const stDelta = (x, r) => (!r.prevTotal ? '' : !x.pv ? '새로' : Math.abs(x.d) < 1000 ? '비슷' : (x.d > 0 ? '+' : '−') + wonMs(Math.abs(x.d)));
+function stDonut(r) {
+  const R = 70, C = 2 * Math.PI * R, gap = r.slices.length > 1 ? 2.5 : 0;
+  let off = 0;
+  const segs = r.slices.map((s, i) => { const len = (s.v / r.total) * C; const h = `<circle class="seg" cx="90" cy="90" r="${R}" data-stcat="${esc(s.keys.join(','))}" style="stroke:${ST_SHADE[s.other ? 5 : i]};stroke-dasharray:${Math.max(0.5, len - gap).toFixed(2)} ${C.toFixed(2)};stroke-dashoffset:${(-off).toFixed(2)}"/>`; off += len; return h; }).join('');
+  const label = r.slices.map((s) => `${s.other ? '기타' : stName(s.key)} ${s.pct}%`).join(', ');
+  return `<div class="st-dn"><svg viewBox="0 0 180 180" role="img" aria-label="${esc(label)}"><g transform="rotate(-90 90 90)">${segs}</g></svg><div class="ctr"><span>${couple() ? '함께 쓴 돈' : '쓴 돈'}</span><b>${bigNum(r.total)}</b></div></div>`;
+}
+function stHTML() {
+  const ym = UI.st.ym, [y, m] = ym.split('-').map(Number), T = ymOf(today());
+  const label = (y === new Date().getFullYear() ? '' : y + '년 ') + m + '월';
+  const head = `<div class="st-h"><button data-act="st-prev" aria-label="이전 달" ${ym > stFirstYm() ? '' : 'disabled'}>${ic('left', 's')}</button><h3 id="sheetTitle">${label} 어디에 썼나</h3><button data-act="st-next" aria-label="다음 달" ${ym < T ? '' : 'disabled'}>${ic('right', 's')}</button></div>`;
+  const r = catStats(ym), anim = UI.st.dir ? ` style="--sx:${UI.st.dir > 0 ? 28 : -28}px" data-in="1"` : '';
+  if (!r.total) return `${head}<div class="st-sw"${anim}><div class="empty"><b>${m}월은 지출 기록이 없어요</b>${ym > stFirstYm() ? '옆으로 밀면 지난달을 볼 수 있어요.' : ''}</div></div>`;
+  const shade = {}; r.slices.forEach((s, i) => s.keys.forEach((k) => (shade[k] = ST_SHADE[s.other ? 5 : i])));
+  const vs = r.prevTotal ? `<p class="st-vs">${r.vs} <b class="num">${r.total >= r.prevTotal ? '+' : '−'}${wonMs(Math.abs(r.total - r.prevTotal))}</b></p>` : '';
+  const line = stLine(r);
+  const list = r.rows.map((x) => `<button class="st-row" data-stcat="${esc(x.key)}"><i style="background:${shade[x.key]}"></i><span class="n">${esc(stName(x.key))}<small>${x.pct}%</small></span><span class="a"><b class="num">${won(x.v)}</b>${stDelta(x, r) ? `<small>${stDelta(x, r)}</small>` : ''}</span>${ic('right', 's')}</button>`).join('');
+  const more = (() => { const keep = UI.ym; UI.ym = ym; const h = viewStats(); UI.ym = keep; return h; })();
+  return `${head}<div class="st-sw"${anim}>${stDonut(r)}${vs}${line ? `<p class="st-say">${esc(line)}</p>` : ''}<div class="st-list">${list}</div></div>${more}`;
+}
+function stCatHTML() {
+  const ym = UI.st.ym, m = +ym.slice(5), keys = UI.st.cat.split(','), set = new Set(keys);
+  const arr = stTx(ym).filter((t) => spendVal(t) && set.has(t.hidden ? 'hidden' : t.cat)).sort(sortTx);
+  const name = keys.length > 1 ? '기타' : stName(keys[0]);
+  const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
+  return `<div class="st-h"><button data-act="st-back" aria-label="카테고리 통계로">${ic('left', 's')}</button><h3 id="sheetTitle">${m}월 ${esc(name)}</h3><span class="st-sum num">${won(arr.reduce((a, t) => a + spendVal(t), 0))}</span></div>
+  ${keys.length > 1 ? `<p class="st-of">${keys.map((k) => esc(stName(k))).join(' · ')}</p>` : ''}
+  ${arr.length ? Object.entries(groups).map(([d, ts]) => `<h2 class="sec"><span>${dayLabel(d)}</span><span class="num">−${won(ts.reduce((a, t) => a + spendVal(t), 0))}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('') : '<div class="empty"><b>기록이 없어요</b></div>'}`;
+}
+function stRender(open) {
+  const html = UI.st.cat ? stCatHTML() : stHTML();
+  if (open || !sheet.classList.contains('on')) openSheet(html); else { sheetBody.innerHTML = html; sheetBody.scrollTop = 0; }
+  UI.st.dir = 0;
+  const el = sheetBody.querySelector('.st-sw'); if (!el) return;
+  let x0 = 0, y0 = 0, on = false;
+  el.addEventListener('touchstart', (e) => { const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; on = true; }, { passive: true });
+  el.addEventListener('touchend', (e) => { if (!on) return; on = false; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0; if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.5) stMove(dx < 0 ? 1 : -1); }, { passive: true });
+}
+function stMove(n) { const ym = ymShift(UI.st.ym, n); if (ym > ymOf(today()) || ym < stFirstYm()) return; UI.st = { ym, cat: null, dir: n }; stRender(); }
+function sheetStats(ym) { UI.st = { ym: ym && ym <= ymOf(today()) ? ym : ymOf(today()), cat: null, dir: 0 }; stRender(true); }
 /* 내 카드: 상품을 고른 카드마다 전월 실적·이번 달 혜택, 놓친 혜택 한 줄, 어디서 무슨 카드 */
 function myCards() {
   const CC = window.GGBCards, ym = ymOf(today()), txs = myTx();
@@ -1025,7 +1086,8 @@ function bookCal() {
   const tot = Object.values(by).reduce((a, v) => a + v, 0);
   return `<section class="bcal" aria-label="${y}년 ${m}월 달력">
     <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y}년 ${m}월</b><span class="num">−${won(tot)}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
-    <div class="bcal-g">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<b>${w}</b>`).join('')}${cells}</div></section>`;
+    <div class="bcal-g">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
+    ${tot ? `<button class="st-link" data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>${m}월 어디에 썼나</span>${ic('right', 's')}</button>` : ''}</section>`;
 }
 /* 오소리 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
 function piggy(r, over) {
@@ -1261,18 +1323,15 @@ function viewStats() {
   const whoBar = couple() ? (() => { const T = Math.max(1, s.me + s.us + s.you); return `<div class="bar" style="display:flex;height:12px"><i style="width:${(s.me / T) * 100}%;background:var(--me);border-radius:0"></i><i style="width:${(s.us / T) * 100}%;background:var(--us);border-radius:0"></i><i style="width:${(s.you / T) * 100}%;background:var(--you);border-radius:0"></i></div><div class="legend"><span><i style="background:var(--me)"></i>${esc(myName())} ${won(s.me)}</span><span><i style="background:var(--us)"></i>${usName()} ${won(s.us)}</span><span><i style="background:var(--you)"></i>${esc(pName())} ${won(s.you)}</span></div>`; })() : '';
 
   return `
-  <div class="total" style="margin-top:6px"><div><div class="muted small">${couple() ? '함께 본 전체 지출' : '이번 달 지출'}</div><div class="v num">${won(tot)}</div></div>
-  ${ptot ? `<div class="d ${tot > ptot ? 'up' : 'down'} num">지난달 대비<br>${tot > ptot ? '+' : '−'}${Math.abs(Math.round(((tot - ptot) / ptot) * 100))}%</div>` : ''}</div>
-  ${whoBar ? `<div style="margin-top:14px">${whoBar}</div>` : ''}
+  ${whoBar ? `<h2>누가 썼나</h2><div>${whoBar}</div>` : ''}
   ${(() => { const g = {}; for (const t of all) { const v = spendVal(t); if (v > 0) { const k = t.hidden ? 'life' : groupOf(t); g[k] = (g[k] || 0) + v; } } const T = Math.max(1, Object.values(g).reduce((a, b) => a + b, 0));
-    return `<h2>어디에 썼나</h2><div class="bar" style="display:flex;height:14px">${Object.keys(GROUPS).map((k) => g[k] ? `<i style="width:${(g[k] / T) * 100}%;background:${GROUPS[k].c};border-radius:0"></i>` : '').join('')}</div>
+    return `<h2>고정·생활·즐거움</h2><div class="bar" style="display:flex;height:14px">${Object.keys(GROUPS).map((k) => g[k] ? `<i style="width:${(g[k] / T) * 100}%;background:${GROUPS[k].c};border-radius:0"></i>` : '').join('')}</div>
     <div class="legend">${Object.keys(GROUPS).filter((k) => g[k]).map((k) => `<span><i style="background:${GROUPS[k].c}"></i>${GROUPS[k].l} ${wonK(g[k])}</span>`).join('')}</div>`; })()}
   ${(() => { const bm = {}, ba = {}; for (const t of mine) { const v = spendVal(t); if (v <= 0) continue; const k = (t.merchant || '기타').replace(/\s*·.*$/, ''); bm[k] = (bm[k] || 0) + v; ba[t.acc] = (ba[t.acc] || 0) + v; }
     const top = Object.entries(bm).sort((a, b) => b[1] - a[1]).slice(0, 5), accs = Object.entries(ba).sort((a, b) => b[1] - a[1]);
     return top.length ? `<h2>자주 쓴 곳</h2><div class="rank">${top.map(([k, v]) => `<button data-q="${esc(k)}"><span>${esc(k)}</span><b class="num">${wonK(v)}</b></button>`).join('')}</div>
     <h2>계좌·카드별</h2><div class="rank">${accs.map(([k, v]) => `<div><span>${esc(acc(k)?.name || '기타')}</span><b class="num">${wonK(v)}</b></div>`).join('')}</div>` : ''; })()}
-  <h2>세부 태그별 <small>세로선은 예산</small></h2>
-  ${cats.length ? cats.map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:${esc(c.color)}"></i>${c.budget ? `<u style="left:${(c.budget / max) * 100}%"></u>` : ''}</span><b class="${c.budget && v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('') : '<div class="empty"><b>이번 달 지출이 아직 없어요</b></div>'}
+  ${cats.some(([k]) => cat(k).budget) ? `<h2>예산과 비교 <small>세로선은 예산</small></h2>${cats.filter(([k]) => cat(k).budget).map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:var(--t1)"></i><u style="left:${(c.budget / max) * 100}%"></u></span><b class="${v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('')}` : ''}
   <h2>지출 달력</h2>
   <div class="cal">${cal}</div>
   ${S.cycle.on ? '<div class="legend"><span><i style="background:var(--me)"></i>생리 기간</span><span><i style="background:var(--warn)"></i>PMS 예상</span></div>' : ''}
@@ -2898,11 +2957,12 @@ function afterRender() {
 }
 document.addEventListener('click', async (e) => {
   if (UI.lp && e.target.closest('#bzTile')) { UI.lp = false; return; }
-  const el = e.target.closest('button,[data-scope],label.pitem,[data-ibedit],.hero2');
+  const el = e.target.closest('button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2');
   if (!el) return;
   if (UI.bzOut && el.closest('#bzTarget')) setTimeout(() => bzIn(completeness().missing === 0), 120);
   if (el.dataset.calday) { UI.cal = false; UI.jump = el.dataset.calday; render(); return; }
   const d = el.dataset;
+  if (d.stcat && UI.st) { UI.st.cat = d.stcat; stRender(); return; }
   if (d.tab) { if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); return; }
   if (d.book) { UI.book = d.book; render(); return; }
   if (d.q !== undefined && el.closest('.rank')) { UI.q = d.q; UI.book = 'list'; render(); scrollTo(0, 0); return; }
@@ -2981,7 +3041,10 @@ document.addEventListener('click', async (e) => {
     case 'cal': UI.cal = !UI.cal; render(); break;
     case 'findq': UI.tab = 'book'; UI.cal = false; UI.srch = true; UI.q = el.dataset.q || ''; closeSheet(); render(); scrollTo(0, 0); break;
     case 'srch': UI.srch = !UI.srch; if (!UI.srch) UI.q = ''; render(); if (UI.srch) $('#q')?.focus(); break;
-    case 'stats': sheetStats(); break;
+    case 'stats': sheetStats(d.ym); break;
+    case 'st-prev': stMove(-1); break;
+    case 'st-next': stMove(1); break;
+    case 'st-back': UI.st.cat = null; stRender(); break;
     case 'ym-1': UI.ym = ymShift(UI.ym, -1); render(); break;
     case 'ym+1': UI.ym = ymShift(UI.ym, 1); render(); break;
     case 'add': sheetTx(null); break;

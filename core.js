@@ -341,7 +341,52 @@
     return { start, end: addDays(next, -1), next };
   }
 
-  const api = { occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
+  /* 달별 카테고리 통계: cur·prev = [{key, v}] (v는 지출 +, 환불 −). 큰 순서로 줄 세우고, 그래프는 큰 top개 + 기타 */
+  function catMonth(cur, prev, opt = {}) {
+    const top = opt.top || 5, other = opt.other || 'etc';
+    const sum = (arr) => { const m = {}; for (const x of arr || []) if (x && x.v) m[x.key] = (m[x.key] || 0) + x.v; return m; };
+    const a = sum(cur), b = sum(prev);
+    const rows = Object.keys(a).filter((k) => a[k] > 0).map((k) => ({ key: k, v: a[k], pv: Math.max(0, b[k] || 0) }))
+      .sort((x, y) => y.v - x.v || (x.key < y.key ? -1 : 1));
+    const total = rows.reduce((s, r) => s + r.v, 0);
+    const prevTotal = Object.values(b).reduce((s, v) => s + Math.max(0, v), 0);
+    const pct = (v) => (total ? Math.round((v / total) * 100) : 0);
+    for (const r of rows) { r.d = r.v - r.pv; r.pct = pct(r.v); }
+    const main = rows.filter((r) => r.key !== other), etc = rows.find((r) => r.key === other);
+    let slices;
+    if (main.length <= top) slices = [...main.map((r) => ({ key: r.key, keys: [r.key], v: r.v })), ...(etc ? [{ key: other, keys: [other], v: etc.v, other: true }] : [])];
+    else {
+      const rest = main.slice(top), keys = [...(etc ? [other] : []), ...rest.map((r) => r.key)];
+      slices = [...main.slice(0, top).map((r) => ({ key: r.key, keys: [r.key], v: r.v })), { key: other, keys, v: rest.reduce((s, r) => s + r.v, 0) + (etc ? etc.v : 0), other: true }];
+    }
+    for (const s of slices) s.pct = pct(s.v);
+    return { total, prevTotal, rows, slices };
+  }
+  /* 버저 한 줄: 계산된 값만으로 고른다. 늘어난 카테고리 > 덜 쓴 달 > 제일 많이 쓴 곳 */
+  function catComment(res, min = 10000) {
+    if (!res || !res.total) return null;
+    if (res.prevTotal > 0) {
+      const up = res.rows.filter((r) => r.key !== 'hidden' && r.d >= min).sort((x, y) => y.d - x.d)[0];
+      if (up) return { kind: 'up', key: up.key, d: up.d };
+      if (res.prevTotal - res.total >= min) return { kind: 'down', d: res.prevTotal - res.total };
+    }
+    const t = res.rows.find((r) => r.key !== 'hidden') || res.rows[0];
+    return { kind: 'top', key: t.key, pct: t.pct };
+  }
+  /* 말로 읽는 금액: 32,400 → 3만 2천 원, 8,000 → 8천 원, 5,400 → 5,400원 */
+  function wonSay(n) {
+    n = Math.abs(Math.round(n || 0));
+    if (n >= 1e4) {
+      let m = Math.floor(n / 1e4), k = Math.round((n % 1e4) / 1e3);
+      if (k === 10) { m++; k = 0; }
+      const ms = m >= 1e4 ? `${Math.floor(m / 1e4)}억${m % 1e4 ? ' ' + (m % 1e4).toLocaleString('ko-KR') + '만' : ''}` : `${m.toLocaleString('ko-KR')}만`;
+      return `${ms}${k ? ` ${k}천` : ''} 원`;
+    }
+    if (n >= 1000 && n % 1000 === 0) return `${n / 1000}천 원`;
+    return `${n.toLocaleString('ko-KR')}원`;
+  }
+
+  const api = { catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);
