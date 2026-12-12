@@ -2,24 +2,24 @@
 const A = require('../advisor.js'), C = require('../cards.js');
 let ok = 0, bad = 0; const T = (n, c) => { if (c) ok++; else { bad++; console.log('FAIL', n); } };
 const gd = C.byId('kb-goodday'), js = C.byId('woori-jungseok2-super'), ml = C.byId('shinhan-mrlife'), hid = C.byId('bc-kbank-hidden');
-const card = (c, o = {}) => ({ accId: 'a_' + c.id, name: c.name, card: c, spent: 0, prevSpent: 0, met: true, earned: 0, uses: 0, vel: { mean: 20000, sd: 15000 }, nextB: 20000, ...o });
+const card = (c, o = {}) => ({ accId: 'a_' + c.id, name: c.name, card: c, spent: 0, prevSpent: 700000, met: true, earned: 0, uses: 0, vel: { mean: 20000, sd: 15000 }, nextB: 20000, ...o });
 const base = { today: '2026-12-12', daysLeft: 19 };
 
 // 1. 굿데이 57만/60만 + 편의점 3.5만 → 굿데이, "실적 채워져요"
 let r = A.advise({ ...base, amt: 35000, place: 'conv', cards: [card(gd, { spent: 570000 }), card(js)] });
-T('goodday pick', r.best.card.id === 'kb-goodday'); T('goodday fill', r.best.why.some((w) => w.includes('실적 채워져요'))); T('goodday 3500', r.best.save === 3500);
+T('goodday pick', r.best.card.id === 'kb-goodday'); T('goodday 할인받으면 실적 제외 (검수 카탈로그)', r.best.why.some((w) => w.includes('실적에서 빠져요')) && r.best.card.counted === 0); T('goodday 3500', r.best.save === 3500);
 T('alt is other', r.alt && r.alt.card.id === 'woori-jungseok2-super');
 // 2. 실적 넘김 확률 가치: 할인 같아도 실적 임박 카드가 이김
-const g2 = { ...gd, id: 'g2', b: [{ cats: ['conv'], rate: 0.02, label: '2%' }], prev: 300000, cap: 0 };
+const g2 = C.prep({ id: 'g2', name: 'g2', asOf: '2026-12-01', tiers: [{ prev: 300000, cap: 0 }], excludes: [], b: [{ cats: ['conv'], rate: 0.02, label: '2%' }] });
 r = A.advise({ ...base, daysLeft: 2, amt: 30000, place: 'conv', cards: [card(js, { uses: 50 }), card(g2, { spent: 280000, vel: { mean: 1000, sd: 500 } })] });
 T('perf value wins', r.best.card.id === 'g2' && r.best.perf > 0);
 // 3. 할인받은 결제 실적 제외 카드 → counted 0
-const g3 = { ...gd, id: 'g3', excludes: ['discounted'] };
+const g3 = C.prep({ ...JSON.parse(JSON.stringify(gd)), id: 'g3', excludes: ['discounted'] });
 r = A.advise({ ...base, amt: 35000, place: 'conv', cards: [card(g3, { spent: 570000 })] });
 T('discounted out', r.best.card.counted === 0 && r.best.why.some((w) => w.includes('실적에서 빠져요')));
 // month()도 제외를 따름
-const txs = [{ acc: 'x', t: 'spend', date: '2026-12-03', amt: 10000, cat: 'conv', merchant: 'GS25' }, { acc: 'x', t: 'spend', date: '2026-12-04', amt: 20000, cat: 'groc', merchant: '동네마트' }, { acc: 'x', t: 'spend', date: '2026-12-05', amt: 50000, cat: 'home', merchant: '아파트관리비' }];
-const m = C.month({ ...g3, excludes: ['discounted', 'utility'] }, 'x', txs, '2026-12'); T('month excludes', m.spent === 20000 && m.out === 60000);
+const txs = [{ acc: 'x', t: 'spend', date: '2026-11-03', amt: 700000, cat: 'shop', merchant: '쿠팡' }, { acc: 'x', t: 'spend', date: '2026-12-03', amt: 10000, cat: 'conv', merchant: 'GS25' }, { acc: 'x', t: 'spend', date: '2026-12-04', amt: 20000, cat: 'groc', merchant: '동네마트' }, { acc: 'x', t: 'spend', date: '2026-12-05', amt: 50000, cat: 'home', merchant: '아파트관리비' }];
+const m = C.month({ ...g3, excludes: ['discounted', 'aptfee'] }, 'x', txs, '2026-12'); T('month excludes', m.spent === 20000 && m.out === 60000);
 // 4. 180일 지난 카드는 빠지고 이유 한 줄
 const old = { ...gd, id: 'old', asOf: '2026-05-01' };
 r = A.advise({ ...base, amt: 10000, place: 'conv', cards: [card(old), card(js)] });
@@ -51,13 +51,13 @@ r = A.advise({ ...base, amt: 10000, place: 'cafe', cards: [card(js, { uses: 2 })
 // 8. 한도: 남은 한도까지만
 r = A.advise({ ...base, amt: 100000, place: 'shop', cards: [card(js, { earned: 99500 })] }); T('cap left', r.best.save === 500 && r.best.why.some((w) => w.includes('한도')));
 // 9. 미확인 값 → 카드사 확인 + 확신 1
-r = A.advise({ ...base, amt: 10000, place: 'conv', cards: [card(ml)] }); T('unverified', r.best.tags.includes('카드사 확인') && r.sure === 2);
+r = A.advise({ ...base, amt: 10000, place: 'conv', cards: [card(C.byId('hyundai-alphabet-s'))] }); T('unverified', r.best.tags.includes('카드사 확인') && r.sure === 2);
 // 10. 지갑 + 카드 (히든카드는 간편결제 6%), 지갑은 0.5배
 r = A.advise({ ...base, amt: 10000, place: 'shop', cards: [card(hid), card(js)], wallets: ['카카오페이'] }); T('wallet considered', r.n > 2);
 // 11. 금액 없이 → 업종 기본 금액으로 가장 좋은 카드
 r = A.advise({ ...base, place: 'cafe', cards: [card(gd), card(js)] }); T('no amt', r.guessedAmt && r.best.card.id === 'kb-goodday');
 // 12. 실적 못 채운 카드는 할인 없음
-r = A.advise({ ...base, amt: 10000, place: 'conv', cards: [card(gd, { met: false }), card(js)] }); T('met false', r.best.card.id === 'woori-jungseok2-super');
+r = A.advise({ ...base, amt: 10000, place: 'conv', cards: [card(gd, { met: false, vel: { mean: 0, sd: 0 } }), card(js)] }); T('met false', r.best.card.id === 'woori-jungseok2-super');
 // 13. 결제 뒤 비교: 500원 이상만
 let a = A.afterPay({ acc: 'a_woori-jungseok2-super', amt: 12000, cat: 'conv', merchant: 'GS25', date: '2026-12-12', time: '12:00', t: 'spend' }, [card(gd), card(js)], { today: '2026-12-12' });
 T('after 960', a && a.more === 960);

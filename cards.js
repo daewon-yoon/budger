@@ -1,60 +1,72 @@
-/* 카드 혜택 도우미 (specs/badger-agent-spec.md 3절). 카드는 상품명만 — 번호·유효기간 없음.
-   카탈로그는 공개된 혜택 요약(기준일 asOf)이라 실제와 다를 수 있다. 한도·실적이 확인 안 된 값은 null로 두고 화면에서 '카드사 확인'을 붙인다. */
+/* 카드 혜택 도우미 (specs/badger-agent-spec.md 3절, 08·09 스펙). 카드는 상품명만 — 번호·유효기간 없음.
+   카탈로그 = 기획팀 검수본 specs/catalog/cards-verified-2026-12.json (카드마다 asOf·원본). 확인 안 된 값은 null, 화면에 '카드사 확인'.
+   스키마:
+     tiers: [{prev, cap}] 전월실적 구간과 구간별 통합 월 한도 (cap null=확인 필요, 0=무제한)
+     b[]: {cats, merch, rate, hours, weekend, minPrev(이 혜택이 켜지는 전월실적), capByTier(이 혜택만의 구간별 한도),
+           perTxCap(1회 할인 상한), perTxBase(1회 할인 대상 금액 상한), minAmt(1회 최소 결제), maxPerMonth(월 횟수), online(온라인만), shareCapWith}
+     excludes: 실적 제외 — discounted(이 카드로 할인받은 결제), giftcard, utility, insurance, loan, tuition, aptfee, fees
+     verified:false = 원본에서 조건을 못 찾음 → 추천에 '카드사 확인' */
 (function (root) {
   const SRC = 'https://www.card-gorilla.com/contents/detail/4218';
   const AS_OF = '2026-10';
-  // b: [{cats, merch(정규식 문자열), rate, hours:[from,to], weekend, label}], prev: 전월 실적(원, 0=없음, null=미확인), cap: 월 할인 한도(원, null=미확인, 0=무제한)
+  const OTT = '넷플릭스|NETFLIX|유튜브|YOUTUBE|티빙|웨이브|왓챠|디즈니';
+  const SS_BASE = (cats) => [
+    { cats, rate: 0.07, minPrev: 400000, capByTier: [7000, 10000, 15000], label: '선택 영역 7%' },
+    { cats: ['subs'], merch: '넷플릭스|NETFLIX|디즈니|유튜브|YOUTUBE|티빙', rate: 0.5, minPrev: 400000, capByTier: [5000, 5000, 5000], label: '디지털 콘텐츠 50% (월 5천 원)' },
+    { cats: ['shop'], merch: '다이소|알라딘|NOL|와인앤모어', rate: 0.05, minPrev: 400000, capByTier: [5000, 5000, 5000], label: '다이소·알라딘 5% (월 5천 원)' }];
   const CATALOG = [
-    { id: 'shinhan-mrlife', issuer: '신한카드', name: 'Mr.Life', prev: null, cap: null, b: [
-      { cats: ['home', 'subs'], rate: 0.1, label: '공과금·통신 10%' },
-      { cats: ['conv', 'health'], rate: 0.1, label: '편의점·병원·약국 10%' },
-      { cats: ['shop', 'food', 'cafe', 'deliv'], rate: 0.1, hours: [21, 9], label: '밤 9시~아침 9시 온라인·식당·카페 10%' },
-      { cats: ['trans'], merch: '택시|카카오T', rate: 0.1, hours: [21, 9], label: '밤 택시 10%' },
-      { cats: ['groc'], rate: 0.1, weekend: true, label: '주말 마트 10%' }] },
-    { id: 'samsung-idselectall-life', issuer: '삼성카드', name: 'iD SELECT ALL (생활 7% 선택)', prev: null, cap: null, b: [
-      { cats: ['food', 'conv', 'groc'], rate: 0.07, label: '식당·편의점·마트 7%' },
-      { cats: ['subs'], merch: '넷플릭스|NETFLIX|유튜브|YOUTUBE|티빙|웨이브|왓챠|디즈니|쿠팡와우|네이버플러스', rate: 0.5, label: 'OTT·멤버십 50%' },
-      { cats: ['shop'], merch: '다이소|알라딘', rate: 0.05, label: '다이소·알라딘 5%' }] },
-    { id: 'samsung-idselectall-online', issuer: '삼성카드', name: 'iD SELECT ALL (온라인·배달 7% 선택)', prev: null, cap: null, b: [
-      { cats: ['shop', 'health', 'deliv'], rate: 0.07, label: '온라인쇼핑·병원·배달 7%' },
-      { cats: ['subs'], merch: '넷플릭스|NETFLIX|유튜브|YOUTUBE|티빙|웨이브|왓챠|디즈니|쿠팡와우|네이버플러스', rate: 0.5, label: 'OTT·멤버십 50%' },
-      { cats: ['shop'], merch: '다이소|알라딘', rate: 0.05, label: '다이소·알라딘 5%' }] },
-    { id: 'bc-kbank-hidden', issuer: 'BC카드', name: '바로 케이뱅크 히든카드', prev: null, cap: null, b: [
-      { cats: ['*'], merch: '네이버페이|카카오페이|쿠페이|쿠팡페이', rate: 0.06, label: '간편결제 6%' }] },
-    { id: 'lotte-likit15', issuer: '롯데카드', name: 'LOCA LIKIT 1.5', prev: 0, cap: 0, b: [
-      { cats: ['*'], rate: 0.008, label: '어디서나 0.8% (한도 없음)' }] },
-    { id: 'kb-goodday', issuer: 'KB국민카드', name: '굿데이카드', prev: 600000, cap: null, b: [
-      { cats: ['subs'], rate: 0.1, label: '통신 10%' },
-      { cats: ['trans'], rate: 0.1, label: '대중교통·택시 10%' },
-      { cats: ['food', 'cafe', 'conv'], rate: 0.1, label: '식당·카페·편의점 10%' },
-      { cats: ['health'], merch: '약국', rate: 0.1, label: '약국 10%' }] },
-    { id: 'hana-moving-allday', issuer: '하나카드', name: 'MOVING카드 ALLDAY모드', prev: 0, cap: 50000, b: [
+    { id: 'shinhan-mrlife', issuer: '신한카드', name: 'Mr.Life', asOf: '2025-12-29', src: 'https://www.card-gorilla.com/contents/detail/3826',
+      tiers: [{ prev: 300000, cap: 16000 }, { prev: 500000, cap: 34000 }, { prev: 1000000, cap: 50000 }], excludes: ['loan', 'fees', 'giftcard'], b: [
+      { cats: ['home', 'subs'], merch: '전기|한국전력|도시가스|통신|SKT|KT|LG유플러스', rate: 0.1, minPrev: 300000, capByTier: [3000, 7000, 10000], perTxBase: 50000, label: '전기·가스·통신 10%' },
+      { cats: ['conv', 'health', 'shop', 'food', 'trans'], rate: 0.1, minPrev: 300000, capByTier: [10000, 20000, 30000], perTxBase: 10000, maxPerMonth: 5, label: 'TIME 10% (1회 1만 원까지)' },
+      { key: 'night', cats: ['conv', 'health', 'shop', 'food', 'trans'], rate: 0.1, hours: [21, 9], minPrev: 300000, capByTier: [3000, 7000, 10000], perTxBase: 10000, maxPerMonth: 10, label: 'Night 10% (밤 9시~아침 9시)' },
+      { cats: ['groc'], rate: 0.1, weekend: true, minPrev: 300000, perTxBase: 50000, shareCapWith: 'night', label: '주말 마트 10%' }] },
+    { id: 'samsung-idselectall-life', issuer: '삼성카드', name: 'iD SELECT ALL (생활 7% 선택)', asOf: '2026-08-21', src: 'https://www.card-gorilla.com/contents/detail/3966',
+      tiers: [{ prev: 400000, cap: null }, { prev: 800000, cap: null }, { prev: 1200000, cap: null }], excludes: ['giftcard', 'loan', 'fees'], b: SS_BASE(['food', 'conv', 'groc', 'fuel']) },
+    { id: 'samsung-idselectall-online', issuer: '삼성카드', name: 'iD SELECT ALL (온라인·배달 7% 선택)', asOf: '2026-08-21', src: 'https://www.card-gorilla.com/contents/detail/3966',
+      tiers: [{ prev: 400000, cap: null }, { prev: 800000, cap: null }, { prev: 1200000, cap: null }], excludes: ['giftcard', 'loan', 'fees'], b: SS_BASE(['shop', 'health', 'deliv']) },
+    { id: 'bc-kbank-hidden', issuer: 'BC카드', name: '바로 케이뱅크 히든카드', asOf: '2026-09-02', src: 'https://fintechtimes.co.kr/mobile/article.html?no=58330',
+      tiers: [{ prev: 400000, cap: 10000 }, { prev: 1000000, cap: 30000 }, { prev: 1500000, cap: 40000 }], excludes: [], b: [
+      { cats: ['*'], merch: '네이버페이|카카오페이|쿠팡페이|쿠페이', online: true, rate: 0.06, minPrev: 400000, minAmt: 10000, perTxCap: 3000, label: '온라인 간편결제 6% (1만 원 이상, 1회 3천 원)' }] },
+    { id: 'lotte-likit15', issuer: '롯데카드', name: 'LOCA LIKIT 1.5', asOf: '2026-07-30', src: 'https://www.card-gorilla.com/contents/detail/4269',
+      tiers: [{ prev: 0, cap: 0 }], excludes: [], b: [{ cats: ['*'], rate: 0.008, label: '어디서나 0.8% (한도 없음)' }] },
+    { id: 'kb-goodday', issuer: 'KB국민카드', name: '굿데이카드', asOf: '2026-08-25', src: 'https://www.card-gorilla.com/contents/detail/4307',
+      tiers: [{ prev: 300000, cap: null }, { prev: 600000, cap: null }, { prev: 1200000, cap: null }], excludes: ['discounted', 'loan', 'aptfee', 'tuition', 'utility', 'giftcard', 'fees'], b: [
+      { cats: ['subs'], rate: 0.1, minPrev: 300000, capByTier: [3000, 3000, 3000], label: '통신 10% (월 3천 원)' },
+      { cats: ['trans'], rate: 0.1, minPrev: 300000, capByTier: [5000, 5000, 5000], label: '교통 10% (월 5천 원)' },
+      { key: 'life', cats: ['food', 'cafe', 'conv'], rate: 0.1, minPrev: 600000, capByTier: [0, 5000, 5000], label: '식당·카페·편의점 10% (60만 원부터, 월 5천 원)' },
+      { cats: ['health'], merch: '약국', rate: 0.1, minPrev: 600000, shareCapWith: 'life', label: '약국 10%' }] },
+    { id: 'hana-moving-allday', issuer: '하나카드', name: 'MOVING카드 ALLDAY모드', asOf: '2026-07-01', src: 'https://biz.sbs.co.kr/amp/article/20000320013', verified: false,
+      prev: null, cap: 50000, excludes: ['giftcard', 'loan'], b: [
       { cats: ['shop', 'deliv'], rate: 0.02, label: '쇼핑·배달 2%' },
       { cats: ['trans'], rate: 0.03, label: '대중교통·택시 3%' }] },
-    { id: 'kb-mywesh', issuer: 'KB국민카드', name: 'My WE:SH 카드', prev: null, cap: null, b: [
-      { cats: ['food', 'conv'], rate: 0.1, label: '식당·편의점 10%' },
-      { cats: ['subs'], rate: 0.1, label: '휴대폰 요금 10%' },
-      { cats: ['subs'], merch: '넷플릭스|NETFLIX|유튜브|YOUTUBE|티빙|웨이브|왓챠|디즈니', rate: 0.3, label: 'OTT 30%' },
-      { cats: ['deliv', 'cafe'], rate: 0.05, label: '배달·카페 5% (먹는 데 선택)' }] },
-    { id: 'hyundai-alphabet-s', issuer: '현대카드', name: '알파벳카드S', prev: null, cap: null, b: [
+    { id: 'kb-mywesh', issuer: 'KB국민카드', name: 'My WE:SH 카드', asOf: '2025-05-09', src: 'https://www.card-gorilla.com/contents/detail/3821',
+      tiers: [{ prev: 400000, cap: null }, { prev: 800000, cap: null }], excludes: ['giftcard', 'loan'], b: [
+      { cats: ['food', 'conv'], rate: 0.1, minPrev: 400000, capByTier: [5000, 5000], perTxCap: 2500, label: '식당·편의점 10% (월 5천 원, 1회 2,500원)' },
+      { cats: ['subs'], rate: 0.1, minPrev: 400000, capByTier: [5000, 5000], perTxCap: 2500, label: '통신 10%' },
+      { cats: ['subs'], merch: OTT, rate: 0.3, minPrev: 400000, capByTier: [null, null], label: 'OTT 30% (한도 확인 필요)' }] },
+    { id: 'hyundai-alphabet-s', issuer: '현대카드', name: '알파벳카드S', asOf: '2026-07-01', src: 'https://www.card-gorilla.com/contents/detail/4288', verified: false,
+      prev: null, cap: null, excludes: ['giftcard', 'loan'], b: [
       { cats: ['shop', 'groc'], rate: 0.1, label: '온라인몰·마트·백화점 10%' },
       { cats: ['cafe', 'conv'], rate: 0.05, label: '카페·편의점 5%' },
       { cats: ['trans'], merch: '버스|지하철|티머니|교통', rate: 0.05, label: '대중교통 5%' }] },
-    { id: 'woori-jungseok2-super', issuer: '우리카드', name: '카드의정석2 SUPER', prev: 0, cap: 100000, b: [
-      { cats: ['*'], rate: 0.02, label: '어디서나 2% (월 10만 원까지)' }] },
+    { id: 'woori-jungseok2-super', issuer: '우리카드', name: '카드의정석2 SUPER', asOf: '2026-08-25', src: 'https://www.card-gorilla.com/contents/detail/4257',
+      tiers: [{ prev: 0, cap: 100000 }], excludes: [], b: [{ cats: ['*'], rate: 0.02, label: '어디서나 2% (월 10만 원까지)' }] },
   ];
-  // 카드마다 기준일·원본 (기획팀 검수 카탈로그로 갈아 끼울 자리). excludes: 실적에서 빠지는 것
-  //  discounted=할인받은 결제 통째, giftcard=상품권, utility=공과금·세금, insurance=보험, installfree=무이자 할부
-  //  countBy: 'approval'(승인 기준, 기본) / transitPrevPrev: 대중교통은 전전월 이용분이 실적에 들어감
-  for (const c of CATALOG) { c.asOf = c.asOf || AS_OF + '-01'; c.src = c.src || SRC; c.countBy = c.countBy || 'approval'; c.excludes = c.excludes || ['giftcard', 'utility', 'insurance']; }
-  const EXCL_RX = { giftcard: /상품권|기프트카드|선불|충전/i, utility: /국세|지방세|세금|공과금|관리비|전기요금|도시가스|수도요금|한국전력|아파트/i, insurance: /보험|생명|화재|손해/i };
-  function excluded(card, t) { // 이 결제가 이 카드 실적에서 빠지나
-    if (NO_PERF.has(t.cat)) return true;
-    const ex = card.excludes || [];
-    for (const k of ex) { if (EXCL_RX[k] && EXCL_RX[k].test(t.merchant || '')) return true; }
-    if (ex.includes('discounted') && rule(card, t)) return true;
-    return false;
+  const NO_BENEFIT = new Set(['loan', 'save', 'send', 'home']); // 실적·할인에서 흔히 빠지는 것 (공과금은 카드별 merch로)
+  const NO_PERF = new Set(['loan', 'save', 'send']); // 전월 실적에서 빠지는 것
+  const ONLINE_CATS = new Set(['shop', 'deliv', 'subs']);
+  // 정리: 옛 필드(prev, cap)와 새 필드(tiers)를 서로 채워 둠, 한도 공유 키
+  function prep(c) {
+    c.asOf = c.asOf || AS_OF + '-01'; c.src = c.src || SRC; c.countBy = c.countBy || 'approval';
+    c.excludes = c.excludes || ['giftcard', 'utility', 'insurance'];
+    if (c.tiers && c.tiers.length) { c.prev = c.tiers[0].prev; c.cap = c.tiers[0].cap; } else if (c.prev !== undefined) c.tiers = c.prev == null ? null : [{ prev: c.prev, cap: c.cap }];
+    c.b.forEach((r, i) => { r.key = r.key || 'b' + i; });
+    c.b.forEach((r) => { if (r.shareCapWith) { const t = c.b.find((x) => x.key === r.shareCapWith); if (t) r.capKey = t.key; } r.capKey = r.capKey || r.key; });
+    return c;
   }
+  CATALOG.forEach(prep);
+  const EXCL_RX = { giftcard: /상품권|기프트카드|선불|충전/i, utility: /국세|지방세|세금|공과금|전기요금|도시가스|수도요금|한국전력/i, aptfee: /관리비|아파트/i, insurance: /보험|생명|화재|손해/i, tuition: /등록금|학원|교육비/i, fees: /연회비|수수료|이자/i, loan: /대출|론|현금서비스/i };
   // 카드 정보 나이: 90일 넘으면 '오래된 정보', 180일 넘으면 추천에서 뺌
   function staleness(card, todayStr) {
     if (!card || !card.asOf) return { days: 0, old: false, out: false };
@@ -62,42 +74,92 @@
     return { days, old: days > 90, out: days > 180 };
   }
   const byId = (id) => CATALOG.find((c) => c.id === id) || null;
-  const NO_BENEFIT = new Set(['loan', 'save', 'send', 'home']); // 실적·할인에서 흔히 빠지는 것 (공과금은 카드별)
-  const NO_PERF = new Set(['loan', 'save', 'send']); // 전월 실적에서 빠지는 것
   const hourOf = (t) => (t && /^\d{1,2}:/.test(t) ? parseInt(t, 10) : null);
   const inHours = (h, [a, b]) => (h == null ? false : a < b ? h >= a && h < b : h >= a || h < b);
   const isWeekend = (d) => { const w = new Date(d + 'T00:00:00').getDay(); return w === 0 || w === 6; };
-  function rule(card, tx) { // 이 거래에 맞는 가장 큰 혜택 한 줄
-    if (!card || !tx || tx.amt <= 0) return null;
-    let best = null;
+  // 전월실적 구간 (−1 = 아무 구간도 못 넘음, tiers 없음 = null 미확인)
+  function tierOf(card, prevSpent) {
+    if (!card.tiers) return null;
+    let i = -1; card.tiers.forEach((t, k) => { if (prevSpent == null || prevSpent >= t.prev) i = k; }); return i;
+  }
+  // 이 거래에 맞는 혜택 줄 (구간 조건까지). prevSpent 모르면 조건은 건너뜀
+  function matches(card, tx, prevSpent) {
+    const out = [];
     for (const r of card.b) {
       const anyCat = r.cats.includes('*');
       if (!anyCat && !r.cats.includes(tx.cat)) continue;
       if (anyCat && NO_BENEFIT.has(tx.cat) && !r.merch) continue;
       if (r.merch && !new RegExp(r.merch, 'i').test(tx.merchant || '')) continue;
+      if (r.online && !ONLINE_CATS.has(tx.cat)) continue;
       if (r.hours && !inHours(hourOf(tx.time), r.hours)) continue;
       if (r.weekend && !isWeekend(tx.date)) continue;
-      if (!best || r.rate > best.rate) best = r;
+      if (r.minAmt && tx.amt < r.minAmt) continue;
+      if (r.minPrev && prevSpent != null && prevSpent < r.minPrev) continue;
+      out.push(r);
     }
+    return out;
+  }
+  function rule(card, tx, prevSpent) { // 가장 큰 요율 한 줄 (옛 쓰임새)
+    if (!card || !tx || tx.amt <= 0) return null;
+    let best = null; for (const r of matches(card, tx, prevSpent)) if (!best || r.rate > best.rate) best = r;
     return best;
   }
+  /* 한도까지 계산한 할인. st = {prevSpent, used:{capKey:원}, cnt:{key:회}, total:원} — 호출하면 st를 갱신한다(commit=true) */
+  function discount(card, tx, st = {}, commit = false) {
+    if (!card || !tx || tx.amt <= 0) return { r: null, disc: 0 };
+    const ti = tierOf(card, st.prevSpent);
+    if (ti === -1) return { r: null, disc: 0, notMet: true };
+    let top = { r: null, disc: 0, unknownCap: false };
+    for (const r of matches(card, tx, st.prevSpent)) {
+      if (r.maxPerMonth && ((st.cnt || {})[r.key] || 0) >= r.maxPerMonth) continue;
+      let d = Math.min(tx.amt, r.perTxBase || Infinity) * r.rate;
+      if (r.perTxCap) d = Math.min(d, r.perTxCap);
+      const grp = card.b.find((x) => x.key === r.capKey) || r;
+      const cap = grp.capByTier ? grp.capByTier[Math.max(0, ti ?? 0)] : undefined;
+      let unknownCap = false;
+      if (cap === 0 && grp.capByTier) d = 0; else if (cap != null) d = Math.min(d, Math.max(0, cap - ((st.used || {})[r.capKey] || 0))); else if (grp.capByTier) unknownCap = true;
+      const tc = card.tiers ? card.tiers[Math.max(0, ti ?? 0)]?.cap : card.cap;
+      if (tc) d = Math.min(d, Math.max(0, tc - (st.total || 0))); else if (tc == null && !grp.capByTier) unknownCap = true;
+      d = Math.floor(d);
+      if (d > top.disc || (!top.r && d >= 0)) top = { r, disc: d, unknownCap, capped: d < Math.floor(Math.min(tx.amt, r.perTxBase || Infinity) * r.rate) };
+    }
+    if (commit && top.r && top.disc > 0) { st.used = st.used || {}; st.cnt = st.cnt || {}; st.used[top.r.capKey] = (st.used[top.r.capKey] || 0) + top.disc; st.cnt[top.r.key] = (st.cnt[top.r.key] || 0) + 1; st.total = (st.total || 0) + top.disc; }
+    return top;
+  }
+  function excluded(card, t) { // 이 결제가 이 카드 실적에서 빠지나
+    if (NO_PERF.has(t.cat)) return true;
+    const ex = card.excludes || [];
+    for (const k of ex) { if (EXCL_RX[k] && EXCL_RX[k].test(t.merchant || '')) return true; }
+    if (ex.includes('discounted') && t._disc > 0) return true;
+    return false;
+  }
   const ymPrev = (ym) => { const [y, m] = ym.split('-').map(Number); return m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, '0')}`; };
+  // 한 달 결제를 순서대로 흘려 할인·실적을 계산 (할인받은 결제는 discounted 카드면 실적에서 뺌)
+  function simulate(card, arr, prevSpent) {
+    const st = { prevSpent, used: {}, cnt: {}, total: 0 }; let spent = 0, out = 0, earned = 0;
+    for (const t of [...arr].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))) {
+      const d = discount(card, t, st, true);
+      earned += d.disc;
+      if (excluded(card, { ...t, _disc: d.disc })) out += t.amt; else spent += t.amt;
+    }
+    return { spent, out, earned, st };
+  }
   // 카드 하나의 이번 달: 전월 실적 충족, 이번 달 실적, 받은 혜택(한도 적용)
   function month(card, accId, txs, ym) {
-    const mine = (y) => txs.filter((t) => t.acc === accId && t.t === 'spend' && t.date.slice(0, 7) === y && !t.canceledBy && !t.deleted);
-    const spends = (y) => mine(y).filter((t) => !excluded(card, t));
-    const sum = (a) => a.reduce((s, t) => s + t.amt, 0);
-    const prevSpent = sum(spends(ymPrev(ym))), thisArr = mine(ym), counted = thisArr.filter((t) => !excluded(card, t)), spent = sum(counted), out = sum(thisArr) - spent;
-    const met = card.prev == null ? null : prevSpent >= card.prev;
-    let earned = 0;
-    if (met !== false) for (const t of thisArr) { const r = rule(card, t); if (r) earned += t.amt * r.rate; }
-    if (card.cap) earned = Math.min(earned, card.cap);
-    return { prevSpent, spent, out, met, earned: Math.round(earned), toGo: card.prev ? Math.max(0, card.prev - spent) : 0 };
+    const mine = (y) => txs.filter((t) => t.acc === accId && t.t === 'spend' && (t.date || '').slice(0, 7) === y && !t.canceledBy && !t.deleted);
+    const pm = ymPrev(ym), pp = simulate(card, mine(pm), null);
+    const prevSpent = pp.spent;
+    const known = card.tiers != null;
+    const cur = simulate(card, mine(ym), known ? prevSpent : null);
+    const met = !known ? null : tierOf(card, prevSpent) >= 0;
+    const tier = known ? tierOf(card, prevSpent) : null;
+    const target = known ? (card.tiers.find((t) => t.prev > cur.spent) || {}).prev || 0 : 0;
+    return { prevSpent, spent: cur.spent, out: cur.out, met, tier, earned: Math.round(met === false ? 0 : cur.earned), used: cur.st.used, cnt: cur.st.cnt, total: cur.st.total, target, toGo: card.prev ? Math.max(0, card.prev - cur.spent) : 0 };
   }
   // 등록한 카드들 중 이 거래에 가장 좋은 카드 (전월 실적 못 채운 카드는 뺌)
   function best(cards, tx) {
     let top = null;
-    for (const c of cards) { if (c.met === false) continue; const r = rule(c.card, tx); if (r && (!top || r.rate > top.rate)) top = { ...c, rate: r.rate, label: r.label }; }
+    for (const c of cards) { if (c.met === false) continue; const r = rule(c.card, tx, c.prevSpent); if (r && (!top || r.rate > top.rate)) top = { ...c, rate: r.rate, label: r.label }; }
     return top;
   }
   // 놓친 혜택: 이번 달 카드 결제마다 (가장 좋은 카드 혜택 − 실제 낸 카드 혜택)
@@ -107,12 +169,12 @@
       if (t.t !== 'spend' || t.date.slice(0, 7) !== ym) continue;
       const mine = cards.find((c) => c.accId === t.acc); if (!mine) continue;
       const b = best(cards, t); if (!b || b.accId === t.acc) continue;
-      const r0 = mine.met === false ? 0 : rule(mine.card, t)?.rate || 0;
+      const r0 = mine.met === false ? 0 : rule(mine.card, t, mine.prevSpent)?.rate || 0;
       const gain = Math.round(t.amt * (b.rate - r0)); if (gain <= 0) continue;
       sum += gain; by[b.accId] = (by[b.accId] || 0) + gain;
     }
     return { sum, by };
   }
-  const api = { CATALOG, AS_OF, SRC, byId, rule, month, best, missed, excluded, staleness, NO_BENEFIT, NO_PERF };
+  const api = { CATALOG, AS_OF, SRC, byId, rule, matches, discount, tierOf, simulate, month, best, missed, excluded, staleness, prep, NO_BENEFIT, NO_PERF };
   if (typeof module !== 'undefined') module.exports = api; else root.GGBCards = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -744,6 +744,9 @@ body:has(.instbar)::after{content:'';display:block;height:84px}
 .todo-row .tn{flex:1;display:grid;line-height:1.3;min-width:0}.todo-row .tn b{font-size:15.5px;font-weight:700}.todo-row .tn small{color:var(--t3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .todo-row>svg{width:18px;height:18px;color:var(--t3)}
 .peekc .pk-say{flex:1;border:0;background:none;color:var(--t1);text-align:left;font:600 15px/1.4 var(--font);padding:14px 0}
+.peekc.pk2 .pk-say{display:flex;align-items:center;gap:12px}
+.peekc.pk2 .pk-l{flex:1;display:grid;gap:2px}.peekc.pk2 .pk-l small{font:600 11.5px var(--font);color:var(--t3)}.peekc.pk2 .pk-l b{font:750 15px var(--font)}
+.peekc.pk2 .pk-r{display:grid;justify-items:end;gap:2px}.peekc.pk2 em{font:800 22px/1 var(--num);font-style:normal}.peekc.pk2 em.sun{color:var(--accent,#ffc21a)}.peekc.pk2 i{font:600 11px var(--font);font-style:normal;color:var(--t3)}
 .peekc .pk-x{border:0;background:none;color:var(--t3);width:36px;height:36px;display:grid;place-items:center;border-radius:10px}
 .pulse2{animation:pl 1s cubic-bezier(.23,1,.32,1) 2}@keyframes pl{50%{box-shadow:inset 0 0 0 1.5px var(--t1)}}
 .tl .sec{display:flex;justify-content:space-between;align-items:baseline;margin:20px 6px 8px;color:var(--t3);font-size:12.5px;font-weight:700}
@@ -903,6 +906,10 @@ html,body{overflow-x:clip}
 .paygo-save .num{font:800 40px/1 var(--num)}.paygo-save small{font:700 16px var(--font);margin-left:4px;color:var(--ink2)}
 .paygo .pay-steps{text-align:left}
 @media (prefers-reduced-motion:reduce){.pay-card,.paygo-art .fx-art{animation:none}.pay-bar i.new{transition:none}}
+.paypeek{position:fixed;right:16px;left:16px;max-width:420px;margin-left:auto;z-index:60;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border:0;border-radius:22px;background:var(--s2,#212027);color:var(--t1,#f4f4f5);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px var(--hair,rgba(255,255,255,.08));text-align:left;font:inherit;touch-action:none}
+.paypeek .pp-hd{width:44px;height:44px;border-radius:14px;background:#f4f4f5;display:grid;place-items:end center;overflow:hidden;flex:none}.paypeek .pp-hd svg{width:40px;height:auto;margin-bottom:-6px}
+.paypeek .pp-l{flex:1;display:grid;gap:2px;min-width:0}.paypeek .pp-l small{font:600 11.5px var(--font);color:var(--t3,#a1a1aa)}.paypeek .pp-l b{font:750 15px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.paypeek .pp-r{display:grid;justify-items:end;gap:2px}.paypeek em{font:800 22px/1 var(--num);font-style:normal}.paypeek i{font:600 11px var(--font);font-style:normal;color:var(--t3,#a1a1aa)}
 </style>
 </head>
 <body>

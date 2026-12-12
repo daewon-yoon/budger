@@ -37,34 +37,34 @@
     return { mean, sd };
   }
   // 다음 달 이 카드로 받을 혜택 B: 최근 3개월 (그 카드 기록, 없으면 내 지출 전체) 혜택 대상 × 요율, 한도까지
-  function nextBenefit(card, accId, txs, ym) {
+  function nextBenefit(card, accId, txs, ym, prevAt) {
     const yms = [1, 2, 3].map((n) => { const [y, m] = ym.split('-').map(Number); const d = new Date(y, m - 1 - n, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
     const sp = txs.filter((t) => t.t === 'spend' && !t.deleted && !t.canceledBy && yms.includes((t.date || '').slice(0, 7)));
     const own = sp.filter((t) => t.acc === accId), use = own.length >= 5 ? own : sp;
-    let v = 0; for (const t of use) { const r = CC.rule(card, t); if (r) v += t.amt * r.rate; }
-    v /= 3; if (card.cap) v = Math.min(v, card.cap);
+    let v = 0; for (const y of yms) v += CC.simulate(card, use.filter((t) => t.date.slice(0, 7) === y), prevAt != null ? prevAt : null).earned;
+    v /= 3;
     return Math.round(v);
   }
 
   /* 카드 하나로 x원 낼 때 (지갑 w로 내면 가맹점 이름에 지갑을 붙여 혜택 규칙을 봄) */
   function cardPart(c, x, ctx, wallet) {
     const tx = { t: 'spend', amt: x, cat: ctx.cat, merchant: [wallet, ctx.merchant].filter(Boolean).join(' '), date: ctx.date, time: ctx.time };
-    const card = c.card, r = c.met === false ? null : CC.rule(card, tx);
-    let disc = r ? x * r.rate : 0, capped = false;
-    if (r && card.cap) { const left = Math.max(0, card.cap - (c.earned || 0)); if (disc > left) { disc = left; capped = true; } }
-    disc = Math.floor(disc);
-    const counted = CC.excluded(card, tx) || (disc > 0 && (card.excludes || []).includes('discounted')) ? 0 : x;
-    // 실적 가치 = B × [P(넘김 | 포함) − P(넘김 | 미포함)]
-    let perf = 0, crosses = false, pWith = 0, pWo = 0;
-    if (card.prev > 0 && c.spent < card.prev && counted > 0) {
-      pWo = pReach(card.prev - c.spent, c.vel, ctx.daysLeft); pWith = pReach(card.prev - c.spent - counted, c.vel, ctx.daysLeft);
-      perf = (c.nextB || 0) * (pWith - pWo); crosses = c.spent + counted >= card.prev;
+    const card = c.card;
+    const d = c.met === false ? { r: null, disc: 0 } : CC.discount(card, tx, { prevSpent: c.prevSpent != null ? c.prevSpent : null, used: c.used || {}, cnt: c.cnt || {}, total: c.total != null ? c.total : c.earned || 0 });
+    const r = d.r, disc = d.disc || 0, capped = !!d.capped && disc > 0;
+    const counted = CC.excluded(card, { ...tx, _disc: disc }) ? 0 : x;
+    // 실적 가치 = B × [P(다음 구간 넘김 | 포함) − P(… | 미포함)]
+    const target = (card.tiers && (card.tiers.find((t) => t.prev > c.spent) || {}).prev) || card.prev || 0;
+    let perf = 0, crosses = false;
+    if (target > 0 && c.spent < target && counted > 0) {
+      const pWo = pReach(target - c.spent, c.vel, ctx.daysLeft), pWith = pReach(target - c.spent - counted, c.vel, ctx.daysLeft);
+      perf = (c.nextB || 0) * (pWith - pWo); crosses = c.spent + counted >= target;
     }
     const pts = Math.floor(x * (card.pointRate || 0));
-    const unverified = card.prev == null || (r && card.cap == null);
+    const unverified = card.verified === false || card.tiers == null || (disc > 0 && d.unknownCap);
     const risk = unverified && disc ? Math.round(disc * 0.1) : 0;
     const ded = ctx.taxOver ? x * ((c.debit ? DEBIT : CREDIT) - CREDIT) * ctx.marginal : 0;
-    return { disc, perf, pts, risk, ded, r, capped, counted, crosses, unverified, toGo: card.prev ? Math.max(0, card.prev - c.spent - counted) : 0, discountedOut: (card.excludes || []).includes('discounted') && disc > 0 };
+    return { disc, perf, pts, risk, ded, r, capped, counted, crosses, unverified, target, toGo: target ? Math.max(0, target - c.spent - counted) : 0, discountedOut: (card.excludes || []).includes('discounted') && disc > 0 };
   }
 
   function advise(input) {
@@ -155,9 +155,9 @@
         steps.push({ kind: 'card', name: nm, accId: p.card.accId, pay: p.rest, save: k.disc, line: `${pre}${nm}${k.disc ? ` → ${won(k.disc)} 할인` : p.card.met === false ? ' · 이번 달은 실적 못 채워 할인 없음' : ' · 할인 없음'}` });
         if (k.r && k.disc) why.push(k.r.label);
         if (k.capped) why.push('이번 달 할인 한도 끝까지');
-        if (p.card.card.prev > 0) {
-          if (k.crosses) why.push(`실적 채워져요 (${Math.round(p.card.card.prev / 10000)}만 원)`);
-          else if (k.counted && p.card.spent < p.card.card.prev) why.push(`실적 ${Math.round(p.card.card.prev / 10000)}만까지 ${won(k.toGo)} 남음`);
+        if (k.target > 0) {
+          if (k.crosses) why.push(`실적 채워져요 (${Math.round(k.target / 10000)}만 원)`);
+          else if (k.counted && p.card.spent < k.target) why.push(`실적 ${Math.round(k.target / 10000)}만까지 ${won(k.toGo)} 남음`);
           if (k.discountedOut) why.push('할인받은 결제는 실적에서 빠져요');
         }
         if (k.perf >= 100) why.push(`다음 달 혜택 지키는 값 약 ${won(k.perf)}`);
@@ -169,7 +169,7 @@
       if (p.localDed >= 50) why.push(`공제 +약 ${won(p.localDed)} (지역화폐 30%)`);
       return {
         steps, why, tags, save: Math.round(p.now), score: Math.round(p.score), perf: Math.round(p.part?.perf || 0), crosses: !!p.part?.crosses,
-        card: p.card ? { accId: p.card.accId, name: p.card.name, id: p.card.card.id, prev: p.card.card.prev, spent: p.card.spent, counted: p.part.counted, asOf: p.card.card.asOf, src: p.card.card.src } : null,
+        card: p.card ? { accId: p.card.accId, name: p.card.name, id: p.card.card.id, prev: p.part.target || p.card.card.prev, spent: p.card.spent, counted: p.part.counted, asOf: p.card.card.asOf, src: p.card.card.src } : null,
         local: p.lo ? { accId: p.lo.accId, name: p.lo.name } : null, coupon: p.cp ? { id: p.cp.id, name: p.cp.name } : null, wallet: p.wallet || null,
         head: steps.length === 1 ? steps[0].name : steps.map((s) => s.name).join(' + '),
       };

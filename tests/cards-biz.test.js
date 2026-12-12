@@ -2,7 +2,15 @@ const C = require('../cards.js'), B = require('../biz.js');
 let f = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) f++; };
 const gd = C.byId('kb-goodday'), wo = C.byId('woori-jungseok2-super'), mr = C.byId('shinhan-mrlife');
 ok(C.rule(gd, { cat: 'cafe', amt: 5000, date: '2026-12-09' }).rate === 0.1, 'goodday cafe 10%');
-ok(C.rule(mr, { cat: 'food', amt: 1, date: '2026-12-09', time: '22:10' }).rate === 0.1 && !C.rule(mr, { cat: 'food', amt: 1, date: '2026-12-09', time: '13:00' }), 'mrlife night only');
+ok(C.rule(mr, { cat: 'food', amt: 1, date: '2026-12-09', time: '22:10' }).rate === 0.1 && C.rule(mr, { cat: 'food', amt: 1, date: '2026-12-09', time: '13:00' }).label.startsWith('TIME'), 'mrlife TIME 낮·Night 밤');
+// 새 스키마: 굿데이 식당 10%는 전월 60만부터·월 5천 원
+ok(C.discount(gd, { cat: 'food', amt: 20000, date: '2026-12-09' }, { prevSpent: 400000 }).disc === 0 && C.discount(gd, { cat: 'trans', amt: 20000, date: '2026-12-09' }, { prevSpent: 400000 }).disc === 2000, 'goodday minPrev');
+ok(C.discount(gd, { cat: 'food', amt: 80000, date: '2026-12-09' }, { prevSpent: 700000 }).disc === 5000, 'goodday cap 5천');
+ok(C.discount(gd, { cat: 'health', merchant: '온누리약국', amt: 30000, date: '2026-12-09' }, { prevSpent: 700000, used: { life: 4000 } }).disc === 1000, '약국은 생활 한도 공유');
+const hd = C.byId('bc-kbank-hidden');
+ok(C.discount(hd, { cat: 'shop', merchant: '네이버페이 쿠팡', amt: 90000, date: '2026-12-09' }, { prevSpent: 500000 }).disc === 3000 && C.discount(hd, { cat: 'shop', merchant: '네이버페이', amt: 9000, date: '2026-12-09' }, { prevSpent: 500000 }).disc === 0 && C.discount(hd, { cat: 'conv', merchant: '카카오페이', amt: 20000, date: '2026-12-09' }, { prevSpent: 500000 }).disc === 0, 'hidden 1회 3천·1만 이상·온라인만');
+const m2 = C.month(gd, 'x', [{ acc: 'x', t: 'spend', date: '2026-11-03', amt: 700000, cat: 'shop', merchant: '쿠팡' }, { acc: 'x', t: 'spend', date: '2026-12-03', amt: 30000, cat: 'food', merchant: '식당' }, { acc: 'x', t: 'spend', date: '2026-12-04', amt: 100000, cat: 'shop', merchant: '쿠팡' }], '2026-12');
+ok(m2.earned === 3000 && m2.spent === 100000 && m2.out === 30000, 'goodday 할인받은 결제는 실적 제외 ' + JSON.stringify([m2.earned, m2.spent, m2.out]));
 ok(C.rule(mr, { cat: 'groc', amt: 1, date: '2026-12-12' }) && !C.rule(mr, { cat: 'groc', amt: 1, date: '2026-12-10' }), 'weekend mart');
 ok(!C.rule(wo, { cat: 'loan', amt: 1000, date: '2026-12-10' }), 'loan no benefit');
 const txs = [{ acc: 'k', t: 'spend', amt: 700000, cat: 'shop', date: '2026-11-05' }, { acc: 'k', t: 'spend', amt: 20000, cat: 'cafe', date: '2026-12-02' }, { acc: 'w', t: 'spend', amt: 30000, cat: 'food', date: '2026-12-03' }];
