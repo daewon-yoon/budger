@@ -96,6 +96,9 @@ const P = {
   cart: '<circle cx="9" cy="20" r="1.3"/><circle cx="18" cy="20" r="1.3"/><path d="M2 3h3l2.7 12.4a1 1 0 0 0 1 .8h9.6a1 1 0 0 0 1-.8L21 7H6"/>',
   clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  alert: '<path d="M12 4 2.8 20h18.4z"/><path d="M12 10v4.5M12 17.2v.3"/>',
+  tag: '<path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.2 6.2a1.4 1.4 0 0 1-2 0z"/><circle cx="8" cy="8" r="1.3"/>',
+  calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   copy: '<rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/>',
   share: '<path d="M12 3v13M7 8l5-5 5 5M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>',
   phone: '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/>',
@@ -490,6 +493,7 @@ function peekLine() {
   if (S.peekDay === today() || UI.peekGone) return null;
   const clp = clPeek(); if (clp) return clp;
   const pp = payPeek(); if (pp) return pp;
+  if (window.GGBTips) { const tp = GGBTips.firstNotice(myTips(), today(), S.tipSeen || []); if (tp) { (S.tipSeen ||= []).push(tp.id); save(false); return { text: tp.head, act: 'tips' }; } }
   const cc = completeness();
   const q = cc.items.find((i) => i.kind === 'quiet'); if (q) return { text: q.text, say: '뭐 놓친 거 없어?' };
   const miss = cc.items.find((i) => i.kind === 'recur' || i.kind === 'loan' || i.kind === 'gap'); if (miss) return { text: miss.text, say: '뭐 놓친 거 없어?' };
@@ -667,6 +671,39 @@ function finCards() {
 /* 세금: 직장인(연말정산) / 사업자(부가세·종소세·신고 일정) */
 /* 사업용으로 켠 카드·통장의 기록은(한 건씩 끈 것 빼고) 사업 경비·매출로 */
 const bizTx = () => myTx().map((t) => (t.biz === undefined && acc(t.acc)?.biz && t.t !== 'xfer' ? { ...t, biz: true } : t));
+/* ───── 절세팁 (tips.js): 사람들이 실제로 쓰는 방법 중 내 데이터가 맞는 것만 ───── */
+function tipsCtx() {
+  const wed = (S.events || []).filter((e) => !e.deleted && e.kind === 'wedding').map((e) => e.date).sort().pop() || null;
+  const y = today().slice(0, 4);
+  return { today: today(), couple: couple(), me: { name: '나', gross: S.tax.gross || 0 }, partner: { name: pName(), gross: S.tax.pgross || 0 }, children: S.tax.children || 0, biz: S.biz, wedding: wed,
+    txs: myTx().map((t) => (acc(t.acc)?.biz ? { ...t, bizAcc: true } : t)), bizCost: S.biz?.on ? bizTx().filter((t) => t.t !== 'in' && t.date.slice(0, 4) === y).reduce((a, t) => a + t.amt, 0) : 0, assets: S.assets || [] };
+}
+const myTips = () => (window.GGBTips ? GGBTips.select(tipsCtx()) : []);
+function tipsEntry() {
+  const L = myTips(); if (!L.length) return '';
+  return `<button class="tipin" data-act="tips"><span class="row1"><b>절세팁 <span class="num">${L.length}</span></b><small>나한테 맞는 것만</small>${ic('right', 's')}</span><span class="stack"><i></i><i></i><span>${esc(L[0].head)}</span></span></button>`;
+}
+const TIP_FOOT = '<p class="tipfoot">버저는 알려 드리기만 해요. 신고는 홈택스에서.</p>';
+function sheetTips() {
+  const L = myTips(), by = {};
+  for (const t of L) (by[GGBTips.groupOf(t)] ||= []).push(t);
+  const ask = couple() && !S.tax.pgross ? `<div class="tipask"><span>${esc(pName())}님 총급여를 넣으면 카드·병원비를 누구 쪽으로 몰지 알려 드려요</span><input class="input" id="pgIn" inputmode="numeric" placeholder="예: 4000만"><button class="btn" data-act="pgross-save">넣기</button></div>` : '';
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">절세팁 <small class="num">${L.length}</small></h3>${ask}
+    ${L.length ? GGBTips.GROUPS.filter((g) => by[g]).map((g) => `<h2>${g}</h2>${by[g].map((t) => `<button class="tipcard" data-tip="${t.id}"><small>${esc(t.who)}</small><b>${esc(t.head)}</b>${t.mine ? `<span>${esc(t.mine)}</span>` : ''}</button>`).join('')}`).join('') : '<p class="quiet">아직 맞는 팁이 없어요. 총급여·결혼한 날·사업자 정보가 있으면 맞는 팁이 생겨요.</p>'}
+    ${TIP_FOOT}`);
+}
+const TIP_BTN = [[/달력|마감일/, 'tip-cal', 'calendar', '달력에'], [/축의금 목록/, 'tip-gifts', 'list', '축의금 목록'], [/꼬리표|"가족 대출"|가족 대출/, 'tip-famloan', 'tag', '가족 대출'], [/묶음 내보내기|묶어 저장/, 'csv', 'down', '내보내기']];
+function sheetTip(id) {
+  const t = myTips().find((x) => x.id === id) || (GGBTips.TIPS.find((x) => x.id === id) && { ...GGBTips.TIPS.find((x) => x.id === id), mine: '' }); if (!t) return;
+  const src = (t.src || [])[0] || '', host = src ? (src.match(/\/\/([^/]+)/) || [])[1]?.replace(/^www\./, '') : '';
+  const srcName = { 'hankyung.com': '한국경제', 'card-gorilla.com': '카드고릴라', 'valuetax.co.kr': '밸류택스', 'help.3o3.co.kr': '삼쩜삼 도움말' }[host] || host;
+  openSheet(`<p class="small muted">${esc(t.group)} · ${esc(t.who)}</p><h3 id="sheetTitle" class="tiphead">${esc(t.head)}</h3>
+    ${t.mine ? `<p class="tipmine">${esc(t.mine)}</p>` : ''}
+    ${(t.how || []).length ? `<ol class="tiphow">${t.how.map((h, i) => { const b = TIP_BTN.find(([re]) => re.test(h)); return `<li><span class="n">${i + 1}</span><span class="grow">${esc(h)}</span>${b ? `<button class="tipbtn" data-act="${b[1]}" data-tipid="${t.id}">${ic(b[2], 's')}${b[3]}</button>` : ''}</li>`; }).join('')}</ol>` : ''}
+    ${t.care ? `<p class="tipcare">${ic('alert', 's')}${esc(t.care)}</p>` : ''}
+    <p class="tipsrc">${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">${esc(srcName)}</a> · ` : ''}${GGBTips.AS_OF.slice(0, 7).replace('-', '.')}<button class="ib" data-act="tip-copy" data-tipid="${t.id}" aria-label="요약 복사">${ic('copy', 's')}</button></p>
+    ${TIP_FOOT}`);
+}
 function finTax(e) {
   const BZ = window.GGBBiz, on = !!S.biz?.on;
   const seg = `<div class="seg" role="group" aria-label="세금 종류" style="margin-bottom:10px"><button data-act="tax-emp" aria-pressed="${!on}">직장인</button><button data-act="tax-biz" aria-pressed="${on}">개인사업자</button></div>`;
@@ -750,7 +787,7 @@ function viewFin() {
   // 빚
   const loanSec = loans.length ? `<p class="fx-sec">빚 <span>${manOf(loans.reduce((x, l) => x + l.bal, 0))}</span></p><div class="fx-list">${loans.map((l) => { const r = loanRow(l), nx = loanNext(l); return `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic(l.kind === 'mortgage' || l.kind === 'jeonse' ? 'home' : 'bank', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>${md(nx)} · ${manOf(r.pay)}</small></span><em>${manOf(l.bal)}</em></button>`; }).join('')}</div>` : '';
   // 세금
-  const taxSec = taxOn ? `<p class="fx-sec">세금 <button class="fx-chip txt" data-act="tax-pick">${S.biz?.on ? '개인사업자' : '직장인'}</button></p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, '').replace(/<div class="seg" role="group" aria-label="세금 종류"[^]*?<\/div>/, '')}` : '';
+  const taxSec = taxOn ? `<p class="fx-sec">세금 <button class="fx-chip txt" data-act="tax-pick">${S.biz?.on ? '개인사업자' : '직장인'}</button></p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, '').replace(/<div class="seg" role="group" aria-label="세금 종류"[^]*?<\/div>/, '')}${tipsEntry()}` : '';
   return `${hero}${myMoney}${cardSec}${goalSec}${loanSec}${taxSec}${moreTiles(goals, loans, taxOn, !mine.some((a) => a.kind !== 'card'), !cards.length)}<div class="bbar-sp"></div>`;
 }
 /* 아직 없는 것만 작은 타일로 */
@@ -1397,7 +1434,7 @@ function txRow(t) {
   const initial = (c.name || '?').slice(0, 1);
   return `<button class="tx" data-tx="${esc(t.id)}" ${mine ? '' : 'data-partner="1"'}>
     <span class="tile">${hidden ? ic('lock') : ic(tileIc(t))}${couple() ? `<i class="who" style="background:${whoColor}"></i>` : ''}</span>
-    <span class="t"><b>${title}</b><span>${visIc}${sub}</span>${mine && !hidden ? bizMemo(t, a) : ''}</span>
+    <span class="t"><b>${title}</b><span>${visIc}${sub}</span>${mine && !hidden ? bizMemo(t, a) : ''}${mine && !hidden && (t.t === 'in' || t.t === 'out') && t.amt >= 1e7 && window.GGBTips && GGBTips.FAMILY.test(t.merchant || '') ? `<em class="tippill" data-tipopen="family-loan" role="button" tabindex="0">가족에게 빌린 돈이면 이렇게 해요 ${ic('right', 's')}</em>` : ''}</span>
     <span class="a ${cls}">${sign}${won(t.amt)}${t.forUs ? `<small>${esc(usName())}</small>` : ''}</span>
   </button>`;
 }
@@ -2049,7 +2086,7 @@ async function linkGo() {
 }
 
 /* ───── 공유 달력: 기념일·생일·여행·큰 지출 예정 (우리 탭 맨 위) ───── */
-const EV_KIND = { anniv: '기념일', birthday: '생일', trip: '여행', plan: '큰 지출' };
+const EV_KIND = { anniv: '기념일', wedding: '결혼·혼인신고', birthday: '생일', trip: '여행', plan: '큰 지출' };
 function nextOcc(e, from) {
   if (!e.yearly) return e.date;
   let d = from.slice(0, 4) + e.date.slice(4);
@@ -2606,6 +2643,7 @@ function toTx(p) {
   const tx = { id: uid(), t, amt: p.amt, date: p.date, time: p.time, merchant: p.merchant, memo: p.install ? `${p.install}개월 할부` : '', cat: guessCat(p.merchant, t), acc: accId, to: '', forUs: acc(accId)?.owner === 'us', src: 'sms', raw: p.raw, install: p.install, appr: p.appr || '', wallet: p.wallet || '', issuer: p.issuer || '', created: Date.now(), updated: Date.now() };
   if (t === 'charge') { const la = S.accs.find((a) => a.kind === 'local'); tx.to = la?.id; tx.acc = S.accs.find((a) => a.kind === 'bank')?.id; tx.bonus = Math.round((p.amt * (la?.rate || 0)) / 100); tx.cat = 'etc'; tx.merchant = tx.merchant || `${p.issuer} 충전`; }
   if (p.local) tx.local = true;
+  if ((S.famLoan || []).includes(tx.merchant)) tx.memo = (tx.memo ? tx.memo + ' · ' : '') + '가족 대출';
   linkCancel(tx);
   tx.forUs = guessForUs(tx.merchant, tx.forUs);
   tx.share = tx.forUs ? 'full' : defaultShare(tx.cat, tx.acc);
@@ -3264,7 +3302,7 @@ function afterRender() {
 }
 document.addEventListener('click', async (e) => {
   if (UI.lp && e.target.closest('#bzTile')) { UI.lp = false; return; }
-  const el = e.target.closest('[data-taxcheck],button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2');
+  const el = e.target.closest('[data-taxcheck],[data-tipopen],button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2');
   if (!el) return;
   if (UI.bzOut && el.closest('#bzTarget')) setTimeout(() => bzIn(completeness().missing === 0), 120);
   if (el.dataset.calday) { UI.cal = false; UI.jump = el.dataset.calday; render(); return; }
@@ -3289,6 +3327,8 @@ document.addEventListener('click', async (e) => {
   if (d.impacc) { sheet.dataset.impacc = d.impacc; $$('[data-impacc]').forEach((b) => b.setAttribute('aria-pressed', b === el)); const f = $('#impFile')?.files?.[0]; if (f) readImport(f); return; }
   if (d.key) { feedKey(d.key); return; }
   if (d.pkey) { payKey(d.pkey); return; }
+  if (d.tipopen) { e.stopPropagation(); e.preventDefault(); sheetTip(d.tipopen); return; }
+  if (d.tip) { sheetTip(d.tip); return; }
   if (d.taxcheck) { e.stopPropagation(); e.preventDefault(); const t = S.txs.find((x) => x.id === d.taxcheck); if (t) { const m = GGBBiz.classifyExpense(t, acc(t.acc), GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); const txt = `${t.date} ${t.merchant || ''} ${won(t.amt)} · ${acc(t.acc)?.name || ''}\n메모: ${m ? m.line : ''}\n확인할 것: 이 지출의 사업 관련 비율과 증빙\n(${GGBTax.RULES.year}년 귀속 규칙 기준 일반 정보)`; navigator.clipboard?.writeText(txt).then(() => toast('요약을 복사했어요'), () => toast('복사하지 못했어요')); } return; }
   if (d.pplace) { PY.place = d.pplace; PY.guessed = false; $('#payGuess')?.remove(); $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', b === el)); payRender(); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
@@ -3471,6 +3511,12 @@ document.addEventListener('click', async (e) => {
       if (!cc) setTimeout(() => { sheetAcc(a.id); const cu = $('#aCustF'); if (cu) cu.open = true; }, 300); else toast('등록했어요. 실적과 혜택을 챙길게요');
       break; }
     case 'tax-pick': sheetTaxPick(); break;
+    case 'tips': sheetTips(); break;
+    case 'pgross-save': { const v = GGBCore.parseAmount($('#pgIn')?.value || ''); const n = v ? v.amt || v : 0; if (n > 0) { S.tax.pgross = n; save(false); sheetTips(); } else toast('금액을 적어 주세요'); break; }
+    case 'tip-cal': { const t = GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); closeSheet(); EF = { id: uid(), title: t ? t.head.slice(0, 30) : '', date: today(), kind: 'plan', yearly: false, amt: 0, _new: true, _keep: true }; sheetEvent(); break; }
+    case 'tip-gifts': closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = '축의'; render(); break;
+    case 'tip-famloan': { const fam = myTx().filter((x) => (x.t === 'in' || x.t === 'out') && GGBTips.FAMILY.test(x.merchant || '')); const names = [...new Set(fam.map((x) => x.merchant))]; S.famLoan = [...new Set([...(S.famLoan || []), ...names])]; let n = 0; for (const x of fam) if (!/가족 대출/.test(x.memo || '')) { x.memo = (x.memo ? x.memo + ' · ' : '') + '가족 대출'; x.updated = Date.now(); n++; } save(); toast(names.length ? `${names.join('·')} 이체에 '가족 대출' 꼬리표를 달았어요${n ? ` (${n}건)` : ''}` : '가족 이름 이체가 아직 없어요'); break; }
+    case 'tip-copy': { const t = myTips().find((x) => x.id === el.dataset.tipid) || GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); if (t) navigator.clipboard?.writeText([t.head, t.mine, ...(t.how || []).map((h, i) => `${i + 1}. ${h}`), t.care ? '주의: ' + t.care : '', (t.src || [])[0] || ''].filter(Boolean).join('\n')).then(() => toast('요약을 복사했어요'), () => {}); break; }
     case 'tax-emp-go': closeSheet(); S.biz = { ...(S.biz || {}), on: false }; save(false); setTimeout(() => badgerSay('연말정산 얼마나 받을까?'), 250); break;
     case 'tax-biz-go': S.biz = { type: 'general', sector: 'retail', ...(S.biz || {}), on: true }; save(false); render(); sheetBiz(); break;
     case 'acc-save': {

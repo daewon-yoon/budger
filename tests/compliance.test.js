@@ -2,7 +2,7 @@
 // '세무사'는 '세무사 확인' 칩에만 허용. 상품 권유(IRP·연금저축·ISA) 문구 금지.
 const fs = require('fs'), path = require('path'), T = require('../tax.js');
 const C = T.RULES.compliance; let bad = 0;
-const files = ['app.js', 'index.html', 'landing.html', 'privacy.html', 'biz.js', 'tax.js', 'advisor.js', 'cards.js', 'api/badger.js', 'get/index.html'].filter((f) => fs.existsSync(path.join(__dirname, '..', f)));
+const files = ['app.js', 'index.html', 'landing.html', 'privacy.html', 'biz.js', 'tax.js', 'advisor.js', 'tips.js', 'cards.js', 'api/badger.js', 'get/index.html'].filter((f) => fs.existsSync(path.join(__dirname, '..', f)));
 for (const f of files) {
   let src = fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
   if (f === 'tax.js') src = src.replace(/"compliance":\s*\{[^}]*\}/, ''); // 금지어 목록 자체는 빼고
