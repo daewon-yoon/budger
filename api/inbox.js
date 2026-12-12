@@ -5,7 +5,7 @@
    - Supabase 키는 Vercel 환경변수(SUPABASE_URL, SUPABASE_ANON_KEY)에만. */
 const { webcrypto } = require('crypto');
 const subtle = webcrypto.subtle;
-const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https://budger-eta.vercel.app').split(',');
+const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https://budger-eta.vercel.app,https://mybudger.vercel.app').split(',');
 const MONEY = (t) => /[0-9][0-9,]*\s*원|[0-9.]+\s*만\s*원/.test(t) && /승인|결제|취소|입금|출금|이체|송금|충전|사용|일시불|할부|납부|환불/.test(t);
 const b64 = (buf) => Buffer.from(new Uint8Array(buf)).toString('base64');
 

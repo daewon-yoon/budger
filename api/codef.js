@@ -5,7 +5,7 @@
    - 계좌번호는 거래 조회 때만 CODEF↔함수 사이에서 쓰고 앱으로 보내지 않는다. */
 const crypto = require('crypto');
 const BASE = { sandbox: 'https://sandbox.codef.io', demo: 'https://development.codef.io', api: 'https://api.codef.io' }[process.env.CODEF_MODE || 'demo'] || 'https://development.codef.io';
-const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https://budger-eta.vercel.app').split(',');
+const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https://budger-eta.vercel.app,https://mybudger.vercel.app').split(',');
 let tok = { v: '', exp: 0 };
 
 async function token() {

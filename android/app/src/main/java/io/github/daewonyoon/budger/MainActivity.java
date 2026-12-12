@@ -22,8 +22,8 @@ import java.lang.ref.WeakReference;
 
 /** Budger 웹앱을 감싸는 화면. 폰 안 상자의 금융 글을 웹앱에 건네는 다리(BudgerNative)만 연다. */
 public class MainActivity extends Activity {
-    static final String HOME = "https://budger-eta.vercel.app/";
-    static final String HOST = "budger-eta.vercel.app";
+    static final String HOME = "https://mybudger.vercel.app/";
+    static final String HOST = "mybudger.vercel.app";
     private static WeakReference<MainActivity> live = new WeakReference<>(null);
     private WebView web;
     private volatile String curUrl = HOME;
