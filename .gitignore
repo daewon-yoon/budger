@@ -7,3 +7,9 @@ android/app/build/
 android/local.properties
 *.jks
 *.keystore
+
+# 로컬 비밀값 (절대 커밋 금지)
+.env
+.env.*
+!.env.example
+.vercel
