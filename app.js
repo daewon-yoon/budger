@@ -3315,7 +3315,7 @@ function sheetVinusSend(id) {
   const r = VNR.read, won0 = (n) => (n ? won(n) : '값 모름');
   const KIND = { wine: '와인', sparkling: '스파클링', whisky: '위스키', spirit: '증류주', sake: '사케', beer: '맥주', other: '기타' };
   openSheet(`<p class="small muted" style="margin:0">${esc(t.merchant || '술 구매')} · ${won(t.amt)} · ${md(t.date)}</p>
-    <h3 id="sheetTitle" class="bigtitle">VinUS 셀러에<br>담을까요?</h3>
+    <h3 id="sheetTitle" class="bigtitle">셀러에<br>담을까요?</h3>
     ${r ? (r.items.length ? `<p class="muted">영수증에서 술 ${r.items.length}줄을 읽었어요. 셀러에 넣을 것만 체크하세요. 맥주는 장부 메모에만 남아요.</p>
       <div class="parsed">${r.items.map((l, i) => `<label class="pitem"><input type="checkbox" data-vnline="${i}" ${l.on ? 'checked' : ''}><span class="t"><b>${esc(l.name)}</b><span>${KIND[l.kind] || ''}${l.qty > 1 ? ` · ${l.qty}개` : ''} · ${won0(l.unit_price)}</span></span></label>`).join('')}</div>`
       : `<p class="muted">영수증에서 술 품목을 못 찾았어요. 영수증 없이 보내면 VinUS에서 라벨을 찍어 넣을 수 있어요.</p>`)
