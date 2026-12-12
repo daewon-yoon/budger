@@ -105,9 +105,9 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
-  if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && ['cat', 'vision', 'drinks'].includes(b?.op))) return res.status(200).json({ fallback: 'off' });
+  if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && ['cat', 'vision', 'drinks', 'cardid'].includes(b?.op))) return res.status(200).json({ fallback: 'off' });
   const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
-  if (['cat', 'vision', 'drinks'].includes(b?.op)) return special(b, anon0, res);
+  if (['cat', 'vision', 'drinks', 'cardid'].includes(b?.op)) return special(b, anon0, res);
   const q = String(b?.q || '').slice(0, 300).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[숫자 가림]' : m));
   const anon = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (!q || !anon) return res.status(400).json({ error: 'bad request' });
@@ -128,7 +128,14 @@ module.exports = async (req, res) => {
 
 /* op=cat: 가게 이름 조각 최대 40개를 한 번에 정리·분류 (상한 1번 차감)
    op=vision: 캡처 한 장(data URL jpeg/png, 3MB 이하)에서 거래 목록을 뽑음 (상한 1번 차감)
+   op=cardid: 카드 앞면 사진(숫자는 폰에서 가림)으로 카드 상품 찾기 (상한 1번 차감)
    op=drinks: 영수증 한 장에서 술 품목(이름·수량·한 병 값·종류)만 뽑음 → VinUS에 담을 때 (상한 1번 차감) */
+const CARD_SYS = `너는 한국 신용·체크카드의 앞면 사진을 보고 어떤 카드 상품인지 알아맞히는 도우미다.
+카드사 로고, 카드 이름 글자, 디자인(색·그림)을 보고 판단한다. 사진의 일부는 검게 가려져 있을 수 있다(개인정보).
+catalog에 같은 상품이 있으면 그 id를 고르고, 없으면 id는 null.
+카드번호·유효기간·이름 같은 숫자나 개인정보는 절대 적지 않는다.
+JSON 하나만 답한다: {"id": "catalog id 또는 null", "issuer": "카드사(예: 신한카드)", "name": "카드 상품 이름(예: Mr.Life)", "conf": 0~1}
+카드가 아니거나 알 수 없으면 {"id": null, "issuer": "", "name": "", "conf": 0}.`;
 async function special(b, anon, res) {
   if (!anon) return res.status(400).json({ error: 'bad request' });
   const mask = (s) => String(s).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '' : m));
@@ -147,6 +154,14 @@ async function special(b, anon, res) {
       const out = jsonArr(await fal('', { model: CAT_MODEL, system_prompt: CAT_SYS, prompt: JSON.stringify(input), max_tokens: 1500, temperature: 0 }));
       if (!out) return res.status(200).json({ fallback: 'err' });
       return res.status(200).json({ out: out.filter((x) => Number.isInteger(x?.i) && input.some((y) => y.i === x.i)).map((x) => ({ i: x.i, n: String(x.n || '').slice(0, 30), c: CATS.includes(x.c) ? x.c : 'etc' })) });
+    }
+    if (b.op === 'cardid') {
+      // 카드 앞면 사진 → 카드 상품. 숫자는 폰에서 가려서 오지만, 답에서도 숫자 4개 이상 이어진 건 지운다
+      const cat = (Array.isArray(b.catalog) ? b.catalog : []).slice(0, 80).map((x) => ({ id: String(x?.id || '').slice(0, 40), issuer: String(x?.issuer || '').slice(0, 20), name: String(x?.name || '').slice(0, 40) })).filter((x) => x.id);
+      const o = jsonObj(await fal('/vision', { model: VISION_MODEL, system_prompt: CARD_SYS, prompt: 'catalog: ' + JSON.stringify(cat), image_urls: [input], max_tokens: 400, temperature: 0 }));
+      if (!o) return res.status(200).json({ fallback: 'err' });
+      const clean = (v) => String(v || '').replace(/\d[\d\s-]{3,}/g, '').trim().slice(0, 40);
+      return res.status(200).json({ id: cat.some((x) => x.id === o.id) ? o.id : null, issuer: clean(o.issuer), name: clean(o.name), conf: Math.max(0, Math.min(1, +o.conf || 0)) });
     }
     if (b.op === 'drinks') {
       const o = jsonObj(await fal('/vision', { model: VISION_MODEL, system_prompt: DRINK_SYS, prompt: '이 영수증에서 술 품목만 뽑아 줘.', image_urls: [input], max_tokens: 2000, temperature: 0 }));
