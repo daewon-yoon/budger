@@ -22,8 +22,8 @@ import java.lang.ref.WeakReference;
 
 /** Budger 웹앱을 감싸는 화면. 폰 안 상자의 금융 글을 웹앱에 건네는 다리(BudgerNative)만 연다. */
 public class MainActivity extends Activity {
-    static final String HOME = "https://daewon-yoon.github.io/budger/";
-    static final String HOST = "daewon-yoon.github.io";
+    static final String HOME = "https://budger-eta.vercel.app/";
+    static final String HOST = "budger-eta.vercel.app";
     private static WeakReference<MainActivity> live = new WeakReference<>(null);
     private WebView web;
     private volatile String curUrl = HOME;
@@ -41,7 +41,7 @@ public class MainActivity extends Activity {
 
     private boolean ours() {
         Uri u = Uri.parse(curUrl == null ? "" : curUrl);
-        return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/budger");
+        return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null;
     }
 
     @Override
@@ -63,7 +63,7 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
                 Uri u = r.getUrl();
-                if (HOST.equals(u.getHost()) && u.getPath() != null && u.getPath().startsWith("/budger")) return false;
+                if (HOST.equals(u.getHost()) && u.getPath() != null) return false;
                 try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {}
                 return true;
             }

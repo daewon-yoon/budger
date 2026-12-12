@@ -985,7 +985,8 @@ function viewBook() {
   const tl = (UI.ym === ymOf(T) && !groups[T] && !UI.q ? `<h2 class="sec">오늘</h2><p class="quiet" style="margin:6px 8px 16px">오늘은 아직 기록이 없어요.</p>` : '')
     + Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length && (UI.q || UI.ym !== ymOf(T)) ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
-  return `${scope}${bookHero()}${why}${todo}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
+  const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 budger-eta.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
+  return `${scope}${mv}${bookHero()}${why}${todo}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
 }
 /* 12월 ▾ = 같은 자리에 달력 (한눈에 대신) */
 function bookCal() {
@@ -2595,6 +2596,26 @@ function sheetInstall() {
     <h2>아이폰 (사파리)</h2><ol class="steps"><li>사파리에서 이 페이지를 열어요.</li><li>아래쪽 <b>공유</b> 버튼 › <b>홈 화면에 추가</b>.</li><li>이름을 확인하고 <b>추가</b>.</li></ol>
     <h2>안드로이드 (크롬, 삼성 인터넷)</h2><ol class="steps"><li>주소창 옆 메뉴 › <b>앱 설치</b> 또는 <b>홈 화면에 추가</b>.</li><li>설치하면 문자 공유 목록에 'Budger'가 나타나요.</li></ol>`);
 }
+/* 새 주소로 옮기기: 옛 주소(github.io)의 기록을 새 주소(Vercel)로. 창을 열어 직접 건네고, 안 되면 복사·붙여넣기 */
+const NEW_HOME = 'https://budger-eta.vercel.app';
+const OLD_HOST = /\.github\.io$/.test(location.hostname);
+function moveGo() {
+  const data = JSON.stringify(S);
+  navigator.clipboard?.writeText(data).catch(() => {});
+  const w = window.open(NEW_HOME + '/?move=1', '_blank');
+  const onMsg = (e) => { if (e.origin !== NEW_HOME || e.data !== 'budger-move-ready' || !w) return; w.postMessage({ budgerMove: data }, NEW_HOME); window.removeEventListener('message', onMsg); toast('새 주소로 건넸어요'); };
+  window.addEventListener('message', onMsg);
+  if (!w) location.href = NEW_HOME + '/?move=1';
+}
+function moveReceive() {
+  const OLD = 'https://daewon-yoon.github.io';
+  window.addEventListener('message', (e) => {
+    if (e.origin !== OLD || !e.data?.budgerMove) return;
+    try { const o = JSON.parse(e.data.budgerMove); if (!o || o.v !== 1 || !Array.isArray(o.txs)) throw 0; if (S.onboarded && myTx().length && !confirm('이 주소에 있던 기록을 옛 주소 기록으로 바꿀까요?')) return; S = o; load2(); save(false); closeSheet(); render(); toast('기록을 모두 옮겨 왔어요'); } catch { toast('옮기지 못했어요. 백업 붙여넣기로 해 주세요'); }
+  });
+  if (window.opener) window.opener.postMessage('budger-move-ready', OLD);
+  else setTimeout(() => { sheetBackup(); toast('옛 주소에서 복사한 백업을 붙여 넣어 주세요'); }, 500);
+}
 function sheetBackup() {
   openSheet(`<h3 id="sheetTitle">백업과 복원</h3>
     <p class="muted small" style="margin-top:-6px">모든 기록(비공개 포함)을 텍스트로 복사해요. 메모 앱이나 나에게 보내기에 보관하세요.</p>
@@ -3086,6 +3107,7 @@ document.addEventListener('click', async (e) => {
     case 'sex': { const order = ['', 'f', 'm']; S.me.sex = order[(order.indexOf(S.me.sex || '') + 1) % 3]; if (S.me.sex !== 'f') S.cycle.on = false; save(false); render(); break; }
     case 'install-go': deferredPrompt?.prompt(); deferredPrompt = null; closeSheet(); break;
     case 'backup': sheetBackup(); break;
+    case 'move-go': moveGo(); break;
     case 'backup-copy': copy(JSON.stringify(S)); break;
     case 'restore': try { const o = JSON.parse($('#restore').value); if (!o || o.v !== 1 || !Array.isArray(o.txs)) throw 0; S = o; load2(); save(false); closeSheet(); render(); toast('복원했어요'); } catch (err) { toast('백업 형식이 맞지 않아요'); } break;
     case 'reset': if (el.dataset.confirm) { localStorage.removeItem(KEY); location.reload(); } else { el.dataset.confirm = '1'; el.textContent = '정말 지울까요? 한 번 더 누르면 지워져요'; } break;
@@ -3194,6 +3216,7 @@ async function nativeOnCheck() {
 window.addEventListener('budger-native', () => { nativeDrain(); nativeOnCheck(); });
 function nativePerms() { try { return JSON.parse(window.BudgerNative.perms() || '{}'); } catch (e) { return {}; } }
 function handleIncoming() {
+  if (new URL(location.href).searchParams.has('move')) { history.replaceState(null, '', location.pathname); moveReceive(); return; }
   const u = new URL(location.href);
   const text = [u.searchParams.get('title'), u.searchParams.get('text'), u.searchParams.get('url')].filter(Boolean).join('\n');
   const join = u.searchParams.get('join');

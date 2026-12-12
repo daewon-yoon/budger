@@ -76,7 +76,7 @@ async function take(anon) {
   mem.set(k, u + 1); mem.set(t, a + 1); return 'ok';
 }
 
-const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io').split(',');
+const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https://budger-eta.vercel.app').split(',');
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('vary', 'origin'); }
