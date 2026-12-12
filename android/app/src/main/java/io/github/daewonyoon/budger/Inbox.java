@@ -12,7 +12,7 @@ final class Inbox {
     private Inbox() {}
 
     static synchronized void add(Context c, String text, String src) {
-        if (!Fin.isMoney(text)) return;
+        if (src.startsWith("noti") ? text == null : !Fin.isMoney(text)) return;
         SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
         try {
             JSONArray a = new JSONArray(sp.getString(K, "[]"));

@@ -5,7 +5,7 @@ import android.os.Bundle;
 import android.service.notification.NotificationListenerService;
 import android.service.notification.StatusBarNotification;
 
-/** 카드사·은행·간편결제 앱 알림만 본다. 금융 글이 아니면 버린다. */
+/** 모든 앱 알림을 보되, 폰 안 규칙(Fin.route)으로 결제·입출금만 남기고 나머지는 바로 버린다. */
 public class NotiListener extends NotificationListenerService {
     /** 알림을 보낸 앱 이름. 알림에 실려 오는 앱 정보를 먼저 써서 패키지 조회 권한이 필요 없게 한다 */
     private String appLabel(StatusBarNotification sbn) {
@@ -23,19 +23,24 @@ public class NotiListener extends NotificationListenerService {
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null) return;
         String pkg = sbn.getPackageName();
-        String label = appLabel(sbn);
-        if (!Fin.isFinApp(pkg, label)) return;
+        if (pkg == null || pkg.equals(getPackageName()) || pkg.equals("android") || pkg.startsWith("com.android.systemui")) return;
         Notification n = sbn.getNotification();
         if (n == null) return;
+        if ((n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || (n.flags & Notification.FLAG_ONGOING_EVENT) != 0) return;
         Bundle e = n.extras;
         CharSequence title = e.getCharSequence(Notification.EXTRA_TITLE);
         CharSequence big = e.getCharSequence(Notification.EXTRA_BIG_TEXT);
         CharSequence text = big != null ? big : e.getCharSequence(Notification.EXTRA_TEXT);
-        String body = ((title != null ? title + "\n" : "") + (text != null ? text : "")).trim();
-        if (body.isEmpty()) return;
+        String tt = title != null ? title.toString() : "", tx = text != null ? text.toString() : "";
+        if ((tt + tx).trim().isEmpty()) return;
+        // 모든 앱 알림을 폰 안 규칙으로 1차 분류 → 결제 아니면 여기서 버림(저장·전송 없음)
+        String label = appLabel(sbn);
+        int grade = Fin.route(pkg, label, tt, tx);
+        if (grade == Fin.DROP) return;
+        String body = ((tt.isEmpty() ? "" : tt + "\n") + tx).trim();
         // 앱 이름을 첫 줄에: 카드사를 알아보고(하나Pay → 하나), 지갑(삼성 월렛)은 카드사 모름으로 둔다
         String s = (label != null && !label.isEmpty() ? "[" + label + "]\n" : "") + body;
-        Inbox.add(this, s, "noti");
+        Inbox.add(this, s, grade == Fin.PAY ? "noti" : "noti-maybe");
         MainActivity.poke();
     }
 }

@@ -8,7 +8,7 @@
     ['지역화폐', '지역화폐', true], ['서울사랑', '서울사랑상품권', true], ['인천e음', '인천e음', true], ['인천이음', '인천e음', true],
     ['동백전', '동백전', true], ['여민전', '여민전', true], ['대전사랑', '대전사랑카드', true], ['온통대전', '온통대전', true],
     ['광주상생', '광주상생카드', true], ['대구로', '대구로페이', true], ['울산페이', '울산페이', true], ['제로페이', '제로페이', true],
-    ['chak', '착(chak)', true], ['착 ', '착(chak)', true],
+    ['chak', '착(chak)', true], ['[착]', '착(chak)', true],
     ['카카오뱅크', '카카오뱅크'], ['카카오페이', '카카오페이'], ['토스뱅크', '토스뱅크'], ['토스', '토스'], ['케이뱅크', '케이뱅크'],
     ['네이버페이', '네이버페이'],
     ['신한', '신한'], ['KB국민', 'KB국민'], ['국민', 'KB국민'], ['[KB]', 'KB국민'], ['KB', 'KB국민'], ['삼성', '삼성'], ['현대', '현대'],
@@ -49,7 +49,7 @@
   function detectType(s, issuer) {
     if (/(승인\s*취소|취소\s*승인|결제\s*취소|취소되었|매출\s*취소|\b취소\b)/.test(s)) return 'refund';
     if (issuer.local && /(충전|적립)/.test(s) && !/결제/.test(s)) return 'charge';
-    if (/(입금|받았어요|받으셨|들어왔|환급|급여|월급)/.test(s) && !/입금\s*하셨/.test(s)) return 'in';
+    if ((/(입금|받았어요|받으셨|들어왔|환급|급여|월급)/.test(s) || /님이[^\n]{0,20}보냈/.test(s)) && !/입금\s*하셨/.test(s) && !(/출금(?!\s*가능)|(?:에게|께)[^\n]{0,20}(?:보냈|이체)|보내셨/.test(s) && !/입금/.test(s))) return 'in';
     if (/(출금|이체|송금|보냈어요|보내셨|자동납부|자동이체|인출|ATM)/i.test(s)) return 'out';
     if (/(승인|결제|사용|일시불|할부|체크)/.test(s)) return 'spend';
     if (/원/.test(s)) return 'spend';
@@ -96,12 +96,13 @@
     return l.replace(/\[(web|국외|국제)발신\]/gi, '').replace(/^[\s\-·|:]+|[\s\-·|:]+$/g, '').trim();
   }
 
+  const GENERIC = /^(\[[^\]]*\]|[^\s]*\s?(완료|되었습니다|되었어요|됐어요|했어요|받았어요|보냈어요|알림|결제|승인|입금|출금|사용|취소|충전|이체))$/;
   function findMerchant(s, t, issuerName) {
     s = s.replace(/[₩￦]\s?([\d,]+)/g, '$1원');
     // 푸시 알림의 '가게 / 신용(일시불) / 12.12 14:45 / 누적…' 한 줄
     for (const l of s.split(/\n/)) {
-      if (!/\s\/\s/.test(l)) continue;
-      for (const seg of l.split(/\s*\/\s*/).map((x) => x.trim())) {
+      if (!/\s[/|·]\s/.test(l)) continue;
+      for (const seg of l.split(/\s*[/|·]\s*/).map((x) => x.trim())) {
         if (!seg || /[\d,]+\s*원|누적|잔액|한도|^\(?(신용|체크|일시불|할부|승인|결제)|\d+\*|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}/.test(seg)) continue;
         if (/[가-힣A-Za-z]/.test(seg) && seg.length <= 30) return cleanLine(seg);
       }
@@ -109,10 +110,13 @@
     // 지역화폐/간편결제: "가맹점: OO", "(가맹점 OO)", "OO에서 결제"
     let m = s.match(/가맹점\s*[:명]?\s*([^\n,)]+)/);
     if (m) return cleanLine(m[1]);
-    m = s.match(/([가-힣A-Za-z0-9&()\s]{2,20})에서\s*[\d,]+\s*원/);
+    m = s.match(/([가-힣A-Za-z0-9&() ]{2,20})에서\s*[\d,]+\s*원/);
     if (m) return cleanLine(m[1]);
-    m = s.match(/^([가-힣A-Za-z0-9&()\s]{2,24}?)\s+[\d,]+\s*원\s*(?:결제|승인|사용)/m);
+    m = s.match(/^([가-힣A-Za-z0-9&() ]{2,24}?) +[\d,]+\s*원\s*(?:결제|승인|사용)/m);
     if (m && !/(승인|결제|카드|페이|입금|출금)$/.test(m[1].trim())) return cleanLine(m[1]);
+    // 간편결제 푸시: "결제 완료 5,000원 이디야커피"
+    m = s.match(/(?:결제|승인|사용|취소)\s*(?:완료)?\s*[\d,]+\s*원\s+([가-힣A-Za-z0-9&][^\n]{1,24})$/m);
+    if (m && !/누적|잔액|한도|일시불|할부/.test(m[1])) { const v = cleanLine(m[1].replace(/\s*\d{1,2}[/.]\d{1,2}(\s+\d{1,2}:\d{2})?.*$/, '')); if (v) return v; }
     // 토스/카카오 송금: "홍길동님에게 30,000원을 보냈어요" / "홍길동님이 보낸"
     m = s.match(/([가-힣A-Za-z]{2,10})님(?:에게|께)\s*[\d,]+\s*원/);
     if (m) return m[1];
@@ -125,8 +129,9 @@
     for (const l of lines) {
       const tm = l.match(/\d{1,2}:\d{2}\s+(.+)$/);
       if (tm) {
-        let rest = tm[1].replace(/(누적|잔액).*$/, '').replace(/[\d,]+\s*원.*$/, '').trim();
+        let rest = /^(입금|출금)/.test(tm[1].trim()) ? tm[1].replace(/(입금|출금|잔액|누적|잔고)\s*[\d,]+\s*원/g, ' ').replace(/[\d,]+\s*원/g, ' ').replace(/\s+/g, ' ').trim() : tm[1].replace(/(누적|잔액).*$/, '').replace(/[\d,]+\s*원.*$/, '').trim();
         rest = rest.replace(/^(일시불|체크|승인|결제)\s*/, '');
+        if (!rest) rest = tm[1].replace(/^(?:\s*(?:일시불|체크|승인|결제|할부\s*\d+\s*개월))*\s*[\d,]+\s*원\s*/, '').replace(/(누적|잔액).*$/, '').trim();
         if (rest && !MASKED.test(rest) && !/^[\d,\s]+$/.test(rest) && !/^(입금|출금)/.test(rest)) return rest;
       }
     }
@@ -176,16 +181,18 @@
     const amt = findAmount(s, t);
     if (!t || !amt) return null;
     let { date, time } = findDate(s, now);
+    const timeFound = !!time;
     if (!time && opt.push) time = `${pad(now.getHours())}:${pad(now.getMinutes())}`; // 알림 도착 시각
     let merchant = findMerchant(s, t, issuer.name);
     merchant = merchant.replace(/\s{2,}/g, ' ').slice(0, 30);
+    if (GENERIC.test(merchant)) merchant = ''; // '결제 완료'·'[국민은행]' 같은 말은 가게가 아님
     const inst = s.match(/(\d{1,2})\s*개월/);
     const appr = (s.match(/승인\s*(?:번호|No\.?)\s*[:：]?\s*(\d{6,10})/i) || [])[1] || '';
     const card4 = (s.match(/\((\d{4})\)/) || s.match(/카드\s?(\d{4})/) || s.match(/(\d{4})\s?승인/) || [])[1] || '';
     let confidence = 0.4;
     if (issuer.name) confidence += 0.2;
     if (merchant) confidence += 0.2;
-    if (time) confidence += 0.1;
+    if (timeFound) confidence += 0.1;
     if (/원|₩/.test(s)) confidence += 0.1;
     if (wallet && merchant) confidence = Math.max(confidence, 0.8);
     return {

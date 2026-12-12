@@ -33,5 +33,17 @@ if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length);
   const bill = parseMessages('[하나Pay]\n지방세입 전자고지\n2026년 자동차세(자동차) 납세 고지서 123,000원', at, { push: true });
   if (bill.length) { fail++; console.log('FAIL bill should skip'); }
 }
+// 여러 카드사·페이 앱 푸시 (흔한 형식 근사, 실제 문구는 사용자 캡처로 계속 보강)
+{ const at = new Date(2026, 11, 12, 15, 0, 0);
+  const P = [['모니모', '삼성카드 승인\n홍*동 30,000원 일시불 12/12 14:45 스타벅스 누적 512,300원', 30000, '스타벅스', '삼성'],
+    ['KB Pay', 'KB국민카드 승인\n1234 홍*동님 45,000원 일시불 12/12 19:20 이마트', 45000, '이마트', 'KB국민'],
+    ['NH pay', 'NH카드 승인\n홍*동 7,000원 체크 12/12 09:00 스타벅스 잔액 320,000원', 7000, '스타벅스', 'NH농협'],
+    ['토스', '토스뱅크 체크카드\n12,000원 결제 | GS25 역삼점', 12000, 'GS25 역삼점', null],
+    ['카카오페이', '카카오페이\n결제 완료 5,000원 이디야커피', 5000, '이디야커피', null],
+    ['카카오톡', '신한카드\n[신한카드] 홍*동님 32,000원 일시불 승인 12/12 19:00 교촌치킨 누적 520,000원', 32000, '교촌치킨', '신한'],
+    ['KB스타뱅킹', '입금\n홍*동님 12/12 10:00 입금 3,000,000원 잔액 3,450,000원 급여', 3000000, '급여', 'KB국민']];
+  for (const [app, body, amt, mer, iss] of P) { const r = parseMessages(`[${app}]\n${body}`, at, { push: true })[0];
+    if (!r || r.amt !== amt || r.merchant !== mer || (iss && r.issuer !== iss)) { fail++; console.log('FAIL push ' + app, JSON.stringify(r)); } }
+}
 console.log(fail ? `${fail} failed` : 'all passed', cases.length + 2);
 process.exit(fail ? 1 : 0);

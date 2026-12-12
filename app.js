@@ -2364,7 +2364,7 @@ function sheetTrust() {
 }
 function sheetAiLog() {
   const L = (S.aiLog || []).slice().reverse();
-  openSheet(`<p class="small muted" style="margin:0">버저가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가게 이름과 캡처는 정리·분류할 때만 보내요. 메모와 몸 리듬은 보내지 않아요. 이번 달 ${S.aiMonth?.ym === ymOf(today()) ? S.aiMonth.n : 0}/${AI_MONTH_MAX}번 썼어요.</p>
+  openSheet(`<p class="small muted" style="margin:0">버저가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가게 이름과 캡처는 정리·분류할 때만 보내요. 알림은 폰 안에서만 읽고, 결제가 아닌 알림은 바로 버려요. 메모와 몸 리듬은 보내지 않아요. 이번 달 ${S.aiMonth?.ym === ymOf(today()) ? S.aiMonth.n : 0}/${AI_MONTH_MAX}번 썼어요.</p>
     ${L.length ? L.map((l) => `<h2>${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h2><pre class="ailog">${esc(l.body)}</pre>`).join('') : `<p class="quiet">아직 보낸 게 없어요. ${aiUrl() ? '' : '지금은 버저가 전부 기기 안에서 계산해요.'}</p>`}`);
 }
 function sheetDevices() {
@@ -3029,7 +3029,7 @@ function sheetAuto() {
   openSheet(`<h3 id="sheetTitle">문자·알림 자동 입력</h3>
     <div class="note"><div class="ic">${ic('phone')}</div><div><b>왜 '전부 자동 스캔'은 안 되나요?</b><p>아이폰은 어떤 앱도 문자를 읽을 수 없게 막혀 있고, 안드로이드도 웹앱(브라우저)에는 문자 권한이 없어요. 그래서 아래 방법으로 탭 한두 번에 기록되게 했어요.</p></div></div>
     ${NATIVE() ? (() => { const pm = nativePerms(); return `<h2>이 폰 자동 기록</h2><div class="list">
-      <button class="li" data-act="nat-noti">${ic(pm.noti ? 'check' : 'msg')}<span class="t">카드·은행 알림 읽기 (문자 알림 포함)<small>${pm.noti ? '켜짐' : '꺼짐 · 눌러서 허용'}</small></span>${ic('right', 's')}</button></div>
+      <button class="li" data-act="nat-noti">${ic(pm.noti ? 'check' : 'msg')}<span class="t">결제 알림 읽기 (모든 카드·페이·은행 앱, 문자 포함)<small>${pm.noti ? '켜짐 · 결제 아닌 알림은 폰에서 바로 버려요' : '꺼짐 · 눌러서 허용'}</small></span>${ic('right', 's')}</button></div>
       <p class="small muted">결제·입출금 알림과 문자만 골라 이 폰 안에서 장부로 옮겨요. 다른 문자는 읽어도 저장하거나 보내지 않아요.</p>`; })()
     : /android/i.test(navigator.userAgent) ? `<h2>안드로이드 완전 자동</h2><p class="small muted">자동 기록 앱을 깔면 카드·은행 문자와 알림이 저절로 들어와요. 지금은 비공개 테스트라 테스터 목록에 있는 구글 계정만 받을 수 있어요.</p><a class="btn primary block" href="${APK_URL}" rel="noopener">Play에서 테스트 참여하기</a>` : ''}
     <h2>안드로이드 (앱 없이)</h2>
@@ -3677,11 +3677,20 @@ const NATIVE = () => window.BudgerNative && typeof window.BudgerNative.drain ===
 function nativeDrain() {
   if (!NATIVE() || !S.onboarded) return;
   let items = []; try { items = JSON.parse(window.BudgerNative.drain() || '[]'); } catch (e) { return; }
-  ingestTexts(items.filter((x) => x && x.text).map((x) => ({ text: x.text, at: x.at })), 'android', '카드·은행 알림');
+  ingestTexts(items.filter((x) => x && x.text).map((x) => ({ text: x.text, at: x.at, maybe: x.src === 'noti-maybe' })), 'android', '결제 알림');
 }
 function ingestTexts(texts, src, label) {
   if (!texts.length) return 0;
-  const r = texts.flatMap((t) => typeof t === 'string' ? SmsParser.parseMessages(t) : SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true })); if (!r.length) return 0;
+  const r = texts.flatMap((t) => { if (typeof t === 'string') return SmsParser.parseMessages(t); const p = SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true }); return (p.length ? p : looseNoti(t)).map((x) => ({ ...x, maybe: !!t.maybe || !!x.maybe })); });
+  return ingestParsed(r, src, label);
+}
+/* 폰 규칙이 결제 같다고 남겼는데 파서가 못 읽은 알림: 금액만 잡아 '확인할 거'로 (AI 안 씀) */
+function looseNoti(t) {
+  const m = String(t.text || '').match(/[₩￦]\s?([\d,]+)|([\d,]{3,})\s*원/); const amt = m ? +(m[1] || m[2]).replace(/,/g, '') : 0; if (!amt) return [];
+  const at = new Date(t.at || Date.now()), app = (String(t.text).match(/^\[([^\]\n]{1,20})\]/) || [])[1] || '';
+  return [{ t: /입금|받았|들어왔/.test(t.text) ? 'in' : /환불|취소/.test(t.text) ? 'refund' : 'spend', amt, date: `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`, time: `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`, merchant: '', issuer: '', local: false, app, wallet: '', install: 0, card4: '', appr: '', raw: String(t.text).trim(), confidence: 0.3, maybe: true }];
+}
+function ingestParsed(r, src, label) { if (!r.length) return 0;
   // 같은 결제가 카드사 앱과 지갑(삼성 월렛 등)에서 둘 다 오면 하나로: 카드사 쪽을 남기고, 먼저 들어온 지갑 기록은 카드 정보로 고친다
   r.sort((a, b) => (a.wallet ? 1 : 0) - (b.wallet ? 1 : 0));
   const pool = [...myTx(), ...inboxTx()], fresh = []; let fixed = 0;
@@ -3693,7 +3702,7 @@ function ingestTexts(texts, src, label) {
   if (fixed) save(false);
   if (!fresh.length) { if (fixed) render(); return 0; }
   const list = fresh.map(toTx); addToInbox(list, src);
-  const small = S.autoRules?.small !== false ? list.filter((t, i) => t.t === 'spend' && t.amt <= 10000 && fresh[i].confidence >= 0.8) : [];
+  const small = S.autoRules?.small !== false ? list.filter((t, i) => t.t === 'spend' && t.amt <= 10000 && fresh[i].confidence >= 0.8 && !fresh[i].maybe) : [];
   if (small.length) confirmMany(small, `${small.length}건 바로 반영했어요`);
   const rest = list.length - small.length;
   render(); if (rest) toast(`${label} ${rest}건이 받은편지함에 들어왔어요`);
@@ -3738,7 +3747,7 @@ async function nativeOnCheck() {
   S.nativeOn = true; save(false);
   for (let i = 0; i < 3; i++) await bzPlay('eat', T);
   await bzPlay('bounce', T);
-  toast('이제 카드·은행 알림이 저절로 들어와요');
+  toast('이제 결제 알림이 저절로 들어와요');
   if ((S.links || []).length) autoPull(true); else if (!myTx().length) setTimeout(sheetLink, 400);
 }
 window.addEventListener('budger-native', () => { nativeDrain(); nativeOnCheck(); });
