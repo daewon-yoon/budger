@@ -56,7 +56,7 @@ html,body{overscroll-behavior:none}
 .hero{position:relative;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden}
 .stage{position:relative;width:calc(390px*var(--k,1));height:calc(844px*var(--k,1))}
 .ph{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:var(--bg);transform:scale(var(--k,1));transform-origin:0 0;font-family:Pretendard,system-ui,sans-serif}
-.ph h1{position:absolute;left:0;right:0;top:76px;margin:0;text-align:center;font:800 25px/1.2 "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.ph h1{position:absolute;left:0;right:0;top:76px;margin:0;text-align:center;font:800 23px/1.2 "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.03em;white-space:nowrap}
 .w{display:inline-block;opacity:0;transform:translateY(12px) scale(.9);transition:all .55s cubic-bezier(.3,1.5,.5,1)}.w.in{opacity:1;transform:none}.w.dim{opacity:.35;filter:blur(1.5px)}
 .ph .i{width:22px;height:22px}
 .drop{position:absolute;left:183px;top:-30px;width:24px;height:30px;background:#000;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 0 3px #f4f4f5;z-index:5}
@@ -290,7 +290,7 @@ body.desk main{display:block;padding-top:40px}
   }
   function finalStatic() { for (const n of [1, 2, 3]) W3(n, 'add', 'in'); $('#bur').classList.add('in'); AMTS.forEach((a) => addRow(a, true)); $('#lock').classList.add('in', 'shut'); trustIn(true); $('#cta').classList.add('in'); $('.web').classList.add('in'); $('.qr2').classList.add('in'); $('#skip').remove(); }
   $('#skip').addEventListener('click', () => { stop = true; });
-  if (seen || RM) final();
+  if ((seen && !/replay/.test(location.search)) || RM) final();
   else play().catch((e) => { if (e !== SKIP) console.warn(e); final(); });
 })();
 </script>
