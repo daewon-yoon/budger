@@ -1464,7 +1464,7 @@ function renderOnboard() {
   if (OB.step === 0) {
     root.innerHTML = `<div class="ob">
       <div class="ob-tile" aria-hidden="true"><span class="hole">${BZ_TILE}</span></div>
-      <div class="row" style="gap:10px;margin-top:6px"><b style="font-size:20px;letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
+      <div class="row" style="gap:10px;margin-top:6px"><b style="font:800 22px var(--num);letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
       <div style="margin-top:auto;display:grid;gap:10px">
         <button class="btn primary block" data-ob="start">시작하기</button>
         <button class="btn block" data-ob="sample">예시 데이터로 둘러보기</button>

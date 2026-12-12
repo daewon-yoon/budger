@@ -7,12 +7,12 @@
 <meta name="description" content="Spend. Forget. Budger remembers. 카드·은행 문자와 알림이 저절로 장부에 들어와요.">
 <meta name="theme-color" content="#0b0b0c">
 <link rel="icon" href="icons/favicon.svg">
-<link rel="stylesheet" href="fonts/pretendard.css">
+<link rel="stylesheet" href="fonts/budger.css">
 <link rel="preload" href="fonts/brand/bricolage-800.woff2" as="font" type="font/woff2" crossorigin>
 <style>
 :root{color-scheme:dark;--bg:#0b0b0c;--s1:#141416;--s2:#1c1c1f;--hair:rgba(255,255,255,.08);--t1:#f4f4f5;--t2:#a1a1aa;--t3:#71717a}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--t1);font-family:Pretendard,-apple-system,system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
+body{margin:0;background:var(--bg);color:var(--t1);font-family:"SUIT",-apple-system,system-ui,sans-serif;line-height:1.55;-webkit-font-smoothing:antialiased}
 main{max-width:480px;margin:0 auto;padding:calc(40px + env(safe-area-inset-top)) 22px calc(40px + env(safe-area-inset-bottom))}
 .bz{width:76px;height:76px;border-radius:22px;background:#f4f4f5;display:grid;place-items:center;margin-bottom:22px}
 .bz svg{width:56px}
@@ -55,8 +55,8 @@ html,body{overscroll-behavior:none}
 /* 버저의 탄생 (디자인 design/v2/land/birth.html·desk.html) */
 .hero{position:relative;height:100vh;height:100svh;display:grid;place-items:center;overflow:hidden}
 .stage{position:relative;width:calc(390px*var(--k,1));height:calc(844px*var(--k,1))}
-.ph{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:var(--bg);transform:scale(var(--k,1));transform-origin:0 0;font-family:Pretendard,system-ui,sans-serif}
-.ph h1{position:absolute;left:0;right:0;top:76px;margin:0;text-align:center;font:800 23px/1.2 "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.03em;white-space:nowrap}
+.ph{position:absolute;left:0;top:0;width:390px;height:844px;overflow:hidden;background:var(--bg);transform:scale(var(--k,1));transform-origin:0 0;font-family:"SUIT",system-ui,sans-serif}
+.ph h1{position:absolute;left:0;right:0;top:76px;margin:0;text-align:center;font:800 23px/1.2 "Bricolage Grotesque","SUIT",sans-serif;letter-spacing:-.03em;white-space:nowrap}
 .w{display:inline-block;opacity:0;transform:translateY(12px) scale(.9);transition:all .55s cubic-bezier(.3,1.5,.5,1)}.w.in{opacity:1;transform:none}.w.dim{opacity:.35;filter:blur(1.5px)}
 .ph .i{width:22px;height:22px}
 .drop{position:absolute;left:183px;top:-30px;width:24px;height:30px;background:#000;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 0 3px #f4f4f5;z-index:5}
@@ -79,7 +79,7 @@ html,body{overscroll-behavior:none}
 .trust>*{width:52px;height:52px;border-radius:17px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);display:grid;place-items:center;color:var(--t2);opacity:0;transform:translateY(10px) scale(.8);transition:all .5s cubic-bezier(.3,1.5,.5,1);border:0;padding:0;font:inherit;cursor:pointer;text-decoration:none}.trust>.in{opacity:1;transform:none}
 .trust .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .tip{position:absolute;left:20px;right:20px;top:574px;text-align:center;color:var(--t2);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}.tip.on{opacity:1}
-.cta{position:absolute;left:24px;right:24px;top:692px;height:58px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font:700 17px Pretendard,system-ui,sans-serif;opacity:0;transform:translateY(12px);transition:all .5s var(--eo);pointer-events:none}.cta.in{opacity:1;transform:none;pointer-events:auto}.cta .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cta:active{transform:scale(.97)}
+.cta{position:absolute;left:24px;right:24px;top:692px;height:58px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font:700 17px "SUIT",system-ui,sans-serif;opacity:0;transform:translateY(12px);transition:all .5s var(--eo);pointer-events:none}.cta.in{opacity:1;transform:none;pointer-events:auto}.cta .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cta:active{transform:scale(.97)}
 .web{position:absolute;left:0;right:0;top:766px;text-align:center;color:var(--t3);font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:0;transition:opacity .5s .2s;pointer-events:none}.web.in{opacity:1;pointer-events:auto}
 .skip{position:absolute;inset:0;z-index:2;background:none;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
 .dl{display:none}
@@ -89,8 +89,8 @@ body.desk .hero{grid-template-columns:minmax(0,620px) auto;gap:72px;justify-cont
 body.desk .dl{display:block}
 body.desk .ph .mo{visibility:hidden}
 body.desk .stage{border-radius:calc(44px*var(--k,1));overflow:hidden;box-shadow:inset 0 0 0 1px var(--hair2),0 40px 120px rgba(0,0,0,.6)}
-.logo{display:flex;align-items:center;gap:10px;font:800 22px "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.02em;margin-bottom:64px}.logo i{width:30px;height:30px;border-radius:10px;background:var(--t1);display:grid;place-items:center}
-.dl h1{margin:0 0 40px;font:800 clamp(48px,5.4vw,76px)/1.02 "Bricolage Grotesque",Pretendard,sans-serif;letter-spacing:-.04em}
+.logo{display:flex;align-items:center;gap:10px;font:800 22px "Bricolage Grotesque","SUIT",sans-serif;letter-spacing:-.02em;margin-bottom:64px}.logo i{width:30px;height:30px;border-radius:10px;background:var(--t1);display:grid;place-items:center}
+.dl h1{margin:0 0 40px;font:800 clamp(48px,5.4vw,76px)/1.02 "Bricolage Grotesque","SUIT",sans-serif;letter-spacing:-.04em}
 .dl .trust{justify-content:flex-start}.dl .trust>*{width:56px;height:56px;border-radius:18px}
 .dl .tipd{height:22px;margin:12px 0 18px;color:var(--t2);font-size:14px}
 .qr2{display:flex;align-items:center;gap:22px;opacity:0;transform:translateY(12px);transition:all .6s var(--eo)}.qr2.in{opacity:1;transform:none}

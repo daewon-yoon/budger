@@ -27,7 +27,7 @@ function badgerSVG(id,{sticker=false,vb="-70 -200 400 440"}={}){
    </g>
   </g>
  </g></g>
- <g class="fx" font-family="Pretendard Variable,sans-serif" font-weight="800" fill="${K}">
+ <g class="fx" font-family="SUIT,sans-serif" font-weight="800" fill="${K}">
   <text class="z z1" x="220" y="40" font-size="40" opacity="0">z</text><text class="z z2" x="250" y="10" font-size="30" opacity="0">z</text><text class="z z3" x="274" y="-14" font-size="22" opacity="0">z</text>
   <path class="sweat" d="M238 40c10 14 14 22 14 28a14 14 0 0 1-28 0c0-6 4-14 14-28z" fill="#9ad0ff" opacity="0"/>
   <g class="spark" opacity="0" stroke="${K}" stroke-width="6" stroke-linecap="round"><path d="M-10 60l-22-12M-14 100h-26M270 60l22-12M274 100h26"/></g>
