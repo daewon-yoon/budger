@@ -3,11 +3,11 @@ plugins { id 'com.android.application' }
 // Budger 자동 기록 앱: 웹앱(GitHub Pages)을 감싸고, 카드·은행 문자와 알림만 골라 폰 안에서 웹앱으로 넘긴다.
 android {
     namespace 'io.github.daewonyoon.budger'
-    compileSdk 35
+    compileSdk 36
     defaultConfig {
         applicationId 'io.github.daewonyoon.budger'
         minSdk 26
-        targetSdk 35
+        targetSdk 36
         versionCode Integer.parseInt(System.getenv('VERSION_CODE') ?: '1')
         versionName System.getenv('VERSION_NAME') ?: '0.1'
     }

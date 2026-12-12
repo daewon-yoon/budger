@@ -51,7 +51,18 @@ public class MainActivity extends Activity {
         getWindow().setNavigationBarColor(Color.parseColor("#0b0b0c"));
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0b0b0c"));
-        setContentView(web);
+        // 안드로이드 15+ 는 화면을 상태 표시줄·내비게이션 바 밑까지 늘린다: 그 높이(와 키보드)만큼 안쪽 여백을 준다
+        android.widget.FrameLayout root = new android.widget.FrameLayout(this);
+        root.setBackgroundColor(Color.parseColor("#0b0b0c"));
+        root.addView(web);
+        setContentView(root);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            root.setOnApplyWindowInsetsListener((v, ins) -> {
+                android.graphics.Insets b = ins.getInsets(android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.ime() | android.view.WindowInsets.Type.displayCutout());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return android.view.WindowInsets.CONSUMED;
+            });
+        }
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
