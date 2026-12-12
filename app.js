@@ -472,14 +472,14 @@ function lockScreen() {
   const i = $('#unlock'); i.focus();
   i.addEventListener('input', async () => { if (i.value.length < 4) return; if (await pinHash(i.value) === S.pin) { sessionStorage.setItem('ggb.unlocked', '1'); render(); } else { i.value = ''; $('#lockMsg').textContent = '다시 입력해 주세요'; } });
 }
-/* 오소리: 소환(버튼·당기기) 시트 */
+/* 버저: 소환(버튼·당기기) 시트 */
 function sheetBadger(prefill) {
   const msgs = S.chat.slice(-12).map((m) => m.who === 'me' ? `<p class="me">${esc(m.text)}</p>` : `<div class="a">${badgerReply(m)}</div>`).join('');
   openSheet(`<div class="bsheet">
-    <div class="bhead"><span class="mascot${RG ? ' rigm' : ''}">${RG ? RG.badgerSVG('sheetb', { sticker: true, vb: VB.join(' ') }) : (window.BADGER || {})[S.chat.length ? 'thinking' : 'default'] || ''}</span><h3 id="sheetTitle">오소리</h3></div>
+    <div class="bhead"><span class="mascot${RG ? ' rigm' : ''}">${RG ? RG.badgerSVG('sheetb', { sticker: true, vb: VB.join(' ') }) : (window.BADGER || {})[S.chat.length ? 'thinking' : 'default'] || ''}</span><h3 id="sheetTitle">버저</h3></div>
     <div class="bchat">${msgs || '<p class="quiet">쓴 돈을 말로 적거나, 궁금한 걸 물어보세요.</p>'}</div>
     <div class="hints2">${[['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '뭐 놓친 거 없어?'], ['연말정산 얼마나 받을까?']].map(([q]) => `<button class="chip" data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-    <form class="bbar in-sheet" id="bForm" autocomplete="off"><div class="bin"><input id="bIn" class="input" enterkeyhint="send" placeholder="물어보거나 적어요" aria-label="오소리에게 말하기" value="${esc(prefill || '')}"><button class="send" type="submit" aria-label="보내기">${ic('out')}</button></div></form>
+    <form class="bbar in-sheet" id="bForm" autocomplete="off"><div class="bin"><input id="bIn" class="input" enterkeyhint="send" placeholder="물어보거나 적어요" aria-label="버저에게 말하기" value="${esc(prefill || '')}"><button class="send" type="submit" aria-label="보내기">${ic('out')}</button></div></form>
   </div>`);
   if (RG) { const m = $('.bhead .rigm'); if (m) { Sb = RG.B(m); Sb.shadow.style.display = 'none'; } }
   requestAnimationFrame(() => { const c = $('.bchat'); if (c) c.scrollTop = c.scrollHeight; sheetBody.scrollTop = sheetBody.scrollHeight; });
@@ -497,7 +497,7 @@ function peekLine() {
 }
 function peekHTML() {
   const p = peekLine(); if (!p) return '';
-  return `<div class="peek" role="status"><button class="pk-face" ${p.act ? `data-act="${p.act}"` : `data-peeksay="${esc(p.say)}"`} aria-label="오소리">${(window.BADGER || {}).peek || ''}</button><button class="pk-say" ${p.act ? `data-act="${p.act}"` : `data-peeksay="${esc(p.say)}"`}>${esc(p.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>`;
+  return `<div class="peek" role="status"><button class="pk-face" ${p.act ? `data-act="${p.act}"` : `data-peeksay="${esc(p.say)}"`} aria-label="버저">${(window.BADGER || {}).peek || ''}</button><button class="pk-say" ${p.act ? `data-act="${p.act}"` : `data-peeksay="${esc(p.say)}"`}>${esc(p.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>`;
 }
 /* ───── 재무: 순자산·대출·저축·세금·지역화폐 ───── */
 const LOAN_KIND = { mortgage: '주택담보대출', jeonse: '전세대출', credit: '신용대출', student: '학자금대출', overdraft: '마이너스통장', other: '대출' };
@@ -632,11 +632,13 @@ function finCards() {
     ${withP.some((c) => !c.card.mine) ? `<p class="small muted" style="margin:8px 2px 0">혜택은 ${CC.AS_OF} 공개 요약 기준 추정이에요. 한도·제외 가맹점은 카드사에서 확인하세요.</p>` : ''}`;
 }
 /* 세금: 직장인(연말정산) / 사업자(부가세·종소세·신고 일정) */
+/* 사업용으로 켠 카드·통장의 기록은(한 건씩 끈 것 빼고) 사업 경비·매출로 */
+const bizTx = () => myTx().map((t) => (t.biz === undefined && acc(t.acc)?.biz && t.t !== 'xfer' ? { ...t, biz: true } : t));
 function finTax(e) {
   const BZ = window.GGBBiz, on = !!S.biz?.on;
   const seg = `<div class="seg" role="group" aria-label="세금 종류" style="margin-bottom:10px"><button data-act="tax-emp" aria-pressed="${!on}">직장인</button><button data-act="tax-biz" aria-pressed="${on}">개인사업자</button></div>`;
   if (!on) return `<h2>세금</h2>${seg}<div class="list"><button class="li" data-say="연말정산 얼마나 받을까?">${ic('target')}<span class="t">카드 공제 문턱<small>${e ? (e.over ? `넘었어요 · 예상 공제 ${wonK(e.deduction)}` : `${wonK(e.toGo)} 남았어요`) : '총급여를 알려 주면 계산해요'}</small></span>${ic('right', 's')}</button></div>`;
-  const x = BZ.estimate(myTx(), S.biz, today()), nx = BZ.schedule(S.biz, today())[0];
+  const x = BZ.estimate(bizTx(), S.biz, today()), nx = BZ.schedule(S.biz, today())[0];
   const none = !x.ySales && !x.yCost;
   return `<h2>세금 <small><button class="btn ghost" data-act="biz-set">${S.biz.type === 'simple' ? '간이과세' : '일반과세'}</button></small></h2>${seg}
     ${nx ? `<p class="line" style="margin:0 2px 10px">다음 신고 <b>${md(nx.on)}</b> · D-${diffDays(today(), nx.on)} · ${esc(nx.t)}</p>` : ''}
@@ -660,7 +662,6 @@ function viewFin() {
   const loans = (S.loans || []).filter((l) => !l.done && !(couple() && l.owner === 'us'));
   const yearPay = loans.reduce((a, l) => a + loanRow(l).pay * 12, 0);
   const dsr = S.tax.gross ? Math.round((yearPay / S.tax.gross) * 100) : null;
-  const locals = S.accs.filter((a) => a.kind === 'local');
   return `${finCards()}${finTax(e)}${whereCard()}
   <h2>자산·대출</h2>
   <section class="answer fin">
@@ -672,13 +673,12 @@ function viewFin() {
   <h2>갚는 돈 <small><button class="btn ghost" data-act="loan-new">추가</button></small></h2>
   ${loans.length ? `<div class="list">${loans.map((l) => { const r = loanRow(l); return `<button class="li" data-loan="${l.id}">${ic('bank')}<span class="t">${esc(l.name)}${l.owner === 'us' ? ` <small class="us-tag" style="display:inline">${esc(usName())}</small>` : ''}<small>잔액 ${wonK(l.bal)} · ${l.rate}% · 월 ${wonK(r.pay)} · ${l.months}개월 남음</small></span>${ic('right', 's')}</button>`; }).join('')}</div>
     ${dsr != null ? (() => { const R = GGBTax.RULES.dsr; const tot = loans.reduce((a, l) => a + l.bal, 0); return `<p class="small muted" style="margin:8px 2px 0">연 원리금 ${wonK(yearPay)} · DSR 약 <b>${dsr}%</b>${R ? ` · 은행 기준 ${R.limits.bank * 100}%, 비은행 ${R.limits.nonBank * 100}%${tot <= R.appliesWhenTotalLoansOver ? ' (총대출 1억 이하라 보통 적용 안 돼요)' : ''}` : ''}. ${R ? esc(R.disclaimer) + ` 기준일 ${R.asOf}.` : ''}</p>`; })() : ''}`
-    : `<p class="quiet">등록된 대출이 없어요. 오소리에게 "주담대 3억 4.1% 30년"처럼 말해도 돼요.</p>`}
+    : `<p class="quiet">등록된 대출이 없어요. 버저에게 "주담대 3억 4.1% 30년"처럼 말해도 돼요.</p>`}
   <h2>모이는 돈 <small><button class="btn ghost" data-act="goals">목표</button></small></h2>
   ${S.goals.filter((g) => !g.deleted).length ? `<div class="list">${S.goals.filter((g) => !g.deleted).map((g) => `<button class="li" data-act="goals">${ic('target')}<span class="t">${esc(g.name)}<small>${wonK(g.saved || 0)}${g.target ? ` / ${wonK(g.target)} · ${Math.round(((g.saved || 0) / g.target) * 100)}%` : ''}</small></span></button>`).join('')}</div>` : '<p class="quiet">모으기 목표가 없어요.</p>'}
   ${(S.assets || []).length ? `<h2>가진 것 <small><button class="btn ghost" data-act="asset-new">추가</button></small></h2><div class="list">${S.assets.map((a, i) => `<button class="li" data-asset="${i}">${ic('home')}<span class="t">${esc(a.name)}<small>${wonK(a.value)} · 직접 입력한 값</small></span></button>`).join('')}</div>` : ''}
   <h2>흐르는 돈 <small><button class="btn ghost" data-act="acc-new">추가</button></small></h2>
-  <div class="list">${liveAccs().filter((a) => !(couple() && a.owner === 'us')).map((a) => `<button class="li" data-acc="${a.id}">${ic(a.kind === 'card' ? 'card' : a.kind === 'local' ? 'coin' : a.kind === 'cash' ? 'cash' : 'bank')}<span class="t">${esc(a.name)}<small>${a.kind === 'card' ? '이번 달 결제 예정 ' + wonK(Math.max(0, -(b[a.id] || 0))) : '잔액 ' + won(b[a.id] || 0)}${a.kind === 'local' && a.rate ? ` · 인센티브 ${a.rate}%` : ''}</small></span></button>`).join('')}</div>
-  ${locals.length ? `<h2>지역화폐</h2><div class="list">${locals.map((a) => { const wv = GGBCore.wallet(a, myTx(), today()); return `<button class="li" data-acc="${a.id}">${ic('coin')}<span class="t">${esc(a.name)}<small>잔액 ${won(wv.bal)} · 올해 ${wonK(wv.yearSaved)} 아낌</small></span></button>`; }).join('')}</div>` : ''}
+  <div class="list">${liveAccs().filter((a) => !(couple() && a.owner === 'us')).map((a) => `<button class="li" data-acc="${a.id}">${ic(a.kind === 'card' ? 'card' : a.kind === 'local' ? 'coin' : a.kind === 'cash' ? 'cash' : 'bank')}<span class="t">${esc(a.name)}<small>${a.kind === 'card' ? '이번 달 결제 예정 ' + wonK(Math.max(0, -(b[a.id] || 0))) : '잔액 ' + won(b[a.id] || 0)}${a.kind === 'local' ? (() => { const wv = GGBCore.wallet(a, myTx(), today()); return `${a.rate ? ` · 인센티브 ${a.rate}%` : ''}${wv.yearSaved ? ` · 올해 ${wonK(wv.yearSaved)} 아낌` : ''}`; })() : ''}</small></span></button>`).join('')}</div>
   <div class="bbar-sp"></div>`;
 }
 let LF = null;
@@ -801,7 +801,7 @@ function answerHero() {
     <p class="q">하나만 물어볼게요</p>
     <h1 class="title">한 달에 얼마로<br>살고 싶어요?</h1>
     <label class="bigin"><input id="mIn" inputmode="numeric" placeholder="200" aria-label="한 달 생활비 (만 원)"><span>만 원</span></label>
-    <p class="lead">나머지는 오소리가 알아서 맞춰요.</p>
+    <p class="lead">나머지는 버저가 알아서 맞춰요.</p>
     <button class="cta" data-act="monthly-save">시작</button>
   </section>`;
   const shown = UI.exact && a.exact ? a.exact : a.big;
@@ -846,7 +846,7 @@ function okAnswer() {
   return `<p><b>${good ? '괜찮아요.' : '조금 빠듯해요.'}</b></p><ul class="brief">${lines.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><p class="small muted">${couple() ? '공유된 기록 기준이에요.' : ''}</p>`;
 }
 
-/* ───── 오소리 (첫 화면: 말하면 기록·세무·카드·비서) ───── */
+/* ───── 버저 (첫 화면: 말하면 기록·세무·카드·비서) ───── */
 const BADGER_EX = ['점심 12000 카드', '에어팟 35만 사도 돼?', '연말정산 얼마나 받을까?', '이번 달 카페 얼마 썼어?'];
 const mascot = (k = 'default', cls = '') => `<span class="mascot ${cls}">${(window.BADGER || {})[k] || ''}</span>`;
 function taxCtx() {
@@ -1093,11 +1093,11 @@ function bookCal() {
     <div class="bcal-g">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
     ${tot ? `<button class="st-link" data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>${m}월 어디에 썼나</span>${ic('right', 's')}</button>` : ''}</section>`;
 }
-/* 오소리 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
+/* 버저 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
 function piggy(r, over) {
   const k = r < 0 ? 0.5 : Math.max(0, Math.min(1, r));
   const eyes = over ? '<rect class="pw" x="33" y="39" width="8" height="2.6" rx="1.3"/><rect class="pw" x="59" y="39" width="8" height="2.6" rx="1.3"/>' : '<circle class="pw" cx="37" cy="40" r="2.6"/><circle class="pw" cx="63" cy="40" r="2.6"/>';
-  return `<div class="piggy${over ? ' over' : ''}" role="img" aria-label="${r < 0 ? '오소리' : over ? '생활비를 넘었어요' : `남은 돈 ${Math.round(k * 100)}%`}" style="--k:${over ? 0 : k.toFixed(3)}"><svg viewBox="0 0 100 80"><g class="pg">
+  return `<div class="piggy${over ? ' over' : ''}" role="img" aria-label="${r < 0 ? '버저' : over ? '생활비를 넘었어요' : `남은 돈 ${Math.round(k * 100)}%`}" style="--k:${over ? 0 : k.toFixed(3)}"><svg viewBox="0 0 100 80"><g class="pg">
     <circle class="pb" cx="27" cy="20" r="8"/><circle class="pb" cx="73" cy="20" r="8"/>
     <path class="pb" d="M10 66C10 34 28 14 50 14S90 34 90 66Z"/>
     <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/><rect class="pw slot" x="46.5" y="16" width="7" height="9" rx="3"/><g class="eyes">${eyes}</g><ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
@@ -1419,7 +1419,7 @@ function setMoreRows() {
 function viewSet() {
   const mode = S.me.mode;
   const keep = `<div class="list trustrows">
-    <button class="li" data-act="trust">${ic('lock')}<span class="t">내 데이터 지키기<small>기록은 이 폰에 있어요 · 오소리가 보낸 것 · 전부 지우기</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="trust">${ic('lock')}<span class="t">내 데이터 지키기<small>기록은 이 폰에 있어요 · 버저가 보낸 것 · 전부 지우기</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="feedback">${ic('msg')}<span class="t">의견 보내기<small>불편한 거 한 줄 · 매달 1일 반영 기록</small></span>${ic('right', 's')}</button>
   </div>`;
   const b = balances();
@@ -1444,13 +1444,13 @@ function viewSet() {
     <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 가져오기<small>엑셀·CSV 파일로 지난 기록을 한 번에</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="csv">${ic('share')}<span class="t">CSV로 내보내기<small>엑셀·구글 시트에서 열려요</small></span></button>
   </div>
-  <h2>오소리</h2>
+  <h2>버저</h2>
   <div class="list">
     <button class="li" data-act="gross-edit">${ic('target')}<span class="t">올해 총급여(세전)<small>${S.tax.gross ? won(S.tax.gross) + ' · 이 폰에만 저장' : '카드 공제 문턱 계산에 써요 · 이 폰에만 저장'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="notify">${ic('msg')}<span class="t">결제 직후 한 줄 알림<small>${S.notify.on ? `켜짐 · 하루 최대 ${S.notify.max}개 · 밤 11시~아침 8시엔 조용히` : '"점심 12,000원 → 오늘 남은 돈 약 2만 원"'}</small></span></button>
     <button class="li" data-act="auto-small">${ic('check')}<span class="t">1만 원 이하 카드 문자는 바로 반영<small>${S.autoRules.small ? '켜짐 · 되돌리기 가능' : '꺼짐 · 모두 확인 후 반영'}</small></span></button>
     <button class="li" data-act="auto-recur">${ic('refresh')}<span class="t">고정 지출은 날짜에 자동 기록<small>${S.autoRules.recur ? '켜짐' : '꺼짐 · 받은편지함에서 확인'}</small></span></button>
-    <button class="li" data-act="chat-clear">${ic('trash')}<span class="t">오소리 대화 지우기<small>대화 기록은 이 폰에만 있어요 · ${S.chat.length}개</small></span></button>
+    <button class="li" data-act="chat-clear">${ic('trash')}<span class="t">버저 대화 지우기<small>대화 기록은 이 폰에만 있어요 · ${S.chat.length}개</small></span></button>
   </div>
   <h2>내 정보와 데이터</h2>
   <div class="list">
@@ -1536,7 +1536,7 @@ function makeSample() {
 /* ───── 기록 채워 넣기: 웹앱은 문자를 직접 못 읽으니, 한 번에 옮겨 오고 앞으로는 공유·단축어로 ───── */
 /* 채워 넣기: 폰에서 제일 익숙한 '캡처' 하나만 크게. 나머지 방법은 '다른 방법' 한 줄 뒤로 */
 function fillInHTML() {
-  return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. ${aiUrl() ? '오소리 AI가 캡처를 읽고, 안 되면 이 폰 안에서 읽어요.' : '글자는 이 폰 안에서 읽어요.'}</p>
+  return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. ${aiUrl() ? '버저 AI가 캡처를 읽고, 안 되면 이 폰 안에서 읽어요.' : '글자는 이 폰 안에서 읽어요.'}</p>
     <button class="btn primary block fill-shot" data-act="shot">${ic('phone', 's')}캡처로 채우기</button>
     <button class="fill-more" data-act="fill-more">다른 방법</button></section>`;
 }
@@ -1606,7 +1606,7 @@ async function readImport(file) {
   }
 }
 
-/* ───── 앱답게 v3: 만 단위, 히어로 카드, 걷는 오소리, 독, 먹이 주기 시트 ───── */
+/* ───── 앱답게 v3: 만 단위, 히어로 카드, 걷는 버저, 독, 먹이 주기 시트 ───── */
 // 만 단위 숫자: 212만, 39.6만, 1.2억. 1만 미만은 원 단위 숫자.
 function wonM(n) {
   const a = Math.abs(Math.round(n || 0)), s = n < 0 ? '−' : '';
@@ -1659,8 +1659,8 @@ function sheetFeed() {
     <div class="cats8" role="group" aria-label="분류">${FEED_CATS.map(([id, l]) => `<button data-fdcat="${id}" aria-pressed="${id === FD.cat}">${ic(CAT_IC[id])}<small>${esc(((S.cats.find((c) => c.id === id) || {}).name || l).split('·')[0])}</small></button>`).join('')}</div>
     ${couple() ? `<div class="who2" role="group" aria-label="누구 돈"><button data-fdus="0" aria-pressed="true"><i class="pdot"></i>나</button><button data-fdus="1" aria-pressed="false"><i class="pdot us"></i>${esc(usName())}</button></div>` : ''}
     <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button data-key="${k}" aria-label="${k === 'del' ? '지우기' : k}">${k === 'del' ? ic('left') : k}</button>`).join('')}</div>
-    <button class="go" data-act="feed-go">오소리에게 주기</button>
-    <button class="linkrow center" data-act="badger">말로 적기 · 오소리와 이야기</button>
+    <button class="go" data-act="feed-go">버저에게 주기</button>
+    <button class="linkrow center" data-act="badger">말로 적기 · 버저와 이야기</button>
   </div>`);
 }
 function feedKey(k) {
@@ -1931,7 +1931,7 @@ async function aiCatRun() {
     S.aiMonth.n++; (S.aiLog ||= []).push({ at: Date.now(), body }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
     items.forEach((m, i) => { const o = j.out.find((x) => x.i === i); const c = o?.c || 'etc', n = o?.n && o.n !== m ? o.n : ''; S.aicat[merKey(m)] = { c, n }; if (n && !S.aicat[merKey(n)]) S.aicat[merKey(n)] = { c, n: '' }; });
     const n = aiCatApply();
-    aiCatBusy = false; save(false); if (n) { render(); toast(`오소리가 ${n}건 분류했어요`); }
+    aiCatBusy = false; save(false); if (n) { render(); toast(`버저가 ${n}건 분류했어요`); }
     if (aiCatTodo().length) aiCatSoon(1500);
   } catch { /* 네트워크: 다음 저장 때 다시 */ } finally { aiCatBusy = false; }
 }
@@ -1958,10 +1958,10 @@ function aiReply(m) {
   if (m.kind === 'ai') { const left = AI_MONTH_MAX - (S.aiMonth?.n || 0); return `<p>${esc(m.text).replace(/\n/g, '<br>')}</p><p class="disc">AI 답이에요${left <= 20 ? ` · 이번 달 ${left}번 남았어요` : ''}. 보낸 내용은 설정 › 내 데이터 지키기에서 볼 수 있어요.</p>`; }
   return '';
 }
-const WHY_NOTE = { cap: '이번 달 AI 100번을 다 썼어요. 다음 달 1일까지는 기기 안 계산으로 답할게요.', total: '오늘은 오소리가 많이 바빠서 기기 안 계산으로 답할게요.', body: '몸 리듬 이야기는 기기 밖으로 보내지 않아요.', err: '지금은 연결이 안 돼서 기기 안 계산으로만 답해요.' };
+const WHY_NOTE = { cap: '이번 달 AI 100번을 다 썼어요. 다음 달 1일까지는 기기 안 계산으로 답할게요.', total: '오늘은 버저가 많이 바빠서 기기 안 계산으로 답할게요.', body: '몸 리듬 이야기는 기기 밖으로 보내지 않아요.', err: '지금은 연결이 안 돼서 기기 안 계산으로만 답해요.' };
 
 /* 의견 */
-const SCREENS = [['book', '장부'], ['fin', '재무'], ['us', '우리'], ['badger', '오소리'], ['set', '설정'], ['etc', '기타']];
+const SCREENS = [['book', '장부'], ['fin', '재무'], ['us', '우리'], ['badger', '버저'], ['set', '설정'], ['etc', '기타']];
 async function fbSend(text, screen) {
   const f = fbState(); const e = { id: uid(), text: text.slice(0, 500), screen, at: Date.now(), status: 'queued' };
   f.sent.push(e); save(false); await fbFlush(); return e;
@@ -2030,7 +2030,7 @@ function sheetTrust() {
       <div class="tf-server"><b>서버</b><i></i><i></i><i></i><small>읽을 수 없는 암호문</small></div>
     </div>
     <div class="list">
-      <button class="li" data-act="ailog"><span class="t">오소리가 보낸 것</span><small class="muted">이번 달 ${nAi}번</small>${ic('right', 's')}</button>
+      <button class="li" data-act="ailog"><span class="t">버저가 보낸 것</span><small class="muted">이번 달 ${nAi}번</small>${ic('right', 's')}</button>
       <button class="li" data-act="pin"><span class="t">잠금</span><small class="muted">${S.pin ? '켜짐' : '꺼짐'}</small>${ic('right', 's')}</button>
       <button class="li" data-act="devices"><span class="t">내 기기</span><small class="muted">${S.hh ? '연결됨' : '이 폰만'}</small>${ic('right', 's')}</button>
       <button class="li" data-act="csv"><span class="t">CSV로 내보내기</span>${ic('right', 's')}</button>
@@ -2040,8 +2040,8 @@ function sheetTrust() {
 }
 function sheetAiLog() {
   const L = (S.aiLog || []).slice().reverse();
-  openSheet(`<p class="small muted" style="margin:0">오소리가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가게 이름과 캡처는 정리·분류할 때만 보내요. 메모와 몸 리듬은 보내지 않아요. 이번 달 ${S.aiMonth?.ym === ymOf(today()) ? S.aiMonth.n : 0}/${AI_MONTH_MAX}번 썼어요.</p>
-    ${L.length ? L.map((l) => `<h2>${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h2><pre class="ailog">${esc(l.body)}</pre>`).join('') : `<p class="quiet">아직 보낸 게 없어요. ${aiUrl() ? '' : '지금은 오소리가 전부 기기 안에서 계산해요.'}</p>`}`);
+  openSheet(`<p class="small muted" style="margin:0">버저가 보낸 것</p><h3 id="sheetTitle" class="bigtitle">글자 그대로</h3><p class="muted">가게 이름과 캡처는 정리·분류할 때만 보내요. 메모와 몸 리듬은 보내지 않아요. 이번 달 ${S.aiMonth?.ym === ymOf(today()) ? S.aiMonth.n : 0}/${AI_MONTH_MAX}번 썼어요.</p>
+    ${L.length ? L.map((l) => `<h2>${new Date(l.at).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</h2><pre class="ailog">${esc(l.body)}</pre>`).join('') : `<p class="quiet">아직 보낸 게 없어요. ${aiUrl() ? '' : '지금은 버저가 전부 기기 안에서 계산해요.'}</p>`}`);
 }
 function sheetDevices() {
   openSheet(`<h3 id="sheetTitle">내 기기</h3>
@@ -2846,8 +2846,8 @@ function rollNumbers() {
     requestAnimationFrame(step);
   }
 }
-/* 동전 먹기: 아래에서 포물선(위로 120px)으로 오소리 줄무늬까지 620ms → 몸 찌그러짐·줄무늬 반짝 */
-/* ───── 오소리 한 마리: 리그(BRig) ─────
+/* 동전 먹기: 아래에서 포물선(위로 120px)으로 버저 줄무늬까지 620ms → 몸 찌그러짐·줄무늬 반짝 */
+/* ───── 버저 한 마리: 리그(BRig) ─────
    타일 속(T) · 밖에 나온 스티커(Fb) · 묻기 시트 머리(Sb) 중 지금 보이는 한 마리가 움직인다 */
 const RM = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !document.body.animate;
 const RG = window.BRig, VB = [-90, -260, 440, 500];
@@ -2856,7 +2856,7 @@ function ensureTile() {
   let t = $('#bzTile');
   if (!t) {
     t = document.createElement('button'); t.id = 'bzTile'; t.className = 'bztile'; t.dataset.act = 'feed';
-    t.setAttribute('aria-label', '기록하기. 길게 누르면 오소리에게 묻기');
+    t.setAttribute('aria-label', '기록하기. 길게 누르면 버저에게 묻기');
     t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: VB.join(' ') }) : BZ_TILE}</span><span class="tplus" aria-hidden="true">${ic('plus')}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
     document.body.appendChild(t);
     if (RG) { T = RG.B(t.querySelector('.hole')); T.shadow.style.display = 'none'; }
@@ -3164,7 +3164,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'auto-small': S.autoRules.small = !S.autoRules.small; save(false); render(); break;
     case 'auto-recur': S.autoRules.recur = !S.autoRules.recur; save(false); render(); break;
-    case 'chat-clear': { const old = S.chat; S.chat = []; save(false); render(); toast('오소리 대화를 지웠어요', () => { S.chat = old; save(false); render(); }); break; }
+    case 'chat-clear': { const old = S.chat; S.chat = []; save(false); render(); toast('버저 대화를 지웠어요', () => { S.chat = old; save(false); render(); }); break; }
     case 'paste': sheetPaste(); break;
     case 'paste-clip': try { $('#pText').value = await navigator.clipboard.readText(); doParse(); } catch (err) { toast('클립보드를 읽을 수 없어요. 입력칸을 길게 눌러 붙여넣어 주세요'); } break;
     case 'parse': doParse(); break;
@@ -3360,7 +3360,7 @@ async function dropTake() {
     return ingestTexts(texts, 'shortcut', '단축어로 받은 문자');
   } catch { return 0; }
 }
-/* 알림 읽기를 켜고 돌아오면 한 번: 오소리가 먹고 콩콩 → 지난 내역 채우기로 */
+/* 알림 읽기를 켜고 돌아오면 한 번: 버저가 먹고 콩콩 → 지난 내역 채우기로 */
 async function nativeOnCheck() {
   if (!NATIVE() || !S.onboarded || S.nativeOn) return;
   if (!nativePerms().noti) return;
@@ -3604,7 +3604,7 @@ function pullHint() {
   S.pullHint = true; save(false);
   setTimeout(() => $('main')?.animate([{ transform: 'none' }, { transform: 'translateY(12px)', offset: 0.45 }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.23,1,.32,1)' }), 900);
 }
-/* 오소리 타일: 누르면 기록, 길게 누르면 묻기 */
+/* 버저 타일: 누르면 기록, 길게 누르면 묻기 */
 document.addEventListener('pointerdown', (e) => {
   const t = e.target.closest('#bzTile'); if (!t) return;
   UI.lp = false; clearTimeout(UI.lpT);
