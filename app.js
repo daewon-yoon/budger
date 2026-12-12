@@ -114,7 +114,7 @@ const P = {
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 
 /* 기본 데이터 */
-const CAT_COLORS = ['#e4572e', '#f29e4c', '#d4a017', '#5c9e31', '#2a9d8f', '#3a86ff', '#6c63ff', '#9b5de5', '#d6336c', '#8d6e63', '#607d8b', '#00897b', '#c2185b', '#455a64', '#7cb342', '#f4511e', '#5e35b1'];
+const CAT_COLORS = ['#e4572e', '#f29e4c', '#d4a017', '#5c9e31', '#2a9d8f', '#3a86ff', '#6c63ff', '#9b5de5', '#d6336c', '#8d6e63', '#607d8b', '#00897b', '#c2185b', '#1aa3c2', '#7cb342', '#f4511e', '#5e35b1'];
 const DEFAULT_CATS = [
   ['food', '식비', 'out'], ['cafe', '카페', 'out'], ['deliv', '배달', 'out'], ['groc', '장보기', 'out'], ['conv', '편의점', 'out'], ['drink', '술', 'out'],
   ['shop', '쇼핑', 'out'], ['trans', '교통', 'out'], ['home', '주거·공과금', 'out'], ['subs', '통신·구독', 'out'],
@@ -203,6 +203,7 @@ function load() {
   }
 }
 function migrate() {
+  { const f = S.cats.find((c) => c.id === 'fun'); if (f && f.color === '#455a64') f.color = '#1aa3c2'; } // 문화·여가 기본색이 회색 '기타'와 비슷해 또렷한 하늘색으로 (직접 바꾼 색은 그대로)
   for (const t of S.txs) {
     if (!t.status) t.status = 'confirmed';
     if (!t.source) t.source = t.src === 'sms' ? 'paste' : t.src === 'recur' ? 'recurring' : 'manual';
