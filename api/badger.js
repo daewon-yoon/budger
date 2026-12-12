@@ -2,7 +2,7 @@
    - FAL_KEY는 Vercel 환경변수에만. 클라이언트·저장소에 두지 않는다.
    - 사용자당 한 달 상한(AI_USER_MONTH, 기본 100)과 전체 하루 상한(AI_TOTAL_DAY, 기본 300)을 넘으면
      {fallback:'cap'}을 돌려주고, 앱은 기기 안 계산으로 답한다. 유료 전환은 없다.
-   - 상한 카운트는 Supabase ai_take RPC(있으면)로, 없으면 함수 인스턴스 메모리로(최선 노력).
+   - 상한 카운트는 Supabase ggb_ai_take RPC(있으면)로, 없으면 함수 인스턴스 메모리로(최선 노력).
    - 요청 본문은 저장하지 않는다. 로그도 남기지 않는다. */
 const MODEL = process.env.AI_MODEL || 'google/gemini-3.8-flash';
 const USER_MONTH = +process.env.AI_USER_MONTH || 100;
@@ -39,9 +39,23 @@ async function local(body) {
     return r.ok ? j.choices?.[0]?.message?.content || null : null;
   } catch { return null; } // PC가 꺼져 있으면 fal로
 }
+/* Google Gemini API (GEMINI_API_KEY, 서버 env에만). FAL_KEY가 없을 때 쓴다. 모델은 GEMINI_MODEL(기본 gemini-flash-latest) */
+async function gemini(body) {
+  const key = process.env.GEMINI_API_KEY; if (!key) return null;
+  const parts = [{ text: body.prompt }];
+  for (const u of body.image_urls || []) { const m = String(u).match(/^data:(image\/[a-z]+);base64,(.+)$/); if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } }); }
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-flash-latest'}:generateContent`, {
+      method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: body.system_prompt }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: body.max_tokens, temperature: body.temperature } }),
+    });
+    const j = await r.json().catch(() => ({}));
+    return r.ok ? (j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('') || null : null;
+  } catch { return null; }
+}
 async function fal(path, body) {
   const lo = await local(body); if (lo) return lo;
-  if (!process.env.FAL_KEY) return null;
+  if (!process.env.FAL_KEY) return gemini(body);
   const r = await fetch(`https://fal.run/openrouter/router${path}`, {
     method: 'POST', headers: { authorization: `Key ${process.env.FAL_KEY}`, 'content-type': 'application/json' }, body: JSON.stringify(body),
   });
@@ -62,7 +76,7 @@ const day = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); 
 async function take(anon) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
   if (url && key) {
-    const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/ai_take`, {
+    const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/ggb_ai_take`, {
       method: 'POST',
       headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` },
       body: JSON.stringify({ p_anon: anon, p_user_max: USER_MONTH, p_total_max: TOTAL_DAY }),
@@ -84,7 +98,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
-  if (!process.env.FAL_KEY && !(process.env.LOCAL_AI_URL && (b?.op === 'cat' || b?.op === 'vision'))) return res.status(200).json({ fallback: 'off' });
+  if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && (b?.op === 'cat' || b?.op === 'vision'))) return res.status(200).json({ fallback: 'off' });
   const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (b?.op === 'cat' || b?.op === 'vision') return special(b, anon0, res);
   const q = String(b?.q || '').slice(0, 300).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[숫자 가림]' : m));
@@ -97,14 +111,9 @@ module.exports = async (req, res) => {
   const ctx = { month: String(c.month || '').slice(0, 7), spent: +c.spent || 0, budget: +c.budget || 0, groups: {} };
   for (const [k, v] of Object.entries(c.groups || {}).slice(0, 8)) ctx.groups[String(k).slice(0, 10)] = +v || 0;
   try {
-    const r = await fetch('https://fal.run/openrouter/router', {
-      method: 'POST',
-      headers: { authorization: `Key ${process.env.FAL_KEY}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ model: MODEL, system_prompt: SYSTEM, prompt: `합계(ctx): ${JSON.stringify(ctx)}\n질문: ${q}`, max_tokens: 300, temperature: 0.4 }),
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.output) return res.status(200).json({ fallback: 'err' });
-    return res.status(200).json({ output: String(j.output).slice(0, 1200) });
+    const out = await fal('', { model: MODEL, system_prompt: SYSTEM, prompt: `합계(ctx): ${JSON.stringify(ctx)}\n질문: ${q}`, max_tokens: 300, temperature: 0.4 });
+    if (!out) return res.status(200).json({ fallback: 'err' });
+    return res.status(200).json({ output: String(out).slice(0, 1200) });
   } catch {
     return res.status(200).json({ fallback: 'err' });
   }

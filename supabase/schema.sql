@@ -70,31 +70,31 @@ grant execute on function ggb_pull(uuid, bigint) to anon, authenticated;
 
 -- ───── 오소리 AI 하루 상한 (specs/05) ─────
 -- 익명 id별 한 달·전체 하루 호출 수만 센다. 질문 본문은 저장하지 않는다.
-create table if not exists ai_usage (
+create table if not exists ggb_ai_usage (
   day   date not null,
   anon  text not null,
   n     int  not null default 0,
   primary key (day, anon)
 );
-alter table ai_usage enable row level security;
-revoke all on ai_usage from anon, authenticated;
+alter table ggb_ai_usage enable row level security;
+revoke all on ggb_ai_usage from anon, authenticated;
 
-create or replace function ai_take(p_anon text, p_user_max int, p_total_max int)
+create or replace function ggb_ai_take(p_anon text, p_user_max int, p_total_max int)
 returns text language plpgsql security definer set search_path = public as $$
 declare d date := (now() at time zone 'Asia/Seoul')::date; u int; t int;
 begin
-  select coalesce(sum(n), 0) into t from ai_usage where day = d;
-  select coalesce(sum(n), 0) into u from ai_usage where day >= date_trunc('month', d)::date and anon = left(p_anon, 64);
+  select coalesce(sum(n), 0) into t from ggb_ai_usage where day = d;
+  select coalesce(sum(n), 0) into u from ggb_ai_usage where day >= date_trunc('month', d)::date and anon = left(p_anon, 64);
   if coalesce(u, 0) >= least(p_user_max, 300) then return 'user'; end if;
   if t >= least(p_total_max, 100000) then return 'total'; end if;
-  insert into ai_usage (day, anon, n) values (d, left(p_anon, 64), 1)
-    on conflict (day, anon) do update set n = ai_usage.n + 1;
-  delete from ai_usage where day < (date_trunc('month', d) - interval '1 month')::date;
+  insert into ggb_ai_usage (day, anon, n) values (d, left(p_anon, 64), 1)
+    on conflict (day, anon) do update set n = ggb_ai_usage.n + 1;
+  delete from ggb_ai_usage where day < (date_trunc('month', d) - interval '1 month')::date;
   return 'ok';
 end; $$;
 
 -- ───── 의견 (specs/05): 익명 id, 화면, 본문, 공감 수, 상태만. 거래 데이터·이메일·이름 없음 ─────
-create table if not exists feedback (
+create table if not exists ggb_feedback (
   id      bigserial primary key,
   anon    text not null,
   screen  text not null default 'etc',
@@ -104,46 +104,46 @@ create table if not exists feedback (
   reason  text not null default '',
   created timestamptz not null default now()
 );
-create table if not exists feedback_likes (
-  id   bigint not null references feedback(id) on delete cascade,
+create table if not exists ggb_feedback_likes (
+  id   bigint not null references ggb_feedback(id) on delete cascade,
   anon text   not null,
   primary key (id, anon)
 );
-alter table feedback enable row level security;
-alter table feedback_likes enable row level security;
-revoke all on feedback, feedback_likes from anon, authenticated;
+alter table ggb_feedback enable row level security;
+alter table ggb_feedback_likes enable row level security;
+revoke all on ggb_feedback, ggb_feedback_likes from anon, authenticated;
 
-create or replace function fb_send(p_anon text, p_screen text, p_body text)
+create or replace function ggb_fb_send(p_anon text, p_screen text, p_body text)
 returns bigint language plpgsql security definer set search_path = public as $$
 declare i bigint;
 begin
   if length(trim(p_body)) = 0 then raise exception 'empty'; end if;
-  if (select count(*) from feedback where anon = p_anon and created > now() - interval '1 day') >= 20 then raise exception 'too many'; end if;
-  insert into feedback (anon, screen, body) values (left(p_anon, 64), left(p_screen, 16), left(p_body, 500)) returning id into i;
+  if (select count(*) from ggb_feedback where anon = p_anon and created > now() - interval '1 day') >= 20 then raise exception 'too many'; end if;
+  insert into ggb_feedback (anon, screen, body) values (left(p_anon, 64), left(p_screen, 16), left(p_body, 500)) returning id into i;
   return i;
 end; $$;
 
 -- 이번 달 후보: 공감 많은 순. 다른 사람의 익명 id는 돌려주지 않는다.
-create or replace function fb_list(p_anon text)
+create or replace function ggb_fb_list(p_anon text)
 returns table (id bigint, body text, likes int, liked boolean, status text)
 language sql security definer set search_path = public stable as $$
-  select f.id, f.body, f.likes, exists (select 1 from feedback_likes l where l.id = f.id and l.anon = p_anon), f.status
-  from feedback f
+  select f.id, f.body, f.likes, exists (select 1 from ggb_feedback_likes l where l.id = f.id and l.anon = p_anon), f.status
+  from ggb_feedback f
   where f.created >= date_trunc('month', now() at time zone 'Asia/Seoul') and f.status in ('received', 'review')
   order by f.likes desc, f.id desc limit 30;
 $$;
 
-create or replace function fb_like(p_anon text, p_id bigint)
+create or replace function ggb_fb_like(p_anon text, p_id bigint)
 returns int language plpgsql security definer set search_path = public as $$
 begin
-  if exists (select 1 from feedback_likes where id = p_id and anon = p_anon) then
-    delete from feedback_likes where id = p_id and anon = p_anon;
-    update feedback set likes = greatest(0, likes - 1) where id = p_id;
+  if exists (select 1 from ggb_feedback_likes where id = p_id and anon = p_anon) then
+    delete from ggb_feedback_likes where id = p_id and anon = p_anon;
+    update ggb_feedback set likes = greatest(0, likes - 1) where id = p_id;
   else
-    insert into feedback_likes (id, anon) values (p_id, left(p_anon, 64));
-    update feedback set likes = likes + 1 where id = p_id;
+    insert into ggb_feedback_likes (id, anon) values (p_id, left(p_anon, 64));
+    update ggb_feedback set likes = likes + 1 where id = p_id;
   end if;
-  return (select likes from feedback where id = p_id);
+  return (select likes from ggb_feedback where id = p_id);
 end; $$;
 
 -- ───── 전부 지우기: 내 암호문(내가 쓴 행) + 내 의견·공감 + AI 사용 카운트 ─────
@@ -152,39 +152,39 @@ returns void language plpgsql security definer set search_path = public as $$
 begin
   if p_hh is not null then delete from ggb_items where hh = p_hh and author = p_author; end if;
   if p_anon is not null and length(p_anon) > 0 then
-    delete from feedback_likes where anon = p_anon;
-    delete from feedback where anon = p_anon;
-    delete from ai_usage where anon = p_anon;
+    delete from ggb_feedback_likes where anon = p_anon;
+    delete from ggb_feedback where anon = p_anon;
+    delete from ggb_ai_usage where anon = p_anon;
   end if;
 end; $$;
 
-revoke all on function ai_take(text, int, int), fb_send(text, text, text), fb_list(text), fb_like(text, bigint), ggb_wipe(uuid, text, text) from public;
-grant execute on function fb_send(text, text, text), fb_list(text), fb_like(text, bigint), ggb_wipe(uuid, text, text) to anon, authenticated;
-grant execute on function ai_take(text, int, int) to anon;
+revoke all on function ggb_ai_take(text, int, int), ggb_fb_send(text, text, text), ggb_fb_list(text), ggb_fb_like(text, bigint), ggb_wipe(uuid, text, text) from public;
+grant execute on function ggb_fb_send(text, text, text), ggb_fb_list(text), ggb_fb_like(text, bigint), ggb_wipe(uuid, text, text) to anon, authenticated;
+grant execute on function ggb_ai_take(text, int, int) to anon;
 
 -- ───── 아이폰 단축어 받은함 (api/inbox.js). 폰의 공개키로 잠근 문자만 잠깐 둔다 ─────
 -- code: 폰이 만든 비밀 코드(16~40자). 공개키는 처음 등록한 것만 유효(덮어쓰기 불가).
--- drops: 앱이 가져가면 바로 지우고, 안 가져가도 7일 뒤 지운다. 코드당 최대 200개.
-create table if not exists drop_keys (code text primary key, pub jsonb not null, created timestamptz default now());
-create table if not exists drops (id bigserial primary key, code text not null references drop_keys(code) on delete cascade, wk text not null, iv text not null, ct text not null, at timestamptz default now());
-create index if not exists drops_code on drops(code);
-alter table drop_keys enable row level security;
-alter table drops enable row level security;
+-- ggb_drops: 앱이 가져가면 바로 지우고, 안 가져가도 7일 뒤 지운다. 코드당 최대 200개.
+create table if not exists ggb_drop_keys (code text primary key, pub jsonb not null, created timestamptz default now());
+create table if not exists ggb_drops (id bigserial primary key, code text not null references ggb_drop_keys(code) on delete cascade, wk text not null, iv text not null, ct text not null, at timestamptz default now());
+create index if not exists ggb_drops_code on ggb_drops(code);
+alter table ggb_drop_keys enable row level security;
+alter table ggb_drops enable row level security;
 
-create or replace function drop_key_set(p_code text, p_pub jsonb) returns void language sql security definer set search_path = public as $$
-  insert into drop_keys(code, pub) select p_code, p_pub where p_code ~ '^[A-Za-z0-9_-]{16,40}$' on conflict (code) do nothing;
+create or replace function ggb_drop_key_set(p_code text, p_pub jsonb) returns void language sql security definer set search_path = public as $$
+  insert into ggb_drop_keys(code, pub) select p_code, p_pub where p_code ~ '^[A-Za-z0-9_-]{16,40}$' on conflict (code) do nothing;
 $$;
-create or replace function drop_key_get(p_code text) returns jsonb language sql security definer set search_path = public as $$
-  select pub from drop_keys where code = p_code;
+create or replace function ggb_drop_key_get(p_code text) returns jsonb language sql security definer set search_path = public as $$
+  select pub from ggb_drop_keys where code = p_code;
 $$;
-create or replace function drop_put(p_code text, p_wk text, p_iv text, p_ct text) returns void language plpgsql security definer set search_path = public as $$
+create or replace function ggb_drop_put(p_code text, p_wk text, p_iv text, p_ct text) returns void language plpgsql security definer set search_path = public as $$
 begin
-  delete from drops where at < now() - interval '7 days';
-  if (select count(*) from drops where code = p_code) >= 200 then return; end if;
-  insert into drops(code, wk, iv, ct) values (p_code, left(p_wk, 1000), left(p_iv, 40), left(p_ct, 6000));
+  delete from ggb_drops where at < now() - interval '7 days';
+  if (select count(*) from ggb_drops where code = p_code) >= 200 then return; end if;
+  insert into ggb_drops(code, wk, iv, ct) values (p_code, left(p_wk, 1000), left(p_iv, 40), left(p_ct, 6000));
 end $$;
-create or replace function drop_take(p_code text) returns setof drops language sql security definer set search_path = public as $$
-  delete from drops where code = p_code returning *;
+create or replace function ggb_drop_take(p_code text) returns setof ggb_drops language sql security definer set search_path = public as $$
+  delete from ggb_drops where code = p_code returning *;
 $$;
-revoke all on function drop_key_set(text, jsonb), drop_key_get(text), drop_put(text, text, text, text), drop_take(text) from public;
-grant execute on function drop_key_set(text, jsonb), drop_key_get(text), drop_put(text, text, text, text), drop_take(text) to anon;
+revoke all on function ggb_drop_key_set(text, jsonb), ggb_drop_key_get(text), ggb_drop_put(text, text, text, text), ggb_drop_take(text) from public;
+grant execute on function ggb_drop_key_set(text, jsonb), ggb_drop_key_get(text), ggb_drop_put(text, text, text, text), ggb_drop_take(text) to anon;

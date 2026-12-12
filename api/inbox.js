@@ -41,22 +41,22 @@ module.exports = async (req, res) => {
   try {
     if (q.op === 'key') { // 폰이 공개키 등록
       if (!okCode(body.code) || body.pub?.kty !== 'RSA' || !body.pub?.n) return res.status(400).json({ error: 'bad' });
-      await rpc('drop_key_set', { p_code: body.code, p_pub: { kty: 'RSA', n: body.pub.n, e: body.pub.e, alg: 'RSA-OAEP-256', ext: true } });
+      await rpc('ggb_drop_key_set', { p_code: body.code, p_pub: { kty: 'RSA', n: body.pub.n, e: body.pub.e, alg: 'RSA-OAEP-256', ext: true } });
       return res.json({ ok: true });
     }
     if (q.op === 'take') { // 앱이 가져가고 지움
       if (!okCode(body.code)) return res.status(400).json({ error: 'bad' });
-      const rows = await rpc('drop_take', { p_code: body.code });
+      const rows = await rpc('ggb_drop_take', { p_code: body.code });
       return res.json({ drops: rows || [] });
     }
     // 단축어가 보냄: ?c=코드, 본문은 문자 그대로
     const code = q.c; const text = String(body.text ?? body.input ?? '').slice(0, 2000).trim();
     if (!okCode(code)) return res.status(400).send('코드가 맞지 않아요');
     if (!text || !MONEY(text)) return res.status(200).send('금융 문자가 아니라 받지 않았어요');
-    const pub = await rpc('drop_key_get', { p_code: code });
+    const pub = await rpc('ggb_drop_key_get', { p_code: code });
     if (!pub) return res.status(404).send('먼저 Budger 앱에서 단축어 연결을 켜 주세요');
     const s = await seal(pub, text);
-    await rpc('drop_put', { p_code: code, p_wk: s.wk, p_iv: s.iv, p_ct: s.ct });
+    await rpc('ggb_drop_put', { p_code: code, p_wk: s.wk, p_iv: s.iv, p_ct: s.ct });
     return res.status(200).send('Budger에 보냈어요');
   } catch (e) {
     return res.status(e.message === 'nodb' ? 503 : 500).send(e.message === 'nodb' ? '받은함 서버 준비 중이에요' : '잠시 뒤 다시 해 주세요');

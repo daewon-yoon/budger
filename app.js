@@ -1770,6 +1770,14 @@ const AI_MONTH_MAX = 100;
 const BODY_RE = /생리|배란|월경|임신|피임|가임/;
 const FB_RE = /불편|버그|이상해|건의|의견\s*(?:있|보내|줄)|있었으면\s*좋겠|헷갈려|짜증/;
 const aiUrl = () => (window.GGB_CONFIG || {}).aiUrl || '';
+/* 서버에서 공개 설정(Supabase 주소·공개 키)을 받아 둔다. 저장소에는 키를 두지 않는다 */
+(function loadPublicCfg() {
+  const c = window.GGB_CONFIG; if (!c || c.supabaseUrl) return;
+  try { const k = JSON.parse(localStorage.getItem('ggb.cfg') || 'null'); if (k?.supabaseUrl) Object.assign(c, k); } catch {}
+  const base = /\.vercel\.app$/.test(location.hostname) ? '' : (c.aiOrigin || '').replace(/\/$/, '');
+  if (!base && !/\.vercel\.app$/.test(location.hostname)) return;
+  fetch(base + '/api/config').then((r) => r.json()).then((j) => { if (j?.supabaseUrl && j.supabaseAnonKey) { c.supabaseUrl = j.supabaseUrl; c.supabaseAnonKey = j.supabaseAnonKey; localStorage.setItem('ggb.cfg', JSON.stringify(j)); } }).catch(() => {});
+})();
 function fbState() { S.fb ||= { anon: '', sent: [], liked: [] }; if (!S.fb.anon) S.fb.anon = crypto.randomUUID ? crypto.randomUUID() : uid() + uid(); return S.fb; }
 // 카드·계좌번호처럼 보이는 10자리 이상 숫자는 가린다
 const maskNums = (s) => s.replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[숫자 가림]' : m));
@@ -1876,7 +1884,7 @@ async function fbSend(text, screen) {
 async function fbFlush() {
   const f = fbState(); if (!GGBSync.online() || !navigator.onLine) return;
   for (const e of f.sent.filter((x) => x.status === 'queued')) {
-    try { const sid = await GGBSync.rpc('fb_send', { p_anon: f.anon, p_screen: e.screen, p_body: e.text }); e.sid = sid; e.status = 'received'; } catch { break; }
+    try { const sid = await GGBSync.rpc('ggb_fb_send', { p_anon: f.anon, p_screen: e.screen, p_body: e.text }); e.sid = sid; e.status = 'received'; } catch { break; }
   }
   save(false);
 }
@@ -1899,7 +1907,7 @@ const FB_STATUS = { received: '받음', review: '검토 중', done: '반영', ho
 async function fbLoad() {
   const f = fbState();
   try {
-    const rows = (await GGBSync.rpc('fb_list', { p_anon: f.anon })) || [];
+    const rows = (await GGBSync.rpc('ggb_fb_list', { p_anon: f.anon })) || [];
     UI.fbRows = rows; const el = $('#fbList'); if (!el) return;
     el.innerHTML = rows.length ? rows.map((r) => `<div class="fbrow"><span>${esc(r.body)}</span><button class="heart" data-fblike="${r.id}" aria-pressed="${!!r.liked}" aria-label="공감">${r.liked ? '♥' : '♡'} <b class="num">${r.likes}</b></button></div>`).join('') : '<p class="small muted">이번 달 첫 의견을 남겨 주세요.</p>';
   } catch { const el = $('#fbList'); if (el) el.innerHTML = fbMine(); }
@@ -1907,7 +1915,7 @@ async function fbLoad() {
 async function fbLike(id) {
   const f = fbState(); const r = (UI.fbRows || []).find((x) => String(x.id) === String(id)); if (!r) return;
   r.liked = !r.liked; r.likes += r.liked ? 1 : -1; fbLoadPaint();
-  try { await GGBSync.rpc('fb_like', { p_anon: f.anon, p_id: +id }); } catch { r.liked = !r.liked; r.likes += r.liked ? 1 : -1; fbLoadPaint(); toast('지금은 공감을 보낼 수 없어요'); }
+  try { await GGBSync.rpc('ggb_fb_like', { p_anon: f.anon, p_id: +id }); } catch { r.liked = !r.liked; r.likes += r.liked ? 1 : -1; fbLoadPaint(); toast('지금은 공감을 보낼 수 없어요'); }
 }
 function fbLoadPaint() { const el = $('#fbList'); if (el) el.innerHTML = (UI.fbRows || []).map((r) => `<div class="fbrow"><span>${esc(r.body)}</span><button class="heart" data-fblike="${r.id}" aria-pressed="${!!r.liked}" aria-label="공감">${r.liked ? '♥' : '♡'} <b class="num">${r.likes}</b></button></div>`).join(''); }
 
