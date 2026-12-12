@@ -3197,7 +3197,7 @@ function handleIncoming() {
   const u = new URL(location.href);
   const text = [u.searchParams.get('title'), u.searchParams.get('text'), u.searchParams.get('url')].filter(Boolean).join('\n');
   const join = u.searchParams.get('join');
-  if (text || join || u.searchParams.has('add') || u.searchParams.has('paste')) history.replaceState(null, '', u.pathname);
+  if (text || join || u.searchParams.has('add') || u.searchParams.has('paste') || u.searchParams.has('auto')) history.replaceState(null, '', u.pathname);
   if (!S.onboarded) { if (join) S._pendingJoin = join; if (text) S._pendingText = text; return; }
   const j = join || S._pendingJoin; const tx = text || S._pendingText;
   delete S._pendingJoin; delete S._pendingText;
@@ -3221,6 +3221,7 @@ function handleIncoming() {
   }
   if (u.searchParams.has('add')) sheetTx(null);
   if (u.searchParams.has('paste')) sheetPaste();
+  if (u.searchParams.has('auto') && S.onboarded) setTimeout(sheetAuto, 300);
 }
 
 /* PWA */
