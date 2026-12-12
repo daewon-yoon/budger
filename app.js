@@ -2567,7 +2567,7 @@ function readSettleInputs() {
   if ($('#ratio')) S.settle.ratio = +$('#ratio').value;
   if ($('#incMe')) { S.settle.incMe = parseInt($('#incMe').value.replace(/[^\d]/g, ''), 10) || 0; S.settle.incYou = parseInt($('#incYou').value.replace(/[^\d]/g, ''), 10) || 0; }
 }
-const APK_URL = 'https://github.com/daewon-yoon/budger/releases/latest/download/budger.apk';
+const APK_URL = 'https://play.google.com/apps/testing/io.github.daewonyoon.budger';
 function sheetAuto() {
   const url = appUrl();
   openSheet(`<h3 id="sheetTitle">문자·알림 자동 입력</h3>
@@ -2575,7 +2575,7 @@ function sheetAuto() {
     ${NATIVE() ? (() => { const pm = nativePerms(); return `<h2>이 폰 자동 기록</h2><div class="list">
       <button class="li" data-act="nat-noti">${ic(pm.noti ? 'check' : 'msg')}<span class="t">카드·은행 알림 읽기 (문자 알림 포함)<small>${pm.noti ? '켜짐' : '꺼짐 · 눌러서 허용'}</small></span>${ic('right', 's')}</button></div>
       <p class="small muted">결제·입출금 알림과 문자만 골라 이 폰 안에서 장부로 옮겨요. 다른 문자는 읽어도 저장하거나 보내지 않아요.</p>`; })()
-    : /android/i.test(navigator.userAgent) ? `<h2>안드로이드 완전 자동</h2><p class="small muted">자동 기록 앱을 깔면 카드·은행 문자와 알림이 저절로 들어와요. 스토어 없이 파일로 설치해요.</p><a class="btn primary block" href="${APK_URL}" rel="noopener">자동 기록 앱 받기</a>` : ''}
+    : /android/i.test(navigator.userAgent) ? `<h2>안드로이드 완전 자동</h2><p class="small muted">자동 기록 앱을 깔면 카드·은행 문자와 알림이 저절로 들어와요. 지금은 비공개 테스트라 테스터 목록에 있는 구글 계정만 받을 수 있어요.</p><a class="btn primary block" href="${APK_URL}" rel="noopener">Play에서 테스트 참여하기</a>` : ''}
     <h2>안드로이드 (앱 없이)</h2>
     <ol class="steps"><li>이 앱을 <b>홈 화면에 설치</b>해요 (설정 › 홈 화면에 앱으로 설치).</li><li>카드 문자를 길게 눌러 <b>공유</b> › <b>Budger</b>를 고르면 바로 읽어 와요.</li><li>여러 문자를 복사해 + › 문자 붙여넣기로 한 번에 넣을 수도 있어요.</li></ol>
     <h2>아이폰 (단축어 자동화)</h2>
