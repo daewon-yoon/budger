@@ -80,12 +80,31 @@ public class MainActivity extends Activity {
             }
         });
         web.loadUrl(startUrl(getIntent()));
-        // 설치 직후 한 번: 알림 접근 설정을 바로 연다 (켜고 돌아오면 웹앱이 이어서 지난 내역 가져오기)
+        // 설치 직후 한 번: 무엇을 읽는지 먼저 알리고, 동의하면 알림 접근 설정을 연다 (켜고 돌아오면 웹앱이 이어서 가져오기)
         android.content.SharedPreferences sp = getSharedPreferences("budger_app", MODE_PRIVATE);
         if (!notiOn() && !sp.getBoolean("asked", false)) {
             sp.edit().putBoolean("asked", true).apply();
-            web.postDelayed(() -> { try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception ignored) {} }, 1200);
+            web.postDelayed(this::askNoti, 1200);
         }
+    }
+
+    /** 알림 접근을 켜기 전에 보여 주는 안내 (Play 정책: 눈에 띄는 고지와 동의) */
+    private void askNoti() {
+        if (isFinishing() || notiOn()) return;
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("결제 알림으로 자동 기록")
+            .setMessage("Budger가 카드·은행 결제 알림을 읽어 장부에 자동으로 적어요.\n\n"
+                + "• 카드사·은행·간편결제 앱 알림과 카드·은행 문자 알림만 봐요.\n"
+                + "• 그중 금액과 결제·입출금 말이 함께 있는 글만 남기고, 다른 알림은 바로 버려요.\n"
+                + "• 남긴 글은 이 폰 안에만 두고, 장부에 옮기면 지워요. 가게 이름을 분류할 때만 숫자를 가린 이름 조각을 서버로 보내고, 서버는 저장하지 않아요.\n\n"
+                + "다음 화면에서 Budger를 켜 주세요. 설정에서 언제든 끌 수 있어요.")
+            .setPositiveButton("동의하고 켜기", (d, w) -> openNoti())
+            .setNegativeButton("나중에", null)
+            .show();
+    }
+
+    private void openNoti() {
+        try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception ignored) {}
     }
 
     private String startUrl(Intent i) {
@@ -130,7 +149,7 @@ public class MainActivity extends Activity {
         }
         @JavascriptInterface public void openNotiSettings() {
             if (!ours()) return;
-            runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception ignored) {} });
+            runOnUiThread(MainActivity.this::askNoti);
         }
     }
 }
