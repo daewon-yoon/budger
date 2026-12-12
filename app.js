@@ -1806,7 +1806,8 @@ function shotHint() {
   const sc = SHOT.filter((x) => x.total || x.more); if (!sc.length) return '';
   const total = sc.reduce((a, x) => a + x.total, 0), sum = sc.reduce((a, x) => a + x.sum, 0), more = sc.some((x) => x.more);
   const cnt = sc.reduce((a, x) => a + x.count, 0), rows = sc.reduce((a, x) => a + x.rows, 0);
-  if (!more && (!total || Math.abs(total - sum) <= 10)) return `<p class="small muted">${ic('check', 's')} 화면 합계 ${won(total)}과 맞아요</p>`;
+  const nc = sc.reduce((a, x) => a + (x.canceled || 0), 0), cnote = nc ? ` · 취소된 ${nc}건은 뺐어요` : '';
+  if (!more && (!total || Math.abs(total - sum) <= 10)) return `<p class="small muted">${ic('check', 's')} 화면 합계 ${won(total)}과 맞아요${cnote}</p>`;
   const left = cnt > rows ? Math.ceil((cnt - rows) / Math.max(1, rows)) : 1;
   return `<p class="shot-more">${ic('camera', 's')} 아래로 이어지는 화면 ${left}장 더 캡처해 주세요${cnt ? ` · ${cnt}건 중 ${rows}건 읽음` : ''}</p>`;
 }
@@ -2293,24 +2294,37 @@ async function aiCatRun() {
   } catch { /* 네트워크: 다음 저장 때 다시 */ } finally { aiCatBusy = false; }
 }
 /* 캡처를 AI에게: 긴 변 1280px JPEG로 줄여 보낸다. 실패하면 null → 기기 안 글자 인식으로 */
+/* 캡처를 AI에게. 보통 캡처는 긴 변 1280px로 줄여 한 장, 세로로 아주 긴 캡처(폭의 2.4배 넘게)는
+   줄이면 글자가 깨지므로 폭을 그대로(최대 900px) 두고 세로로 잘라 여러 장(겹침 120px)으로 보낸다. 장마다 AI 1번. */
+function shotSlices(bmp) {
+  const cut = (sx, sy, sw, sh, k) => { const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext('2d').drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height); return c; };
+  if (bmp.height / bmp.width <= 2.4) { const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)); return [cut(0, 0, bmp.width, bmp.height, k)]; }
+  const k = Math.min(1, 900 / bmp.width), ch = Math.round((bmp.width * 2.3)), ov = Math.round(120 / k), out = [];
+  for (let y = 0; y < bmp.height; y += ch - ov) { const h = Math.min(ch, bmp.height - y); if (h < ov * 1.5 && out.length) break; out.push(cut(0, y, bmp.width, h, k)); if (y + h >= bmp.height) break; }
+  return out.slice(0, 8);
+}
 async function aiVision(file) {
   const url = aiUrl(); if (!url || !navigator.onLine) return null;
   const d = today(); if (!S.aiMonth || S.aiMonth.ym !== ymOf(d)) S.aiMonth = { ym: ymOf(d), n: 0 };
-  if (S.aiMonth.n >= AI_MONTH_MAX) return null;
   try {
-    const bmp = await createImageBitmap(file); const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
-    const img = c.toDataURL('image/jpeg', 0.8);
-    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'vision', img, today: d, anon: fbState().anon }) });
-    const j = await r.json().catch(() => ({}));
-    if (!Array.isArray(j.records)) return null;
-    S.aiMonth.n++; (S.aiLog ||= []).push({ at: Date.now(), body: `캡처 이미지 1장 (${c.width}×${c.height}) → 거래 ${j.records.length}건 읽음` }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
+    const parts = shotSlices(await createImageBitmap(file));
+    if (S.aiMonth.n + parts.length > AI_MONTH_MAX) return null;
+    const res = await Promise.all(parts.map(async (c) => {
+      const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'vision', img: c.toDataURL('image/jpeg', 0.85), today: d, anon: fbState().anon }) });
+      const j = await r.json().catch(() => ({})); return Array.isArray(j.records) ? j : null;
+    }));
+    if (res.every((j) => !j)) return null;
+    const ok = res.filter(Boolean);
+    S.aiMonth.n += ok.length; (S.aiLog ||= []).push({ at: Date.now(), body: `캡처 이미지 1장${parts.length > 1 ? ` (긴 캡처라 ${parts.length}조각)` : ''} (${parts[0].width}×${parts.reduce((a, c) => a + c.height, 0)}) → 거래 ${ok.reduce((a, j) => a + j.records.length, 0)}건 읽음` }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
     save(false);
-    // 화면 총액 검산: 줄 합계(취소는 빼기, 외화 미접수는 0)와 화면 합계가 다르거나 '더보기'면 이어지는 캡처를 부탁
-    const rowsSum = j.records.reduce((a, x) => a + (x.amt || 0) * (x.t === 'refund' ? -1 : 1), 0);
-    SHOT.push({ total: j.screenTotal || 0, count: j.screenCount || 0, rows: j.records.length, sum: rowsSum, more: !!j.more });
-    return j.records.filter((x) => x.amt > 0).map((x) => ({ date: x.date, time: x.time || '', t: x.t, amt: x.amt, merchant: x.merchant || '', inst: x.inst || 0,
+    // 조각이 겹친 줄은 한 번만 (앞 조각 끝 = 다음 조각 처음)
+    const key = (x) => `${x.date}|${x.time || ''}|${x.amt ?? (x.fx ? x.fx.amt : '')}|${String(x.merchant || '').replace(/\s/g, '')}`;
+    let recs = []; for (const j of ok) { const prev = new Set(recs.slice(-8).map(key)); recs.push(...j.records.filter((x) => !prev.has(key(x)))); }
+    // 취소선이 그어진 줄(원거래가 취소됨)은 0원: 장부에 넣지 않고 합계에서도 뺀다
+    const live = recs.filter((x) => !x.canceled), nCanceled = recs.length - live.length;
+    const rowsSum = live.reduce((a, x) => a + (x.amt || 0) * (x.t === 'refund' ? -1 : 1), 0);
+    SHOT.push({ total: Math.max(0, ...ok.map((j) => j.screenTotal || 0)), count: Math.max(0, ...ok.map((j) => j.screenCount || 0)), rows: recs.length, sum: rowsSum, more: !!ok[ok.length - 1].more, canceled: nCanceled });
+    return live.filter((x) => x.amt > 0).map((x) => ({ date: x.date, time: x.time || '', t: x.t, amt: x.amt, merchant: x.merchant || '', inst: x.inst || 0,
       memo: [x.discount ? (x.discount >= x.amt ? '전액 할인' : `할인 ${won(x.discount)}`) : '', x.fx ? `${x.fx.cur} ${x.fx.amt}` : ''].filter(Boolean).join(' · ') }));
   } catch { return null; }
 }

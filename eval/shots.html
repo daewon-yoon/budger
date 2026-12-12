@@ -19,10 +19,13 @@ table{border-collapse:collapse;width:100%;margin:10px 0;font-size:13px}td,th{bor
 const $ = (s) => document.querySelector(s);
 const norm = (s) => String(s || '').toLowerCase().replace(/\(주\)|주식회사|[\s()（）_*.\-]/g, '');
 const merOk = (a, b) => { a = norm(a); b = norm(b); return !!a && !!b && (a === b || a.includes(b) || b.includes(a)); };
-async function jpeg(file) {
-  const bmp = await createImageBitmap(file), k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
-  const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-  c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.8);
+async function slices(file) { // 앱과 같은 방식: 보통은 긴 변 1280, 아주 긴 캡처는 폭 유지(최대 900)·세로로 잘라 겹침 120px
+  const bmp = await createImageBitmap(file);
+  const cut = (sx, sy, sw, sh, k) => { const c = document.createElement('canvas'); c.width = Math.round(sw * k); c.height = Math.round(sh * k); c.getContext('2d').drawImage(bmp, sx, sy, sw, sh, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85); };
+  if (bmp.height / bmp.width <= 2.4) { const k = Math.min(1, 1280 / Math.max(bmp.width, bmp.height)); return [cut(0, 0, bmp.width, bmp.height, k)]; }
+  const k = Math.min(1, 900 / bmp.width), ch = Math.round(bmp.width * 2.3), ov = Math.round(120 / k), out = [];
+  for (let y = 0; y < bmp.height; y += ch - ov) { const h = Math.min(ch, bmp.height - y); if (h < ov * 1.5 && out.length) break; out.push(cut(0, y, bmp.width, h, k)); if (y + h >= bmp.height) break; }
+  return out.slice(0, 8);
 }
 function score(shot, got) {
   const used = new Set(), rows = [];
@@ -43,15 +46,19 @@ $('#go').onclick = async () => {
   let H = 0, N = 0, T = 0, W = 0, n = 0, miss = 0;
   for (const f of files) {
     const shot = truth.shots.find((s) => s.file === f.name); if (!shot) { out.insertAdjacentHTML('beforeend', `<p>${f.name}: 정답표에 없음</p>`); continue; }
-    const img = await jpeg(f), t0 = performance.now();
-    const r = await fetch('/api/badger', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'vision', img, today: (shot.period || [])[1] || new Date().toISOString().slice(0, 10), anon: 'eval-' + (localStorage.evalId ||= Math.random().toString(36).slice(2)) }) });
-    const ms = Math.round(performance.now() - t0), j = await r.json().catch(() => ({}));
-    if (!Array.isArray(j.records)) { out.insertAdjacentHTML('beforeend', `<p class="no">${f.name}: AI 응답 없음 (${JSON.stringify(j).slice(0, 80)})</p>`); continue; }
+    const imgs = await slices(f), t0 = performance.now(), id = 'eval-' + (localStorage.evalId ||= Math.random().toString(36).slice(2));
+    const parts = await Promise.all(imgs.map((img) => fetch('/api/badger', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'vision', img, today: (shot.period || [])[1] || new Date().toISOString().slice(0, 10), anon: id }) }).then((r) => r.json()).catch(() => ({}))));
+    const ms = Math.round(performance.now() - t0), okp = parts.filter((p) => Array.isArray(p.records));
+    if (!okp.length) { out.insertAdjacentHTML('beforeend', `<p class="no">${f.name}: AI 응답 없음 (${JSON.stringify(parts[0]).slice(0, 80)})</p>`); continue; }
+    const key = (x) => `${x.date}|${x.time || ''}|${x.amt ?? (x.fx ? x.fx.amt : '')}|${String(x.merchant || '').replace(/\s/g, '')}`;
+    const all = []; for (const p of okp) { const prev = new Set(all.slice(-8).map(key)); all.push(...p.records.filter((x) => !prev.has(key(x)))); }
+    const j = { records: all.filter((x) => !x.canceled), screenTotal: Math.max(0, ...okp.map((p) => p.screenTotal || 0)) || null, screenCount: Math.max(0, ...okp.map((p) => p.screenCount || 0)) || null, more: !!okp[okp.length - 1].more,
+      usage: okp.reduce((a, p) => ({ in: a.in + (p.usage?.in || 0), out: a.out + (p.usage?.out || 0) }), { in: 0, out: 0 }) };
     const s = score(shot, j.records), u = j.usage || {}, won = ((u.in || 0) * pin + (u.out || 0) * pout) / 1e6 * fx;
     const sum = j.records.reduce((a, x) => a + (x.amt || 0) * (x.t === 'refund' ? -1 : 1), 0);
     H += s.hit; N += shot.lines.length; T += ms; W += won; n++; miss += shot.lines.length - s.hit;
     out.insertAdjacentHTML('beforeend', `<h2>${f.name} <small>${shot.issuer}</small></h2>
-      <p>${s.hit}/${shot.lines.length}줄 맞음 · 엉뚱한 줄 ${s.extra.length} · ${(ms / 1000).toFixed(1)}초 · 토큰 ${u.in ?? '?'}+${u.out ?? '?'} ≈ ${won.toFixed(2)}원</p>
+      <p>${s.hit}/${shot.lines.length}줄 맞음 · 엉뚱한 줄 ${s.extra.length} · ${imgs.length > 1 ? imgs.length + '조각 · ' : ''}${(ms / 1000).toFixed(1)}초 · 토큰 ${u.in ?? '?'}+${u.out ?? '?'} ≈ ${won.toFixed(2)}원</p>
       <p><small>줄 합계 ${sum.toLocaleString()} / 화면 총액 ${j.screenTotal?.toLocaleString() ?? '-'} (정답 ${shot.screenTotal?.toLocaleString() ?? '-'}) · 건수 ${j.screenCount ?? '-'} · 더보기 ${j.more ? '예' : '아니오'} (정답 ${shot.complete ? '아니오' : '예'})</small></p>
       <table><tr><th></th><th>날짜</th><th>정답 가게</th><th class="n">정답 금액</th><th>읽은 값</th></tr>${s.rows.map((x) => `<tr><td class="${x.ok ? 'ok' : 'no'}">${x.ok ? '✓' : '✗'}</td><td>${x.l.date}</td><td>${x.l.merchant}</td><td class="n">${x.l.amt?.toLocaleString() ?? (x.l.fx ? x.l.fx.cur + ' ' + x.l.fx.amt : '')}</td><td>${x.got ? `${x.got.merchant} ${x.got.amt?.toLocaleString() ?? ''}${x.got.discount ? ' 할인' + x.got.discount : ''}` : '—'}</td></tr>`).join('')}
       ${s.extra.map((g) => `<tr><td class="no">+</td><td>${g.date}</td><td colspan="2">(정답에 없음)</td><td>${g.merchant} ${g.amt?.toLocaleString() ?? ''}</td></tr>`).join('')}</table>`);
