@@ -10,12 +10,12 @@ const TOTAL_DAY = +process.env.AI_TOTAL_DAY || 300;
 const CAT_MODEL = process.env.AI_CAT_MODEL || 'qwen/qwen3-vl-30b-a3b-instruct';   // 가게 이름 정리·분류 (오픈웨이트, 싸고 한국어 됨)
 const VISION_MODEL = process.env.AI_VISION_MODEL || 'qwen/qwen3-vl-30b-a3b-instruct'; // 캡처 읽기 (오픈웨이트 비전 모델)
 const mem = new Map();
-const CATS = ['food', 'cafe', 'deliv', 'groc', 'conv', 'shop', 'trans', 'home', 'subs', 'health', 'beauty', 'fun', 'date', 'gift', 'edu', 'kid', 'send', 'loan', 'save', 'etc'];
+const CATS = ['food', 'cafe', 'deliv', 'groc', 'conv', 'drink', 'shop', 'trans', 'home', 'subs', 'health', 'beauty', 'fun', 'date', 'gift', 'edu', 'kid', 'send', 'loan', 'save', 'etc'];
 const CAT_SYS = [
   '너는 한국 카드·은행 내역의 가게 이름을 정리하고 분류하는 도구야. JSON만 출력해.',
   '입력: [{"i":번호,"m":"문자나 캡처에서 뽑은 가게 이름 조각"}]',
   '출력: [{"i":번호,"n":"정리한 가게 이름(지점명은 남기고 카드사·승인·일시불·날짜·기호 같은 조각은 지움, 모르면 빈칸)","c":"분류 id"}]',
-  `분류 id: food 식비, cafe 카페, deliv 배달, groc 장보기, conv 편의점, shop 쇼핑, trans 교통·주차·주유, home 주거·공과금, subs 통신·구독, health 병원·약국, beauty 뷰티, fun 문화·여가, date 데이트, gift 경조사·선물, edu 교육·학교, kid 육아, send 사람에게 송금, loan 대출 이자, save 저축·투자, etc 모르겠음`,
+  `분류 id: food 식비, cafe 카페, deliv 배달, groc 장보기, conv 편의점, drink 술(와인샵·주류 판매점·바·펍), shop 쇼핑, trans 교통·주차·주유, home 주거·공과금, subs 통신·구독, health 병원·약국, beauty 뷰티, fun 문화·여가, date 데이트, gift 경조사·선물, edu 교육·학교, kid 육아, send 사람에게 송금, loan 대출 이자, save 저축·투자, etc 모르겠음`,
   '확실하지 않으면 etc. 이름을 지어내지 마.',
 ].join('\n');
 const VIS_SYS = [
@@ -24,6 +24,13 @@ const VIS_SYS = [
   '연도가 안 보이면 오늘 날짜(today) 기준으로 가장 가까운 과거. 잔액·누적·한도 금액은 거래가 아니니 빼. 취소는 refund.',
   '카드번호·계좌번호는 적지 마. 거래가 없으면 [].',
 ].join('\n');
+const DRINK_SYS = [
+  '너는 영수증 사진에서 술 품목만 뽑는 도구야. JSON만 출력해.',
+  '출력: {"store":"가게 이름 또는 null","date":"YYYY-MM-DD 또는 null","items":[{"name":"영수증에 찍힌 품목 이름 그대로","qty":병·캔 수(정수),"unit_price":한 병(캔) 값 원 단위 정수 또는 null,"kind":"wine|sparkling|whisky|spirit|sake|beer|other"}]}',
+  '술(와인·샴페인·위스키·브랜디·진·럼·보드카·사케·전통주·맥주)만. 안주·봉투·할인 줄·합계·부가세는 빼. 줄에 할인이 붙어 있으면 할인 뒤 값을 수량으로 나눠서 한 병 값.',
+  '카드번호·승인번호는 적지 마. 영수증이 아니거나 술이 없으면 items는 [].',
+].join('\n');
+const jsonObj = (s) => { const m = String(s || '').match(/\{[\s\S]*\}/); try { const o = JSON.parse(m ? m[0] : 'null'); return o && typeof o === 'object' && !Array.isArray(o) ? o : null; } catch { return null; } };
 const jsonArr = (s) => { const m = String(s || '').match(/\[[\s\S]*\]/); try { const a = JSON.parse(m ? m[0] : 'null'); return Array.isArray(a) ? a : null; } catch { return null; } };
 /* 내 GPU 서버(Ollama·vLLM 등 OpenAI 호환)가 있으면 그쪽 먼저: LOCAL_AI_URL(예: https://ai.example.com/v1), LOCAL_AI_KEY, LOCAL_AI_MODEL */
 async function local(body) {
@@ -98,9 +105,9 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
-  if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && (b?.op === 'cat' || b?.op === 'vision'))) return res.status(200).json({ fallback: 'off' });
+  if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && ['cat', 'vision', 'drinks'].includes(b?.op))) return res.status(200).json({ fallback: 'off' });
   const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
-  if (b?.op === 'cat' || b?.op === 'vision') return special(b, anon0, res);
+  if (['cat', 'vision', 'drinks'].includes(b?.op)) return special(b, anon0, res);
   const q = String(b?.q || '').slice(0, 300).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '[숫자 가림]' : m));
   const anon = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (!q || !anon) return res.status(400).json({ error: 'bad request' });
@@ -120,7 +127,8 @@ module.exports = async (req, res) => {
 };
 
 /* op=cat: 가게 이름 조각 최대 40개를 한 번에 정리·분류 (상한 1번 차감)
-   op=vision: 캡처 한 장(data URL jpeg/png, 3MB 이하)에서 거래 목록을 뽑음 (상한 1번 차감) */
+   op=vision: 캡처 한 장(data URL jpeg/png, 3MB 이하)에서 거래 목록을 뽑음 (상한 1번 차감)
+   op=drinks: 영수증 한 장에서 술 품목(이름·수량·한 병 값·종류)만 뽑음 → VinUS에 담을 때 (상한 1번 차감) */
 async function special(b, anon, res) {
   if (!anon) return res.status(400).json({ error: 'bad request' });
   const mask = (s) => String(s).replace(/\d[\d\s-]{8,}\d/g, (m) => (m.replace(/\D/g, '').length >= 10 ? '' : m));
@@ -139,6 +147,16 @@ async function special(b, anon, res) {
       const out = jsonArr(await fal('', { model: CAT_MODEL, system_prompt: CAT_SYS, prompt: JSON.stringify(input), max_tokens: 1500, temperature: 0 }));
       if (!out) return res.status(200).json({ fallback: 'err' });
       return res.status(200).json({ out: out.filter((x) => Number.isInteger(x?.i) && input.some((y) => y.i === x.i)).map((x) => ({ i: x.i, n: String(x.n || '').slice(0, 30), c: CATS.includes(x.c) ? x.c : 'etc' })) });
+    }
+    if (b.op === 'drinks') {
+      const o = jsonObj(await fal('/vision', { model: VISION_MODEL, system_prompt: DRINK_SYS, prompt: '이 영수증에서 술 품목만 뽑아 줘.', image_urls: [input], max_tokens: 2000, temperature: 0 }));
+      if (!o) return res.status(200).json({ fallback: 'err' });
+      const KINDS = ['wine', 'sparkling', 'whisky', 'spirit', 'sake', 'beer', 'other'];
+      const items = (Array.isArray(o.items) ? o.items : []).slice(0, 40).filter((x) => String(x?.name || '').trim()).map((x) => ({
+        name: mask(String(x.name)).trim().slice(0, 80), qty: Math.max(1, Math.min(48, Math.round(+x.qty) || 1)),
+        unit_price: +x.unit_price > 0 ? Math.round(+x.unit_price) : null, kind: KINDS.includes(x.kind) ? x.kind : 'other',
+      }));
+      return res.status(200).json({ store: typeof o.store === 'string' ? mask(o.store).slice(0, 40) : null, date: /^\d{4}-\d{2}-\d{2}$/.test(o.date) ? o.date : null, items });
     }
     const today = /^\d{4}-\d{2}-\d{2}$/.test(b.today) ? b.today : new Date().toISOString().slice(0, 10);
     const out = jsonArr(await fal('/vision', { model: VISION_MODEL, system_prompt: VIS_SYS, prompt: `today: ${today}`, image_urls: [input], max_tokens: 2500, temperature: 0 }));

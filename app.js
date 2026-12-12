@@ -105,13 +105,14 @@ const P = {
   refresh: '<path d="M20 11a8 8 0 0 0-14.9-3M4 4v4h4M4 13a8 8 0 0 0 14.9 3M20 20v-4h-4"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
+  camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
 
 /* 기본 데이터 */
 const CAT_COLORS = ['#e4572e', '#f29e4c', '#d4a017', '#5c9e31', '#2a9d8f', '#3a86ff', '#6c63ff', '#9b5de5', '#d6336c', '#8d6e63', '#607d8b', '#00897b', '#c2185b', '#455a64', '#7cb342', '#f4511e', '#5e35b1'];
 const DEFAULT_CATS = [
-  ['food', '식비', 'out'], ['cafe', '카페', 'out'], ['deliv', '배달', 'out'], ['groc', '장보기', 'out'], ['conv', '편의점', 'out'],
+  ['food', '식비', 'out'], ['cafe', '카페', 'out'], ['deliv', '배달', 'out'], ['groc', '장보기', 'out'], ['conv', '편의점', 'out'], ['drink', '술', 'out'],
   ['shop', '쇼핑', 'out'], ['trans', '교통', 'out'], ['home', '주거·공과금', 'out'], ['subs', '통신·구독', 'out'],
   ['health', '병원·약국', 'out', 'private'], ['care', '위생·생리용품', 'out', 'private'], ['beauty', '뷰티', 'out'],
   ['fun', '문화·여가', 'out'], ['date', '데이트', 'out'], ['gift', '경조사·선물', 'out'], ['edu', '교육', 'out'], ['kid', '육아', 'out'],
@@ -119,6 +120,7 @@ const DEFAULT_CATS = [
   ['salary', '월급', 'in'], ['allow', '용돈', 'in'], ['side', '부수입', 'in'], ['refund', '환불', 'in'], ['inetc', '기타수입', 'in'],
 ];
 const KEYWORDS = [
+  ['drink', { test: (m) => GGBVinus.isDrink(m) }], // 와인샵·주류 가게·바 (vinus.js)
   ['cafe', /스타벅스|커피|카페|이디야|메가엠지씨|메가커피|투썸|빽다방|컴포즈|폴바셋|할리스|블루보틀|베이커리|파리바게뜨|뚜레쥬르/],
   ['deliv', /배달의민족|배민|요기요|쿠팡이츠|땡겨요/],
   ['conv', /GS25|CU|씨유|세븐일레븐|이마트24|미니스톱|편의점/i],
@@ -210,6 +212,7 @@ function save(doSync = true) {
   try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast('저장 공간이 부족해요. 백업 후 오래된 내역을 정리해 주세요'); }
   if (doSync) { clearTimeout(saveT); saveT = setTimeout(() => syncNow(false), 1500); }
   aiCatSoon();
+  try { vnSoon(); } catch {} // 부팅 중(아직 정의 전)엔 건너뜀
 }
 
 /* 조회 헬퍼 */
@@ -1346,6 +1349,7 @@ function viewSet() {
   <div class="list">
     ${S.me.sex === 'f' ? `<button class="li" data-act="cycle">${ic('drop')}<span class="t">몸 리듬 가계부<small>${S.cycle.on ? '켜짐 · 기록은 이 폰에만 있어요' : '생리·배란 주기와 소비를 함께 봐요'}</small></span>${ic('right', 's')}</button>` : ''}
     <button class="li" data-act="auto">${ic('msg')}<span class="t">문자·알림 자동 입력<small>안드로이드 공유, 아이폰 단축어 설정법</small></span>${ic('right', 's')}</button>
+    <button class="li" data-vn="open">${ic('link')}<span class="t">VinUS 연결<small>${vnOn() ? '연결됨 · 술 산 건 셀러로, VinUS 구매는 장부로' : '와인·위스키 산 걸 VinUS 셀러로'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="install">${ic('phone')}<span class="t">홈 화면에 앱으로 설치<small>아이콘 눌러 바로 열기</small></span>${ic('right', 's')}</button>
   </div>
   <h2>기본</h2>
@@ -2078,6 +2082,7 @@ function drawTxSheet() {
   ${couple() && t.t !== 'xfer' && t.t !== 'charge' ? `
     <div class="row card" style="padding:12px 14px"><span class="grow"><b style="display:block;font-size:15px">${usName()} 지출이에요</b><span class="small muted">함께 쓴 돈이면 켜세요. 정산에 들어가요.</span></span><button class="switch" role="switch" id="fUs" aria-checked="${!!t.forUs}" aria-label="${usName()} 지출"></button></div>
     <div class="field"><span>${esc(pName())}님에게</span><div class="visrow">${[['full', 'eye', '공유', '모두 보여요'], ['amount', 'half', '금액만', '어디 썼는지는 숨겨요'], ['private', 'lock', '나만', '존재도 몰라요']].map(([k, i, l, d]) => `<button data-share="${k}" aria-pressed="${t.share === k}"><b>${ic(i, 's')}${l}</b><small>${d}</small></button>`).join('')}</div></div>` : ''}
+  ${!t._new && vnDrinkTx(t) ? `<button class="row card" data-vn="tx" style="padding:12px 14px;margin-bottom:10px;width:100%;text-align:left"><span class="grow"><b style="display:block;font-size:15px">${t.vinus ? 'VinUS에 보냈어요' : t.vinusRef ? 'VinUS 셀러에 있는 구매예요' : 'VinUS 셀러에 담기'}</b><span class="small muted">${t.vinus ? '다시 보내면 VinUS에서 덮어써요' : t.vinusRef ? esc(t.memo || '') : '영수증을 찍으면 품목까지 채워져요'}</span></span>${ic('right', 's')}</button>` : ''}
   ${nudge ? `<div class="nudge"><b>잠깐만요.</b> PMS 예상 기간엔 쇼핑·배달이 평소보다 늘기 쉬워요. 바로 사지 말고 24시간 장바구니에 담아 둘까요?</div>` : ''}
   <div class="sticky-act" style="display:grid;grid-template-columns:${t._new ? (t.t === 'spend' ? '1fr 2fr' : '1fr') : '1fr 2fr'};gap:8px">
     ${t._new ? (t.t === 'spend' ? `<button class="btn" data-act="to-wish">${ic('clock', 's')}담아두기</button>` : '') : `<button class="btn" data-act="del-tx">${ic('trash', 's')}삭제</button><button class="btn" data-act="split-tx">나누기</button>`}
@@ -2196,7 +2201,7 @@ function localHints(t) {
 
 /* 받은편지함 */
 const SRC_IC = { paste: 'msg', share: 'share', shortcut: 'phone', recurring: 'refresh', receipt: 'copy', partner: 'us', manual: 'plus' };
-const SRC_L = { paste: '붙여넣기', share: '문자 공유', shortcut: '단축어', recurring: '고정 지출', receipt: '영수증', partner: '상대', manual: '직접' };
+const SRC_L = { paste: '붙여넣기', share: '문자 공유', shortcut: '단축어', recurring: '고정 지출', receipt: '영수증', partner: '상대', manual: '직접', vinus: 'VinUS' };
 function sheetInbox() {
   const list = inboxTx().sort(sortTx);
   const conf = myTx();
@@ -3255,6 +3260,153 @@ function handleIncoming() {
   if (u.searchParams.has('auto') && S.onboarded) setTimeout(sheetAuto, 300);
 }
 
+/* ───── VinUS(와인 셀러 앱) 연결 ─────
+   술을 사면 영수증을 찍어 품목을 읽고 VinUS 셀러로 보내고, VinUS에 직접 넣은 병의 구매는 카드 내역과 맞춘다.
+   연결 코드는 이 폰에만(S.vinus.code). 순수 도우미는 vinus.js(GGBVinus). */
+const VN = () => (S.vinus ||= { code: '', ask: true, seen: {}, last: 0 });
+const vnOn = () => !!VN().code;
+const vnDrinkTx = (t) => t && !t.deleted && !t.partner && t.t === 'spend' && (t.cat === 'drink' || GGBVinus.isDrink(t.merchant));
+function vnLog(body) { (S.aiLog ||= []).push({ at: Date.now(), body }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60); }
+function vnLink(code) {
+  code = String(code || '').trim();
+  if (!GGBVinus.validCode(code)) { toast('연결 코드가 아니에요. VinUS 설정 › Budger 연결에서 복사해 주세요'); return false; }
+  VN().code = code; VN().last = 0; save(false); toast('VinUS와 연결했어요'); setTimeout(() => vnPull(true), 300); return true;
+}
+/* 주소의 #vinus=코드 (VinUS 설정의 'Budger에서 열어 연결하기') */
+function vnHash() {
+  const m = location.hash.match(/vinus=([\w.-]+)/); if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  if (S.onboarded) vnLink(decodeURIComponent(m[1])); else S._pendingVinus = decodeURIComponent(m[1]);
+}
+function sheetVinus() {
+  const v = VN();
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">술 산 건<br>VinUS 셀러로</h3>
+    <p class="muted">와인·위스키를 사면 영수증 품목을 VinUS 셀러에 담고, VinUS에 넣은 병은 카드 내역과 맞춰 '술'로 묶어요. 가게·날짜·금액·술 품목만 오가요. 카드·계좌·메모는 보내지 않아요.</p>
+    ${v.code ? `<div class="list">
+      <div class="li"><span class="t">연결됨<small>${v.last ? `마지막으로 맞춘 때 ${new Date(v.last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}` : '아직 맞춰 보지 않았어요'}</small></span></div>
+      <div class="li"><span class="t">술 사면 물어보기<small>와인샵·주류 가게 결제가 들어오면 VinUS에 담을지 물어요</small></span><button class="switch" role="switch" data-vn="ask" aria-checked="${v.ask !== false}" aria-label="술 사면 물어보기"></button></div>
+      <button class="li" data-vn="pull"><span class="t">지금 VinUS 구매 맞추기</span>${ic('refresh', 's')}</button>
+      <a class="li" href="${GGBVinus.ORIGIN}/budger" target="_blank" rel="noopener"><span class="t">VinUS에서 받은 구매 보기</span>${ic('right', 's')}</a>
+    </div><button class="btn block" data-vn="unlink" style="margin-top:10px">이 폰에서 연결 끊기</button>`
+    : `<ol class="small muted" style="padding-left:18px;line-height:1.7"><li>VinUS 설정 › Budger 연결 › 연결 코드 만들기</li><li>복사된 코드를 아래에 붙여 넣기</li></ol>
+      <input class="input" id="vnCode" placeholder="연결 코드 붙여 넣기" autocomplete="off" autocapitalize="off" spellcheck="false">
+      <button class="btn primary block" data-vn="link" style="margin-top:10px">연결</button>
+      <a class="btn block" href="${GGBVinus.ORIGIN}/account" target="_blank" rel="noopener" style="margin-top:8px">VinUS 설정 열기</a>`}`);
+}
+/* 영수증 → 술 품목 (AI). 읽기용 1600px, VinUS에 붙일 사진 900px */
+async function vnRead(file) {
+  const url = aiUrl(); if (!url || !navigator.onLine) return { err: 'AI가 꺼져 있어서 영수증을 읽을 수 없어요' };
+  const bmp = await createImageBitmap(file);
+  const shrink = (max, q) => { const k = Math.min(1, max / Math.max(bmp.width, bmp.height)); const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k); c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+  const img = shrink(1600, 0.82), small = shrink(900, 0.6);
+  try {
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'drinks', img, anon: fbState().anon }) });
+    const j = await r.json().catch(() => ({}));
+    if (!Array.isArray(j.items)) return { err: j.fallback === 'cap' ? '이번 달 AI를 다 써서 영수증을 못 읽어요' : '영수증을 읽지 못했어요' };
+    const d = today(); if (!S.aiMonth || S.aiMonth.ym !== ymOf(d)) S.aiMonth = { ym: ymOf(d), n: 0 }; S.aiMonth.n++;
+    vnLog(`영수증 사진 1장 → 술 품목 ${j.items.length}줄 읽음 (VinUS에 담기)`); save(false);
+    return { read: { store: j.store, date: j.date, items: j.items.map((x) => ({ ...x, on: x.kind !== 'beer' })) }, small }; // 맥주는 VinUS 셀러에 안 들어가서 꺼 둠
+  } catch { return { err: '연결이 안 돼서 영수증을 못 읽었어요' }; }
+}
+let VNR = null; // 지금 담는 중: { id, read, photo }
+function sheetVinusSend(id) {
+  const t = S.txs.find((x) => x.id === id); if (!t) return;
+  if (!VNR || VNR.id !== id) VNR = { id, read: null, photo: null, busy: false };
+  const r = VNR.read, won0 = (n) => (n ? won(n) : '값 모름');
+  const KIND = { wine: '와인', sparkling: '스파클링', whisky: '위스키', spirit: '증류주', sake: '사케', beer: '맥주', other: '기타' };
+  openSheet(`<p class="small muted" style="margin:0">${esc(t.merchant || '술 구매')} · ${won(t.amt)} · ${md(t.date)}</p>
+    <h3 id="sheetTitle" class="bigtitle">VinUS 셀러에<br>담을까요?</h3>
+    ${r ? (r.items.length ? `<p class="muted">영수증에서 술 ${r.items.length}줄을 읽었어요. 셀러에 넣을 것만 체크하세요. 맥주는 장부 메모에만 남아요.</p>
+      <div class="parsed">${r.items.map((l, i) => `<label class="pitem"><input type="checkbox" data-vnline="${i}" ${l.on ? 'checked' : ''}><span class="t"><b>${esc(l.name)}</b><span>${KIND[l.kind] || ''}${l.qty > 1 ? ` · ${l.qty}개` : ''} · ${won0(l.unit_price)}</span></span></label>`).join('')}</div>`
+      : `<p class="muted">영수증에서 술 품목을 못 찾았어요. 영수증 없이 보내면 VinUS에서 라벨을 찍어 넣을 수 있어요.</p>`)
+    : `<p class="muted">영수증을 찍으면 품목·수량·한 병 값이 VinUS에 미리 채워져요. 사진은 VinUS의 그 병 기록에도 붙어요.</p>
+      <input type="file" id="vnFile" accept="image/*" capture="environment" hidden>
+      <button class="btn primary block" data-vn="shoot" ${VNR.busy ? 'disabled' : ''}>${VNR.busy ? '영수증 읽는 중…' : `${ic('camera', 's')}영수증 찍기`}</button>`}
+    <div class="sticky-act" style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
+      <button class="btn" data-vn="no">안 담기</button>
+      <button class="btn ${r ? 'primary' : ''}" data-vn="send" ${VNR.busy ? 'disabled' : ''}>${r && r.items.length ? 'VinUS로 보내기' : '영수증 없이 보내기'}</button>
+    </div>`, () => { if (VNR?.id === id && !VNR.busy) VNR = null; });
+}
+async function vnSend(id) {
+  const t = S.txs.find((x) => x.id === id); if (!t || !vnOn()) return;
+  const body = GGBVinus.payload(t, VNR?.id === id ? VNR.read : null, VNR?.id === id && VNR.read?.items.some((l) => l.on) ? VNR.photo : null);
+  try {
+    await GGBVinus.send(VN().code, body);
+    t.vinus = { at: Date.now(), n: body.lines.length }; t.updated = Date.now();
+    const all = VNR?.id === id && VNR.read ? VNR.read.items : [];
+    if (all.length) { t.drinks = all.map(({ name, qty, unit_price, kind }) => ({ name, qty, unit_price, kind })); if (!t.memo) t.memo = GGBVinus.linesMemo(all); }
+    if (t.cat !== 'drink' && !t.catEdited) t.cat = 'drink';
+    vnLog(`VinUS로 보냄: ${body.store || ''} · ${body.date} · ${won(body.total || 0)}${body.lines.length ? ` · 품목 ${body.lines.length}줄 (${GGBVinus.linesMemo(body.lines)})` : ''}${body.photo ? ' · 영수증 사진' : ''}`);
+    VNR = null; save(); closeSheet(); render(); toast('VinUS로 보냈어요. VinUS에서 확인하면 셀러에 들어가요');
+  } catch (e) {
+    if (e.status === 401) { VN().code = ''; save(false); toast('VinUS 연결이 끊겼어요. VinUS 설정에서 다시 연결해 주세요'); closeSheet(); return; }
+    toast(e.message || 'VinUS에 닿지 못했어요');
+  }
+}
+/* 술 결제가 들어오면 한 번 물어봄 (가게에서 산 것만, 바·펍은 안 물음) */
+let vnAskT;
+function vnSoon() {
+  if (!vnOn() || VN().ask === false) return;
+  clearTimeout(vnAskT); vnAskT = setTimeout(() => {
+    if (sheet.classList.contains('on')) return vnSoon();
+    const now = Date.now();
+    const t = S.txs.find((x) => vnDrinkTx(x) && x.status === 'confirmed' && !x.vinus && !x.vinusAsked && !x.vinusRef && GGBVinus.isShop(x.merchant) && now - (x.updated || x.created || 0) < 15 * 60e3);
+    if (!t) return;
+    t.vinusAsked = true; save(false); sheetVinusSend(t.id);
+  }, 1200);
+}
+/* VinUS → Budger: 최근 60일 구매를 받아 맞춤 (열 때마다, 30분에 한 번) */
+async function vnPull(force) {
+  if (!vnOn() || !navigator.onLine) return;
+  const v = VN(); if (!force && Date.now() - (v.last || 0) < 30 * 60e3) return;
+  let list;
+  try { list = await GGBVinus.purchases(v.code); } catch (e) { if (e.status === 401) { v.code = ''; save(false); } if (force) toast(e.message || 'VinUS에 닿지 못했어요'); return; }
+  v.last = Date.now(); v.seen ||= {};
+  const { links, fresh, stale } = GGBVinus.match(list, S.txs, v.seen);
+  const byKey = Object.fromEntries(list.map((p) => [p.key, p]));
+  for (const l of [...links, ...stale]) {
+    const t = S.txs.find((x) => x.id === l.txId), p = byKey[l.key]; if (!t || !p) continue;
+    t.vinusRef = p.key; if (!t.catEdited) t.cat = 'drink'; if (!t.memo) t.memo = GGBVinus.bottlesMemo(p.bottles); t.updated = Date.now();
+    if (l.dropId) { const d = S.txs.find((x) => x.id === l.dropId); if (d) { d.deleted = true; d.updated = Date.now(); } }
+    v.seen[p.key] = p.total;
+  }
+  const accId = S.accs.find((a) => a.kind === 'card' && a.owner !== 'us')?.id || S.accs[0]?.id;
+  for (const p of fresh) {
+    const old = S.txs.find((x) => x.vinusRef === p.key && !x.deleted);
+    if (old) { if (old.status === 'inbox') { old.amt = p.total; old.memo = GGBVinus.bottlesMemo(p.bottles); old.updated = Date.now(); } v.seen[p.key] = p.total; continue; }
+    S.txs.push({ id: uid(), t: 'spend', amt: p.total, date: p.date, time: '', merchant: p.place || 'VinUS 구매', memo: GGBVinus.bottlesMemo(p.bottles), cat: 'drink', acc: accId, to: '', share: defaultShare('drink', accId), status: 'inbox', source: 'vinus', src: 'vinus', vinusRef: p.key, created: Date.now(), updated: Date.now() });
+    v.seen[p.key] = p.total;
+  }
+  const n = links.length + stale.length, m = fresh.length;
+  save(false); if (n || m) { render(); toast(m ? `VinUS 구매 ${m}건이 확인할 거에 왔어요` : `VinUS 구매 ${n}건을 카드 내역과 맞췄어요`); } else if (force) toast('새로 맞출 VinUS 구매가 없어요');
+}
+document.addEventListener('click', async (e) => {
+  const el = e.target.closest('[data-vn],[data-vnline]'); if (!el) return;
+  if (el.dataset.vnline !== undefined) { const l = VNR?.read?.items[+el.dataset.vnline]; if (l) l.on = el.checked; return; }
+  const a = el.dataset.vn;
+  if (a === 'open') sheetVinus();
+  else if (a === 'link') { if (vnLink($('#vnCode')?.value)) sheetVinus(); }
+  else if (a === 'unlink') { VN().code = ''; save(false); closeSheet(); render(); toast('이 폰에서 VinUS 연결을 끊었어요'); }
+  else if (a === 'ask') { VN().ask = VN().ask === false; el.setAttribute('aria-checked', VN().ask); save(false); }
+  else if (a === 'pull') vnPull(true);
+  else if (a === 'tx') { const id = F?.id; closeSheet(); setTimeout(() => (vnOn() ? sheetVinusSend(id) : sheetVinus()), 320); }
+  else if (a === 'no') { VNR = null; closeSheet(); }
+  else if (a === 'send') vnSend(VNR?.id);
+  else if (a === 'shoot') {
+    const f = $('#vnFile'); if (!f) return;
+    f.onchange = async () => {
+      const file = f.files?.[0]; if (!file || !VNR) return;
+      const id = VNR.id; VNR.busy = true; sheetVinusSend(id);
+      const out = await vnRead(file);
+      if (!VNR || VNR.id !== id) return;
+      VNR.busy = false;
+      if (out.err) { toast(out.err); sheetVinusSend(id); return; }
+      VNR.read = out.read; VNR.photo = out.small; sheetVinusSend(id);
+    };
+    f.click();
+  }
+});
+
 /* PWA */
 let deferredPrompt = null;
 window.addEventListener('appinstalled', () => { S.installed = true; save(false); instBar(); });
@@ -3320,6 +3472,7 @@ setTimeout(maybeWelcome, 900);
 instVisit();
 { const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
 bzIdleLoop();
-if (S.onboarded) { setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); } }); }
+vnHash(); addEventListener('hashchange', vnHash);
+if (S.onboarded) { if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
 fbFlush();
 }
