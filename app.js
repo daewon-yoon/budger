@@ -1809,7 +1809,8 @@ function sheetImport() {
 let IMPD = [], SHOT = [];
 function shotOff() { const sc = SHOT.filter((x) => x.total && !x.more && !(x.count && x.count > x.rows)); if (!sc.length) return false; const total = sc.reduce((a, x) => a + x.total, 0), sum = sc.reduce((a, x) => a + x.sum, 0); return Math.abs(total - sum) > 10; }
 function shotHint() {
-  const sc = SHOT.filter((x) => x.total || x.more); if (!sc.length) return '';
+  const unv = SHOT.some((x) => x.unverified && !x.total && !x.more) ? `<p class="shot-more">${ic('alert', 's')} 화면 합계를 못 찾아서 맞는지 확인하지 못했어요. '확인할 거'로 넣을게요. 줄을 눌러 고쳐 주세요</p>` : '';
+  const sc = SHOT.filter((x) => x.total || x.more); if (!sc.length) return unv;
   const total = sc.reduce((a, x) => a + x.total, 0), sum = sc.reduce((a, x) => a + x.sum, 0), more = sc.some((x) => x.more);
   const cnt = sc.reduce((a, x) => a + x.count, 0), rows = sc.reduce((a, x) => a + x.rows, 0);
   const nc = sc.reduce((a, x) => a + (x.canceled || 0), 0), cnote = nc ? ` · 취소된 ${nc}건은 뺐어요` : '';
@@ -2147,17 +2148,17 @@ async function readShots(files) {
       if (sp.complete && sp.rows.length) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); continue; }
       // 아래가 잘린 화면(더보기·건수 > 읽은 줄)은 AI도 못 보니 부르지 않고 다음 캡처를 부탁한다
       const cut = sp.rows.length && (sp.more || (sp.screenCount && sp.screenCount > sp.rows.length));
-      if (cut) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); continue; }
+      if (cut) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); SHOT[SHOT.length - 1].unverified = true; continue; }
       out.innerHTML = `<p class="muted">글자 읽는 중 ${i + 1}/${files.length}… 합계가 안 맞아 AI로 한 번 더</p>`;
       const v = await aiVision(files[i]);
       if (v && v.length) { viaAi++; all.push(...v.map((x) => ({ ...x, _shot: i }))); continue; }
-      if (sp.rows.length) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); continue; }
+      if (sp.rows.length) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); SHOT[SHOT.length - 1].unverified = true; continue; }
       const text = loc.text || loc.lines.map((l) => l.text).join('\n');
       const sms = SmsParser.parseMessages(text);
       const ocr = GGBImport.parseOcr(text, today());
       const smsLike = /Web\s*발신|승인|일시불|할부/.test(text);
       const recs = smsLike && sms.length >= ocr.length ? sms.map((p) => ({ date: p.date, time: p.time || '', t: p.t, amt: p.amt, merchant: p.merchant || '', memo: '' })) : ocr;
-      all.push(...recs);
+      all.push(...recs); if (recs.length) SHOT.push({ total: 0, count: 0, rows: recs.length, sum: 0, more: false, canceled: 0, local: true, unverified: true });
     }
   } catch (e) { out.innerHTML = '<p class="result">글자 인식 파일을 못 받았어요. 인터넷 연결을 확인하고 다시 골라 주세요.</p>'; return; }
   if (!all.length) { out.innerHTML = '<p class="result">금액을 못 찾았어요. 날짜와 금액이 보이게 캡처해 주세요.</p>'; return; }
@@ -3624,7 +3625,7 @@ document.addEventListener('click', async (e) => {
     case 'link': sheetLink(); break;
     case 'link-go': linkGo(); break;
     case 'shot': sheetShot(); break;
-    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) t.acc = a2; } const check = SHOT.length && shotOff(); for (const t of list) { t.status = check ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
+    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); for (const t of list) { t.status = check ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
