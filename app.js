@@ -463,8 +463,11 @@ function exportCSV() {
   const q = (v) => { const x = String(v ?? ''); return /[",\n]/.test(x) ? `"${x.replace(/"/g, '""')}"` : x; };
   const rows = [['날짜', '시간', '종류', '금액', '내용', '분류', '세부', '계좌', '우리', '공개', '메모']];
   for (const t of myTx().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')))) rows.push([t.date, t.time || '', TYPE[t.t]?.l || t.t, t.amt, t.merchant || '', SPENDS.has(t.t) ? GROUPS[groupOf(t)].l : TYPE[t.t]?.l || '', cat(t.cat).name, acc(t.acc)?.name || '', t.forUs ? 'Y' : '', t.share || '', t.memo || '']);
-  const blob = new Blob(['﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' });
-  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `budger-${today()}.csv`; document.body.appendChild(a); a.click(); a.remove();
+  const body = '﻿' + rows.map((r) => r.map(q).join(',')).join('\r\n'), name = `budger-${today()}.csv`;
+  // 안드로이드 앱(웹뷰)은 blob 내려받기를 못 하니, 폰의 '공유'로 넘겨 파일·드라이브·메일에 저장
+  if (window.BudgerNative && typeof window.BudgerNative.saveFile === 'function') { try { window.BudgerNative.saveFile(name, 'text/csv', body); toast('저장할 곳을 골라 주세요'); return; } catch (e) {} }
+  const blob = new Blob([body], { type: 'text/csv;charset=utf-8' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast('CSV 파일로 내보냈어요');
 }
 /* 앱 잠금 PIN: 해시만 저장, 기기 안에서만 */
@@ -796,7 +799,7 @@ function sheetBiz() {
 /* ───── 재무 (12-12 디자인: 답 하나 → 내 돈 → 카드 → 목표 → 빚 → 세금, 빈 섹션은 안 보임) ───── */
 const man = (n) => { const v = Math.round(n / 1e4); return v.toLocaleString('ko-KR'); };
 const manOf = (n) => (Math.abs(n) >= 1e4 ? `${man(n)}만` : won(n));
-function accUsed(a) { return !!(+a.init || a.product || a.customCard || a.realBal != null || a.biz || S.txs.some((t) => !t.deleted && (t.acc === a.id || t.to === a.id))); }
+function accUsed(a) { return !!(+a.init || a.product || a.customCard || a.added || a.realBal != null || a.biz || S.txs.some((t) => !t.deleted && (t.acc === a.id || t.to === a.id))); }
 const CARD_ART = { 신한: '#1f3b73,#3c64b1', KB: '#5c5446,#9a8f78', 국민: '#5c5446,#9a8f78', 삼성: '#1b2a4a,#3d5a9a', 현대: '#2a2a2e,#56565c', 롯데: '#7a1f2b,#c2404f', 하나: '#0d5d52,#25a08c', 우리: '#103a6b,#2f75c6', BC: '#7a1414,#d23a3a', NH: '#1e5a2e,#3f9e57' };
 function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#2a2d3a,#4a4f66'; return `<span class="fx-art" style="background:linear-gradient(135deg,${g})" aria-hidden="true"></span>`; }
 function ring(pct, done) {
@@ -1168,7 +1171,7 @@ function recordCard(t) {
 }
 function badgerReply(m) {
   const y = new Date().getFullYear();
-  const disc = `<p class="disc">${y}년 귀속 기준 추정이며 세무 자문이 아니에요.</p>`;
+  const disc = `<p class="disc">${y}년 귀속 기준 추정 · 출처 국세청 안내</p>`;
   switch (m.kind) {
     case 'record': {
       const txs = m.ids.map((id) => S.txs.find((t) => t.id === id)).filter(Boolean);
@@ -1181,8 +1184,8 @@ function badgerReply(m) {
     case 'tax': {
       const c = taxCtx();
       if (GGBTax.RULES.year !== c.year) return `<p>${c.year}년 공제 기준이 아직 반영되지 않았어요. 추정치는 잠시 숨겨 둘게요.</p>`;
-      if (!c.gross) return `<p>올해 총급여(세전)를 알려 주면 카드 공제 문턱을 계산해 드려요. 숫자는 이 폰에만 저장돼요.</p>
-        <div class="row" style="gap:8px;margin-top:8px"><input class="input grow" id="grossIn" inputmode="numeric" placeholder="예: 5000만" aria-label="총급여"><button class="btn primary" data-act="gross-save">계산</button></div>${disc}`;
+      if (!c.gross || UI.grossEdit) return `<p>올해 총급여(세전)를 알려 주면 카드 공제 문턱을 계산해 드려요. 숫자는 이 폰에만 저장돼요.</p>
+        <div class="row" style="gap:8px;margin-top:8px"><input class="input grow" id="grossIn" inputmode="numeric" placeholder="${c.gross ? wonShort(c.gross) + '원' : '예: 5000만'}" aria-label="총급여" onkeydown="if(event.key==='Enter'){event.preventDefault();this.nextElementSibling.click()}"><button class="btn primary" data-act="gross-save">계산</button></div>${disc}`;
       const e = GGBTax.estimate(c.usage, c.gross, c.children);
       const pct = Math.min(100, (e.used / Math.max(1, e.threshold)) * 100);
       const won2 = (n) => wonShort(n) + '원';
@@ -1694,7 +1697,8 @@ function viewSet() {
     ${S.sample ? `<button class="li" data-act="clear-sample">${ic('trash')}<span class="t">예시 데이터 지우고 시작하기<small>둘러보기용 내역을 모두 지워요</small></span></button>` : ''}
   </div>
   <div class="list" style="margin-top:22px"><button class="li" data-act="promise"><span class="t">Budger 약속<small>계속 무료 · 광고·제휴·데이터 판매 없음</small></span>${ic('right', 's')}</button></div>
-  <p class="small muted" style="margin:22px 2px 0">기록은 이 폰에 저장돼요. 공유하기로 한 항목만 암호화해서 ${esc(pName())}님에게 전달되고, 서버는 내용을 읽을 수 없어요.</p>`;
+  <p class="small muted" style="margin:22px 2px 0">기록은 이 폰에 저장돼요. 공유하기로 한 항목만 암호화해서 ${esc(pName())}님에게 전달되고, 서버는 내용을 읽을 수 없어요.</p>
+  <p class="small muted ver" style="margin:10px 2px 0">${verLine()}</p>`;
 }
 const visIcon = (s) => `<span class="muted" aria-label="${s === 'private' ? '나만' : s === 'amount' ? '금액만' : '공유'}">${ic(s === 'private' ? 'lock' : s === 'amount' ? 'half' : 'eye', 's')}</span>`;
 
@@ -1758,7 +1762,7 @@ function makeSample() {
   ];
   if (S.cycle.on) S.cycle.starts = [addDays(T, -64), addDays(T, -35), addDays(T, -6)];
   S.pprof = { name: S.partner.name || '', care: null };
-  for (const p of SmsParser.parseMessages(`[Web발신]\n신한카드(1234)승인 12,500원(일시불)${md(T)} 08:12 스타벅스역삼 누적1,234,000원\n\n[경기지역화폐] 9,000원 결제 완료 (가맹점: 동네김밥) 잔액 38,000원`)) { const t = toTx(p); t.status = 'inbox'; t.source = 'paste'; S.txs.push(t); }
+  for (const p of SmsParser.parseMessages(`[Web발신]\n신한카드(1234)승인 12,500원(일시불)${md(new Date().getHours() < 9 ? addDays(T, -1) : T)} 08:12 스타벅스역삼 누적1,234,000원\n\n[경기지역화폐] 9,000원 결제 완료 (가맹점: 동네김밥) 잔액 38,000원`)) { const t = toTx(p); t.status = 'inbox'; t.source = 'paste'; S.txs.push(t); }
   function mk(o) {
     const t = { id: uid(), status: 'confirmed', source: 'manual', t: 'spend', time: `${pad(8 + Math.floor(Math.random() * 13))}:${pad(Math.floor(Math.random() * 60))}`, memo: '', created: Date.now(), updated: Date.now(), src: 'manual', forUs: false, ...o };
     if (!t.share) t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
@@ -1880,7 +1884,7 @@ const tileIc = (t) => (t.t === 'xfer' || t.t === 'repay' ? 'swap' : t.t === 'cha
 function bookHero() {
   const cc = completeness(), p = monthPlan();
   const left = p.free - p.todayS;
-  const head = p.M ? `<p class="cap">남은 돈</p><p class="big ${left < 0 ? 'over' : ''}" data-roll="left" data-v="${left}">${bigNum(left)}</p><p class="spent">쓴 돈 ${wonMs(p.spent)}${cc.missing ? ' · 약' : ''}</p>`
+  const head = p.M ? `<p class="cap">남은 돈</p><p class="big ${left < 0 ? 'over' : ''}" data-roll="left" data-v="${left}">${bigNum(left)}</p><p class="spent">쓴 돈 ${cc.missing ? '약 ' : ''}${wonMs(p.spent)}</p>`
     : `<p class="cap">이번 달 쓴 돈</p><p class="big" data-roll="spent" data-v="${p.spent}">${bigNum(p.spent)}</p><p class="spent">${myTx().length ? `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건 기록` : '아직 비어 있어요'}</p>`;
   const chip = cc.missing ? '' : myTx().length ? '<span class="chk ok" aria-label="다 기록했어요">' + ic('check', 's') + '</span>' : '';
   // 날짜 칸: 기록된 날 = 채움, 오늘 = 높게, 빠진 날 = 해바라기 테두리
@@ -2009,7 +2013,7 @@ function payRender() {
   const c = b.card;
   const bar = c && c.prev > 0 ? (() => { const done = c.spent + (c.counted || 0), a = Math.min(1, c.spent / c.prev), w = Math.min(1 - a, (c.counted || 0) / c.prev); const m1 = (n) => String(Math.round(n / 1e4)); return `<span class="pay-bar" aria-hidden="true"><i style="width:${a * 100}%"></i><i class="new" style="left:${a * 100}%;width:${w * 100}%"></i></span><span class="pay-meta"><span>실적 ${m1(done)}/${m1(c.prev)}만</span><span>${done >= c.prev ? ic('check', 's') : `${manOf(c.prev - done)} 남음`}</span></span>`; })() : '';
   const why = (PY.place ? b.why.filter((w) => !/^실적 /.test(w)) : [...b.why.filter((w) => /^실적 /.test(w)), ...b.why]).slice(0, 1);
-  const alt = r.alt ? `<div class="pay-alt">${r.alt.card ? art(r.alt.card.accId) : `<span class="fx-art loc" aria-hidden="true"></span>`}<span class="grow">${esc(r.alt.head)}</span><b class="num">${r.alt.save ? '−' + r.alt.save.toLocaleString('ko-KR') : '0'}</b></div>` : '';
+  const alt = r.alt && r.alt.head ? `<div class="pay-alt">${r.alt.card ? art(r.alt.card.accId) : `<span class="fx-art loc" aria-hidden="true"></span>`}<span class="grow">${esc(r.alt.head)}</span><b class="num">${r.alt.save ? '−' + r.alt.save.toLocaleString('ko-KR') : '0'}</b></div>` : '';
   const foot = [c && c.asOf ? `${c.asOf.slice(0, 7)} 공개 자료 기준` : '', ...b.tags].filter(Boolean);
   box.innerHTML = `<button class="pay-card" data-act="pay-go">
       <span class="sure s${r.sure}"><i>${dots}</i>${sl}</span>
@@ -2296,12 +2300,13 @@ const BODY_RE = /생리|배란|월경|임신|피임|가임/;
 const FB_RE = /불편|버그|이상해|건의|의견\s*(?:있|보내|줄)|있었으면\s*좋겠|헷갈려|짜증/;
 const aiUrl = () => (window.GGB_CONFIG || {}).aiUrl || '';
 /* 서버에서 공개 설정(Supabase 주소·공개 키)을 받아 둔다. 저장소에는 키를 두지 않는다 */
+let CFG_READY = Promise.resolve();
 (function loadPublicCfg() {
   const c = window.GGB_CONFIG; if (!c || c.supabaseUrl) return;
   try { const k = JSON.parse(localStorage.getItem('ggb.cfg') || 'null'); if (k?.supabaseUrl) Object.assign(c, k); } catch {}
   const base = /\.vercel\.app$/.test(location.hostname) ? '' : (c.aiOrigin || '').replace(/\/$/, '');
   if (!base && !/\.vercel\.app$/.test(location.hostname)) return;
-  fetch(base + '/api/config').then((r) => r.json()).then((j) => { if (j?.supabaseUrl && j.supabaseAnonKey) { c.supabaseUrl = j.supabaseUrl; c.supabaseAnonKey = j.supabaseAnonKey; localStorage.setItem('ggb.cfg', JSON.stringify(j)); } }).catch(() => {});
+  CFG_READY = fetch(base + '/api/config').then((r) => r.json()).then((j) => { if (j?.supabaseUrl && j.supabaseAnonKey) { c.supabaseUrl = j.supabaseUrl; c.supabaseAnonKey = j.supabaseAnonKey; localStorage.setItem('ggb.cfg', JSON.stringify(j)); } }).catch(() => {});
 })();
 function fbState() { S.fb ||= { anon: '', sent: [], liked: [] }; if (!S.fb.anon) S.fb.anon = crypto.randomUUID ? crypto.randomUUID() : uid() + uid(); return S.fb; }
 // 카드·계좌번호처럼 보이는 10자리 이상 숫자는 가린다
@@ -3107,11 +3112,13 @@ function sheetWish(prefill) {
     <label class="field"><span>얼마</span><input class="input" id="wAmt" inputmode="numeric" value="${prefill?.amt ? prefill.amt.toLocaleString() : ''}" placeholder="0"></label>
     <button class="btn primary block" data-act="wish-save">담아 두기</button>`);
 }
+/* 반복 규칙 한 줄: 매달 25일 · 매주 월요일 · 매년 3월 2일 */
+function ruleText(u) { if (u.freq === 'w') return `매주 ${'일월화수목금토'[u.dow ?? 0]}요일`; if (u.freq === 'y' && u.md) return `매년 ${+u.md.slice(0, 2)}월 ${+u.md.slice(3)}일`; return `매달 ${u.day || 1}일`; }
 function sheetRecur() {
   const rs = (S.recur || []).filter((r) => !r.off);
   openSheet(`<h3 id="sheetTitle">고정 지출·수입</h3>
     <p class="muted small" style="margin-top:-6px">기록할 때 '매달 반복'을 켜면 여기에 모여요. 매달 그날이 되면 앱을 열 때 자동으로 기록돼요.</p>
-    ${rs.length ? `<div class="list">${rs.map((r) => `<div class="li"><span class="t">${esc(r.tpl.merchant || cat(r.tpl.cat).name)}<small>매달 ${r.day}일 · ${esc(TYPE[r.tpl.t]?.l || '')} · ${esc(acc(r.tpl.acc)?.name || '')}</small></span><b class="num">${won(r.tpl.amt)}</b><button class="btn ghost" data-rdel="${r.id}" aria-label="그만하기">${ic('x', 's')}</button></div>`).join('')}</div>` : '<div class="empty"><b>아직 없어요</b>+ 버튼으로 기록하면서 매달 반복을 켜 보세요.</div>'}
+    ${rs.length ? `<div class="list">${rs.map((r) => `<div class="li"><span class="t">${esc(r.tpl.merchant || cat(r.tpl.cat).name)}<small>${ruleText(r.rule || { freq: 'm', day: r.day })} · ${esc(TYPE[r.tpl.t]?.l || '')} · ${esc(acc(r.tpl.acc)?.name || '')}</small></span><b class="num">${won(r.tpl.amt)}</b><button class="btn ghost" data-rdel="${r.id}" aria-label="그만하기">${ic('x', 's')}</button></div>`).join('')}</div>` : '<div class="empty"><b>아직 없어요</b>+ 버튼으로 기록하면서 매달 반복을 켜 보세요.</div>'}
     <button class="btn primary block" style="margin-top:16px" data-act="recur-new">새 고정 지출</button>`);
 }
 function sheetBudget() {
@@ -3631,8 +3638,8 @@ document.addEventListener('click', async (e) => {
     case 'pin': sheetPin(); break;
     case 'pin-on': { const v = ($('#pinIn').value || '').trim(); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 입력해 주세요'); break; } S.pin = await pinHash(v); sessionStorage.setItem('ggb.unlocked', '1'); save(false); closeSheet(); render(); toast('다음에 열 때부터 잠가요'); break; }
     case 'pin-off': S.pin = null; save(false); closeSheet(); render(); toast('잠금을 껐어요'); break;
-    case 'gross-save': { const v = GGBCore.parseAmount($('#grossIn')?.value || ''); if (!v) { toast('금액을 숫자로 적어 주세요'); break; } S.tax.gross = v.amt < 100000 ? v.amt * 10000 : v.amt; save(false); render(); toast('이 폰에만 저장했어요'); break; }
-    case 'gross-edit': S.tax.gross = 0; save(false); badgerSay('연말정산 얼마나 받을까?'); break;
+    case 'gross-save': { const v = GGBCore.parseAmount($('#grossIn')?.value || ''); if (!v) { toast('금액을 숫자로 적어 주세요'); break; } S.tax.gross = v.amt < 100000 ? v.amt * 10000 : v.amt; UI.grossEdit = false; save(false); render(); toast('이 폰에만 저장했어요'); break; }
+    case 'gross-edit': UI.grossEdit = true; badgerSay('연말정산 얼마나 받을까?'); break; // 저장된 값은 새로 적을 때까지 그대로
     case 'exact': UI.exact = !UI.exact; render(); break;
     case 'badger': sheetBadger(); break;
     case 'todo': if (inboxTx().length && completeness().items.every((i) => i.kind === 'inbox')) sheetInbox(); else badgerSay('뭐 놓친 거 없어?'); break;
@@ -3673,7 +3680,8 @@ document.addEventListener('click', async (e) => {
     case 'sync': if (!S.hh) sheetConnect(); else if (GGBSync.online()) syncNow(true); else sheetBundle(); break;
     case 'connect': sheetConnect(); break;
     case 'sync-now': closeSheet(); syncNow(true); break;
-    case 'hh-new': S.hh = GGBSync.newHousehold(); S.sync = { pushed: 0, cursor: 0, last: 0 }; save(); sheetConnect(); render(); syncNow(false); break;
+    case 'hh-new': (async () => { if (!GGBSync.online()) await Promise.race([CFG_READY, new Promise((r) => setTimeout(r, 4000))]); // 서버 설정이 오기 전에 누르면 잠깐 기다린다
+      S.hh = GGBSync.newHousehold(); S.sync = { pushed: 0, cursor: 0, last: 0 }; save(); sheetConnect(); render(); syncNow(false); })(); break;
     case 'hh-join': try { joinHousehold($('#joinCode').value); } catch (err) { toast(err.message); } break;
     case 'hh-leave': S.hh = null; S.ptx = {}; S.pprof = null; S.sync = { pushed: 0, cursor: 0, last: 0 }; save(false); closeSheet(); render(); toast('연결을 끊었어요. 받은 기록도 지웠어요'); break;
     case 'bundle': sheetBundle(); break;
@@ -3702,7 +3710,7 @@ document.addEventListener('click', async (e) => {
     case 'accs': sheetAccs(d.kind); break;
     case 'card-shot': sheetCardShot(); break;
     case 'card-ok': { const j = CSHOT; if (!j) break; const cc = j.id ? GGBCards.byId(j.id) : null;
-      const a = { id: 'a_' + uid().slice(0, 8), kind: 'card', owner: 'me', share: 'full', init: 0, name: (cc ? `${cc.issuer.replace(/카드$/, '')} ${cc.name}` : `${j.issuer.replace(/카드$/, '')} ${j.name}`).trim().slice(0, 20) };
+      const a = { id: 'a_' + uid().slice(0, 8), kind: 'card', owner: 'me', share: 'full', init: 0, added: Date.now(), name: (cc ? `${cc.issuer.replace(/카드$/, '')} ${cc.name}` : `${j.issuer.replace(/카드$/, '')} ${j.name}`).trim().slice(0, 20) };
       if (cc) a.product = cc.id; S.accs.push(a); save(false); closeSheet(); render();
       if (!cc) setTimeout(() => { sheetAcc(a.id); const cu = $('#aCustF'); if (cu) cu.open = true; }, 300); else toast('등록했어요. 실적과 혜택을 챙길게요');
       break; }
@@ -3734,7 +3742,7 @@ document.addEventListener('click', async (e) => {
       }
       if ($('#aBiz')) a.biz = $('#aBiz').getAttribute('aria-checked') === 'true';
       if ($('#aReal') && a.kind !== 'card') { const v = $('#aReal').value.replace(/[^\d-]/g, ''); if (v) { a.realBal = parseInt(v, 10); a.realAt = today(); } else delete a.realBal; }
-      if (isNew) S.accs.push(a); save(false); closeSheet(); render();
+      if (isNew) { a.added = Date.now(); S.accs.push(a); } save(false); closeSheet(); render();
       if (a.realBal != null && Math.abs((balances()[a.id] || 0) - a.realBal) > 10000) setTimeout(() => bzPlay('dizzy', T), 350);
       break;
     }
@@ -4098,8 +4106,21 @@ document.addEventListener('click', async (e) => {
 let deferredPrompt = null;
 window.addEventListener('appinstalled', () => { S.installed = true; save(false); instBar(); });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if ($('.welcome') && !$('.welcome [data-act=install-go]')) sheetWelcome(); });
+/* 버전 표시: 화면이 쓰는 셸 버전(서비스 워커) · 안드로이드 앱 버전 */
+let SWV = '';
+function verLine() { const apk = (navigator.userAgent.match(/BudgerApp\/([\w.]+)/) || [])[1]; return [SWV ? SWV.replace('budger-', '') : '', apk ? `앱 ${apk}` : ''].filter(Boolean).join(' · ') || '웹'; }
+function askSwVer() { const c = navigator.serviceWorker?.controller; if (!c) return; const ch = new MessageChannel(); ch.port1.onmessage = (e) => { SWV = e.data || ''; const el = $('.ver'); if (el) el.textContent = verLine(); }; c.postMessage('ver', [ch.port2]); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
+  askSwVer();
+  // 새 버전이 켜지면(배포 직후 첫 실행) 띠 하나: 다시 열면 새 화면
+  let hadCtl = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    askSwVer(); if (!hadCtl) { hadCtl = true; return; }
+    if ($('#newVer')) return;
+    const b = document.createElement('button'); b.id = 'newVer'; b.className = 'newver'; b.textContent = '새 버전이에요 · 다시 열기'; b.onclick = () => location.reload();
+    document.body.appendChild(b);
+  });
 }
 
 function materialize() {

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 앱 안 임시 폴더만 밖으로 건넨다: 카메라로 찍은 카드 사진(웹앱으로만), 내보내기 CSV(공유로만) -->
+<paths>
+    <cache-path name="shots" path="shots/" />
+    <cache-path name="out" path="out/" />
+</paths>

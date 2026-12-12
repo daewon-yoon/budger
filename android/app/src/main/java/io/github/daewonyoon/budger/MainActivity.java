@@ -29,6 +29,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private volatile String curUrl = HOME;
     private ValueCallback<Uri[]> fileCb;
+    private Uri camUri;
     private GeolocationPermissions.Callback geoCb;
     private String geoOrigin;
 
@@ -73,7 +74,8 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setGeolocationEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
-        s.setUserAgentString(s.getUserAgentString() + " BudgerApp/" + BuildConfigLite.VERSION);
+        String av = BuildConfigLite.VERSION; try { av = String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()); } catch (Exception ignored) {}
+        s.setUserAgentString(s.getUserAgentString() + " BudgerApp/" + av);
         web.addJavascriptInterface(new Bridge(), "BudgerNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -100,6 +102,20 @@ public class MainActivity extends Activity {
             @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
                 if (fileCb != null) fileCb.onReceiveValue(null);
                 fileCb = cb;
+                // capture 속성(카드 앞면 찍기)이면 바로 카메라. 사진은 앱 안 임시 폴더에만 (사진첩에 안 남김)
+                if (p.isCaptureEnabled()) {
+                    try {
+                        java.io.File dir = new java.io.File(getCacheDir(), "shots"); dir.mkdirs();
+                        java.io.File[] old = dir.listFiles(); if (old != null) for (java.io.File f : old) f.delete();
+                        java.io.File f = new java.io.File(dir, "cam-" + System.currentTimeMillis() + ".jpg");
+                        camUri = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                        Intent c = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE);
+                        c.putExtra(android.provider.MediaStore.EXTRA_OUTPUT, camUri);
+                        c.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivityForResult(c, 9);
+                        return true;
+                    } catch (Exception e) { camUri = null; /* 카메라 앱이 없으면 사진첩으로 */ }
+                }
                 // 사진첩·파일 고르기. 여러 장(캡처 여러 장)도 받는다. p.createIntent()는 여러 장 결과를 못 읽어서 직접 만든다
                 Intent i = new Intent(Intent.ACTION_GET_CONTENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -173,6 +189,9 @@ public class MainActivity extends Activity {
             }
             fileCb.onReceiveValue(out); fileCb = null; return;
         }
+        if (req == 9 && fileCb != null) {
+            fileCb.onReceiveValue(res == RESULT_OK && camUri != null ? new Uri[] { camUri } : null); fileCb = null; camUri = null; return;
+        }
         super.onActivityResult(req, res, data);
     }
 
@@ -229,6 +248,23 @@ public class MainActivity extends Activity {
                     })
                     .addOnFailureListener(e -> { ocrDone(sid, null); rec.close(); });
             } catch (Throwable e) { ocrDone(sid, null); }
+        }
+        /** 내보내기: 웹뷰는 blob 내려받기를 못 하니, 앱 임시 폴더에 쓰고 폰의 '공유'로 넘긴다 (파일·드라이브·메일에 저장) */
+        @JavascriptInterface public void saveFile(String name, String mime, String body) {
+            if (!ours()) return;
+            try {
+                String safe = (name == null ? "budger.csv" : name).replaceAll("[^A-Za-z0-9._-]", "_");
+                java.io.File dir = new java.io.File(getCacheDir(), "out"); dir.mkdirs();
+                java.io.File f = new java.io.File(dir, safe);
+                try (java.io.FileOutputStream o = new java.io.FileOutputStream(f)) { o.write(body.getBytes(java.nio.charset.StandardCharsets.UTF_8)); }
+                Uri u = androidx.core.content.FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".files", f);
+                Intent s = new Intent(Intent.ACTION_SEND);
+                s.setType(mime == null ? "text/csv" : mime);
+                s.putExtra(Intent.EXTRA_STREAM, u);
+                s.putExtra(Intent.EXTRA_TITLE, safe);
+                s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> { try { startActivity(Intent.createChooser(s, "내보내기")); } catch (Exception ignored) {} });
+            } catch (Exception ignored) {}
         }
         @JavascriptInterface public void openNotiSettings() {
             if (!ours()) return;

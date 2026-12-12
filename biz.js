@@ -5,7 +5,7 @@
    - 종합소득세: (매출 − 경비 − 부가세) − 기본공제 150만 원 → 누진세율, 지방소득세 10% 더함 */
 (function (root) {
   const YEAR = 2026, AS_OF = '2026-12-10';
-  const DISCLAIMER = `${YEAR}년 귀속 기준 장부로 낸 추정이며 세무 자문이 아니에요. 실제 신고 금액은 홈택스에서 확인하세요.`;
+  const DISCLAIMER = `${YEAR}년 귀속 기준 장부로 낸 추정이에요. 버저는 알려 드리기만 해요. 신고는 홈택스에서.`;
   const BRACKETS = [[14e6, 0.06, 0], [50e6, 0.15, 1.26e6], [88e6, 0.24, 5.76e6], [150e6, 0.35, 15.44e6], [300e6, 0.38, 19.94e6], [500e6, 0.4, 25.94e6], [1e9, 0.42, 35.94e6], [Infinity, 0.45, 65.94e6]];
   const SIMPLE_RATE = { retail: [0.15, '소매·음식점'], make: [0.2, '제조·숙박'], service: [0.3, '건설·운수·정보통신'], pro: [0.4, '전문서비스·부동산임대 등'] };
   const NO_VAT = new Set(['loan', 'save', 'send', 'health', 'edu', 'kid', 'gift', 'salary', 'allow']);
