@@ -49,17 +49,46 @@
     return out;
   }
 
-  /* 중복 의심: 금액 같고 시각 ±2분(시각 없으면 같은 날), 가게 같음 */
-  const norm = (s) => String(s || '').replace(/\s+/g, '').toLowerCase();
+  /* 같은 결제가 알림·문자·연결(CODEF)·붙여넣기로 여러 번 들어와도 한 번만.
+     기준: 종류 묶음(지출·출금은 같은 묶음: 체크카드 승인 문자 + 은행 출금 알림) + 금액이 같고
+     ① 승인번호가 둘 다 있으면 그것으로만 판단(다르면 같은 금액이라도 다른 결제)
+     ② 원문이 같으면 중복 ③ 시각이 둘 다 있으면 ±2분(자정 넘김 포함), 없으면 같은 날
+     ④ 가게 이름이 비슷하거나(포함·앞 3글자) 한쪽이 비었거나 '체크카드·출금' 같은 뭉뚱그린 이름 */
+  const norm = (s) => String(s || '').replace(/\(주\)|㈜|주식회사|\s+|[()\[\]·.,_-]/g, '').toLowerCase();
+  const group = (t) => (t === 'spend' || t === 'out' || !t ? 'out' : t);
+  const dayNo = (d) => Math.round(Date.parse(d + 'T00:00:00Z') / 864e5);
+  const GENERIC = /^(체크|체크카드|신용카드|카드|출금|결제|승인|일시불|kb체크|nh체크|체크결제|카드결제|페이|간편결제)$/;
+  function merSimilar(a, b) {
+    a = norm(a); b = norm(b);
+    if (!a || !b || GENERIC.test(a) || GENERIC.test(b)) return true;
+    if (a === b || a.includes(b) || b.includes(a)) return true;
+    return a.slice(0, 3) === b.slice(0, 3);
+  }
+  function sameMoment(p, t, tol = 2) {
+    if (!p.date || !t.date) return false;
+    const a = minutes(p.time), b = minutes(t.time);
+    if (a != null && b != null) return Math.abs((dayNo(p.date) * 1440 + a) - (dayNo(t.date) * 1440 + b)) <= tol;
+    return p.date === t.date;
+  }
   function isDuplicate(p, list) {
-    return list.some((t) => {
-      if (t.amt !== p.amt || t.date !== p.date) return false;
+    return !!findDuplicate(p, list);
+  }
+  function findDuplicate(p, list) {
+    return list.find((t) => {
+      if (t.amt !== p.amt || group(t.t) !== group(p.t)) return false;
+      if (p.appr && t.appr) return p.appr === t.appr && Math.abs(dayNo(p.date) - dayNo(t.date)) <= 3;
       if (p.raw && t.raw && p.raw === t.raw) return true;
-      const a = minutes(p.time), b = minutes(t.time);
-      if (a != null && b != null && Math.abs(a - b) > 2) return false;
-      if (p.merchant && t.merchant && norm(p.merchant) !== norm(t.merchant)) return false;
-      return true;
-    });
+      if (!sameMoment(p, t)) return false;
+      return merSimilar(p.merchant, t.merchant);
+    }) || null;
+  }
+  /* 취소(환불)가 들어오면 원래 결제를 찾는다: 승인번호가 같거나, 없으면 같은 금액·비슷한 가게·90일 안의 가장 최근 결제 */
+  function findCancelTarget(r, list) {
+    const cands = list.filter((t) => (t.t === 'spend' || t.t === 'out') && !t.canceledBy && t.date <= r.date && dayNo(r.date) - dayNo(t.date) <= 90);
+    if (r.appr) { const x = cands.find((t) => t.appr === r.appr); if (x) return x; }
+    const same = cands.filter((t) => t.amt === r.amt && (!r.appr || !t.appr) && merSimilar(r.merchant, t.merchant));
+    same.sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')));
+    return same[0] || null;
   }
 
   /* 정산: 우리 지출을 비율로 나눈 몫 대비 낸 돈. diff>0 이면 상대가 나에게 */
@@ -386,7 +415,7 @@
     return `${n.toLocaleString('ko-KR')}원`;
   }
 
-  const api = { catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
+  const api = { catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);

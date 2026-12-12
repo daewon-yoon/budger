@@ -119,5 +119,17 @@ eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22'
   eq('정확히 5개+기타 없이 6개면 다섯+기타', C.catMonth(['a', 'b', 'c', 'd', 'e', 'f'].map((k, i) => ({ key: k, v: 100 - i })), []).slices.map((x) => x.keys.length), [1, 1, 1, 1, 1, 1]);
   eq('말로 읽는 금액', [32400, 30000, 8000, 5400, 99600, 125000000].map(C.wonSay), ['3만 2천 원', '3만 원', '8천 원', '5,400원', '10만 원', '1억 2,500만 원']);
 }
+// 중복 v2: 승인번호·자정·종류·비슷한 가게, 취소 잇기
+{
+  const L = [{ t: 'spend', amt: 12500, date: '2026-12-09', time: '23:59', merchant: '스타벅스코리아 강남R점', appr: '12345678' }];
+  eq('승인번호 같으면 중복(가게 이름 달라도)', C.isDuplicate({ t: 'spend', amt: 12500, date: '2026-12-10', time: '00:05', merchant: 'STARBUCKS', appr: '12345678' }, L), true);
+  eq('승인번호 다르면 같은 시각·금액이어도 다른 결제', C.isDuplicate({ t: 'spend', amt: 12500, date: '2026-12-09', time: '23:59', merchant: '스타벅스코리아 강남R점', appr: '99999999' }, L), false);
+  eq('자정 넘김 ±2분', C.isDuplicate({ t: 'spend', amt: 12500, date: '2026-12-10', time: '00:00', merchant: '스타벅스강남' }, L), true);
+  eq('체크카드 승인 + 은행 출금 알림은 하나', C.isDuplicate({ t: 'out', amt: 12500, date: '2026-12-09', time: '23:59', merchant: '체크카드' }, L), true);
+  eq('취소는 결제와 중복 아님', C.isDuplicate({ t: 'refund', amt: 12500, date: '2026-12-09', time: '23:59', merchant: '스타벅스코리아 강남R점' }, L), false);
+  eq('취소 → 원래 결제 찾기(승인번호)', C.findCancelTarget({ t: 'refund', amt: 12500, date: '2026-12-11', appr: '12345678' }, L) === L[0], true);
+  eq('취소 → 원래 결제 찾기(금액·가게)', C.findCancelTarget({ t: 'refund', amt: 12500, date: '2026-12-11', merchant: '스타벅스강남R' }, L) === L[0], true);
+  eq('다른 금액 취소는 못 찾음', C.findCancelTarget({ t: 'refund', amt: 5000, date: '2026-12-11', merchant: '스타벅스' }, L), null);
+}
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);

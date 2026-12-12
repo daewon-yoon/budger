@@ -98,6 +98,8 @@
     if (m) return cleanLine(m[1]);
     m = s.match(/([가-힣A-Za-z0-9&()\s]{2,20})에서\s*[\d,]+\s*원/);
     if (m) return cleanLine(m[1]);
+    m = s.match(/^([가-힣A-Za-z0-9&()\s]{2,24}?)\s+[\d,]+\s*원\s*(?:결제|승인|사용)/m);
+    if (m && !/(승인|결제|카드|페이|입금|출금)$/.test(m[1].trim())) return cleanLine(m[1]);
     // 토스/카카오 송금: "홍길동님에게 30,000원을 보냈어요" / "홍길동님이 보낸"
     m = s.match(/([가-힣A-Za-z]{2,10})님(?:에게|께)\s*[\d,]+\s*원/);
     if (m) return m[1];
@@ -128,9 +130,17 @@
     // 은행 문자: 이름(2~5자 한글)만 있는 줄 = 상대방
     if (t === 'in' || t === 'out') {
       for (const l of lines) {
-        if (/^[가-힣]{2,5}$/.test(l) && !/^(입금|출금|이체|잔액|송금|일시불)$/.test(l) && !l.includes(issuerName)) return l;
+        if (/^[가-힣]{2,5}$/.test(l) && !/^(입금|출금|이체|잔액|송금|일시불|자동이체|자동납부|인터넷|모바일|타행|당행)$/.test(l) && !l.includes(issuerName)) return l;
         const mm = l.match(/(?:입금|출금|이체)\s+[\d,]+\s*원?\s+([가-힣A-Za-z]{2,10})/);
         if (mm) return mm[1];
+      }
+    }
+    // 은행 자동이체·출금: 계좌·금액·잔액·종류 말이 아닌 줄 = 내용(한국전력공사, 아파트관리비 …)
+    if (t === 'in' || t === 'out') {
+      for (const l of lines) {
+        if (isJunk(l) || l.includes(issuerName) && /\d/.test(l) || /^[\d,\s]+원?$/.test(l) || /\d+[-*]+\*+|\*\*|\d{3}-\*+/.test(l) || /\d{1,2}[/.]\d{1,2}/.test(l)) continue;
+        const d = l.replace(/^(자동이체|출금|입금|이체|송금|인출|지급)\s*/, '').replace(/[\d,]+\s*원?/g, '').trim();
+        if (/[가-힣A-Za-z]{2,}/.test(d) && !/^(자동이체|출금|입금|이체|송금|인출|지급|잔액)$/.test(d)) return d;
       }
     }
     // 마지막 수단: 금액 다음에 나오는 짧은 텍스트
@@ -152,6 +162,7 @@
     let merchant = findMerchant(s, t, issuer.name);
     merchant = merchant.replace(/\s{2,}/g, ' ').slice(0, 30);
     const inst = s.match(/(\d{1,2})\s*개월/);
+    const appr = (s.match(/승인\s*(?:번호|No\.?)\s*[:：]?\s*(\d{6,10})/i) || [])[1] || '';
     const card4 = (s.match(/\((\d{4})\)/) || s.match(/카드\s?(\d{4})/) || s.match(/(\d{4})\s?승인/) || [])[1] || '';
     let confidence = 0.4;
     if (issuer.name) confidence += 0.2;
@@ -160,7 +171,7 @@
     if (/원/.test(s)) confidence += 0.1;
     return {
       t, amt, date, time, merchant, issuer: issuer.name, local: issuer.local,
-      install: inst ? +inst[1] : 0, card4, raw: raw.trim(), confidence: Math.min(1, confidence),
+      install: inst ? +inst[1] : 0, card4, appr, raw: raw.trim(), confidence: Math.min(1, confidence),
     };
   }
 

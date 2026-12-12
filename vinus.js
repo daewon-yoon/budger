@@ -6,7 +6,7 @@
 (function (root) {
   const ORIGIN = ((root.GGB_CONFIG || {}).vinusOrigin || 'https://vinus-opal.vercel.app').replace(/\/$/, '');
   // 술을 파는 곳 (마시는 곳은 술 분류만 하고 VinUS에 담을지는 묻지 않음)
-  const SHOP = /와인|wine|리쿼|리커|liquor|주류|위스키|whisky|whiskey|보틀|bottle|바틀|맥주|비어|beer|사케|양주|데일리샷|dailyshot|술마켓|술담화|보틀벙커|와인앤모어|와인나라|라빈|레뱅/i;
+  const SHOP = /와인|wine|리쿼|리커|liquor|주류|위스키|whisky|whiskey|보틀|bottle|바틀|맥주|비어|beer|사케|양주|데일리샷|dailyshot|술마켓|술담화|보틀벙커|와인앤모어|와인나라|라빈(?!스)|레뱅/i;
   const BAR = /바$|\bbar\b|펍|pub|호프|포차|이자카야|주점|술집|라운지|lounge/i;
   const isDrink = (merchant) => SHOP.test(String(merchant || ''));
   const isShop = (merchant) => isDrink(merchant) && !BAR.test(String(merchant || '').trim());

@@ -120,23 +120,26 @@ const DEFAULT_CATS = [
   ['salary', '월급', 'in'], ['allow', '용돈', 'in'], ['side', '부수입', 'in'], ['refund', '환불', 'in'], ['inetc', '기타수입', 'in'],
 ];
 const KEYWORDS = [
+  // 순서가 중요: 구체적인 브랜드·업종 먼저, 넓은 말(마트·집·식당)은 뒤에
+  ['subs', /멤버십|와우|구독|넷플릭스|NETFLIX|유튜브|YOUTUBE|멜론|스포티파이|SPOTIFY|티빙|TVING|웨이브|왓챠|쿠팡플레이|디즈니|밀리의서재|리디셀렉트|APPLE\.COM|애플|ITUNES|구글플레이|GOOGLE|OPENAI|CHATGPT|MICROSOFT|ADOBE|NOTION|SK텔레콤|SKT|\bKT\b|케이티|LG ?U\+|유플러스|엘지유플|브로드밴드|헬로비전|알뜰폰|통신/i],
+  ['cafe', /스타벅스|STARBUCKS|커피|COFFEE|카페|CAFE|이디야|메가엠지씨|메가커피|투썸|빽다방|컴포즈|폴바셋|할리스|블루보틀|탐앤탐스|엔제리너스|파스쿠찌|커피빈|공차|쥬씨|스무디|배스킨|베스킨|던킨|크리스피|도넛|설빙|빙수|아이스크림|디저트|베이커리|빵|파리바게뜨|뚜레쥬르|성심당/i],
   ['drink', { test: (m) => GGBVinus.isDrink(m) }], // 와인샵·주류 가게·바 (vinus.js)
-  ['cafe', /스타벅스|커피|카페|이디야|메가엠지씨|메가커피|투썸|빽다방|컴포즈|폴바셋|할리스|블루보틀|베이커리|파리바게뜨|뚜레쥬르/],
-  ['deliv', /배달의민족|배민|요기요|쿠팡이츠|땡겨요/],
-  ['conv', /GS25|CU|씨유|세븐일레븐|이마트24|미니스톱|편의점/i],
-  ['groc', /이마트|홈플러스|롯데마트|코스트코|트레이더스|마트|컬리|오아시스|SSG|하나로|식자재/i],
-  ['shop', /쿠팡|11번가|G마켓|지마켓|옥션|무신사|29CM|지그재그|에이블리|올웨이즈|알리|테무|네이버페이|다이소|하이마트|유니클로|자라|H&M|백화점|아울렛/i],
-  ['trans', /나이스인프라|나이스파크|하이파킹|아마노|파킹|택시|카카오T|카카오모빌리티|티머니|지하철|버스|코레일|KTX|SRT|주유|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일|주차|하이패스|쏘카|타다/i],
-  ['home', /관리비|전기|가스|수도|월세|도시가스|한전/],
-  ['subs', /넷플릭스|NETFLIX|유튜브|YOUTUBE|멜론|스포티파이|티빙|웨이브|왓챠|쿠팡플레이|디즈니|애플|APPLE|구글|GOOGLE|SKT|KT |LG유플러스|통신/i],
-  ['health', /병원|의원|약국|치과|한의원|내과|정형외과|피부과|안과|산부인과/],
+  ['deliv', /배달의민족|배민|우아한형제|요기요|위대한상상|쿠팡이츠|땡겨요|배달/],
+  ['conv', /GS25|지에스25|\bCU\b|씨유|세븐일레븐|7-ELEVEN|이마트24|미니스톱|편의점/i],
+  ['shop', /쿠팡|11번가|G마켓|지마켓|옥션|무신사|29CM|지그재그|에이블리|올웨이즈|알리익스|ALIEXPRESS|테무|TEMU|네이버페이|스마트스토어|다이소|하이마트|전자랜드|삼성전자|LG전자|애플스토어|유니클로|자라|ZARA|H&M|탑텐|스파오|백화점|아울렛|몰$|쇼핑|이케아|IKEA|오늘의집/i],
+  ['groc', /이마트|홈플러스|롯데마트|코스트코|트레이더스|(?<!하이)마트|컬리|오아시스|SSG|하나로|식자재|정육|청과|농산|수산|반찬|노브랜드/i],
+  ['trans', /나이스인프라|나이스파크|하이파킹|아마노|파킹|주차|택시|카카오T|카카오모빌리티|티머니|T-?money|교통|지하철|버스|코레일|KTX|SRT|에스알|철도|도로공사|하이패스|주유|SK에너지|GS칼텍스|S-OIL|에쓰오일|현대오일|알뜰주유|충전소|쏘카|그린카|타다|대한항공|아시아나|제주항공|진에어|티웨이|에어부산|항공/i],
+  ['home', /관리비|전기|한국전력|한전|가스|수도|월세|임대료|도시가스|정수기|렌탈|코웨이|세탁|인테리어/],
+  ['health', /병원|의원|약국|치과|한의원|내과|외과|피부과|안과|산부인과|이비인후과|소아과|정신건강|의료|메디컬|검진|동물병원|동물의료/],
   ['care', /생리대|탐폰|위생/],
-  ['beauty', /올리브영|미용실|헤어|네일|화장품|시코르|세포라|아리따움/],
-  ['fun', /CGV|메가박스|롯데시네마|영화|노래|PC방|볼링|공연|티켓|인터파크|야놀자|여기어때|에어비앤비|호텔/i],
-  ['gift', /꽃|플라워|선물|축의|부의/],
-  ['edu', /대학교|대학원|학교|교보|영풍|서점|학원|클래스|인프런|패스트캠퍼스/],
-  ['kid', /키즈|유아|아기|베이비|토이저러스/],
-  ['food', /점심|저녁|아침|식사|회식|밥|식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|서브웨이|국밥|고기|삼겹|초밥|스시|라멘|짜장|중국집|한식|분식|떡볶이|BHC|BBQ|교촌|본죽|도시락|푸드/i],
+  ['beauty', /올리브영|미용실|헤어|HAIR|네일|화장품|시코르|세포라|아리따움|이니스프리|바버|왁싱|에스테틱|피부관리/i],
+  ['fun', /CGV|메가박스|롯데시네마|영화|노래|PC방|피시방|볼링|당구|공연|티켓|인터파크|예스24티켓|멜론티켓|야놀자|여기어때|에어비앤비|AIRBNB|호텔|리조트|펜션|모텔|에버랜드|롯데월드|놀이|워터파크|아쿠아|동물원|박물관|미술관|전시|필라테스|요가|헬스|피트니스|짐$|GYM|골프|스크린|수영|클라이밍|게임|넥슨|STEAM|스팀|닌텐도|플레이스테이션/i],
+  ['gift', /꽃|플라워|선물|축의|부의|기프트|GIFT/i],
+  ['edu', /대학교|대학원|학교|교보|영풍|서점|문고|YES24|예스24|알라딘|도서|학원|클래스|인프런|패스트캠퍼스|과외|어학|토익/i],
+  ['kid', /키즈|유아|아기|베이비|토이저러스|어린이|장난감|문구/],
+  ['save', /적금|예금|청약|증권|투자|펀드|CMA|ISA|연금저축|저축/i],
+  ['loan', /대출|원리금|대출이자|할부금융|캐피탈/],
+  ['food', /점심|저녁|아침|식사|회식|밥|식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|서브웨이|국밥|고기|삼겹|갈비|보쌈|족발|초밥|스시|라멘|우동|짜장|짬뽕|반점|중국집|한식|중식|일식|양식|떡볶이|토스트|샌드위치|BHC|BBQ|교촌|굽네|본죽|죽$|도시락|한솥|푸드|국수|냉면|칼국수|순대|감자탕|해장국|설렁탕|곰탕|찌개|돈까스|돈가스|카레|쌀국수|파스타|샐러드|포케|덮밥|횟집|닭갈비|막창|곱창|양꼬치|마라|훠궈|샤브|뷔페|낙지|쭈꾸미|아구|[가-힣]집(?:\s|$)/i],
 ];
 
 function defaultState() {
@@ -232,7 +235,7 @@ const TYPE = {
 const MER_NOISE = /\b(?:본인|가족|일시불|할부|\d+개월|승인|취소|체크|신용|누적|잔액|결제|사용|해외|국내|일반|[0-9*]{3,}|\d{1,2}\/\d{1,2}|\d{1,2}:\d{2})\b/g;
 function cleanMerchant(m) {
   if (!m) return '';
-  let x = String(m).replace(/\(\s*\)|\[\s*\]/g, ' ').replace(/[|@#*•·>~^_=]+/g, ' ');
+  let x = String(m).replace(/\(주\)|㈜|주식회사|\(유\)|유한회사/g, ' ').replace(/\(\s*\)|\[\s*\]/g, ' ').replace(/[|@#*•·>~^_=]+/g, ' ');
   x = x.replace(/(본인|가족|일시불|할부|승인|취소|누적|체크카드|신용카드)/g, ' ').replace(MER_NOISE, ' ');
   x = x.replace(/^[\s)\]}.,:;\-–]+|[\s(\[{.,:;\-–]+$/g, '').replace(/\s{2,}/g, ' ').trim();
   x = x.replace(/^(?:씨유|CU)(?=\s|$)/i, 'CU').replace(/\(\s*([^)]*?)\s*\)/g, (a, b) => (b ? ` ${b}` : ' ')).replace(/\s{2,}/g, ' ').trim();
@@ -1256,6 +1259,8 @@ function txRow(t) {
     t.t === 'charge' ? `+${wonShort(t.bonus || 0)} 인센티브` : '',
     t.installment ? `할부 ${t.installment.n}/${t.installment.months}` : '',
     t.recurId ? '매달' : '',
+    mine && canceled(t) ? '취소됨' : '',
+    t.refundOf ? '결제 취소' : '',
   ].filter(Boolean).map(esc).join(' · ');
   const visIc = mine ? (t.share === 'private' ? ic('lock') : t.share === 'amount' ? ic('half') : couple() ? ic('eye') : '') : '';
   const sign = t.t === 'in' || t.t === 'refund' ? '+' : t.t === 'xfer' || t.t === 'charge' || t.t === 'repay' ? '' : '−';
@@ -1567,7 +1572,8 @@ function toTxs(records, accId) {
     const txs = []; let dup = 0;
     for (const x0 of records) { const x = { ...x0, merchant: cleanMerchant(x0.merchant) };
       if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
-      const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', created: Date.now(), updated: Date.now() };
+      const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', appr: x.appr || '', created: Date.now(), updated: Date.now() };
+      linkCancel(t, have);
       if (t.t === 'xfer') t.memo = (t.memo ? t.memo + ' · ' : '') + '카드값·저축(지출 아님)';
       t.forUs = guessForUs(t.merchant, acc(accId)?.owner === 'us');
       t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
@@ -2360,13 +2366,25 @@ function toTx(p) {
   let t = p.t === 'refund' ? 'refund' : p.t;
   const accId = accForIssuer(p);
   p = { ...p, merchant: cleanMerchant(p.merchant) };
-  const tx = { id: uid(), t, amt: p.amt, date: p.date, time: p.time, merchant: p.merchant, memo: p.install ? `${p.install}개월 할부` : '', cat: guessCat(p.merchant, t), acc: accId, to: '', forUs: acc(accId)?.owner === 'us', src: 'sms', raw: p.raw, install: p.install, created: Date.now(), updated: Date.now() };
+  const tx = { id: uid(), t, amt: p.amt, date: p.date, time: p.time, merchant: p.merchant, memo: p.install ? `${p.install}개월 할부` : '', cat: guessCat(p.merchant, t), acc: accId, to: '', forUs: acc(accId)?.owner === 'us', src: 'sms', raw: p.raw, install: p.install, appr: p.appr || '', created: Date.now(), updated: Date.now() };
   if (t === 'charge') { const la = S.accs.find((a) => a.kind === 'local'); tx.to = la?.id; tx.acc = S.accs.find((a) => a.kind === 'bank')?.id; tx.bonus = Math.round((p.amt * (la?.rate || 0)) / 100); tx.cat = 'etc'; tx.merchant = tx.merchant || `${p.issuer} 충전`; }
   if (p.local) tx.local = true;
+  linkCancel(tx);
   tx.forUs = guessForUs(tx.merchant, tx.forUs);
   tx.share = tx.forUs ? 'full' : defaultShare(tx.cat, tx.acc);
   return tx;
 }
+/* 취소 문자·내역이면 원래 결제와 잇는다: 같은 분류로 두어 분류 합계가 0이 되고, 원래 결제엔 '취소됨' 표시 */
+function linkCancel(tx, pool) {
+  if (tx.t !== 'refund') return;
+  const o = GGBCore.findCancelTarget(tx, pool || [...myTx(), ...inboxTx()]); if (!o) return;
+  tx.refundOf = o.id; o.canceledBy = tx.id; o.updated = Date.now();
+  if (o.cat && o.cat !== 'refund') tx.cat = o.cat;
+  if (!tx.merchant) tx.merchant = o.merchant;
+  if (o.acc) tx.acc = o.acc;
+  tx.forUs = !!o.forUs;
+}
+const canceled = (t) => t.canceledBy && S.txs.some((x) => x.id === t.canceledBy && !x.deleted);
 function doParse() {
   const txt = $('#pText').value;
   const r = SmsParser.parseMessages(txt);

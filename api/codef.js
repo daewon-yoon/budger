@@ -40,7 +40,7 @@ async function fetchCard(org, cid, start, end) {
   return {
     records: arr(j.data).map((x) => {
       const cancel = x.resCancelYN && x.resCancelYN !== '0';
-      return { date: ymd(x.resUsedDate), time: hm(x.resUsedTime), t: cancel ? 'refund' : 'spend', amt: Math.abs(+String(x.resUsedAmount || '0').replace(/\D/g, '')), merchant: String(x.resMemberStoreName || '').slice(0, 40), memo: x.resInstallmentMonth && +x.resInstallmentMonth > 1 ? `${+x.resInstallmentMonth}개월 할부` : '' };
+      return { date: ymd(x.resUsedDate), time: hm(x.resUsedTime), t: cancel ? 'refund' : 'spend', amt: Math.abs(+String(x.resUsedAmount || '0').replace(/\D/g, '')), merchant: String(x.resMemberStoreName || '').slice(0, 40), appr: String(x.resApprovalNo || '').replace(/\D/g, '').slice(0, 12), memo: x.resInstallmentMonth && +x.resInstallmentMonth > 1 ? `${+x.resInstallmentMonth}개월 할부` : '' };
     }).filter((x) => x.amt),
   };
 }
