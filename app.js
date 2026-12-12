@@ -843,7 +843,7 @@ function viewFin() {
   const cardSpend = inMonth(myTx(), ym).filter((t) => acc(t.acc)?.kind === 'card' && SPENDS.has(t.t)).reduce((x, t) => x + t.amt, 0);
   const withP = cards.filter((c) => c.card), miss = withP.length > 1 ? CC.missed(withP, myTx(), ym) : { sum: 0 };
   const cardRow = (c) => {
-    if (!c.card) return `<button class="fx-cd" data-acc="${c.a.id}">${cardArt({ name: c.a.name })}<span class="n"><b>${esc(c.a.name)}</b><small>카드를 찍으면 혜택·실적을 챙겨요</small></span>${ic('camera', 's')}</button>`;
+    if (!c.card) return `<button class="fx-cd" data-acc="${c.a.id}">${cardArt({ name: c.a.name })}<span class="n"><b>${esc(c.a.name)}</b><small>${c.a.added ? '혜택을 적으면 실적·혜택을 챙겨요' : '카드를 찍으면 혜택·실적을 챙겨요'}</small></span>${ic('camera', 's')}</button>`;
     const prev = c.card.prev, pct = prev ? c.spent / prev : 1, done = !prev || !c.toGo;
     const sub = prev ? (c.toGo ? `다음 구간까지 ${manOf(c.toGo)}` : `실적 채움 · 혜택 ${manOf(c.earned || 0)}`) : `혜택 ${manOf(c.earned || 0)}${prev === null ? ' · 실적은 카드사 확인' : ''}`;
     return `<button class="fx-cd" data-acc="${c.a.id}">${cardArt(c.card)}<span class="n"><b>${esc(c.a.name)}</b><small>${sub}${c.met === false ? ' · 지난달 실적 미달' : ''}</small></span>${ring(pct, done)}</button>`;
@@ -1807,16 +1807,21 @@ function sheetImport() {
   $('#impFile').addEventListener('change', (e) => readImport(e.target.files[0]));
 }
 let IMPD = [], SHOT = [];
+function shotOff() { const sc = SHOT.filter((x) => x.total && !x.more && !(x.count && x.count > x.rows)); if (!sc.length) return false; const total = sc.reduce((a, x) => a + x.total, 0), sum = sc.reduce((a, x) => a + x.sum, 0); return Math.abs(total - sum) > 10; }
 function shotHint() {
   const sc = SHOT.filter((x) => x.total || x.more); if (!sc.length) return '';
   const total = sc.reduce((a, x) => a + x.total, 0), sum = sc.reduce((a, x) => a + x.sum, 0), more = sc.some((x) => x.more);
   const cnt = sc.reduce((a, x) => a + x.count, 0), rows = sc.reduce((a, x) => a + x.rows, 0);
   const nc = sc.reduce((a, x) => a + (x.canceled || 0), 0), cnote = nc ? ` · 취소된 ${nc}건은 뺐어요` : '';
   const loc = sc.every((x) => x.local) ? ' · 폰 안에서만 읽었어요' : '';
+  // 잘린 화면이 아닌데 합계가 다르면: 잘못 읽은 줄이 있다는 뜻 → 경고하고, 넣어도 '확인할 거'로
+  if (shotOff()) return `<p class="shot-more">${ic('alert', 's')} 화면 합계는 ${won(total)}인데 읽은 줄 합계는 ${won(sum)}이에요. 잘못 읽은 줄이 있을 수 있어서 '확인할 거'로 넣을게요. 줄을 눌러 고쳐 주세요</p>`;
   if (!more && (!total || Math.abs(total - sum) <= 10)) return `<p class="small muted">${ic('check', 's')} 화면 합계 ${won(total)}과 맞아요${cnote}${loc}</p>`;
   const left = cnt > rows ? Math.ceil((cnt - rows) / Math.max(1, rows)) : 1;
   return `<p class="shot-more">${ic('camera', 's')} 아래로 이어지는 화면 ${left}장 더 캡처해 주세요${cnt ? ` · ${cnt}건 중 ${rows}건 읽음` : ''}</p>`;
 }
+/* 시각이 둘 다 있으면 10분 안이어야 같은 결제 (같은 날 같은 가게 다른 결제를 '금액 다름'으로 묶지 않게) */
+function sameMoment(a, b) { if (!a.time || !b.time || a.date !== b.date) return !a.time || !b.time; const m = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5); return Math.abs(m(a.time) - m(b.time)) <= 10; }
 function toTxs(records, accId) {
     const have = [...myTx(), ...inboxTx()];
     const txs = [], diff = [], seen = new Map(), usedH = new Set(); let dup = 0;
@@ -1827,7 +1832,7 @@ function toTxs(records, accId) {
       if (s0 != null && s0 !== (x._shot ?? -1)) { dup++; continue; } seen.set(k, x._shot ?? -1);
       // 같은 날(±1일)·같은 카드·비슷한 가게인데 금액만 다름 → 새로 넣지 않고 '금액 다름'으로
       // 장부 기록 하나에는 캡처 한 줄만 맞춘다 (같은 날 같은 가게 두 번째 결제가 첫 결제를 덮지 않게). 이번 캡처끼리는 비교 안 함
-      const h = have.find((y) => !y.deleted && !usedH.has(y.id) && y.t === x.t && y.acc === accId && y.amt !== x.amt && Math.abs(diffDays(y.date, x.date)) <= 1 && x.merchant && GGBCore.merSimilar(y.merchant, x.merchant)
+      const h = have.find((y) => !y.deleted && !usedH.has(y.id) && y.t === x.t && y.acc === accId && y.amt !== x.amt && Math.abs(diffDays(y.date, x.date)) <= 1 && x.merchant && GGBCore.merSimilar(y.merchant, x.merchant) && sameMoment(y, x)
         && !records.some((z) => z !== x0 && z.amt === y.amt && z.date === y.date && GGBCore.merSimilar(cleanMerchant(z.merchant), y.merchant)));
       if (h) { usedH.add(h.id); diff.push({ h, x }); continue; }
       const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', appr: x.appr || '', created: Date.now(), updated: Date.now() };
@@ -3619,7 +3624,7 @@ document.addEventListener('click', async (e) => {
     case 'link': sheetLink(); break;
     case 'link-go': linkGo(); break;
     case 'shot': sheetShot(); break;
-    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) t.acc = a2; } for (const t of list) { t.status = 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; save(); closeSheet(); render(); toast(`${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
+    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) t.acc = a2; } const check = SHOT.length && shotOff(); for (const t of list) { t.status = check ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
