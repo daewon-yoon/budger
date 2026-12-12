@@ -212,7 +212,7 @@ function migrate() {
     if (!r.last) r.last = r.lastYm ? GGBCore.clampDay(r.lastYm, r.day) : today();
   }
   if (!S.settle.mode) Object.assign(S.settle, { mode: 'ratio', incMe: 0, incYou: 0, catRatio: {}, history: [] });
-  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; if (S.cycle?.on && S.me?.sex !== 'f') { if (S.me && S.me.sex === undefined && S.onboarded) S.me.sex = 'f'; else S.cycle.on = false; } S.loans ||= []; S.assets ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
+  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; if (S.cycle?.on && S.me?.sex !== 'f') { if (S.me && S.me.sex === undefined && S.onboarded) S.me.sex = 'f'; else S.cycle.on = false; } S.loans ||= []; S.assets ||= []; S.family ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
 }
 let saveT;
 function save(doSync = true) {
@@ -676,7 +676,7 @@ function tipsCtx() {
   const wed = (S.events || []).filter((e) => !e.deleted && e.kind === 'wedding').map((e) => e.date).sort().pop() || null;
   const y = today().slice(0, 4);
   return { today: today(), couple: couple(), me: { name: '나', gross: S.tax.gross || 0 }, partner: { name: pName(), gross: S.tax.pgross || 0 }, children: S.tax.children || 0, biz: S.biz, wedding: wed,
-    txs: myTx().map((t) => (acc(t.acc)?.biz ? { ...t, bizAcc: true } : t)), bizCost: S.biz?.on ? bizTx().filter((t) => t.t !== 'in' && t.date.slice(0, 4) === y).reduce((a, t) => a + t.amt, 0) : 0, assets: S.assets || [] };
+    family: S.family || [], txs: myTx().map((t) => ({ ...t, bizAcc: !!acc(t.acc)?.biz, accName: acc(t.acc)?.name || '' })), bizCost: S.biz?.on ? bizTx().filter((t) => t.t !== 'in' && t.date.slice(0, 4) === y).reduce((a, t) => a + t.amt, 0) : 0, assets: S.assets || [] };
 }
 const myTips = () => (window.GGBTips ? GGBTips.select(tipsCtx()) : []);
 function tipsEntry() {
@@ -688,22 +688,72 @@ function sheetTips() {
   const L = myTips(), by = {};
   for (const t of L) (by[GGBTips.groupOf(t)] ||= []).push(t);
   const ask = couple() && !S.tax.pgross ? `<div class="tipask"><span>${esc(pName())}님 총급여를 넣으면 카드·병원비를 누구 쪽으로 몰지 알려 드려요</span><input class="input" id="pgIn" inputmode="numeric" placeholder="예: 4000만"><button class="btn" data-act="pgross-save">넣기</button></div>` : '';
-  openSheet(`<h3 id="sheetTitle" class="bigtitle">절세팁 <small class="num">${L.length}</small></h3>${ask}
+  const famRow = `<button class="li famrow" data-act="family">${ic('user')}<span class="t">가족 ${S.family.length ? `<span class="num">${S.family.length}</span>` : ''}<small>${S.family.length ? S.family.map((p) => esc(p.name)).join(', ') : '자녀·사위·며느리를 넣으면 증여 팁이 맞춰져요'} · 이 폰에만</small></span>${ic('right', 's')}</button>`;
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">절세팁 <small class="num">${L.length}</small></h3>${ask}<div class="list" style="margin-bottom:6px">${famRow}</div>
     ${L.length ? GGBTips.GROUPS.filter((g) => by[g]).map((g) => `<h2>${g}</h2>${by[g].map((t) => `<button class="tipcard" data-tip="${t.id}"><small>${esc(t.who)}</small><b>${esc(t.head)}</b>${t.mine ? `<span>${esc(t.mine)}</span>` : ''}</button>`).join('')}`).join('') : '<p class="quiet">아직 맞는 팁이 없어요. 총급여·결혼한 날·사업자 정보가 있으면 맞는 팁이 생겨요.</p>'}
     ${TIP_FOOT}`);
 }
 const TIP_BTN = [[/달력|마감일/, 'tip-cal', 'calendar', '달력에'], [/축의금 목록/, 'tip-gifts', 'list', '축의금 목록'], [/꼬리표|"가족 대출"|가족 대출/, 'tip-famloan', 'tag', '가족 대출'], [/묶음 내보내기|묶어 저장/, 'csv', 'down', '내보내기']];
+const GIFT_TIPS = ['split-in-laws', 'ten-year-cycle', 'give-before-rise'];
 function sheetTip(id) {
+  if (GIFT_TIPS.includes(id) && !S.family.length && !S.famAsked) { S.famAsked = true; save(false); sheetFamily(id); return; }
   const t = myTips().find((x) => x.id === id) || (GGBTips.TIPS.find((x) => x.id === id) && { ...GGBTips.TIPS.find((x) => x.id === id), mine: '' }); if (!t) return;
   const src = (t.src || [])[0] || '', host = src ? (src.match(/\/\/([^/]+)/) || [])[1]?.replace(/^www\./, '') : '';
   const srcName = { 'hankyung.com': '한국경제', 'card-gorilla.com': '카드고릴라', 'valuetax.co.kr': '밸류택스', 'help.3o3.co.kr': '삼쩜삼 도움말' }[host] || host;
   openSheet(`<p class="small muted">${esc(t.group)} · ${esc(t.who)}</p><h3 id="sheetTitle" class="tiphead">${esc(t.head)}</h3>
     ${t.mine ? `<p class="tipmine">${esc(t.mine)}</p>` : ''}
     ${(t.how || []).length ? `<ol class="tiphow">${t.how.map((h, i) => { const b = TIP_BTN.find(([re]) => re.test(h)); return `<li><span class="n">${i + 1}</span><span class="grow">${esc(h)}</span>${b ? `<button class="tipbtn" data-act="${b[1]}" data-tipid="${t.id}">${ic(b[2], 's')}${b[3]}</button>` : ''}</li>`; }).join('')}</ol>` : ''}
+    ${tipCalc(t)}
     ${t.care ? `<p class="tipcare">${ic('alert', 's')}${esc(t.care)}</p>` : ''}
     <p class="tipsrc">${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">${esc(srcName)}</a> · ` : ''}${GGBTips.AS_OF.slice(0, 7).replace('-', '.')}<button class="ib" data-act="tip-copy" data-tipid="${t.id}" aria-label="요약 복사">${ic('copy', 's')}</button></p>
     ${TIP_FOOT}`);
 }
+/* 팁 안 계산기 (gift.js, 기기 안). 가족 금액은 서버·AI로 안 감 */
+const manW = (n) => (n >= 1e8 ? `${Math.round(n / 1e6) / 100}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ko-KR')}만` : won(n));
+const REL = { child: '자녀', childSpouse: '사위·며느리', grandchild: '손주', parent: '부모', spouse: '배우자', other: '그 밖의 가족' };
+function giftPeople() { const L = S.family.filter((p) => ['child', 'childSpouse', 'grandchild'].includes(p.rel)); return L.length ? L : null; }
+function splitTable(total) {
+  const G = window.GGBGift, ppl = giftPeople() || [{ rel: 'child', name: '자녀', adult: true }];
+  const r = G.splitCompare(total, ppl, today()); if (!r) return '';
+  return `<div class="calc-out"><p class="calc-big"><span>한 명에게 전부</span><b class="num">${manW(r.single.tax)}</b></p>
+    ${ppl.length > 1 ? `<p class="calc-big good"><span>${ppl.length}명에게 나누면</span><b class="num">${manW(r.splitTax)}</b></p>
+    <table class="calc-tbl">${r.rows.map((x) => `<tr><td>${esc(x.name)}<small>${REL[x.rel] || ''}</small></td><td class="num">${manW(x.amount)}</td><td class="num muted">세금 ${manW(x.tax)}</td></tr>`).join('')}</table>
+    ${r.saved > 0 ? `<p class="calc-save">${manW(r.saved)} 덜 내요</p>` : ''}` : `<p class="small muted">가족에 사위·며느리·손주를 넣으면 나눠 줄 때를 같이 계산해요</p>`}
+    <p class="small muted">지난 10년 증여 빼고 남은 공제 기준 · 신고 3% 공제 전</p></div>`;
+}
+function tipCalc(t) {
+  const G = window.GGBGift; if (!G) return '';
+  if (t.id === 'split-in-laws') return `<div class="calc"><label class="field"><span>줄 돈</span><input class="input num" id="gcAmt" inputmode="numeric" value="4억" aria-label="줄 돈"></label><div id="gcOut">${splitTable(4e8)}</div></div>`;
+  if (t.id === 'ten-year-cycle') {
+    const L = S.family.filter((p) => p.rel !== 'other'); if (!L.length) return `<div class="calc"><button class="btn block" data-act="family">${ic('user', 's')}가족 넣기</button></div>`;
+    return `<div class="calc"><table class="calc-tbl">${L.map((p, i) => { const r = G.remaining(p, today()); return `<tr><td>${esc(p.name)}<small>${REL[p.rel]}</small></td><td><div class="gbar"><i style="width:${r.limit ? Math.min(100, (r.used / r.limit) * 100) : 0}%"></i></div><small class="num">남은 공제 ${manW(r.left)} / ${manW(r.limit)}</small></td><td>${r.nextOpen ? `<button class="tipbtn" data-act="tip-cal" data-tipid="ten-year-cycle" data-date="${r.nextOpen}" data-title="${esc(p.name)} 증여 공제 다시 열림">${ic('calendar', 's')}${r.nextOpen.slice(0, 7).replace('-', '.')}</button>` : '<small class="muted">지금 열림</small>'}</td></tr>`; }).join('')}</table>
+      <p class="small muted">10년 창은 가장 오래된 증여 + 10년. 지난 증여는 가족에서 적어요</p></div>`;
+  }
+  if (t.id === 'file-on-time') { const m = (t.mine || '').match(/(\d{4})\.(\d{2})\.(\d{2})/); if (!m) return ''; const d = `${m[1]}-${m[2]}-${m[3]}`; return `<div class="calc"><p class="calc-big"><span>신고 마감</span><b class="num">${md(d)} · D-${diffDays(today(), d)}</b></p><button class="btn block" data-act="tip-cal" data-tipid="file-on-time" data-date="${d}" data-title="증여 신고 마감">${ic('calendar', 's')}달력에 마감일</button></div>`; }
+  if (t.id === 'family-loan') return `<div class="calc"><div class="row" style="gap:8px"><label class="field grow"><span>빌린 돈</span><input class="input num" id="flAmt" inputmode="numeric" value="2억"></label><label class="field grow"><span>1년 이자</span><input class="input num" id="flInt" inputmode="numeric" value="0"></label></div><div id="flOut">${loanOut(2e8, 0)}</div></div>`;
+  return '';
+}
+function loanOut(p, i) { const r = window.GGBGift.loanSafe(p, i); return `<p class="calc-big ${r.ok ? 'good' : ''}"><span>${r.ok ? '증여 아님' : '증여로 볼 수 있어요'}</span><b class="num">이자 이익 ${manW(Math.max(0, r.benefit))}/년</b></p><p class="small muted">연 1천만 원 미만이면 괜찮아요 · 무이자는 약 ${manW(r.zeroInterestMax)}까지</p>`; }
+document.addEventListener('input', (e) => {
+  const amt = (id) => { const v = GGBCore.parseAmount($('#' + id)?.value || ''); return v ? v.amt || v : 0; };
+  if (e.target.id === 'gcAmt') { const n = amt('gcAmt'); if (n > 0) $('#gcOut').innerHTML = splitTable(n); }
+  if (e.target.id === 'flAmt' || e.target.id === 'flInt') $('#flOut').innerHTML = loanOut(amt('flAmt'), amt('flInt'));
+});
+/* 가족 (이 폰에만, 나만 — 짝꿍 동기화·AI 안 감). 호칭이면 충분, 생년월일·주민번호 안 받음 */
+let FM = null;
+function sheetFamily(from) {
+  FM ||= { rel: 'child', name: '', adult: true, married: false, weddingDate: '', gifts: [] };
+  openSheet(`<h3 id="sheetTitle">가족</h3><p class="small muted">${from ? '증여 팁을 내 집에 맞추려면 받을 사람을 알려 주세요. ' : ''}이 폰에만 저장돼요. 짝꿍에게도, 버저 AI에게도 안 가요.</p>
+    ${S.family.length ? `<div class="list">${S.family.map((p, i) => `<div class="li"><span class="t">${esc(p.name)}<small>${REL[p.rel]}${p.adult === false ? ' · 미성년' : ''}${p.married ? ' · 결혼' + (p.weddingDate ? ' ' + p.weddingDate.slice(0, 7).replace('-', '.') : '') : ''}${(p.gifts || []).length ? ` · 지난 증여 ${p.gifts.length}건 ${manW(p.gifts.reduce((a, g) => a + g.amount, 0))}` : ''}</small></span><button class="ib" data-famdel="${i}" aria-label="${esc(p.name)} 지우기">${ic('trash', 's')}</button></div>`).join('')}</div>` : ''}
+    <h2>${S.family.length ? '더 넣기' : '누구에게 줄 생각이세요'}</h2>
+    <div class="chips" role="group" aria-label="관계">${Object.entries(REL).map(([k, l]) => `<button class="chip" data-famrel="${k}" aria-pressed="${FM.rel === k}">${l}</button>`).join('')}</div>
+    <label class="field"><span>호칭</span><input class="input" id="fmName" maxlength="12" value="${esc(FM.name)}" placeholder="예: 첫째, 큰사위"></label>
+    <div class="chips"><button class="chip" data-famflag="adult" aria-pressed="${FM.adult}">성년</button><button class="chip" data-famflag="married" aria-pressed="${FM.married}">결혼</button></div>
+    ${FM.married ? `<label class="field"><span>결혼(혼인신고)한 날 <span class="muted">(선택)</span></span><input class="input" type="date" id="fmWed" value="${esc(FM.weddingDate)}"></label>` : ''}
+    <details class="famgift"><summary>지난 10년 증여 <span class="muted">(선택)</span></summary><div class="row" style="gap:8px"><input class="input" type="date" id="fmGd"><input class="input num" id="fmGa" inputmode="numeric" placeholder="예: 3000만"></div></details>
+    <div class="sticky-act" style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" data-act="fam-done" data-from="${from || ''}">${from ? '나중에' : '닫기'}</button><button class="btn primary" data-act="fam-add" data-from="${from || ''}">넣기</button></div>`);
+}
+function famRead() { FM.name = ($('#fmName')?.value || '').trim(); if ($('#fmWed')) FM.weddingDate = $('#fmWed').value; }
 function finTax(e) {
   const BZ = window.GGBBiz, on = !!S.biz?.on;
   const seg = `<div class="seg" role="group" aria-label="세금 종류" style="margin-bottom:10px"><button data-act="tax-emp" aria-pressed="${!on}">직장인</button><button data-act="tax-biz" aria-pressed="${on}">개인사업자</button></div>`;
@@ -1620,6 +1670,7 @@ function viewSet() {
   <h2>내 정보와 데이터</h2>
   <div class="list">
     <button class="li" data-act="sex">${ic('user')}<span class="t">성별 (선택)<small>${{ f: '여성 · 몸 리듬 가계부를 쓸 수 있어요', m: '남성' }[S.me.sex] || '말 안 함'} · 이 폰에만 저장</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="family">${ic('user')}<span class="t">가족<small>${S.family?.length ? S.family.map((p) => esc(p.name)).join(', ') : '증여 팁을 맞추려면'} · 이 폰에만, 나만</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="profile">${ic('user')}<span class="t">이름<small>${esc(myName())}${couple() ? ' · ' + esc(pName()) : ''}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="backup">${ic('copy')}<span class="t">백업과 복원<small>모든 기록을 텍스트로 복사하거나 불러와요</small></span>${ic('right', 's')}</button>
     ${S.sample ? `<button class="li" data-act="clear-sample">${ic('trash')}<span class="t">예시 데이터 지우고 시작하기<small>둘러보기용 내역을 모두 지워요</small></span></button>` : ''}
@@ -2430,6 +2481,7 @@ function drawTxSheet() {
     <div class="field"><span>${t.t === 'in' ? '들어온 계좌' : '결제 수단'}</span><div class="chips" id="fAccs">${S.accs.filter((x) => !x.archived || x.id === t.acc).map((x) => `<button class="chip" data-acc2="${x.id}" aria-pressed="${t.acc === x.id}">${ic(x.kind === 'card' ? 'card' : x.kind === 'local' ? 'coin' : x.kind === 'cash' ? 'cash' : 'bank', 's')}${esc(x.name)}</button>`).join('')}</div></div>`}
   <div class="row" style="gap:8px"><label class="field grow" style="margin:6px 0"><span>날짜</span><input class="input" type="date" id="fDate" value="${t.date}"></label><label class="field" style="margin:6px 0;width:120px"><span>시간</span><input class="input" type="time" id="fTime" value="${t.time || ''}"></label></div>
   <label class="field"><span>메모</span><input class="input" id="fMemo" value="${esc(t.memo)}" placeholder="선택" maxlength="60"></label>
+  ${['in', 'out', 'xfer'].includes(t.t) ? `<div class="chips" style="margin:-4px 0 10px">${['증여', '가족 대출'].map((g) => `<button class="chip" data-memotag="${g}" aria-pressed="${(t.memo || '').split('·').map((x) => x.trim()).includes(g)}">${ic('tag', 's')}${g}</button>`).join('')}</div>` : ''}
   ${t.t === 'spend' && acc(t.acc)?.kind === 'card' ? `<div class="field"><span>할부</span><div class="chips">${[0, 2, 3, 6, 10, 12].map((n) => `<button class="chip" data-inst="${n}" aria-pressed="${(t.install || 0) === n}">${n ? n + '개월' : '일시불'}</button>`).join('')}</div>${t.install ? `<div class="small muted" style="margin-top:2px">한 달에 ${won(Math.round(t.amt / t.install))}씩 ${t.install}번 나가요</div>` : ''}</div>` : ''}
   ${t._new && t.t !== 'charge' ? `<div class="row card" style="padding:12px 14px;margin-bottom:10px"><span class="grow"><b style="display:block;font-size:15px">매달 반복</b><span class="small muted">월세·구독·용돈처럼 매달 같은 날 자동으로 기록해요</span></span><button class="switch" role="switch" id="fRep" aria-checked="${!!t.repeat}" aria-label="매달 반복"></button></div>` : ''}
   ${S.biz?.on && ['spend', 'out', 'in'].includes(t.t) ? `<div class="row card" style="padding:12px 14px;margin-bottom:10px"><span class="grow"><b style="display:block;font-size:15px">${t.t === 'in' ? '사업 매출' : '사업 경비'}</b><span class="small muted">${t.t === 'in' ? '부가세 포함 금액 그대로 적어요' : '부가세·종합소득세 예상에 들어가요'}</span></span><button class="switch" role="switch" id="fBiz" aria-checked="${!!t.biz}" aria-label="사업"></button></div>` : ''}
@@ -2697,7 +2749,7 @@ function outgoing(all) {
     items.push({ id: 'tx:' + t.id, kind: 'tx', updated: t.updated, deleted: hide, payload: hide ? null : payloadOf(t) });
   }
   for (const g of S.goals) if (g.updated > since && (!g.author || g.author === S.me.id || g.edited)) items.push({ id: 'goal:' + g.id, kind: 'goal', updated: g.updated, deleted: !!g.deleted, payload: { name: g.name, target: g.target, saved: g.saved, date: g.date } });
-  for (const e of S.events || []) if (e.updated > since && (!e.author || e.author === S.me.id || e.edited)) items.push({ id: 'ev:' + e.id, kind: 'ev', updated: e.updated, deleted: !!e.deleted, payload: { title: e.title, date: e.date, kind: e.kind, yearly: !!e.yearly, amt: e.amt || 0 } });
+  for (const e of S.events || []) if (!e.private && e.updated > since && (!e.author || e.author === S.me.id || e.edited)) items.push({ id: 'ev:' + e.id, kind: 'ev', updated: e.updated, deleted: !!e.deleted, payload: { title: e.title, date: e.date, kind: e.kind, yearly: !!e.yearly, amt: e.amt || 0 } });
   for (const h of S.settle.history || []) if (h.updated > since) items.push({ id: 'settle:' + h.id, kind: 'settle', updated: h.updated, deleted: !!h.deleted, payload: { ym: h.ym, amt: h.amt, pays: h.from === S.me.id } });
   const prof = { name: S.me.name, mode: S.me.mode, care: careSignal(), ratio: myRatio() };
   const sig = JSON.stringify(prof);
@@ -3329,6 +3381,10 @@ document.addEventListener('click', async (e) => {
   if (d.pkey) { payKey(d.pkey); return; }
   if (d.tipopen) { e.stopPropagation(); e.preventDefault(); sheetTip(d.tipopen); return; }
   if (d.tip) { sheetTip(d.tip); return; }
+  if (d.famrel) { famRead(); FM.rel = d.famrel; if (d.famrel === 'parent' || d.famrel === 'spouse' || d.famrel === 'childSpouse') FM.adult = true; sheetFamily($('[data-act=fam-add]')?.dataset.from); return; }
+  if (d.famflag) { famRead(); FM[d.famflag] = !FM[d.famflag]; sheetFamily($('[data-act=fam-add]')?.dataset.from); return; }
+  if (d.famdel != null) { const p = S.family[+d.famdel]; if (p && confirm(`${p.name} 지울까요?`)) { S.family.splice(+d.famdel, 1); save(false); sheetFamily($('[data-act=fam-add]')?.dataset.from); } return; }
+  if (d.memotag) { const m = $('#fMemo'); if (!m) return; const parts = m.value.split('·').map((x) => x.trim()).filter(Boolean), k = parts.indexOf(d.memotag); if (k >= 0) parts.splice(k, 1); else parts.push(d.memotag); m.value = parts.join(' · '); el.setAttribute('aria-pressed', String(k < 0)); return; }
   if (d.taxcheck) { e.stopPropagation(); e.preventDefault(); const t = S.txs.find((x) => x.id === d.taxcheck); if (t) { const m = GGBBiz.classifyExpense(t, acc(t.acc), GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); const txt = `${t.date} ${t.merchant || ''} ${won(t.amt)} · ${acc(t.acc)?.name || ''}\n메모: ${m ? m.line : ''}\n확인할 것: 이 지출의 사업 관련 비율과 증빙\n(${GGBTax.RULES.year}년 귀속 규칙 기준 일반 정보)`; navigator.clipboard?.writeText(txt).then(() => toast('요약을 복사했어요'), () => toast('복사하지 못했어요')); } return; }
   if (d.pplace) { PY.place = d.pplace; PY.guessed = false; $('#payGuess')?.remove(); $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', b === el)); payRender(); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
@@ -3512,8 +3568,11 @@ document.addEventListener('click', async (e) => {
       break; }
     case 'tax-pick': sheetTaxPick(); break;
     case 'tips': sheetTips(); break;
+    case 'family': FM = null; sheetFamily(); break;
+    case 'fam-add': { famRead(); if (!FM.name) { toast('호칭을 적어 주세요'); break; } const gd = $('#fmGd')?.value, gv = GGBCore.parseAmount($('#fmGa')?.value || ''), ga = gv ? gv.amt || gv : 0; const p = { rel: FM.rel, name: FM.name.slice(0, 12), adult: FM.adult, married: FM.married, weddingDate: FM.married ? FM.weddingDate || '' : '', gifts: gd && ga > 0 ? [{ date: gd, amount: ga }] : [] }; S.family.push(p); save(false); FM = null; toast(`${p.name} 넣었어요`); sheetFamily(el.dataset.from); break; }
+    case 'fam-done': { const f = el.dataset.from; FM = null; if (f) sheetTip(f); else closeSheet(); render(); break; }
     case 'pgross-save': { const v = GGBCore.parseAmount($('#pgIn')?.value || ''); const n = v ? v.amt || v : 0; if (n > 0) { S.tax.pgross = n; save(false); sheetTips(); } else toast('금액을 적어 주세요'); break; }
-    case 'tip-cal': { const t = GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); closeSheet(); EF = { id: uid(), title: t ? t.head.slice(0, 30) : '', date: today(), kind: 'plan', yearly: false, amt: 0, _new: true, _keep: true }; sheetEvent(); break; }
+    case 'tip-cal': { const t = GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); const gift = t && (t.group === '증여' || t.id === 'family-loan'); closeSheet(); EF = { id: uid(), title: (el.dataset.title || (t ? t.head : '')).slice(0, 30), date: el.dataset.date || today(), kind: 'plan', yearly: false, amt: 0, private: gift || undefined, _new: true, _keep: true }; sheetEvent(); break; }
     case 'tip-gifts': closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = '축의'; render(); break;
     case 'tip-famloan': { const fam = myTx().filter((x) => (x.t === 'in' || x.t === 'out') && GGBTips.FAMILY.test(x.merchant || '')); const names = [...new Set(fam.map((x) => x.merchant))]; S.famLoan = [...new Set([...(S.famLoan || []), ...names])]; let n = 0; for (const x of fam) if (!/가족 대출/.test(x.memo || '')) { x.memo = (x.memo ? x.memo + ' · ' : '') + '가족 대출'; x.updated = Date.now(); n++; } save(); toast(names.length ? `${names.join('·')} 이체에 '가족 대출' 꼬리표를 달았어요${n ? ` (${n}건)` : ''}` : '가족 이름 이체가 아직 없어요'); break; }
     case 'tip-copy': { const t = myTips().find((x) => x.id === el.dataset.tipid) || GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); if (t) navigator.clipboard?.writeText([t.head, t.mine, ...(t.how || []).map((h, i) => `${i + 1}. ${h}`), t.care ? '주의: ' + t.care : '', (t.src || [])[0] || ''].filter(Boolean).join('\n')).then(() => toast('요약을 복사했어요'), () => {}); break; }

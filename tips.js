@@ -10,7 +10,7 @@
   const man = (n) => (n >= 1e8 ? `${Math.round(n / 1e7) / 10}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ko-KR')}만` : won(n));
   const fill = (s, v) => String(s || '').replace(/\{(\w+)\}/g, (_, k) => (v[k] != null ? v[k] : '')).replace(/(^|[\s.])나님은/g, '$1나는').replace(/나님/g, '나');
   /* ctx = { today, couple, me:{name, gross, used}, partner:{name, gross}, children, biz:{on}, wedding:'YYYY-MM-DD'|null,
-             txs:[내 확정 기록], bizCost, assets:[] } → [{...tip, mine(채운 문장), why(맞은 이유), at(그 일이 생긴 날)}] */
+             txs:[내 확정 기록, accName], bizCost, assets:[], family:[{rel,name,adult,married,weddingDate,gifts}] } → [{...tip, mine(채운 문장), why(맞은 이유), at(그 일이 생긴 날)}] */
   function select(ctx) {
     const T = ctx.today, y = T.slice(0, 4), out = [];
     const txs = (ctx.txs || []).filter((t) => !t.deleted);
@@ -39,6 +39,18 @@
     const regular = Object.entries(sends).filter(([, s]) => s.size >= 3).map(([k]) => k);
     if (regular.some((k) => FAMILY.test(k))) push('living-costs-ok');
     if ((ctx.assets || []).length) push('give-before-rise');
+    // 가족 정보 (기기 안, 나만): 자녀가 있으면 나눠 주기·10년 창, 자녀 계좌 출금, 증여 꼬리표
+    const GF = typeof module !== 'undefined' && module.exports ? require('./gift.js') : root.GGBGift;
+    const family = (ctx.family || []).filter((p) => p && p.rel), kids = family.filter((p) => p.rel === 'child' || p.rel === 'grandchild');
+    if (kids.length && GF) {
+      push('split-in-laws');
+      const w = kids.map((p) => ({ p, r: GF.remaining(p, T) })).sort((a, b) => (a.r.nextOpen || '9').localeCompare(b.r.nextOpen || '9'))[0];
+      push('ten-year-cycle', { name: w.p.name || '자녀', date: w.r.nextOpen ? w.r.nextOpen.replace(/-/g, '.') : '지금 열려 있어요', left: won(w.r.left) });
+      const kidAcc = txs.find((t) => (t.t === 'out' || t.t === 'xfer' || t.t === 'spend') && t.accName && kids.some((p) => p.name && t.accName.includes(p.name)));
+      if (kidAcc) push('no-take-back', {}, kidAcc.date);
+    }
+    const giftTx = txs.filter((t) => (t.memo || '').split('·').map((x) => x.trim()).includes('증여')).sort((a, b) => b.date.localeCompare(a.date))[0];
+    if (giftTx && GF) { const dl = GF.deadline(giftTx.date); if (dl >= T) push('file-on-time', { deadline: dl.replace(/-/g, '.') }, giftTx.date); }
     // 사업자
     if (ctx.biz && ctx.biz.on) {
       if (txs.some((t) => t.biz === true || t.bizAcc)) push('biz-card-register');
