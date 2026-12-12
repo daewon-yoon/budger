@@ -870,7 +870,8 @@ html,body{overflow-x:clip}
 .pay-top .pt.on{background:var(--ink);color:var(--bg)}
 .pay-amt{margin:6px 0 10px;font:800 46px/1.05 var(--num);letter-spacing:-.03em}.pay-amt small{font:700 18px var(--font);margin-left:4px;color:var(--ink2)}
 .places{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.places button{display:grid;justify-items:center;gap:3px;padding:8px 0;border-radius:14px;border:0;background:var(--surface,#1c1c1f);color:var(--ink2)}
+.places button{display:grid;place-items:center;align-content:center;gap:4px;height:62px;border-radius:16px;border:0;background:#212027;color:var(--ink2)}
+.pay-guess{margin:-4px 2px 8px;font:600 12px var(--font);color:var(--ink3)}
 .places button small{font:700 11.5px var(--font)}
 .places button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .pay-ans{margin-top:12px;min-height:118px}
@@ -889,7 +890,7 @@ html,body{overflow-x:clip}
 .pay-steps.big{font-size:15px;color:var(--ink);margin:6px 0}
 .pay-bar{position:relative;display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08);overflow:hidden}
 .pay-bar i{position:absolute;top:0;bottom:0;left:0;background:var(--ink3)}.pay-bar i.new{background:var(--ink);transition:width .8s cubic-bezier(.23,1,.32,1)}
-.pay-meta{display:flex;justify-content:space-between;font:600 11.5px var(--font);color:var(--ink3)}
+.pay-meta{display:flex;justify-content:space-between;align-items:center;font:600 11.5px var(--font);color:var(--ink3)}
 .pay-why{font:600 12.5px/1.45 var(--font);color:var(--ink2)}
 .pay-alt{display:flex;align-items:center;gap:10px;margin-top:8px;padding:10px 14px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);font:600 13px var(--font);color:var(--ink2)}
 .pay-alt .fx-art{width:30px;height:20px;border-radius:4px}.pay-alt b{font:800 15px var(--num);color:var(--ink)}

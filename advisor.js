@@ -137,7 +137,7 @@
       const old = best.card?.old;
       const unver = best.part?.unverified || (best.lo && best.localW < 1) || (best.wallet);
       res.gap = Math.round(gap);
-      res.sure = unver ? 1 : placeGuessed || old || gap < 300 ? 2 : 3; // 3 확실 · 2 거의 · 1 확인해 보세요
+      res.sure = placeGuessed || old || gap < 300 || unver ? 2 : 3; // 3 확실 · 2 거의 (1 '확인해 보세요'는 AI가 찾은 행사가 답일 때만, E4)
       res.both = gap < 300 && !!alt;
     }
     if (excluded.length) notes.push(excluded.map((e) => `${e.name}: ${e.why}`).join(' · '));

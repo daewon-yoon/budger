@@ -51,7 +51,7 @@ r = A.advise({ ...base, amt: 10000, place: 'cafe', cards: [card(js, { uses: 2 })
 // 8. 한도: 남은 한도까지만
 r = A.advise({ ...base, amt: 100000, place: 'shop', cards: [card(js, { earned: 99500 })] }); T('cap left', r.best.save === 500 && r.best.why.some((w) => w.includes('한도')));
 // 9. 미확인 값 → 카드사 확인 + 확신 1
-r = A.advise({ ...base, amt: 10000, place: 'conv', cards: [card(ml)] }); T('unverified', r.best.tags.includes('카드사 확인') && r.sure === 1);
+r = A.advise({ ...base, amt: 10000, place: 'conv', cards: [card(ml)] }); T('unverified', r.best.tags.includes('카드사 확인') && r.sure === 2);
 // 10. 지갑 + 카드 (히든카드는 간편결제 6%), 지갑은 0.5배
 r = A.advise({ ...base, amt: 10000, place: 'shop', cards: [card(hid), card(js)], wallets: ['카카오페이'] }); T('wallet considered', r.n > 2);
 // 11. 금액 없이 → 업종 기본 금액으로 가장 좋은 카드
