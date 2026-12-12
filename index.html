@@ -770,6 +770,7 @@ body:has(.instbar)::after{content:'';display:block;height:84px}
 .bztile .eyes{transform-origin:130px 118px;animation:blink 4.2s infinite}
 .bztile.peek .bb{transform:translateY(-22px)}
 .bztile.out .bb{transform:translateY(80px);transition:none}
+.bztile .tplus{position:absolute;inset:0;display:grid;place-items:center;color:#0b0b0c;opacity:0;transform:scale(.6);transition:opacity .2s,transform .3s cubic-bezier(.23,1,.32,1);pointer-events:none}.bztile .tplus svg{width:30px;height:30px;stroke-width:2.4}.bztile.out .tplus{opacity:1;transform:none}
 .bztile.back .bb{animation:bzback .42s cubic-bezier(.23,1,.32,1)}@keyframes bzback{from{transform:translateY(30px)}50%{transform:translateY(-6px)}to{transform:none}}
 .bztile.ate .bb{animation:bzate .45s cubic-bezier(.23,1,.32,1)}@keyframes bzate{40%{transform:translateY(-8px) scale(1.06,.94)}}
 .bztile .cnt{position:absolute;top:-6px;right:-6px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#0b0b0c;color:var(--sun);font:800 12px/22px var(--font);font-style:normal;box-shadow:0 0 0 2px #0b0b0c,inset 0 0 0 1px rgba(255,255,255,.12)}

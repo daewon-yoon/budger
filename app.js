@@ -1551,7 +1551,7 @@ function wonM(n) {
 const wonMs = (n) => { const w = wonM(n); return w.n + w.u; };
 const bigNum = (n) => { const w = wonM(n); return `<span class="num">${w.n}</span><small>${w.u}</small>`; };
 const CAT_IC = { food: 'b_bowl', cafe: 'b_cup', deliv: 'bag', groc: 'b_cart', conv: 'b_cart', shop: 'bag', trans: 'b_bus', home: 'b_home', subs: 'phone', health: 'pill', care: 'drop', beauty: 'b_spark', fun: 'b_film', date: 'b_heart', gift: 'gift', edu: 'laptop', kid: 'user', send: 'b_arrow', loan: 'b_bank', save: 'b_target', etc: 'dots', salary: 'down', allow: 'down', side: 'down', refund: 'down', inetc: 'down' };
-const FEED_CATS = [['food', '식사'], ['cafe', '카페'], ['groc', '장보기'], ['trans', '교통'], ['beauty', '뷰티'], ['health', '병원'], ['home', '집'], ['etc', '기타']];
+const FEED_CATS = [['food', '식비'], ['cafe', '카페'], ['groc', '장보기'], ['trans', '교통'], ['beauty', '뷰티'], ['health', '병원'], ['home', '주거'], ['etc', '기타']];
 const tileIc = (t) => (t.t === 'xfer' || t.t === 'repay' ? 'swap' : t.t === 'charge' ? 'coin' : CAT_IC[t.cat] || 'dots');
 
 function bookHero() {
@@ -1590,7 +1590,7 @@ function sheetFeed() {
     <div class="mouth" aria-hidden="true">${(window.BADGER || {}).happy || ''}</div>
     <p class="amt" id="fdAmt" aria-live="polite"><span class="num">0</span><small>원</small></p>
     <input id="fdMer" class="fdmer" maxlength="30" placeholder="어디서? (안 적어도 돼요)" aria-label="어디서">
-    <div class="cats8" role="group" aria-label="분류">${FEED_CATS.map(([id, l]) => `<button data-fdcat="${id}" aria-pressed="${id === FD.cat}">${ic(CAT_IC[id])}<small>${l}</small></button>`).join('')}</div>
+    <div class="cats8" role="group" aria-label="분류">${FEED_CATS.map(([id, l]) => `<button data-fdcat="${id}" aria-pressed="${id === FD.cat}">${ic(CAT_IC[id])}<small>${esc(((S.cats.find((c) => c.id === id) || {}).name || l).split('·')[0])}</small></button>`).join('')}</div>
     ${couple() ? `<div class="who2" role="group" aria-label="누구 돈"><button data-fdus="0" aria-pressed="true"><i class="pdot"></i>나</button><button data-fdus="1" aria-pressed="false"><i class="pdot us"></i>${esc(usName())}</button></div>` : ''}
     <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button data-key="${k}" aria-label="${k === 'del' ? '지우기' : k}">${k === 'del' ? ic('left') : k}</button>`).join('')}</div>
     <button class="go" data-act="feed-go">오소리에게 주기</button>
@@ -2732,7 +2732,7 @@ function ensureTile() {
   if (!t) {
     t = document.createElement('button'); t.id = 'bzTile'; t.className = 'bztile'; t.dataset.act = 'feed';
     t.setAttribute('aria-label', '기록하기. 길게 누르면 오소리에게 묻기');
-    t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: VB.join(' ') }) : BZ_TILE}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
+    t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: VB.join(' ') }) : BZ_TILE}</span><span class="tplus" aria-hidden="true">${ic('plus')}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
     document.body.appendChild(t);
     if (RG) { T = RG.B(t.querySelector('.hole')); T.shadow.style.display = 'none'; }
   }
