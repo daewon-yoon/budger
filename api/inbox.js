@@ -50,7 +50,7 @@ module.exports = async (req, res) => {
       return res.json({ drops: rows || [] });
     }
     // 단축어가 보냄: ?c=코드, 본문은 문자 그대로
-    const code = q.c; const text = String(body.text ?? body.input ?? '').slice(0, 2000).trim();
+    const code = q.c; const text = String(body.text ?? body.input ?? '').slice(0, 8000).trim(); // 캡처 목록(이미지에서 텍스트 추출)은 길다
     if (!okCode(code)) return res.status(400).send('코드가 맞지 않아요');
     if (!text || !MONEY(text)) return res.status(200).send('금융 문자가 아니라 받지 않았어요');
     const pub = await rpc('ggb_drop_key_get', { p_code: code });

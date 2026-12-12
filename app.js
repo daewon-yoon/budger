@@ -1808,25 +1808,31 @@ function shotHint() {
   const total = sc.reduce((a, x) => a + x.total, 0), sum = sc.reduce((a, x) => a + x.sum, 0), more = sc.some((x) => x.more);
   const cnt = sc.reduce((a, x) => a + x.count, 0), rows = sc.reduce((a, x) => a + x.rows, 0);
   const nc = sc.reduce((a, x) => a + (x.canceled || 0), 0), cnote = nc ? ` · 취소된 ${nc}건은 뺐어요` : '';
-  if (!more && (!total || Math.abs(total - sum) <= 10)) return `<p class="small muted">${ic('check', 's')} 화면 합계 ${won(total)}과 맞아요${cnote}</p>`;
+  const loc = sc.every((x) => x.local) ? ' · 폰 안에서만 읽었어요' : '';
+  if (!more && (!total || Math.abs(total - sum) <= 10)) return `<p class="small muted">${ic('check', 's')} 화면 합계 ${won(total)}과 맞아요${cnote}${loc}</p>`;
   const left = cnt > rows ? Math.ceil((cnt - rows) / Math.max(1, rows)) : 1;
   return `<p class="shot-more">${ic('camera', 's')} 아래로 이어지는 화면 ${left}장 더 캡처해 주세요${cnt ? ` · ${cnt}건 중 ${rows}건 읽음` : ''}</p>`;
 }
 function toTxs(records, accId) {
     const have = [...myTx(), ...inboxTx()];
-    const txs = [], diff = []; let dup = 0;
+    const txs = [], diff = [], seen = new Map(), usedH = new Set(); let dup = 0;
     for (const x0 of records) { const x = { ...x0, merchant: cleanMerchant(x0.merchant) };
       if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
+      // 이번에 고른 캡처끼리: 한 화면 안의 같은 거래 여러 번은 그대로, 다른 캡처에 겹쳐 찍힌 같은 줄(날짜·시각·금액·가게)만 하나로
+      const k = `${x.date}|${x.time || ''}|${x.amt}|${x.merchant}`, s0 = seen.get(k);
+      if (s0 != null && s0 !== (x._shot ?? -1)) { dup++; continue; } seen.set(k, x._shot ?? -1);
       // 같은 날(±1일)·같은 카드·비슷한 가게인데 금액만 다름 → 새로 넣지 않고 '금액 다름'으로
-      const h = have.find((y) => !y.deleted && y.t === x.t && y.acc === accId && y.amt !== x.amt && Math.abs(diffDays(y.date, x.date)) <= 1 && x.merchant && GGBCore.merSimilar(y.merchant, x.merchant));
-      if (h) { diff.push({ h, x }); continue; }
+      // 장부 기록 하나에는 캡처 한 줄만 맞춘다 (같은 날 같은 가게 두 번째 결제가 첫 결제를 덮지 않게). 이번 캡처끼리는 비교 안 함
+      const h = have.find((y) => !y.deleted && !usedH.has(y.id) && y.t === x.t && y.acc === accId && y.amt !== x.amt && Math.abs(diffDays(y.date, x.date)) <= 1 && x.merchant && GGBCore.merSimilar(y.merchant, x.merchant)
+        && !records.some((z) => z !== x0 && z.amt === y.amt && z.date === y.date && GGBCore.merSimilar(cleanMerchant(z.merchant), y.merchant)));
+      if (h) { usedH.add(h.id); diff.push({ h, x }); continue; }
       const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t), acc: accId, to: '', src: 'import', appr: x.appr || '', created: Date.now(), updated: Date.now() };
-      linkCancel(t, have);
+      linkCancel(t, [...have, ...txs]);
       if (t.t === 'xfer') t.memo = (t.memo ? t.memo + ' · ' : '') + '카드값·저축(지출 아님)';
       t.forUs = guessForUs(t.merchant, acc(accId)?.owner === 'us');
       t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
       if (x.inst > 1) { t.memo = (t.memo ? t.memo + ' · ' : '') + `${x.inst}개월 할부`; t.install = x.inst; }
-      txs.push(t); have.push(t);
+      txs.push(t);
     }
     return { txs, dup, diff };
 }
@@ -2071,41 +2077,90 @@ async function ocrWorker(onp) {
   if (OCRW) return OCRW;
   if (!window.Tesseract) await new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = 'ocr/tesseract.min.js'; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); });
   const base = new URL('ocr/', location.href).href;
-  OCRW = await Tesseract.createWorker('kor', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core/', langPath: base + 'lang', gzip: true, logger: (m) => onp && m.status === 'recognizing text' && onp(m.progress) });
+  OCRW = await Tesseract.createWorker(['kor', 'eng'], 1, { workerPath: base + 'worker.min.js', corePath: base + 'core/', langPath: base + 'lang', gzip: true, logger: (m) => onp && m.status === 'recognizing text' && onp(m.progress) });
   return OCRW;
 }
 function sheetShot(accId) {
   IMP = null;
   const def = (accId && acc(accId)) || S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0];
   openSheet(`<h3 id="sheetTitle" class="bigtitle">캡처·사진으로<br>채우기</h3>
-    <p class="muted">다른 앱의 거래내역 캡처, 영수증 사진 여러 장을 한 번에 골라요. 글자는 이 폰 안에서 읽어요.</p>
+    <p class="muted">다른 앱의 거래내역 캡처, 영수증 사진 여러 장을 한 번에 골라요. 글자는 먼저 이 폰 안에서 읽고, 화면 합계와 안 맞을 때만 캡처를 버저 AI로 보내요(보낸 기록은 내 데이터 지키기에).</p>
     <label class="imp-file"><input type="file" id="shotFile" accept="image/*" multiple>${ic('plus', 's')} 캡처·사진 고르기</label>
     <h2>어느 계좌·카드 내역인가요?</h2>
     <div class="chips" role="group" aria-label="계좌">${liveAccs().map((a) => `<button class="chip" data-impacc="${a.id}" aria-pressed="${a.id === def?.id}">${esc(a.name)}</button>`).join('')}</div>
     <div id="impOut"></div>
-    <p class="small muted">처음 한 번은 글자 인식 파일(약 9MB)을 받아요. 와이파이에서 하면 좋아요.</p>`);
+    ${window.BudgerNative && typeof window.BudgerNative.ocr === 'function' ? '' : '<p class="small muted">처음 한 번은 글자 인식 파일(약 9MB)을 받아요. 와이파이에서 하면 좋아요.</p>'}`);
   sheet.dataset.impacc = def?.id || '';
   $('#shotFile').addEventListener('change', (e) => readShots([...e.target.files]));
 }
+/* 기기 안 글자 인식: 안드로이드 앱이면 폰의 ML Kit(한국어), 아니면 tesseract.js(한국어+영어). 둘 다 무료, 사진은 폰 밖으로 안 나감 */
+const NOCR = {};
+window.__budgerOcr = (id, json) => { const f = NOCR[id]; if (f) { delete NOCR[id]; f(json); } };
+async function nativeOcr(file) {
+  if (!window.BudgerNative || typeof window.BudgerNative.ocr !== 'function') return null;
+  const bmp = await createImageBitmap(file);
+  // 긴 캡처는 세로로 잘라(겹침 160px) 읽고, 겹친 부분은 한 번만 쓴다
+  const W = Math.min(bmp.width, 1080), k = W / bmp.width, H = Math.round(bmp.height * k), step = Math.round(W * 2), ov = 160, lines = [];
+  for (let y = 0; y < H; y += step - ov) {
+    const h = Math.min(step, H - y), c = document.createElement('canvas'); c.width = W; c.height = h;
+    c.getContext('2d').drawImage(bmp, 0, y / k, bmp.width, h / k, 0, 0, W, h);
+    const id = uid(), b64 = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+    const j = await new Promise((res) => { NOCR[id] = res; try { window.BudgerNative.ocr(id, b64); } catch (e) { res(null); } setTimeout(() => { if (NOCR[id]) { delete NOCR[id]; res(null); } }, 20000); });
+    if (!j) return null;
+    const got = (typeof j === 'string' ? JSON.parse(j) : j).lines || [];
+    const lo = y === 0 ? -1 : ov / 2, hi = y + h >= H ? 1e9 : h - ov / 2;
+    for (const l of got) { const cy = (l.y0 + l.y1) / 2; if (cy > lo && cy <= hi) lines.push({ ...l, y0: l.y0 + y, y1: l.y1 + y }); }
+    if (y + h >= H) break;
+  }
+  return { lines, engine: 'mlkit' };
+}
+async function localOcr(file, onp) {
+  const n = await nativeOcr(file).catch(() => null); if (n && n.lines.length) return n;
+  const w = await ocrWorker(onp);
+  // 흑백·대비 조금 올리고, 폭이 좁으면 1080까지 키워서 읽는다 (작은 회색 글씨·콤마가 덜 깨짐)
+  const bmp = await createImageBitmap(file), k = bmp.width < 1000 ? 1080 / bmp.width : 1, c = document.createElement('canvas');
+  c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+  const g = c.getContext('2d'); g.filter = 'grayscale(1) contrast(1.15)'; g.drawImage(bmp, 0, 0, c.width, c.height);
+  const { data } = await w.recognize(c, {}, { text: true, blocks: true });
+  const lines = []; for (const b of data.blocks || []) for (const p of b.paragraphs || []) for (const l of p.lines || []) lines.push({ text: l.text.trim(), x0: l.bbox.x0, y0: l.bbox.y0, x1: l.bbox.x1, y1: l.bbox.y1 });
+  return { lines, text: data.text || '', engine: 'tesseract' };
+}
 async function readShots(files) {
   const out = $('#impOut'); if (!files.length || !out) return; SHOT = [];
-  const all = [];
+  const all = []; let viaAi = 0, viaLocal = 0;
   try {
     for (let i = 0; i < files.length; i++) {
       out.innerHTML = `<p class="muted">글자 읽는 중 ${i + 1}/${files.length}…</p>`;
+      // 1) 폰 안에서 읽고 카드사 화면 구조로 해석 → 2) 읽은 줄 합계가 화면 총액과 맞으면 끝 → 3) 안 맞을 때만 AI
+      const loc = await localOcr(files[i], (p) => { const el = $('#impOut p'); if (el) el.textContent = `글자 읽는 중 ${i + 1}/${files.length} · ${Math.round(p * 100)}%`; });
+      const sp = loc.lines.length ? GGBShot.parse({ lines: loc.lines }, { today: today() }) : { rows: [] };
+      if (window.__shotDebug) window.__shotDebug({ engine: loc.engine, lines: loc.lines.length, sp, raw: loc.lines });
+      if (sp.complete && sp.rows.length) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); continue; }
+      // 아래가 잘린 화면(더보기·건수 > 읽은 줄)은 AI도 못 보니 부르지 않고 다음 캡처를 부탁한다
+      const cut = sp.rows.length && (sp.more || (sp.screenCount && sp.screenCount > sp.rows.length));
+      if (cut) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); continue; }
+      out.innerHTML = `<p class="muted">글자 읽는 중 ${i + 1}/${files.length}… 합계가 안 맞아 AI로 한 번 더</p>`;
       const v = await aiVision(files[i]);
-      if (v) { all.push(...v); continue; }
-      const w = await ocrWorker((p) => { const el = $('#impOut p'); if (el) el.textContent = `글자 읽는 중 ${i + 1}/${files.length} · ${Math.round(p * 100)}%`; });
-      const { data } = await w.recognize(files[i]);
-      const sms = SmsParser.parseMessages(data.text || '');
-      const ocr = GGBImport.parseOcr(data.text || '', today());
-      const smsLike = /Web\s*발신|승인|일시불|할부/.test(data.text || '');
+      if (v && v.length) { viaAi++; all.push(...v.map((x) => ({ ...x, _shot: i }))); continue; }
+      if (sp.rows.length) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, _shot: i }))); continue; }
+      const text = loc.text || loc.lines.map((l) => l.text).join('\n');
+      const sms = SmsParser.parseMessages(text);
+      const ocr = GGBImport.parseOcr(text, today());
+      const smsLike = /Web\s*발신|승인|일시불|할부/.test(text);
       const recs = smsLike && sms.length >= ocr.length ? sms.map((p) => ({ date: p.date, time: p.time || '', t: p.t, amt: p.amt, merchant: p.merchant || '', memo: '' })) : ocr;
       all.push(...recs);
     }
   } catch (e) { out.innerHTML = '<p class="result">글자 인식 파일을 못 받았어요. 인터넷 연결을 확인하고 다시 골라 주세요.</p>'; return; }
   if (!all.length) { out.innerHTML = '<p class="result">금액을 못 찾았어요. 날짜와 금액이 보이게 캡처해 주세요.</p>'; return; }
+  S.shotStat ||= { local: 0, ai: 0 }; S.shotStat.local += viaLocal; S.shotStat.ai += viaAi; save(false);
   previewRecords(all);
+}
+/* 기기 안 해석 결과 → 미리보기 줄 (취소된 줄·원화 없는 외화 줄은 빼고, 합계 표시는 SHOT로) */
+function shotRecs(sp) {
+  const live = sp.rows.filter((x) => !x.canceled);
+  SHOT.push({ total: sp.screenTotal || 0, count: sp.screenCount || 0, rows: sp.rows.length, sum: sp.sum, more: sp.more, canceled: sp.rows.length - live.length, local: true });
+  return live.filter((x) => x.amt > 0).map((x) => ({ date: x.date, time: x.time || '', t: x.t, amt: x.amt, merchant: x.merchant || '', inst: x.inst || 0, dateGuess: !!x.dateGuess,
+    memo: [x.discount ? (x.discount >= x.amt ? '전액 할인' : `할인 ${won(x.discount)}`) : '', x.fx ? `${x.fx.cur} ${x.fx.amt}` : '', x.dateGuess ? '날짜 확인' : ''].filter(Boolean).join(' · ') }));
 }
 
 /* ───── 계좌·카드 연결 (CODEF, 서버 함수 /api/codef). 연결 번호만 이 폰에 저장 ───── */
@@ -3768,8 +3823,14 @@ function nativeDrain() {
 }
 function ingestTexts(texts, src, label) {
   if (!texts.length) return 0;
-  const r = texts.flatMap((t) => { if (typeof t === 'string') return SmsParser.parseMessages(t); const p = SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true }); return (p.length ? p : looseNoti(t)).map((x) => ({ ...x, maybe: !!t.maybe || !!x.maybe })); });
+  const r = texts.flatMap((t) => { const lt = listCapture(typeof t === 'string' ? t : t.text); if (lt) return lt; if (typeof t === 'string') return SmsParser.parseMessages(t); const p = SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true }); return (p.length ? p : looseNoti(t)).map((x) => ({ ...x, maybe: !!t.maybe || !!x.maybe })); });
   return ingestParsed(r, src, label);
+}
+/* 아이폰 단축어 '이미지에서 텍스트 추출'로 온 카드 이용내역 목록 캡처 → 카드사 화면 구조로 해석 (AI 없음) */
+function listCapture(text) {
+  if (!window.GGBShot || !GGBShot.looksList(text)) return null;
+  const sp = GGBShot.parse(String(text), { today: today() }); if (!sp.rows.length) return null;
+  return sp.rows.filter((x) => !x.canceled && x.amt > 0).map((x) => ({ t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, issuer: sp.issuer || '', local: false, app: '', wallet: '', install: x.inst || 0, card4: '', appr: '', raw: '', confidence: sp.complete && !x.dateGuess ? 0.9 : 0.6, maybe: !sp.complete }));
 }
 /* 폰 규칙이 결제 같다고 남겼는데 파서가 못 읽은 알림: 금액만 잡아 '확인할 거'로 (AI 안 씀) */
 function looseNoti(t) {

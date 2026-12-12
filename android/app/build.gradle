@@ -34,3 +34,8 @@ android {
         targetCompatibility JavaVersion.VERSION_17
     }
 }
+
+dependencies {
+    // 캡처 글자 인식: 폰 안 ML Kit 한국어(모델을 앱에 넣음, 인터넷·서버 안 씀, 무료)
+    implementation 'com.google.mlkit:text-recognition-korean:16.0.1'
+}

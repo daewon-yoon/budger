@@ -184,6 +184,11 @@ public class MainActivity extends Activity {
     }
 
     /** 웹앱(우리 주소일 때만)이 부르는 다리 */
+    private void ocrDone(String id, String json) {
+        final String js = "window.__budgerOcr && window.__budgerOcr('" + id + "', " + (json == null ? "null" : JSONObject.quote(json)) + ")";
+        runOnUiThread(() -> { if (web != null) web.evaluateJavascript(js, null); });
+    }
+
     class Bridge {
         @JavascriptInterface public String drain() { return ours() ? Inbox.drain(MainActivity.this) : "[]"; }
         @JavascriptInterface public String perms() {
@@ -194,6 +199,36 @@ public class MainActivity extends Activity {
                 o.put("waiting", Inbox.size(MainActivity.this));
                 return o.toString();
             } catch (Exception e) { return "{}"; }
+        }
+        /** 캡처 글자 읽기: 폰 안 ML Kit(한국어+영어). 사진은 폰 밖으로 안 나간다. 끝나면 window.__budgerOcr(id, json) */
+        @JavascriptInterface public void ocr(String id, String b64) {
+            if (!ours()) return;
+            final String sid = id == null ? "" : id.replaceAll("[^A-Za-z0-9_-]", "");
+            try {
+                byte[] bytes = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+                android.graphics.Bitmap bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (bmp == null) { ocrDone(sid, null); return; }
+                com.google.mlkit.vision.common.InputImage img = com.google.mlkit.vision.common.InputImage.fromBitmap(bmp, 0);
+                com.google.mlkit.vision.text.TextRecognizer rec = com.google.mlkit.vision.text.TextRecognition.getClient(
+                    new com.google.mlkit.vision.text.korean.KoreanTextRecognizerOptions.Builder().build());
+                rec.process(img)
+                    .addOnSuccessListener(text -> {
+                        try {
+                            org.json.JSONArray arr = new org.json.JSONArray();
+                            for (com.google.mlkit.vision.text.Text.TextBlock b : text.getTextBlocks())
+                                for (com.google.mlkit.vision.text.Text.Line l : b.getLines()) {
+                                    android.graphics.Rect r = l.getBoundingBox(); if (r == null) continue;
+                                    JSONObject o = new JSONObject();
+                                    o.put("text", l.getText()); o.put("x0", r.left); o.put("y0", r.top); o.put("x1", r.right); o.put("y1", r.bottom);
+                                    arr.put(o);
+                                }
+                            JSONObject res = new JSONObject(); res.put("lines", arr);
+                            ocrDone(sid, res.toString());
+                        } catch (Exception e) { ocrDone(sid, null); }
+                        rec.close();
+                    })
+                    .addOnFailureListener(e -> { ocrDone(sid, null); rec.close(); });
+            } catch (Throwable e) { ocrDone(sid, null); }
         }
         @JavascriptInterface public void openNotiSettings() {
             if (!ours()) return;
