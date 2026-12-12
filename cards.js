@@ -11,16 +11,12 @@
   const AS_OF = '2026-10';
   const OTT = '넷플릭스|NETFLIX|유튜브|YOUTUBE|티빙|웨이브|왓챠|디즈니';
   const SS_BASE = (cats) => [
-    { cats, rate: 0.07, minPrev: 400000, capByTier: [7000, 10000, 15000], label: '선택 영역 7%' },
+    { key: 'choice', cats, rate: 0.07, minPrev: 400000, capByTier: [7000, 10000, 15000], label: '선택 영역 7%' },
     { cats: ['subs'], merch: '넷플릭스|NETFLIX|디즈니|유튜브|YOUTUBE|티빙', rate: 0.5, minPrev: 400000, capByTier: [5000, 5000, 5000], label: '디지털 콘텐츠 50% (월 5천 원)' },
     { cats: ['shop'], merch: '다이소|알라딘|NOL|와인앤모어', rate: 0.05, minPrev: 400000, capByTier: [5000, 5000, 5000], label: '다이소·알라딘 5% (월 5천 원)' }];
   const CATALOG = [
-    { id: 'shinhan-mrlife', issuer: '신한카드', name: 'Mr.Life', asOf: '2025-12-29', src: 'https://www.card-gorilla.com/contents/detail/3826',
-      tiers: [{ prev: 300000, cap: 16000 }, { prev: 500000, cap: 34000 }, { prev: 1000000, cap: 50000 }], excludes: ['loan', 'fees', 'giftcard'], b: [
-      { cats: ['home', 'subs'], merch: '전기|한국전력|도시가스|통신|SKT|KT|LG유플러스', rate: 0.1, minPrev: 300000, capByTier: [3000, 7000, 10000], perTxBase: 50000, label: '전기·가스·통신 10%' },
-      { cats: ['conv', 'health', 'shop', 'food', 'trans'], rate: 0.1, minPrev: 300000, capByTier: [10000, 20000, 30000], perTxBase: 10000, maxPerMonth: 5, label: 'TIME 10% (1회 1만 원까지)' },
-      { key: 'night', cats: ['conv', 'health', 'shop', 'food', 'trans'], rate: 0.1, hours: [21, 9], minPrev: 300000, capByTier: [3000, 7000, 10000], perTxBase: 10000, maxPerMonth: 10, label: 'Night 10% (밤 9시~아침 9시)' },
-      { cats: ['groc'], rate: 0.1, weekend: true, minPrev: 300000, perTxBase: 50000, shareCapWith: 'night', label: '주말 마트 10%' }] },
+    { id: 'shinhan-mrlife', issuer: '신한카드', name: 'Mr.Life', asOf: '2026-12-12', src: 'https://www.shinhancard.com/pconts/html/card/apply/credit/1187937_2207.html',
+      tiers: [{"prev": 300000, "cap": 13000}, {"prev": 500000, "cap": 27000}, {"prev": 1000000, "cap": 40000}], excludes: ["loan", "fees", "giftcard"], b: [{"key": "bill", "cats": ["home", "subs"], "merch": "전기|한국전력|도시가스|SKT|KT|LG유플러스|LGU\\+", "rate": 0.1, "minPrev": 300000, "capByTier": [3000, 7000, 10000], "perTxBase": 50000, "label": "월납요금(전기·가스·통신) 10% (일 1회, 1회 5만 원까지)"}, {"key": "time", "cats": ["conv", "health", "laundry"], "rate": 0.1, "minPrev": 300000, "capByTier": [10000, 20000, 30000], "perTxBase": 10000, "maxPerMonth": 5, "label": "TIME 10% 편의점·병원약국·세탁소 (업종별 일 1회·월 5회, 1회 1만 원까지)"}, {"key": "night-shop", "cats": ["shop"], "merch": "옥션|G마켓|지마켓|AK몰|11번가|티몬|롯데홈쇼핑|쿠팡", "hours": [21, 9], "rate": 0.1, "minPrev": 300000, "shareCapWith": "time", "perTxBase": 10000, "maxPerMonth": 10, "label": "Night 온라인쇼핑 10% (밤 9시~아침 9시, 업체별 일 1회·월 10회)"}, {"key": "night-life", "cats": ["food", "cafe", "trans"], "merchTrans": "택시", "hours": [21, 9], "rate": 0.1, "minPrev": 300000, "shareCapWith": "time", "perTxBase": 10000, "label": "Night 음식점·커피·택시 10% (밤 9시~아침 9시, 1회 1만 원까지)"}, {"key": "weekend", "cats": ["groc"], "merch": "이마트|롯데마트|홈플러스|슈퍼", "weekend": true, "rate": 0.1, "minPrev": 300000, "capByTier": [3000, 7000, 10000], "perTxBase": 50000, "label": "주말 할인마트 10% (토·일, 공휴일 제외, 1회 5만 원까지, 상품권 제외)"}] },
     { id: 'samsung-idselectall-life', issuer: '삼성카드', name: 'iD SELECT ALL (생활 7% 선택)', asOf: '2026-08-21', src: 'https://www.card-gorilla.com/contents/detail/3966',
       tiers: [{ prev: 400000, cap: null }, { prev: 800000, cap: null }, { prev: 1200000, cap: null }], excludes: ['giftcard', 'loan', 'fees'], b: SS_BASE(['food', 'conv', 'groc', 'fuel']) },
     { id: 'samsung-idselectall-online', issuer: '삼성카드', name: 'iD SELECT ALL (온라인·배달 7% 선택)', asOf: '2026-08-21', src: 'https://www.card-gorilla.com/contents/detail/3966',
@@ -90,6 +86,7 @@
       if (!anyCat && !r.cats.includes(tx.cat)) continue;
       if (anyCat && NO_BENEFIT.has(tx.cat) && !r.merch) continue;
       if (r.merch && !new RegExp(r.merch, 'i').test(tx.merchant || '')) continue;
+      if (r.merchTrans && tx.cat === 'trans' && !new RegExp(r.merchTrans, 'i').test(tx.merchant || '')) continue;
       if (r.online && !ONLINE_CATS.has(tx.cat)) continue;
       if (r.hours && !inHours(hourOf(tx.time), r.hours)) continue;
       if (r.weekend && !isWeekend(tx.date)) continue;

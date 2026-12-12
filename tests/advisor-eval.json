@@ -1,6 +1,6 @@
 {
- "note": "버저 추천 B 엔진 평가 세트. 기획팀 독립 계산기(oracle.py, 스펙 08 v2 4절 점수식)로 만든 정답. vel=0이라 실적 가치는 이번 결제로 실적을 넘기면 nextB, 아니면 0. cardId는 cards.js 카탈로그 id. 지표: 1등(coupon·local·card·wallet 조합) 일치율 ≥95%, 후회 = expect.save − 추천 save 평균 ≤ 50원.",
- "version": "2026-12-12",
+ "note": "버저 추천 B 엔진 평가 세트 v2 (2026-12-12). 정답은 기획팀 독립 계산기 specs/eval/oracle2.py — 검수 카탈로그 cards-verified-2026-12.json 기준(전월실적 구간 prevSpent, 혜택별 구간 한도 capByTier, used/cnt/total, 1회 상한, 180일 지난 카드 제외, 할인받은 결제 실적 제외). vel=0이라 실적 가치는 이번 결제로 다음 구간을 넘기면 nextB, 아니면 0. 지표: 1등 일치 ≥95%, 평균 후회 ≤50원.",
+ "version": "2026-12-12b",
  "cases": [
   {
    "id": "couple-01",
@@ -18,8 +18,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -33,8 +36,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -48,8 +54,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -82,12 +91,13 @@
    },
    "expect": {
     "coupon": "k1",
-    "local": "l1",
-    "card": null,
+    "local": null,
+    "card": "a1",
     "wallet": null,
-    "save": 1681,
-    "score": 1681,
-    "runnerUpGap": 6
+    "save": 1750,
+    "score": 1750,
+    "runnerUpGap": 69,
+    "excludedStale": []
    }
   },
   {
@@ -106,8 +116,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -121,8 +134,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -136,8 +152,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -170,12 +189,13 @@
    },
    "expect": {
     "coupon": null,
-    "local": "l1",
-    "card": null,
+    "local": null,
+    "card": "a1",
     "wallet": null,
-    "save": 590,
-    "score": 590,
-    "runnerUpGap": 5
+    "save": 650,
+    "score": 650,
+    "runnerUpGap": 60,
+    "excludedStale": []
    }
   },
   {
@@ -194,8 +214,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -209,8 +232,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -224,8 +250,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -258,12 +287,13 @@
    },
    "expect": {
     "coupon": null,
-    "local": "l1",
-    "card": null,
+    "local": null,
+    "card": "a1",
     "wallet": null,
-    "save": 1090,
-    "score": 1090,
-    "runnerUpGap": 10
+    "save": 1200,
+    "score": 1200,
+    "runnerUpGap": 110,
+    "excludedStale": []
    }
   },
   {
@@ -282,8 +312,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -297,8 +330,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -312,8 +348,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -351,7 +390,8 @@
     "wallet": null,
     "save": 0,
     "score": 21000,
-    "runnerUpGap": 16950
+    "runnerUpGap": 16950,
+    "excludedStale": []
    }
   },
   {
@@ -370,8 +410,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -385,8 +428,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -400,8 +446,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -439,7 +488,8 @@
     "wallet": null,
     "save": 0,
     "score": 21000,
-    "runnerUpGap": 18300
+    "runnerUpGap": 18300,
+    "excludedStale": []
    }
   },
   {
@@ -458,8 +508,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -473,8 +526,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -488,8 +544,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -527,7 +586,8 @@
     "wallet": null,
     "save": 0,
     "score": 21000,
-    "runnerUpGap": 20520
+    "runnerUpGap": 20520,
+    "excludedStale": []
    }
   },
   {
@@ -546,8 +606,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -561,8 +624,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -576,8 +642,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -615,7 +684,8 @@
     "wallet": null,
     "save": 200,
     "score": 200,
-    "runnerUpGap": 200
+    "runnerUpGap": 200,
+    "excludedStale": []
    }
   },
   {
@@ -634,8 +704,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -649,8 +722,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -664,8 +740,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -698,12 +777,13 @@
    },
    "expect": {
     "coupon": null,
-    "local": "l1",
-    "card": null,
+    "local": null,
+    "card": "a1",
     "wallet": null,
-    "save": 1363,
-    "score": 1363,
-    "runnerUpGap": 13
+    "save": 1500,
+    "score": 1500,
+    "runnerUpGap": 137,
+    "excludedStale": []
    }
   },
   {
@@ -722,8 +802,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -737,8 +820,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -752,8 +838,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -791,7 +880,8 @@
     "wallet": null,
     "save": 0,
     "score": 21000,
-    "runnerUpGap": 18273
+    "runnerUpGap": 18273,
+    "excludedStale": []
    }
   },
   {
@@ -810,8 +900,11 @@
       "accId": "a1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 650000,
       "spent": 570000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 30,
       "vel": {
@@ -825,8 +918,11 @@
       "accId": "a2",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 10,
       "vel": {
@@ -840,8 +936,11 @@
       "accId": "a3",
       "name": "알파벳S",
       "cardId": "hyundai-alphabet-s",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 8,
       "vel": {
@@ -879,7 +978,8 @@
     "wallet": null,
     "save": 30000,
     "score": 27000,
-    "runnerUpGap": 6000
+    "runnerUpGap": 6000,
+    "excludedStale": []
    }
   },
   {
@@ -898,8 +998,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -913,8 +1016,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -928,8 +1034,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -961,8 +1070,9 @@
     "card": "b1",
     "wallet": null,
     "save": 595,
-    "score": 535,
-    "runnerUpGap": 298
+    "score": 595,
+    "runnerUpGap": 298,
+    "excludedStale": []
    }
   },
   {
@@ -981,8 +1091,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -996,8 +1109,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1011,8 +1127,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1045,7 +1164,8 @@
     "wallet": null,
     "save": 1300,
     "score": 1300,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
@@ -1064,8 +1184,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1079,8 +1202,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1094,8 +1220,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1127,8 +1256,9 @@
     "card": "b1",
     "wallet": null,
     "save": 840,
-    "score": 756,
-    "runnerUpGap": 420
+    "score": 840,
+    "runnerUpGap": 420,
+    "excludedStale": []
    }
   },
   {
@@ -1147,8 +1277,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1162,8 +1295,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1177,8 +1313,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1210,8 +1349,9 @@
     "card": "b1",
     "wallet": null,
     "save": 3150,
-    "score": 2835,
-    "runnerUpGap": 1575
+    "score": 3150,
+    "runnerUpGap": 1575,
+    "excludedStale": []
    }
   },
   {
@@ -1230,8 +1370,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1245,8 +1388,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1260,8 +1406,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1293,8 +1442,9 @@
     "card": "b3",
     "wallet": "네이버페이",
     "save": 1800,
-    "score": 720,
-    "runnerUpGap": 120
+    "score": 900,
+    "runnerUpGap": 360,
+    "excludedStale": []
    }
   },
   {
@@ -1313,8 +1463,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1328,8 +1481,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1343,8 +1499,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1373,11 +1532,12 @@
    "expect": {
     "coupon": null,
     "local": null,
-    "card": "b3",
-    "wallet": "네이버페이",
-    "save": 3600,
-    "score": 1440,
-    "runnerUpGap": 1440
+    "card": "b1",
+    "wallet": null,
+    "save": 4200,
+    "score": 4200,
+    "runnerUpGap": 2100,
+    "excludedStale": []
    }
   },
   {
@@ -1396,8 +1556,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1411,8 +1574,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1426,8 +1592,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1459,8 +1628,9 @@
     "card": "b3",
     "wallet": "네이버페이",
     "save": 1500,
-    "score": 600,
-    "runnerUpGap": 100
+    "score": 750,
+    "runnerUpGap": 300,
+    "excludedStale": []
    }
   },
   {
@@ -1479,8 +1649,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1494,8 +1667,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1509,8 +1685,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1539,11 +1718,12 @@
    "expect": {
     "coupon": null,
     "local": null,
-    "card": "b3",
-    "wallet": "네이버페이",
-    "save": 900,
-    "score": 360,
-    "runnerUpGap": 360
+    "card": "b1",
+    "wallet": null,
+    "save": 0,
+    "score": 0,
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
@@ -1562,8 +1742,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1577,8 +1760,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1592,8 +1778,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1625,8 +1814,9 @@
     "card": "b1",
     "wallet": null,
     "save": 2100,
-    "score": 1890,
-    "runnerUpGap": 1050
+    "score": 2100,
+    "runnerUpGap": 1050,
+    "excludedStale": []
    }
   },
   {
@@ -1645,8 +1835,11 @@
       "accId": "b1",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -1660,8 +1853,11 @@
       "accId": "b2",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 12,
       "vel": {
@@ -1675,8 +1871,11 @@
       "accId": "b3",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 450000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1705,11 +1904,12 @@
    "expect": {
     "coupon": null,
     "local": null,
-    "card": "b3",
-    "wallet": "네이버페이",
-    "save": 18000,
-    "score": 7200,
-    "runnerUpGap": 1200
+    "card": "b2",
+    "wallet": null,
+    "save": 6000,
+    "score": 5400,
+    "runnerUpGap": 3000,
+    "excludedStale": []
    }
   },
   {
@@ -1728,8 +1928,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -1743,8 +1946,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -1758,8 +1964,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1780,8 +1989,9 @@
     "card": "c2",
     "wallet": null,
     "save": 850,
-    "score": 765,
-    "runnerUpGap": 506
+    "score": 850,
+    "runnerUpGap": 591,
+    "excludedStale": []
    }
   },
   {
@@ -1800,8 +2010,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -1815,8 +2028,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -1830,8 +2046,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1853,7 +2072,8 @@
     "wallet": null,
     "save": 52,
     "score": 198,
-    "runnerUpGap": 68
+    "runnerUpGap": 68,
+    "excludedStale": []
    }
   },
   {
@@ -1872,8 +2092,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -1887,8 +2110,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -1902,8 +2128,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1925,7 +2154,8 @@
     "wallet": null,
     "save": 96,
     "score": 366,
-    "runnerUpGap": 126
+    "runnerUpGap": 126,
+    "excludedStale": []
    }
   },
   {
@@ -1944,8 +2174,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -1959,8 +2192,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -1974,8 +2210,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -1996,8 +2235,9 @@
     "card": "c2",
     "wallet": null,
     "save": 4500,
-    "score": 4050,
-    "runnerUpGap": 2678
+    "score": 4500,
+    "runnerUpGap": 3128,
+    "excludedStale": []
    }
   },
   {
@@ -2016,8 +2256,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -2031,8 +2274,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -2046,8 +2292,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -2069,7 +2318,8 @@
     "wallet": null,
     "save": 240,
     "score": 915,
-    "runnerUpGap": 315
+    "runnerUpGap": 315,
+    "excludedStale": []
    }
   },
   {
@@ -2088,8 +2338,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -2103,8 +2356,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -2118,8 +2374,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -2141,7 +2400,8 @@
     "wallet": null,
     "save": 480,
     "score": 1830,
-    "runnerUpGap": 630
+    "runnerUpGap": 630,
+    "excludedStale": []
    }
   },
   {
@@ -2160,8 +2420,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -2175,8 +2438,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -2190,8 +2456,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -2209,11 +2478,12 @@
    "expect": {
     "coupon": null,
     "local": null,
-    "card": "c2",
+    "card": "c3",
     "wallet": null,
-    "save": 2500,
-    "score": 2250,
-    "runnerUpGap": 1488
+    "save": 200,
+    "score": 762,
+    "runnerUpGap": 262,
+    "excludedStale": []
    }
   },
   {
@@ -2232,8 +2502,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -2247,8 +2520,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -2262,8 +2538,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -2283,9 +2562,10 @@
     "local": null,
     "card": "c2",
     "wallet": null,
-    "save": 1500,
-    "score": 1350,
-    "runnerUpGap": 892
+    "save": 1000,
+    "score": 1000,
+    "runnerUpGap": 542,
+    "excludedStale": []
    }
   },
   {
@@ -2304,8 +2584,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -2319,8 +2602,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -2334,8 +2620,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -2357,7 +2646,8 @@
     "wallet": null,
     "save": 240,
     "score": 915,
-    "runnerUpGap": 315
+    "runnerUpGap": 315,
+    "excludedStale": []
    }
   },
   {
@@ -2376,8 +2666,11 @@
       "accId": "c1",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 98000,
       "earned": 98000,
       "uses": 40,
       "vel": {
@@ -2391,8 +2684,11 @@
       "accId": "c2",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 15,
       "vel": {
@@ -2406,8 +2702,11 @@
       "accId": "c3",
       "name": "체크",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -2425,11 +2724,12 @@
    "expect": {
     "coupon": null,
     "local": null,
-    "card": "c2",
+    "card": "c3",
     "wallet": null,
-    "save": 30000,
-    "score": 27000,
-    "runnerUpGap": 17850
+    "save": 2400,
+    "score": 9150,
+    "runnerUpGap": 7150,
+    "excludedStale": []
    }
   },
   {
@@ -2448,8 +2748,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2478,7 +2781,8 @@
     "wallet": null,
     "save": 772,
     "score": 772,
-    "runnerUpGap": 704
+    "runnerUpGap": 704,
+    "excludedStale": []
    }
   },
   {
@@ -2497,8 +2801,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2527,7 +2834,8 @@
     "wallet": null,
     "save": 590,
     "score": 590,
-    "runnerUpGap": 538
+    "runnerUpGap": 538,
+    "excludedStale": []
    }
   },
   {
@@ -2546,8 +2854,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2576,7 +2887,8 @@
     "wallet": null,
     "save": 1090,
     "score": 1090,
-    "runnerUpGap": 994
+    "runnerUpGap": 994,
+    "excludedStale": []
    }
   },
   {
@@ -2595,8 +2907,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2625,7 +2940,8 @@
     "wallet": null,
     "save": 360,
     "score": 360,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
@@ -2644,8 +2960,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2674,7 +2993,8 @@
     "wallet": null,
     "save": 240,
     "score": 240,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
@@ -2693,8 +3013,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2723,7 +3046,8 @@
     "wallet": null,
     "save": 480,
     "score": 480,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
@@ -2742,8 +3066,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2772,7 +3099,8 @@
     "wallet": null,
     "save": 200,
     "score": 200,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
@@ -2791,8 +3119,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2821,7 +3152,8 @@
     "wallet": null,
     "save": 1363,
     "score": 1363,
-    "runnerUpGap": 1243
+    "runnerUpGap": 1243,
+    "excludedStale": []
    }
   },
   {
@@ -2840,8 +3172,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2870,7 +3205,8 @@
     "wallet": null,
     "save": 2727,
     "score": 2727,
-    "runnerUpGap": 2487
+    "runnerUpGap": 2487,
+    "excludedStale": []
    }
   },
   {
@@ -2889,8 +3225,11 @@
       "accId": "d1",
       "name": "라이킷",
       "cardId": "lotte-likit15",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 20,
       "vel": {
@@ -2919,12 +3258,13 @@
     "wallet": null,
     "save": 2400,
     "score": 2400,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-01",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -2938,8 +3278,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -2959,14 +3302,15 @@
     "local": null,
     "card": "e1",
     "wallet": null,
-    "save": 850,
-    "score": 765,
-    "runnerUpGap": 0
+    "save": 0,
+    "score": 0,
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-02",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -2980,8 +3324,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3001,14 +3348,15 @@
     "local": null,
     "card": "e1",
     "wallet": null,
-    "save": 650,
-    "score": 585,
-    "runnerUpGap": 0
+    "save": 0,
+    "score": 0,
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-03",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3022,8 +3370,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3043,14 +3394,15 @@
     "local": null,
     "card": "e1",
     "wallet": null,
-    "save": 1200,
-    "score": 1080,
-    "runnerUpGap": 0
+    "save": 0,
+    "score": 0,
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-04",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-19",
     "daysLeft": 1,
@@ -3064,8 +3416,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3087,12 +3442,13 @@
     "wallet": null,
     "save": 0,
     "score": 0,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-05",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3106,8 +3462,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3129,12 +3488,13 @@
     "wallet": null,
     "save": 0,
     "score": 0,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-06",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3148,8 +3508,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3171,12 +3534,13 @@
     "wallet": null,
     "save": 0,
     "score": 0,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-07",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3190,8 +3554,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3213,12 +3580,13 @@
     "wallet": null,
     "save": 0,
     "score": 0,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-08",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3232,50 +3600,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
-      "earned": 0,
-      "uses": 50,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 15000,
-      "debit": false
-     }
-    ],
-    "locals": [],
-    "coupons": [],
-    "wallets": []
-   },
-   "expect": {
-    "coupon": null,
-    "local": null,
-    "card": "e1",
-    "wallet": null,
-    "save": 1500,
-    "score": 1350,
-    "runnerUpGap": 0
-   }
-  },
-  {
-   "id": "one-09",
-   "profile": "카드 1장",
-   "input": {
-    "today": "2026-12-16",
-    "daysLeft": 1,
-    "amt": 30000,
-    "place": "groc",
-    "merchant": "동네마트",
-    "time": "19:00",
-    "taxOver": false,
-    "cards": [
-     {
-      "accId": "e1",
-      "name": "굿데이",
-      "cardId": "kb-goodday",
-      "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3297,12 +3626,59 @@
     "wallet": null,
     "save": 0,
     "score": 0,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
+   }
+  },
+  {
+   "id": "one-09",
+   "profile": "카드 1장 (60만 못 채움)",
+   "input": {
+    "today": "2026-12-16",
+    "daysLeft": 1,
+    "amt": 30000,
+    "place": "groc",
+    "merchant": "동네마트",
+    "time": "19:00",
+    "taxOver": false,
+    "cards": [
+     {
+      "accId": "e1",
+      "name": "굿데이",
+      "cardId": "kb-goodday",
+      "prevSpent": 350000,
+      "spent": 300000,
+      "used": {},
+      "cnt": {},
+      "total": 0,
+      "earned": 0,
+      "uses": 50,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 15000,
+      "debit": false
+     }
+    ],
+    "locals": [],
+    "coupons": [],
+    "wallets": []
+   },
+   "expect": {
+    "coupon": null,
+    "local": null,
+    "card": "e1",
+    "wallet": null,
+    "save": 0,
+    "score": 0,
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "one-10",
-   "profile": "카드 1장",
+   "profile": "카드 1장 (60만 못 채움)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3316,8 +3692,11 @@
       "accId": "e1",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 350000,
       "spent": 300000,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 50,
       "vel": {
@@ -3339,12 +3718,13 @@
     "wallet": null,
     "save": 0,
     "score": 15000,
-    "runnerUpGap": 0
+    "runnerUpGap": 0,
+    "excludedStale": []
    }
   },
   {
    "id": "eight-01",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3358,8 +3738,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -3373,9 +3756,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -3388,8 +3776,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -3403,9 +3794,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -3418,8 +3812,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -3433,8 +3832,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -3448,8 +3850,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -3463,8 +3868,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -3487,13 +3895,16 @@
     "card": "f1",
     "wallet": null,
     "save": 850,
-    "score": 765,
-    "runnerUpGap": 0
+    "score": 850,
+    "runnerUpGap": 0,
+    "excludedStale": [
+     "f7"
+    ]
    }
   },
   {
    "id": "eight-02",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3507,8 +3918,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -3522,9 +3936,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -3537,8 +3956,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -3552,9 +3974,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -3567,8 +3992,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -3582,8 +4012,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -3597,8 +4030,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -3612,8 +4048,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -3636,13 +4075,16 @@
     "card": "f5",
     "wallet": null,
     "save": 650,
-    "score": 585,
-    "runnerUpGap": 292
+    "score": 650,
+    "runnerUpGap": 325,
+    "excludedStale": [
+     "f7"
+    ]
    }
   },
   {
    "id": "eight-03",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3656,8 +4098,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -3671,9 +4116,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -3686,8 +4136,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -3701,9 +4154,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -3716,8 +4172,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -3731,8 +4192,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -3746,8 +4210,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -3761,8 +4228,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -3784,14 +4254,17 @@
     "local": null,
     "card": "f5",
     "wallet": null,
-    "save": 1200,
-    "score": 1080,
-    "runnerUpGap": 0
+    "save": 1000,
+    "score": 1000,
+    "runnerUpGap": 160,
+    "excludedStale": [
+     "f7"
+    ]
    }
   },
   {
    "id": "eight-04",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-19",
     "daysLeft": 1,
@@ -3805,8 +4278,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -3820,9 +4296,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -3835,8 +4316,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -3850,9 +4334,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -3865,8 +4352,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -3880,8 +4372,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -3895,8 +4390,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -3910,8 +4408,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -3934,13 +4435,16 @@
     "card": "f1",
     "wallet": null,
     "save": 4500,
-    "score": 4050,
-    "runnerUpGap": 1215
+    "score": 4500,
+    "runnerUpGap": 2250,
+    "excludedStale": [
+     "f7"
+    ]
    }
   },
   {
    "id": "eight-05",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -3954,8 +4458,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -3969,9 +4476,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -3984,8 +4496,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -3999,9 +4514,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -4014,8 +4532,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -4029,8 +4552,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -4044,8 +4570,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -4059,8 +4588,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -4080,16 +4612,19 @@
    "expect": {
     "coupon": null,
     "local": null,
-    "card": "f3",
+    "card": "f8",
     "wallet": null,
-    "save": 2100,
-    "score": 1890,
-    "runnerUpGap": 1050
+    "save": 600,
+    "score": 600,
+    "runnerUpGap": 60,
+    "excludedStale": [
+     "f7"
+    ]
    }
   },
   {
    "id": "eight-06",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -4103,8 +4638,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -4118,9 +4656,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -4133,8 +4676,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -4148,9 +4694,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -4163,8 +4712,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -4178,8 +4732,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -4193,8 +4750,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -4208,8 +4768,191 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
+      "earned": 0,
+      "uses": 2,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 0,
+      "debit": false
+     }
+    ],
+    "locals": [],
+    "coupons": [],
+    "wallets": [
+     "카카오페이"
+    ]
+   },
+   "expect": {
+    "coupon": null,
+    "local": null,
+    "card": "f8",
+    "wallet": null,
+    "save": 1200,
+    "score": 1200,
+    "runnerUpGap": 200,
+    "excludedStale": [
+     "f7"
+    ]
+   }
+  },
+  {
+   "id": "eight-07",
+   "profile": "카드 8장 (한도 거의 참)",
+   "input": {
+    "today": "2026-12-15",
+    "daysLeft": 1,
+    "amt": 25000,
+    "place": "deliv",
+    "merchant": "배민",
+    "time": "22:00",
+    "taxOver": false,
+    "cards": [
+     {
+      "accId": "f1",
+      "name": "Mr.Life",
+      "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
+      "spent": 0,
+      "used": {},
+      "cnt": {},
+      "total": 0,
+      "earned": 0,
+      "uses": 9,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 0,
+      "debit": false
+     },
+     {
+      "accId": "f2",
+      "name": "iD 생활",
+      "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
+      "spent": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
+      "uses": 8,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 0,
+      "debit": false
+     },
+     {
+      "accId": "f3",
+      "name": "iD 온라인",
+      "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
+      "spent": 0,
+      "used": {},
+      "cnt": {},
+      "total": 0,
+      "earned": 0,
+      "uses": 7,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 0,
+      "debit": false
+     },
+     {
+      "accId": "f4",
+      "name": "히든",
+      "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
+      "spent": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
+      "uses": 6,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 0,
+      "debit": false
+     },
+     {
+      "accId": "f5",
+      "name": "굿데이",
+      "cardId": "kb-goodday",
+      "prevSpent": 700000,
+      "spent": 650000,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
+      "earned": 0,
+      "uses": 5,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 20000,
+      "debit": false
+     },
+     {
+      "accId": "f6",
+      "name": "무빙",
+      "cardId": "hana-moving-allday",
+      "prevSpent": 0,
+      "spent": 0,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
+      "earned": 49000,
+      "uses": 4,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 0,
+      "debit": false
+     },
+     {
+      "accId": "f7",
+      "name": "My WE:SH",
+      "cardId": "kb-mywesh",
+      "prevSpent": 500000,
+      "spent": 0,
+      "used": {},
+      "cnt": {},
+      "total": 0,
+      "earned": 0,
+      "uses": 3,
+      "vel": {
+       "mean": 0,
+       "sd": 0
+      },
+      "nextB": 0,
+      "debit": false
+     },
+     {
+      "accId": "f8",
+      "name": "정석2",
+      "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
+      "spent": 0,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -4231,163 +4974,17 @@
     "local": null,
     "card": "f4",
     "wallet": "카카오페이",
-    "save": 3600,
-    "score": 1440,
-    "runnerUpGap": 240
-   }
-  },
-  {
-   "id": "eight-07",
-   "profile": "카드 8장",
-   "input": {
-    "today": "2026-12-15",
-    "daysLeft": 1,
-    "amt": 25000,
-    "place": "deliv",
-    "merchant": "배민",
-    "time": "22:00",
-    "taxOver": false,
-    "cards": [
-     {
-      "accId": "f1",
-      "name": "Mr.Life",
-      "cardId": "shinhan-mrlife",
-      "spent": 0,
-      "met": true,
-      "earned": 0,
-      "uses": 9,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 0,
-      "debit": false
-     },
-     {
-      "accId": "f2",
-      "name": "iD 생활",
-      "cardId": "samsung-idselectall-life",
-      "spent": 0,
-      "met": true,
-      "earned": 0,
-      "uses": 8,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 0,
-      "debit": false
-     },
-     {
-      "accId": "f3",
-      "name": "iD 온라인",
-      "cardId": "samsung-idselectall-online",
-      "spent": 0,
-      "met": true,
-      "earned": 0,
-      "uses": 7,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 0,
-      "debit": false
-     },
-     {
-      "accId": "f4",
-      "name": "히든",
-      "cardId": "bc-kbank-hidden",
-      "spent": 0,
-      "met": true,
-      "earned": 0,
-      "uses": 6,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 0,
-      "debit": false
-     },
-     {
-      "accId": "f5",
-      "name": "굿데이",
-      "cardId": "kb-goodday",
-      "spent": 650000,
-      "met": true,
-      "earned": 0,
-      "uses": 5,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 20000,
-      "debit": false
-     },
-     {
-      "accId": "f6",
-      "name": "무빙",
-      "cardId": "hana-moving-allday",
-      "spent": 0,
-      "met": true,
-      "earned": 49000,
-      "uses": 4,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 0,
-      "debit": false
-     },
-     {
-      "accId": "f7",
-      "name": "My WE:SH",
-      "cardId": "kb-mywesh",
-      "spent": 0,
-      "met": true,
-      "earned": 0,
-      "uses": 3,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 0,
-      "debit": false
-     },
-     {
-      "accId": "f8",
-      "name": "정석2",
-      "cardId": "woori-jungseok2-super",
-      "spent": 0,
-      "met": true,
-      "earned": 0,
-      "uses": 2,
-      "vel": {
-       "mean": 0,
-       "sd": 0
-      },
-      "nextB": 0,
-      "debit": false
-     }
-    ],
-    "locals": [],
-    "coupons": [],
-    "wallets": [
-     "카카오페이"
+    "save": 1000,
+    "score": 500,
+    "runnerUpGap": 0,
+    "excludedStale": [
+     "f7"
     ]
-   },
-   "expect": {
-    "coupon": null,
-    "local": null,
-    "card": "f1",
-    "wallet": null,
-    "save": 2500,
-    "score": 2250,
-    "runnerUpGap": 675
    }
   },
   {
    "id": "eight-08",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -4401,8 +4998,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -4416,9 +5016,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -4431,8 +5036,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -4446,9 +5054,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -4461,8 +5072,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -4476,8 +5092,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -4491,8 +5110,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -4506,8 +5128,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -4529,14 +5154,17 @@
     "local": null,
     "card": "f1",
     "wallet": null,
-    "save": 1500,
-    "score": 1350,
-    "runnerUpGap": 0
+    "save": 1000,
+    "score": 1000,
+    "runnerUpGap": 0,
+    "excludedStale": [
+     "f7"
+    ]
    }
   },
   {
    "id": "eight-09",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-16",
     "daysLeft": 1,
@@ -4550,8 +5178,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -4565,9 +5196,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -4580,8 +5216,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -4595,9 +5234,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -4610,8 +5252,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -4625,8 +5272,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -4640,8 +5290,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -4655,8 +5308,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -4678,14 +5334,17 @@
     "local": null,
     "card": "f2",
     "wallet": null,
-    "save": 2100,
-    "score": 1890,
-    "runnerUpGap": 1050
+    "save": 1000,
+    "score": 1000,
+    "runnerUpGap": 400,
+    "excludedStale": [
+     "f7"
+    ]
    }
   },
   {
    "id": "eight-10",
-   "profile": "카드 8장",
+   "profile": "카드 8장 (한도 거의 참)",
    "input": {
     "today": "2026-12-15",
     "daysLeft": 1,
@@ -4699,8 +5358,11 @@
       "accId": "f1",
       "name": "Mr.Life",
       "cardId": "shinhan-mrlife",
+      "prevSpent": 600000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 9,
       "vel": {
@@ -4714,9 +5376,14 @@
       "accId": "f2",
       "name": "iD 생활",
       "cardId": "samsung-idselectall-life",
+      "prevSpent": 900000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {
+       "choice": 9000
+      },
+      "cnt": {},
+      "total": 9000,
+      "earned": 9000,
       "uses": 8,
       "vel": {
        "mean": 0,
@@ -4729,8 +5396,11 @@
       "accId": "f3",
       "name": "iD 온라인",
       "cardId": "samsung-idselectall-online",
+      "prevSpent": 300000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 7,
       "vel": {
@@ -4744,9 +5414,12 @@
       "accId": "f4",
       "name": "히든",
       "cardId": "bc-kbank-hidden",
+      "prevSpent": 1200000,
       "spent": 0,
-      "met": true,
-      "earned": 0,
+      "used": {},
+      "cnt": {},
+      "total": 29000,
+      "earned": 29000,
       "uses": 6,
       "vel": {
        "mean": 0,
@@ -4759,8 +5432,13 @@
       "accId": "f5",
       "name": "굿데이",
       "cardId": "kb-goodday",
+      "prevSpent": 700000,
       "spent": 650000,
-      "met": true,
+      "used": {
+       "life": 4000
+      },
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 5,
       "vel": {
@@ -4774,8 +5452,11 @@
       "accId": "f6",
       "name": "무빙",
       "cardId": "hana-moving-allday",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 49000,
       "earned": 49000,
       "uses": 4,
       "vel": {
@@ -4789,8 +5470,11 @@
       "accId": "f7",
       "name": "My WE:SH",
       "cardId": "kb-mywesh",
+      "prevSpent": 500000,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 3,
       "vel": {
@@ -4804,8 +5488,11 @@
       "accId": "f8",
       "name": "정석2",
       "cardId": "woori-jungseok2-super",
+      "prevSpent": 0,
       "spent": 0,
-      "met": true,
+      "used": {},
+      "cnt": {},
+      "total": 0,
       "earned": 0,
       "uses": 2,
       "vel": {
@@ -4825,11 +5512,14 @@
    "expect": {
     "coupon": null,
     "local": null,
-    "card": "f1",
+    "card": "f8",
     "wallet": null,
-    "save": 30000,
-    "score": 27000,
-    "runnerUpGap": 8100
+    "save": 6000,
+    "score": 6000,
+    "runnerUpGap": 3000,
+    "excludedStale": [
+     "f7"
+    ]
    }
   }
  ]
