@@ -20,6 +20,7 @@ s.style.width=n('W')+'px';s.style.height=n('H')+'px';
 const f=document.getElementById('f');f.style.width=n('fw')+'px';f.style.height=n('fh')+'px';
 const h=document.getElementById('h');(q.get('h')||'').split('/').forEach((line,li)=>{if(li)h.append(document.createElement('br'));line.split('*').forEach((t,i)=>{if(i%2){const e=document.createElement('em');e.textContent=t;h.append(e)}else h.append(document.createTextNode(t))})});
 document.getElementById('p').textContent=q.get('p')||'';
+const src=q.get('src');if(['index.html?get=1','landing.html'].includes(src))f.src=src;
 f.addEventListener('load',()=>{const d=f.contentDocument,st=d.createElement('style');st.textContent='::-webkit-scrollbar{display:none}*{scrollbar-width:none}';d.head.append(st)});
 </script>
 </body></html>
