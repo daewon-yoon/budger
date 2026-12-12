@@ -7,5 +7,7 @@ window.GGB_CONFIG = {
   aiOrigin: 'https://mybudger.vercel.app',
   // 아이폰 단축어 'Budger 기록' iCloud 링크 (https://www.icloud.com/shortcuts/...). 비우면 직접 만드는 안내만 보여 줘요.
   shortcutUrl: '',
+  // VinUS(와인 셀러 앱) 주소. 설정 › VinUS 연결에서 코드를 넣으면 술 산 건을 주고받아요 (vinus.js)
+  vinusOrigin: 'https://vinus-opal.vercel.app',
   get aiUrl() { return /\.vercel\.app$/.test(location.hostname) ? '/api/badger' : this.aiOrigin ? this.aiOrigin.replace(/\/$/, '') + '/api/badger' : ''; },
 };
