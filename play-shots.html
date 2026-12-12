@@ -14,5 +14,6 @@ html,body{margin:0;background:#000}
 const q=new URLSearchParams(location.search);
 const h=document.getElementById('h');(q.get('h')||'').split('/').forEach((line,li)=>{if(li)h.append(document.createElement('br'));line.split('*').forEach((t,i)=>{if(i%2){const e=document.createElement('em');e.textContent=t;h.append(e)}else h.append(document.createTextNode(t))})});
 document.getElementById('p').textContent=q.get('p')||'';
+const f=document.getElementById('f');f.addEventListener('load',()=>{const d=f.contentDocument,st=d.createElement('style');st.textContent='::-webkit-scrollbar{display:none}*{scrollbar-width:none}';d.head.append(st)});
 </script>
 </body></html>
