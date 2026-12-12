@@ -62,9 +62,10 @@ body.desk .pc{display:block}
   <div class="seg" role="group" aria-label="내 폰"><button data-os="android">안드로이드</button><button data-os="ios">아이폰</button></div>
 
   <section id="android" hidden><h3>안드로이드</h3>
+    <div class="box inapp" id="inapp" hidden><h2>이 화면에서는 설치가 막혀요</h2><p>카카오톡·인스타그램 같은 앱 안의 브라우저는 앱 파일을 설치하지 못해요. 크롬에서 열면 바로 돼요.</p><a class="btn" id="toChrome" href="#" style="margin-top:14px">크롬에서 열기</a><p style="margin-top:10px">안 열리면 오른쪽 위 ⋮ 메뉴 › <b>다른 브라우저로 열기</b>를 눌러요.</p></div>
     <a class="btn" id="apk" href="https://github.com/daewon-yoon/budger/releases/latest/download/budger.apk">안드로이드 앱 받기</a>
     <ol>
-      <li><b>받기</b>를 누르고 다운로드가 끝나면 알림에서 파일을 열어요.</li>
+      <li><b>받기</b>를 누르고, 다운로드가 끝나면 화면 아래에 뜨는 <b>열기</b>를 눌러요. 놓쳤다면 크롬 ⋮ › <b>다운로드</b>에서 budger.apk를 눌러요.</li>
       <li>"이 출처의 앱 설치"를 묻는다면 <b>허용</b>을 켜고 돌아와요.</li>
       <li><b>설치</b> › <b>열기</b>. 처음 열면 '알림 읽기' 설정이 떠요. <b>Budger</b>를 켜요.</li>
     </ol>
@@ -91,6 +92,16 @@ body.desk .pc{display:block}
   const show = (os) => { for (const b of document.querySelectorAll('[data-os]')) b.setAttribute('aria-pressed', b.dataset.os === os); document.getElementById('android').hidden = os !== 'android'; document.getElementById('ios').hidden = os !== 'ios'; };
   document.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('[data-os]'); if (b) show(b.dataset.os); });
   show(ios ? 'ios' : 'android');
+  // 앱 안 브라우저(카카오톡·네이버·인스타·페북·라인·웹뷰 등)는 APK 설치를 못 넘긴다 → 크롬으로
+  const inApp = android && /KAKAOTALK|NAVER\(inapp|Instagram|FBAN|FBAV|FB_IAB|Line\/|DaumApps|everytimeApp|; wv\)|Claude/i.test(ua);
+  if (inApp) {
+    document.getElementById('inapp').hidden = false;
+    document.getElementById('apk').classList.add('line');
+    const here = location.href.replace(/^https?:\/\//, '');
+    const chrome = `intent://${here}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end`;
+    const a = document.getElementById('toChrome');
+    a.href = /KAKAOTALK/i.test(ua) ? `kakaotalk://web/openExternal?url=${encodeURIComponent(location.href)}` : chrome;
+  }
   const desk = !ios && !android && matchMedia('(min-width: 760px)').matches;
   document.body.classList.toggle('desk', desk);
 })();
