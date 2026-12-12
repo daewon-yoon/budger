@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 안드로이드 15: 화면이 상태 표시줄 밑까지 늘어나지 않게 (웹앱이 위 여백을 따로 잡지 않음) -->
+    <style name="Budger" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
+    </style>
+</resources>

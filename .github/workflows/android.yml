@@ -35,4 +35,4 @@ jobs:
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk budger.apk
           TAG="android-${{ github.run_number }}"
-          gh release create "$TAG" budger.apk --title "Budger 자동 기록 앱 0.${{ github.run_number }}" --notes "카드·은행 문자와 알림만 골라 폰 안에서 장부로 옮겨요. 설치: 출처 허용 → 설치 → 앱에서 알림 접근 허용." --latest
+          gh release create "$TAG" budger.apk --title "Budger 자동 기록 앱 0.${{ github.run_number }}" --notes "카드·은행 문자와 알림만 골라 폰 안에서 장부로 옮겨요. 설치: 출처 허용 → 설치 → 앱에서 알림 접근 허용. 한국 폰에서는 구글 Play 프로텍트가 브라우저·메신저로 받은 이 앱을 막을 수 있어요(알림 읽기 권한이 있는 앱은 막는 정책). 그럴 땐 PC에 폰을 연결해 adb install budger.apk 로 깔아요." --latest
