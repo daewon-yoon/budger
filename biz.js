@@ -5,7 +5,7 @@
    - 종합소득세: (매출 − 경비 − 부가세) − 기본공제 150만 원 → 누진세율, 지방소득세 10% 더함 */
 (function (root) {
   const YEAR = 2026, AS_OF = '2026-12-10';
-  const DISCLAIMER = `${YEAR}년 귀속 기준 장부로 낸 추정이며 세무 자문이 아니에요. 실제 신고는 홈택스나 세무사와 확인하세요.`;
+  const DISCLAIMER = `${YEAR}년 귀속 기준 장부로 낸 추정이며 세무 자문이 아니에요. 실제 신고 금액은 홈택스에서 확인하세요.`;
   const BRACKETS = [[14e6, 0.06, 0], [50e6, 0.15, 1.26e6], [88e6, 0.24, 5.76e6], [150e6, 0.35, 15.44e6], [300e6, 0.38, 19.94e6], [500e6, 0.4, 25.94e6], [1e9, 0.42, 35.94e6], [Infinity, 0.45, 65.94e6]];
   const SIMPLE_RATE = { retail: [0.15, '소매·음식점'], make: [0.2, '제조·숙박'], service: [0.3, '건설·운수·정보통신'], pro: [0.4, '전문서비스·부동산임대 등'] };
   const NO_VAT = new Set(['loan', 'save', 'send', 'health', 'edu', 'kid', 'gift', 'salary', 'allow']);
@@ -53,6 +53,37 @@
     }
     return L.filter((x) => x.on >= today).sort((a, b) => (a.on < b.on ? -1 : 1));
   }
-  const api = { YEAR, AS_OF, DISCLAIMER, SIMPLE_RATE, estimate, schedule, incomeTax, vatPeriod };
+
+  /* 비용처리 메모 (specs/10 §1): [사업용|개인|일부] · 계정 · 증빙 (+ 확인 필요). 일반 정보 — 개인 결론 아님.
+     R = rules-2026.json bizExpense, ctx = { entYear: 올해 접대비 누적 } */
+  const CONDOLENCE = /축의|조의|부의|경조|화환|결혼|장례/;
+  const FUEL = /주유|오일|에너지|칼텍스|S-OIL|에쓰오일|충전소/i;
+  function classifyExpense(t, a, R = {}, ctx = {}) {
+    if (!t || !['spend', 'out'].includes(t.t)) return null;
+    const bizAcc = !!(a && a.biz), marked = t.biz === true;
+    if (!bizAcc && !marked) return null;
+    if (t.biz === false) return { kind: '개인', account: '개인 지출', proof: '', check: false, line: '개인 · 뺄 둠' };
+    const personal = (acct) => ({ kind: '개인', account: acct, proof: '', check: false, line: '개인 · 뺄 둠' });
+    const over = R.qualifiedProofOver || 30000, condMax = R.condolenceNoProofMax || 200000, entLimit = (R.entertainmentBaseLimit || {}).sme || 36000000;
+    const m = t.merchant || '';
+    let kind = '사업용', account = '소모품비', check = false, extra = '';
+    if (t.cat === 'gift' || CONDOLENCE.test(m)) { account = '경조사비'; extra = t.amt <= condMax ? '청첩장·부고 사진 남기기' : `${Math.round(condMax / 1e4)}만 원 넘는 몫은 증빙 필요`; }
+    else if (t.cat === 'food' || t.cat === 'deliv') { if (marked) { account = '접대비'; const used = (ctx.entYear || 0); extra = used <= entLimit ? `접대비 한도 안 · 올해 ${Math.round(used / 1e4)}만 / ${Math.round(entLimit / 1e4)}만` : '접대비 한도 넘음'; } else { kind = '개인'; account = '식비'; extra = '혼자 식사면 가사 관련으로 볼 가능성'; } }
+    else if (t.cat === 'cafe') { if (marked) account = '회의비'; else { kind = '개인'; account = '카페'; } }
+    else if (t.cat === 'trans') { if (FUEL.test(m)) { kind = '일부'; account = '차량유지비'; check = true; } else account = '여비교통비'; }
+    else if (t.cat === 'subs' || t.cat === 'home') { kind = '일부'; account = t.cat === 'subs' ? '통신비' : '지급임차료·관리비'; check = true; }
+    else if (t.cat === 'groc' || t.cat === 'health' || t.cat === 'beauty' || t.cat === 'kid') { kind = '개인'; account = '가사 관련'; }
+    else if (t.cat === 'edu') account = '교육훈련비';
+    else if (t.cat === 'fun' || t.cat === 'date') { kind = '개인'; account = '여가'; }
+    let proof = '';
+    if (kind !== '개인') {
+      const card = a && (a.kind === 'card' || a.kind === 'bank' || a.kind === 'local');
+      if (card) proof = '카드 증빙'; else if (t.receipt) proof = '현금영수증'; else if (t.amt > over && account !== '경조사비') proof = '증빙 부족'; else proof = '영수증 보관';
+    }
+    if (kind === '개인') return personal(account);
+    const parts = [kind, account, proof || '', extra].filter(Boolean);
+    return { kind, account, proof, check, short: proof === '증빙 부족', line: parts.join(' · ') };
+  }
+  const api = { YEAR, AS_OF, DISCLAIMER, SIMPLE_RATE, estimate, schedule, incomeTax, vatPeriod, classifyExpense };
   if (typeof module !== 'undefined') module.exports = api; else root.GGBBiz = api;
 })(typeof window !== 'undefined' ? window : globalThis);

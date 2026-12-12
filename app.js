@@ -1164,6 +1164,12 @@ function viewBadger() {
   </div>`;
 }
 
+// 카드 공제 문턱 막대: 총급여 25%의 80%를 넘었고 아직 못 넘었을 때만 (알림 없음)
+function dedBar() {
+  const e = taxEst(); if (!e || e.over || !e.threshold || e.used < e.threshold * 0.8) return '';
+  const pct = e.used / e.threshold, seg = [0, 1, 2, 3].map((i) => Math.max(0, Math.min(1, pct * 4 - i)));
+  return `<button class="dedbar" data-act="tax-pick" aria-label="공제 문턱 ${Math.round(pct * 100)}%"><span class="row1"><span>공제 문턱</span><b class="num">${Math.round(pct * 100)}%</b></span><span class="segs">${seg.map((v) => `<i><i style="width:${v * 100}%"></i></i>`).join('')}</span><span class="row2"><span>${manOf(e.used)}</span><span>총급여 25% · ${manOf(e.threshold)}</span></span></button>`;
+}
 function viewBook() {
   const cc = completeness();
   const scope = ''; // 우리 장부는 '우리' 탭으로
@@ -1186,7 +1192,7 @@ function viewBook() {
     + Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length && (UI.q || UI.ym !== ymOf(T)) ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  return `${scope}${mv}${bookHero()}${why}${todo}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
+  return `${scope}${mv}${bookHero()}${why}${dedBar()}${todo}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
 }
 /* 12월 ▾ = 같은 자리에 달력 (한눈에 대신) */
 function bookCal() {
@@ -1360,6 +1366,14 @@ function homeNotes(ym) {
 const md = (s) => { const d = parseD(s); return `${d.getMonth() + 1}/${d.getDate()}`; };
 const sortTx = (a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')) || (b.created || 0) - (a.created || 0);
 
+// 비용처리 메모 (개인사업자만, specs/10 §1): 점 + [사업용|개인|일부] · 계정 · 증빙, 애매하면 속 빈 점 + '세무사 확인' 칩(요약 복사만)
+let ENT = null;
+function entYear() { const y = today().slice(0, 4); if (ENT && ENT.at === S.txs.length + y) return ENT.v; const v = myTx().filter((t) => t.biz === true && (t.cat === 'food' || t.cat === 'deliv') && t.date.slice(0, 4) === y).reduce((a, t) => a + t.amt, 0); ENT = { at: S.txs.length + y, v }; return v; }
+function bizMemo(t, a) {
+  if (!S.biz?.on || !window.GGBBiz?.classifyExpense) return '';
+  const m = GGBBiz.classifyExpense(t, a, GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); if (!m) return '';
+  return `<span class="bmemo${m.short ? ' short' : ''}"><i class="${m.check ? 'o' : ''}" aria-hidden="true"></i>${esc(m.line)}${m.check ? `<em class="chk2" data-taxcheck="${esc(t.id)}" role="button" tabindex="0">${ic('copy', 's')}세무사 확인</em>` : ''}</span>`;
+}
 function txRow(t) {
   const mine = !t.partner;
   const hidden = t.hidden;
@@ -1383,7 +1397,7 @@ function txRow(t) {
   const initial = (c.name || '?').slice(0, 1);
   return `<button class="tx" data-tx="${esc(t.id)}" ${mine ? '' : 'data-partner="1"'}>
     <span class="tile">${hidden ? ic('lock') : ic(tileIc(t))}${couple() ? `<i class="who" style="background:${whoColor}"></i>` : ''}</span>
-    <span class="t"><b>${title}</b><span>${visIc}${sub}</span></span>
+    <span class="t"><b>${title}</b><span>${visIc}${sub}</span>${mine && !hidden ? bizMemo(t, a) : ''}</span>
     <span class="a ${cls}">${sign}${won(t.amt)}${t.forUs ? `<small>${esc(usName())}</small>` : ''}</span>
   </button>`;
 }
@@ -3250,7 +3264,7 @@ function afterRender() {
 }
 document.addEventListener('click', async (e) => {
   if (UI.lp && e.target.closest('#bzTile')) { UI.lp = false; return; }
-  const el = e.target.closest('button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2');
+  const el = e.target.closest('[data-taxcheck],button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2');
   if (!el) return;
   if (UI.bzOut && el.closest('#bzTarget')) setTimeout(() => bzIn(completeness().missing === 0), 120);
   if (el.dataset.calday) { UI.cal = false; UI.jump = el.dataset.calday; render(); return; }
@@ -3275,6 +3289,7 @@ document.addEventListener('click', async (e) => {
   if (d.impacc) { sheet.dataset.impacc = d.impacc; $$('[data-impacc]').forEach((b) => b.setAttribute('aria-pressed', b === el)); const f = $('#impFile')?.files?.[0]; if (f) readImport(f); return; }
   if (d.key) { feedKey(d.key); return; }
   if (d.pkey) { payKey(d.pkey); return; }
+  if (d.taxcheck) { e.stopPropagation(); e.preventDefault(); const t = S.txs.find((x) => x.id === d.taxcheck); if (t) { const m = GGBBiz.classifyExpense(t, acc(t.acc), GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); const txt = `${t.date} ${t.merchant || ''} ${won(t.amt)} · ${acc(t.acc)?.name || ''}\n메모: ${m ? m.line : ''}\n확인할 것: 이 지출의 사업 관련 비율과 증빙\n(${GGBTax.RULES.year}년 귀속 규칙 기준 일반 정보)`; navigator.clipboard?.writeText(txt).then(() => toast('요약을 복사했어요'), () => toast('복사하지 못했어요')); } return; }
   if (d.pplace) { PY.place = d.pplace; PY.guessed = false; $('#payGuess')?.remove(); $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', b === el)); payRender(); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
   if (d.lkorg) { LK.org = d.lkorg; $$('[data-lkorg]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
