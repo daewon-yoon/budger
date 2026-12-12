@@ -12,7 +12,7 @@ const b64 = (buf) => Buffer.from(new Uint8Array(buf)).toString('base64');
 async function rpc(fn, body) {
   const url = process.env.SUPABASE_URL, key = process.env.SUPABASE_ANON_KEY;
   if (!url || !key) throw new Error('nodb');
-  const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` }, body: JSON.stringify(body) });
+  const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { 'content-type': 'application/json', apikey: key, ...(key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {}) }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error('db ' + r.status);
   const t = await r.text(); return t ? JSON.parse(t) : null;
 }

@@ -70,7 +70,7 @@
     const c = cfg();
     const r = await fetch(`${c.supabaseUrl.replace(/\/$/, '')}/rest/v1/rpc/${fn}`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: c.supabaseAnonKey, Authorization: `Bearer ${c.supabaseAnonKey}` },
+      headers: { 'Content-Type': 'application/json', apikey: c.supabaseAnonKey, ...(c.supabaseAnonKey.startsWith("eyJ") ? { Authorization: `Bearer ${c.supabaseAnonKey}` } : {}) },
       body: JSON.stringify(args),
     });
     if (!r.ok) throw new Error(`서버 응답 ${r.status}`);

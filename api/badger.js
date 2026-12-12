@@ -78,7 +78,7 @@ async function take(anon) {
   if (url && key) {
     const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/ggb_ai_take`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', apikey: key, authorization: `Bearer ${key}` },
+      headers: { 'content-type': 'application/json', apikey: key, ...(key.startsWith("eyJ") ? { authorization: `Bearer ${key}` } : {}) },
       body: JSON.stringify({ p_anon: anon, p_user_max: USER_MONTH, p_total_max: TOTAL_DAY }),
     });
     if (r.ok) return await r.json();
