@@ -1571,14 +1571,14 @@ function viewStats() {
     <div class="legend">${Object.keys(GROUPS).filter((k) => g[k]).map((k) => `<span><i style="background:${GROUPS[k].c}"></i>${GROUPS[k].l} ${wonK(g[k])}</span>`).join('')}</div>`; })()}
   ${(() => { const bm = {}, ba = {}; for (const t of mine) { const v = spendVal(t); if (v <= 0) continue; const k = (t.merchant || '기타').replace(/\s*·.*$/, ''); bm[k] = (bm[k] || 0) + v; ba[t.acc] = (ba[t.acc] || 0) + v; }
     const top = Object.entries(bm).sort((a, b) => b[1] - a[1]).slice(0, 5), accs = Object.entries(ba).sort((a, b) => b[1] - a[1]);
-    return top.length ? `<h2>자주 쓴 곳</h2><div class="rank">${top.map(([k, v]) => `<button data-q="${esc(k)}"><span>${esc(k)}</span><b class="num">${wonK(v)}</b></button>`).join('')}</div>
-    <h2>계좌·카드별</h2><div class="rank">${accs.map(([k, v]) => `<div><span>${esc(acc(k)?.name || '기타')}</span><b class="num">${wonK(v)}</b></div>`).join('')}</div>` : ''; })()}
+    return top.length ? `<h2>${couple() ? '내가 ' : ''}자주 쓴 곳</h2><div class="rank">${top.map(([k, v]) => `<button data-q="${esc(k)}"><span>${esc(k)}</span><b class="num">${wonK(v)}</b></button>`).join('')}</div>
+    <h2>${couple() ? '내 ' : ''}계좌·카드별</h2><div class="rank">${accs.map(([k, v]) => `<div><span>${esc(acc(k)?.name || '기타')}</span><b class="num">${wonK(v)}</b></div>`).join('')}</div>` : ''; })()}
   ${cats.some(([k]) => cat(k).budget) ? `<h2>예산과 비교 <small>세로선은 예산</small></h2>${cats.filter(([k]) => cat(k).budget).map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:var(--t1)"></i><u style="left:${(c.budget / max) * 100}%"></u></span><b class="${v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('')}` : ''}
   <h2>지출 달력</h2>
   <div class="cal">${cal}</div>
   ${S.cycle.on ? '<div class="legend"><span><i style="background:var(--me)"></i>생리 기간</span><span><i style="background:var(--warn)"></i>PMS 예상</span></div>' : ''}
   ${S.cycle.on ? cycleInsight() : ''}
-  ${top.length ? `<h2>자주 쓴 곳</h2>${top.map(([n, v], i) => `<div class="cbar"><span style="grid-column:1/3">${i + 1}. ${esc(n)}</span><b>${won(v)}</b></div>`).join('')}` : ''}
+  ${couple() && top.length ? `<h2>둘이 자주 쓴 곳</h2>${top.map(([n, v], i) => `<div class="cbar"><span style="grid-column:1/3">${i + 1}. ${esc(n)}</span><b>${won(v)}</b></div>`).join('')}` : ''}
   <h2>아낀 돈</h2>
   <div class="kpis" style="grid-template-columns:repeat(2,minmax(0,1fr))">
     <div class="kpi"><span>지역화폐 인센티브</span><b>${won(localSaved(ym))}</b></div>
