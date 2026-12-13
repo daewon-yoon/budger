@@ -2861,7 +2861,7 @@ const canceled = (t) => t.canceledBy && S.txs.some((x) => x.id === t.canceledBy 
 function doParse() {
   const txt = $('#pText').value;
   const r = SmsParser.parseMessages(txt);
-  PARSED = r.map((p) => ({ p, tx: toTx(p), on: !isDup(p), dup: isDup(p) }));
+  PARSED = r.map((p) => ({ p, tx: toTx(p), on: !isDup(p) && !isAdNoti(p), dup: isDup(p) }));
   const out = $('#pOut');
   if (!PARSED.length) { out.innerHTML = `<div class="empty"><b>금액을 찾지 못했어요</b>문자 전체를 그대로 붙여넣어 주세요. 형식이 다르면 알려 주시면 맞춰 드릴게요.</div>`; return; }
   const catOpts = (sel, kind) => S.cats.filter((c) => c.kind === kind).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
@@ -2869,8 +2869,9 @@ function doParse() {
   <div class="sticky-act"><button class="btn primary block" data-act="parse-save">${PARSED.filter((x) => x.on).length}건 받은편지함에 넣기</button></div>`;
 }
 function saveParsed() {
-  const picked = PARSED.filter((x) => x.on);
-  addToInbox(picked.map((x) => x.tx), PARSE_SRC);
+  const picked = PARSED.filter((x) => x.on).map((x) => x.tx), gone = cancelPairs(picked);
+  if (gone) toast(`승인 취소된 결제 ${gone}건은 서로 지웠어요`);
+  addToInbox(picked, PARSE_SRC);
   PARSE_SRC = 'paste';
   sheetInbox();
 }
@@ -3838,7 +3839,7 @@ function nativeDrain() {
 }
 function ingestTexts(texts, src, label) {
   if (!texts.length) return 0;
-  const r = texts.flatMap((t) => { const lt = listCapture(typeof t === 'string' ? t : t.text); if (lt) return lt; if (typeof t === 'string') return SmsParser.parseMessages(t); const p = SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true }); return (p.length ? p : looseNoti(t)).map((x) => ({ ...x, maybe: !!t.maybe || !!x.maybe })); }).filter((x) => !(AD_NOTI.test(x.raw || '') && !cleanMerchant(x.merchant || '').trim())); // 가게 이름 없는 광고·이벤트 알림은 지출이 아님
+  const r = texts.flatMap((t) => { const lt = listCapture(typeof t === 'string' ? t : t.text); if (lt) return lt; if (typeof t === 'string') return SmsParser.parseMessages(t); const p = SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true }); return (p.length ? p : looseNoti(t)).map((x) => ({ ...x, maybe: !!t.maybe || !!x.maybe })); }).filter((x) => !isAdNoti(x)); // 가게 이름 없는 광고·이벤트 알림은 지출이 아님
   return ingestParsed(r, src, label);
 }
 /* 아이폰 단축어 '이미지에서 텍스트 추출'로 온 카드 이용내역 목록 캡처 → 카드사 화면 구조로 해석 (AI 없음) */
@@ -3849,6 +3850,7 @@ function listCapture(text) {
 }
 /* 폰 규칙이 결제 같다고 남겼는데 파서가 못 읽은 알림: 금액만 잡아 '확인할 거'로 (AI 안 씀) */
 const AD_NOTI = /\(광고\)|광고|이벤트|쿠폰|당첨|경품|프로모션|혜택|적립 ?예정/;
+const isAdNoti = (x) => AD_NOTI.test(x.raw || '') && !cleanMerchant(x.merchant || '').trim();
 function looseNoti(t) {
   const m = String(t.text || '').match(/[₩￦]\s?([\d,]+)|([\d,]{3,})\s*원/); const amt = m ? +(m[1] || m[2]).replace(/,/g, '') : 0; if (!amt) return [];
   const at = new Date(t.at || Date.now()), app = (String(t.text).match(/^\[([^\]\n]{1,20})\]/) || [])[1] || '';
@@ -3964,8 +3966,11 @@ function handleIncoming() {
   }
   if (tx) {
     const src = u.searchParams.get('src') === 'share' ? 'share' : 'shortcut';
-    const r = SmsParser.parseMessages(tx);
-    if (!r.length) { sheetPaste(tx, true); return; }
+    const r0 = SmsParser.parseMessages(tx);
+    if (!r0.length) { sheetPaste(tx, true); return; }
+    const fresh = r0.filter((x) => !isAdNoti(x)), ads = r0.length - fresh.length, r = fresh.filter((x) => !isDup(x)), dupN = fresh.length - r.length, gone = cancelPairs(r);
+    if (gone || ads || dupN) { save(false); render(); toast(gone ? `승인 취소된 결제 ${gone}건은 서로 지웠어요` : dupN ? `이미 있는 기록 ${dupN}건은 또 넣지 않았어요` : '광고·이벤트 알림이라 장부에 넣지 않았어요'); }
+    if (!r.length) return;
     const list = r.map(toTx); const dups = r.map(isDup);
     addToInbox(list, src);
     const small = S.autoRules?.small !== false ? list.filter((t, i) => t.t === 'spend' && t.amt <= 10000 && r[i].confidence >= 0.8 && !dups[i]) : [];
