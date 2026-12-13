@@ -2768,7 +2768,7 @@ function sheetInbox() {
           <span class="iact"><button class="btn" data-ibno="${t.id}" aria-label="버리기">${ic('x', 's')}</button><button class="btn primary" data-ibok="${t.id}" aria-label="확인">${ic('check', 's')}</button></span>
         </div></div>`;
     }).join('') || '<div class="empty"><b>모두 확인했어요</b>새 문자를 붙여넣거나 공유하면 여기로 와요.</div>'}</div>
-    ${list.length > 1 ? `<div class="sticky-act"><button class="btn primary block" data-act="ib-all">전부 확인 (${list.length})</button></div>` : ''}`);
+    ${list.filter((t) => (t.merchant || '').trim()).length > 1 ? `<div class="sticky-act"><button class="btn primary block" data-act="ib-all">${list.some((t) => !(t.merchant || '').trim()) ? '가게 있는 것만 ' : '전부 '}확인 (${list.filter((t) => (t.merchant || '').trim()).length})</button></div>` : ''}`);
   bindSwipes();
 }
 function bindSwipes() {
@@ -3557,7 +3557,7 @@ document.addEventListener('click', async (e) => {
   if (d.type) { UI.type = d.type; render(); return; }
   if (d.tx) { if (d.partner) viewPartnerTx(d.tx); else sheetTx(S.txs.find((t) => t.id === d.tx)); return; }
   if (d.mode) { S.me.mode = d.mode; S.me.updated = Date.now(); save(); render(); return; }
-  if (d.ttype) { readTx(); F.t = d.ttype; F.cat = ''; if (d.ttype === 'charge') { F.to = S.accs.find((a) => a.kind === 'local')?.id || ''; F.acc = S.accs.find((a) => a.kind === 'bank')?.id; } drawTxSheetKeepFocus(); return; }
+  if (d.ttype) { readTx(); F.t = d.ttype; F.cat = ''; if (d.ttype === 'charge') { F.to = S.accs.find((a) => a.kind === 'local')?.id || ''; F.acc = S.accs.find((a) => a.kind === 'bank')?.id; } if (d.ttype === 'xfer' && acc(F.acc)?.kind !== 'bank') { const b = liveAccs().filter((a) => a.kind === 'bank'); F.acc = (b.find((a) => a.owner === 'me') || b[0])?.id || F.acc; if (F.to === F.acc) F.to = ''; } drawTxSheetKeepFocus(); return; }
   if (d.cat) { readTx(); F.cat = d.cat; drawTxSheetKeepFocus(); return; }
   if (d.acc2) { readTx(); F.acc = d.acc2; if (!F._shareTouched) F.forUs = acc(d.acc2)?.owner === 'us'; drawTxSheetKeepFocus(); return; }
   if (d.share) { readTx(); F.share = d.share; F._shareTouched = true; drawTxSheetKeepFocus(); return; }
@@ -3767,7 +3767,7 @@ document.addEventListener('click', async (e) => {
     case 'wish-buy': { const w = S.wish.find((x) => x.id === d.id); w.state = 'buy'; save(false); closeSheet(); setTimeout(() => { sheetTx(null); F.merchant = w.name; F.amt = w.amt; F.cat = 'shop'; drawTxSheet(); }, 300); break; }
     case 'budget': sheetBudget(); break;
     case 'inbox': sheetInbox(); break;
-    case 'ib-all': { const l = inboxTx(); confirmMany(l, `${l.length}건 모두 확인했어요`); closeSheet(); break; }
+    case 'ib-all': { const l = inboxTx().filter((t) => (t.merchant || '').trim()); confirmMany(l, `${l.length}건 모두 확인했어요`); closeSheet(); break; }
     case 'recur': sheetRecur(); break;
     case 'recur-new': closeSheet(); setTimeout(() => { sheetTx(null); F.repeat = true; drawTxSheet(); }, 300); break;
     case 'budget-save': S.budget = parseInt($('#bAll').value.replace(/[^\d]/g, ''), 10) || 0; $$('[data-bcat]').forEach((i) => { cat(i.dataset.bcat).budget = parseInt(i.value.replace(/[^\d]/g, ''), 10) || 0; }); save(false); closeSheet(); render(); break;
@@ -3838,7 +3838,7 @@ function nativeDrain() {
 }
 function ingestTexts(texts, src, label) {
   if (!texts.length) return 0;
-  const r = texts.flatMap((t) => { const lt = listCapture(typeof t === 'string' ? t : t.text); if (lt) return lt; if (typeof t === 'string') return SmsParser.parseMessages(t); const p = SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true }); return (p.length ? p : looseNoti(t)).map((x) => ({ ...x, maybe: !!t.maybe || !!x.maybe })); });
+  const r = texts.flatMap((t) => { const lt = listCapture(typeof t === 'string' ? t : t.text); if (lt) return lt; if (typeof t === 'string') return SmsParser.parseMessages(t); const p = SmsParser.parseMessages(t.text, t.at ? new Date(t.at) : new Date(), { push: true }); return (p.length ? p : looseNoti(t)).map((x) => ({ ...x, maybe: !!t.maybe || !!x.maybe })); }).filter((x) => !(AD_NOTI.test(x.raw || '') && !cleanMerchant(x.merchant || '').trim())); // 가게 이름 없는 광고·이벤트 알림은 지출이 아님
   return ingestParsed(r, src, label);
 }
 /* 아이폰 단축어 '이미지에서 텍스트 추출'로 온 카드 이용내역 목록 캡처 → 카드사 화면 구조로 해석 (AI 없음) */
@@ -3848,6 +3848,7 @@ function listCapture(text) {
   return sp.rows.filter((x) => !x.canceled && x.amt > 0).map((x) => ({ t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, issuer: sp.issuer || '', local: false, app: '', wallet: '', install: x.inst || 0, card4: '', appr: '', raw: '', confidence: sp.complete && !x.dateGuess ? 0.9 : 0.6, maybe: !sp.complete }));
 }
 /* 폰 규칙이 결제 같다고 남겼는데 파서가 못 읽은 알림: 금액만 잡아 '확인할 거'로 (AI 안 씀) */
+const AD_NOTI = /\(광고\)|광고|이벤트|쿠폰|당첨|경품|프로모션|혜택|적립 ?예정/;
 function looseNoti(t) {
   const m = String(t.text || '').match(/[₩￦]\s?([\d,]+)|([\d,]{3,})\s*원/); const amt = m ? +(m[1] || m[2]).replace(/,/g, '') : 0; if (!amt) return [];
   const at = new Date(t.at || Date.now()), app = (String(t.text).match(/^\[([^\]\n]{1,20})\]/) || [])[1] || '';
@@ -3868,6 +3869,21 @@ function cumGaps() {
   }
   return out;
 }
+/* 승인 → 승인취소(같은 가게·같은 금액, 45일 안)는 짝을 지어 둘 다 지운다. 짝이 이미 장부·받은편지함에 있으면 그 기록을 지운다 */
+function cancelPairs(fresh) {
+  const key = (m) => cleanMerchant(m || '').replace(/\s+/g, ''), dn = (d) => Date.parse(d + 'T00:00:00') / 864e5;
+  const fits = (s, x) => s.t === 'spend' && s.amt === x.amt && key(s.merchant) === key(x.merchant) && dn(s.date) <= dn(x.date) && dn(x.date) - dn(s.date) <= 45 && !(s.issuer && x.issuer && s.issuer !== x.issuer);
+  const drop = new Set(); let n = 0;
+  for (const x of fresh) {
+    if (x.t !== 'refund' || !x.amt || !key(x.merchant) || drop.has(x)) continue;
+    const f = fresh.find((s) => s !== x && !drop.has(s) && fits(s, x));
+    if (f) { drop.add(f); drop.add(x); n++; continue; }
+    const old = [...inboxTx(), ...myTx()].filter((s) => fits(s, x)).sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')))[0];
+    if (old) { old.deleted = true; old.updated = Date.now(); drop.add(x); n++; }
+  }
+  for (let i = fresh.length - 1; i >= 0; i--) if (drop.has(fresh[i])) fresh.splice(i, 1);
+  return n;
+}
 function ingestParsed(r, src, label) { if (!r.length) return 0; noteCum(r); // 중복으로 빠지는 알림의 누적도 기억
   // 같은 결제가 카드사 앱과 지갑(삼성 월렛 등)에서 둘 다 오면 하나로: 카드사 쪽을 남기고, 먼저 들어온 지갑 기록은 카드 정보로 고친다
   r.sort((a, b) => (a.wallet ? 1 : 0) - (b.wallet ? 1 : 0));
@@ -3877,8 +3893,10 @@ function ingestParsed(r, src, label) { if (!r.length) return 0; noteCum(r); // �
     if (d) { if (!x.wallet && d.wallet && x.issuer) { d.acc = accForIssuer(x); d.wallet = ''; d.issuer = x.issuer; d.updated = Date.now(); fixed++; } continue; }
     fresh.push(x); pool.push({ ...x, merchant: cleanMerchant(x.merchant) });
   }
-  if (fixed) save(false);
-  if (!fresh.length) { if (fixed) render(); return 0; }
+  const gone = cancelPairs(fresh);
+  if (fixed || gone) save(false);
+  if (gone) toast(`승인 취소된 결제 ${gone}건은 서로 지웠어요`);
+  if (!fresh.length) { if (fixed || gone) render(); return 0; }
   const list = fresh.map(toTx); addToInbox(list, src); placeLearn(list); // 버저로 물어본 자리 = 실제 결제한 가게
   const small = S.autoRules?.small !== false ? list.filter((t, i) => t.t === 'spend' && t.amt <= 10000 && fresh[i].confidence >= 0.8 && !fresh[i].maybe) : [];
   if (small.length) confirmMany(small, `${small.length}건 바로 반영했어요`);
