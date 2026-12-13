@@ -1677,6 +1677,7 @@ function viewSet() {
     <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 생활비<small>${S.budget ? won(S.budget) : '정하지 않음'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="pin">${ic('lock')}<span class="t">앱 잠금<small>${S.pin ? '켜짐 · 숫자 4자리' : '꺼짐'}</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="link">${ic('link')}<span class="t">계좌·카드 연결<small>${(S.links || []).length ? S.links.map((l) => esc(l.name)).join(', ') : '은행·카드사에서 바로 가져오기'}</small></span>${ic('right', 's')}</button>
+    <button class="li" data-act="shot">${ic('camera')}<span class="t">캡처·사진으로 채우기<small>카드·은행 앱 거래내역 캡처를 여러 장 한 번에</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 가져오기<small>엑셀·CSV 파일로 지난 기록을 한 번에</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="csv">${ic('share')}<span class="t">CSV로 내보내기<small>엑셀·구글 시트에서 열려요</small></span></button>
   </div>
@@ -1774,7 +1775,7 @@ function makeSample() {
 /* ───── 기록 채워 넣기: 웹앱은 문자를 직접 못 읽으니, 한 번에 옮겨 오고 앞으로는 공유·단축어로 ───── */
 /* 채워 넣기: 폰에서 제일 익숙한 '캡처' 하나만 크게. 나머지 방법은 '다른 방법' 한 줄 뒤로 */
 function fillInHTML() {
-  return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. ${aiUrl() ? '버저 AI가 캡처를 읽고, 안 되면 이 폰 안에서 읽어요.' : '글자는 이 폰 안에서 읽어요.'}</p>
+  return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. ${aiUrl() ? '글자는 먼저 이 폰 안에서 읽고, 화면 합계와 안 맞을 때만 버저 AI가 한 번 더 봐요.' : '글자는 이 폰 안에서 읽어요.'}</p>
     <button class="btn primary block fill-shot" data-act="shot">${ic('phone', 's')}캡처로 채우기</button>
     <button class="fill-more" data-act="fill-more">다른 방법</button></section>`;
 }
@@ -1986,7 +1987,7 @@ function sheetPay(pre) {
   if (pre) { PY.amt = String(pre.amt || ''); if (pre.place) { PY.place = pre.place; PY.guessed = false; } }
   const n = completeness().missing;
   openSheet(`<div class="paysheet">
-    <div class="pay-top"><button class="pt" data-act="badger">${ic('msg', 's')}묻기</button><button class="pt" data-act="feed">${ic('plus', 's')}적기</button>${n ? `<button class="pt on" data-act="todo">확인 <b class="num">${n}</b></button>` : ''}</div>
+    <div class="pay-top"><button class="pt" data-act="badger">${ic('msg', 's')}묻기</button><button class="pt" data-act="feed">${ic('plus', 's')}적기</button><button class="pt" data-act="shot">${ic('camera', 's')}캡처</button>${n ? `<button class="pt on" data-act="todo">확인 <b class="num">${n}</b></button>` : ''}</div>
     <p class="pay-amt" id="payAmt" aria-live="polite"><span class="num">${PY.amt ? Number(PY.amt).toLocaleString('ko-KR') : '0'}</span><small>원</small></p>
     ${PY.guessed && g.why ? `<p class="pay-guess" id="payGuess">${esc(g.why)}</p>` : ''}
     <div class="near-row"><button class="nchip nearb" data-act="pay-near">${ic('near', 's')}근처 가게</button><div id="nearOut" class="near-out"></div></div>
