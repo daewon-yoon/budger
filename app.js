@@ -2096,13 +2096,36 @@ function sheetShot(accId) {
   const def = (accId && acc(accId)) || S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0];
   openSheet(`<h3 id="sheetTitle" class="bigtitle">캡처·사진으로<br>채우기</h3>
     <p class="muted">다른 앱의 거래내역 캡처, 영수증 사진 여러 장을 한 번에 골라요. 글자는 먼저 이 폰 안에서 읽고, 화면 합계와 안 맞을 때만 캡처를 버저 AI로 보내요(보낸 기록은 내 데이터 지키기에).</p>
-    <label class="imp-file"><input type="file" id="shotFile" accept="image/*" multiple>${ic('plus', 's')} 캡처·사진 고르기</label>
+    <label class="imp-file"><input type="file" id="shotFile" accept="image/*" ${oldApk() ? '' : 'multiple'}>${ic('plus', 's')} 캡처·사진 고르기</label>
     <h2>어느 계좌·카드 내역인가요?</h2>
     <div class="chips" role="group" aria-label="계좌">${liveAccs().map((a) => `<button class="chip" data-impacc="${a.id}" aria-pressed="${a.id === def?.id}">${esc(a.name)}</button>`).join('')}</div>
     <div id="impOut"></div>
     ${window.BudgerNative && typeof window.BudgerNative.ocr === 'function' ? '' : '<p class="small muted">처음 한 번은 글자 인식 파일(약 9MB)을 받아요. 와이파이에서 하면 좋아요.</p>'}`);
   sheet.dataset.impacc = def?.id || '';
-  $('#shotFile').addEventListener('change', (e) => readShots([...e.target.files]));
+  watchPick($('#shotFile'), (files) => readShots(files));
+}
+/* 안드로이드 앱 14 전 빌드는 '여러 장 고르기' 결과를 웹으로 못 넘겨서(고른 뒤 아무 일 없음) 한 장씩 고르게 한다 */
+function apkVer() { const m = navigator.userAgent.match(/BudgerApp\/(\d+)/); return m ? +m[1] : 0; }
+function oldApk() { const v = apkVer(); return v > 0 && v < 14; }
+/* 사진을 골랐는데 앱으로 안 넘어오면(고르기 창은 닫혔는데 change가 안 옴) 조용히 끝내지 말고 화면에 알린다 */
+function watchPick(inp, onFiles) {
+  let waiting = false, t = 0;
+  inp.addEventListener('click', () => { waiting = true; const out = $('#impOut'); if (out) out.innerHTML = ''; });
+  inp.addEventListener('change', (e) => { waiting = false; clearTimeout(t); const f = [...e.target.files]; e.target.value = ''; if (f.length) onFiles(f); else noPick(); });
+  const back = () => { if (!waiting || document.visibilityState === 'hidden') return; clearTimeout(t); t = setTimeout(() => { if (waiting) { waiting = false; noPick(); } }, 2500); };
+  window.addEventListener('focus', back); document.addEventListener('visibilitychange', back);
+}
+function noPick() {
+  const out = $('#impOut'); if (!out) return;
+  const v = apkVer();
+  out.innerHTML = `<p class="result">고른 사진이 넘어오지 않았어요.${v ? ` 지금 앱은 ${v}번 빌드예요.` : ''} ${oldApk() ? '이 빌드는 사진을 넘기지 못하는 문제가 있어요. 새 앱으로 바꾸기 전까지는 한 장씩 고르거나 크롬에서 mybudger.vercel.app 을 열어 올려 주세요.' : '사진첩 대신 파일 앱에서 골라 보거나, 크롬에서 mybudger.vercel.app 을 열어 올려 주세요.'}</p>`;
+}
+/* 캡처 읽다 멈춘 이유를 그대로 보여 준다 (예전엔 무슨 오류든 '글자 인식 파일' 문구 하나였음) */
+function shotErrMsg(e, file) {
+  const s = e instanceof Event ? 'load' : String((e && (e.name + ' ' + e.message)) || e);
+  if (s === 'load' || /network|fetch|load|importScripts|NetworkError/i.test(s)) return '글자 인식 파일을 못 받았어요. 인터넷 연결을 확인하고 다시 골라 주세요.';
+  if (/decode|InvalidState|bitmap|image/i.test(s)) return `이 사진을 열지 못했어요${file && file.type ? ` (${esc(file.type)})` : ''}. 화면 캡처(PNG·JPG)로 골라 주세요.`;
+  return `캡처를 읽다 멈췄어요: ${esc(s.slice(0, 120))}`;
 }
 /* 기기 안 글자 인식: 안드로이드 앱이면 폰의 ML Kit(한국어), 아니면 tesseract.js(한국어+영어). 둘 다 무료, 사진은 폰 밖으로 안 나감 */
 const NOCR = {};
@@ -2161,7 +2184,7 @@ async function readShots(files) {
       const recs = smsLike && sms.length >= ocr.length ? sms.map((p) => ({ date: p.date, time: p.time || '', t: p.t, amt: p.amt, merchant: p.merchant || '', memo: '' })) : ocr;
       all.push(...recs); if (recs.length) SHOT.push({ total: 0, count: 0, rows: recs.length, sum: 0, more: false, canceled: 0, local: true, unverified: true });
     }
-  } catch (e) { out.innerHTML = '<p class="result">글자 인식 파일을 못 받았어요. 인터넷 연결을 확인하고 다시 골라 주세요.</p>'; return; }
+  } catch (e) { out.innerHTML = `<p class="result">${shotErrMsg(e, files[0])}</p>`; return; }
   if (!all.length) { out.innerHTML = '<p class="result">금액을 못 찾았어요. 날짜와 금액이 보이게 캡처해 주세요.</p>'; return; }
   S.shotStat ||= { local: 0, ai: 0 }; S.shotStat.local += viaLocal; S.shotStat.ai += viaAi; save(false);
   previewRecords(all);
