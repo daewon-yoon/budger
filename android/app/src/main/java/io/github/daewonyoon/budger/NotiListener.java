@@ -19,6 +19,8 @@ public class NotiListener extends NotificationListenerService {
         catch (Exception e) { return ""; }
     }
 
+    @Override public void onListenerConnected() { Inbox.seen(this, false); }
+
     @Override
     public void onNotificationPosted(StatusBarNotification sbn) {
         if (sbn == null) return;
@@ -36,8 +38,13 @@ public class NotiListener extends NotificationListenerService {
         // 모든 앱 알림을 폰 안 규칙으로 1차 분류 → 결제 아니면 여기서 버림(저장·전송 없음)
         String label = appLabel(sbn);
         int grade = Fin.route(pkg, label, tt, tx);
-        if (grade == Fin.DROP) return;
         String body = ((tt.isEmpty() ? "" : tt + "\n") + tx).trim();
+        Inbox.seen(this, grade != Fin.DROP);
+        if (grade == Fin.DROP) {
+            // 금액이 있는데 버린 알림만 점검용으로 하루 보관 (이 폰 안, 앱 이름 포함)
+            if (Fin.hasAmount(tt + " " + tx)) Inbox.dropped(this, (label != null && !label.isEmpty() ? "[" + label + "]\n" : "") + body, grade);
+            return;
+        }
         // 앱 이름을 첫 줄에: 카드사를 알아보고(하나Pay → 하나), 지갑(삼성 월렛)은 카드사 모름으로 둔다
         String s = (label != null && !label.isEmpty() ? "[" + label + "]\n" : "") + body;
         Inbox.add(this, s, grade == Fin.PAY ? "noti" : "noti-maybe");

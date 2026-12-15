@@ -79,6 +79,8 @@ final class Fin {
         return sc >= 7 ? PAY : sc >= 4 ? MAYBE : DROP;
     }
 
+    static boolean hasAmount(String t) { return t != null && AMT.matcher(t).find(); }
+
     static boolean isMoney(String t) {
         if (t == null) return false;
         String s = t.replace('\n', ' ');

@@ -1289,7 +1289,7 @@ function viewBook() {
   const pk = peekLine();
   const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc${pk.big ? ' pk2' : ''}" ${todo ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="pk-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="pk-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
   const srch = UI.srch ? `<label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label>` : '';
-  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${scope}${bookHero()}${why}${todo}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${scope}${bookHero()}${why}${apkUpdRow()}${todo}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
   let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym || (t.date >= p.start && t.date <= p.end && UI.ym === ymOf(today())));
   arr = [...new Map(arr.map((t) => [t.id, t])).values()];
   if (UI.srch && UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = arr.filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
@@ -1300,7 +1300,7 @@ function viewBook() {
     + Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length && (UI.q || UI.ym !== ymOf(T)) ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  return `${scope}${mv}${bookHero()}${why}${dedBar()}${todo}${gapRow}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
+  return `${scope}${mv}${bookHero()}${why}${dedBar()}${apkUpdRow()}${todo}${gapRow}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
 }
 /* 12월 ▾ = 같은 자리에 달력 (한눈에 대신) */
 function bookCal() {
@@ -2107,6 +2107,47 @@ function sheetShot(accId) {
 /* 안드로이드 앱 14 전 빌드는 '여러 장 고르기' 결과를 웹으로 못 넘겨서(고른 뒤 아무 일 없음) 한 장씩 고르게 한다 */
 function apkVer() { const m = navigator.userAgent.match(/BudgerApp\/(\d+)/); return m ? +m[1] : 0; }
 function oldApk() { const v = apkVer(); return v > 0 && v < 14; }
+/* 안드로이드 앱 최신 빌드 번호 (GitHub 릴리스 android-N, 하루 한 번만 묻는다). Play 테스트 앱은 자동으로 안 올라가서 옛 빌드에 머물 수 있다 */
+const APK_DIRECT = 'https://github.com/daewon-yoon/budger/releases/latest/download/budger.apk';
+function apkLatest() {
+  const c = S.apkLatest; if (c && Date.now() - c.at < 864e5) return c.n || 0;
+  S.apkLatest = { n: c?.n || 0, at: Date.now() };
+  fetch('https://api.github.com/repos/daewon-yoon/budger/releases/latest').then((r) => r.json()).then((j) => { const n = +String(j.tag_name || '').replace(/\D/g, ''); if (n) { S.apkLatest = { n, at: Date.now() }; save(false); if (UI.tab === 'book') render(); } }).catch(() => {});
+  return c?.n || 0;
+}
+function apkStale() { const v = apkVer(); if (!v) return false; const L = apkLatest(); return v < 14 || (L && v < L); }
+function apkUpdRow() { if (!apkStale()) return ''; const v = apkVer(), L = S.apkLatest?.n || 0;
+  return `<button class="todo-row" data-act="apk-update"><span class="tile dsh">${ic('refresh')}</span><span class="tn"><b>앱을 새로 받아 주세요</b><small>지금 ${v}번 빌드${L ? ` · 최신 ${L}번` : ''} · 사진 올리기·결제 알림 인식이 고쳐졌어요</small></span>${ic('right', 's')}</button>`; }
+function sheetApkUpdate() {
+  const v = apkVer(), L = S.apkLatest?.n || 0;
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">앱 새로 받기</h3>
+    <p class="muted">지금 앱은 ${v}번 빌드예요${L ? `, 최신은 ${L}번이에요` : ''}. 예전 빌드는 사진이 앱으로 안 넘어오고, 카드사 앱 몇 곳의 결제 알림만 읽어요.</p>
+    <ol class="steps">
+      <li><b>먼저 백업</b>: 아래 버튼으로 모든 기록을 복사해 둬요. 앱을 지우면 이 폰의 기록도 같이 지워지거든요.</li>
+      <li><b>새 앱 받기</b>를 눌러 설치해요. "업데이트할 수 없어요"가 뜨면 지금 앱(Play에서 받은 앱)을 지우고 다시 설치해요.</li>
+      <li>새 앱을 열고 <b>설정 › 백업과 복원</b>에 붙여 넣어요. 알림 읽기도 다시 켜 주세요.</li>
+    </ol>
+    <button class="btn block" data-act="backup-copy">${ic('copy', 's')}1. 전체 백업 복사</button>
+    <a class="btn primary block" style="margin-top:10px" href="${APK_DIRECT}" target="_blank" rel="noopener">2. 새 앱 받기 (APK)</a>
+    <p class="small muted" style="margin-top:10px">짝꿍과 공유한 항목은 다시 연결하면 돌아와요. 나만 보는 항목은 백업으로만 옮겨져요.</p>`);
+}
+/* 알림 점검 (새 앱만): 알림 읽기가 살아 있는지 + 금액은 있는데 결제로 안 본 알림(이 폰에 하루만) */
+function sheetNotiCheck() {
+  const pm = nativePerms(), B = window.BudgerNative || {};
+  const ago = (ms) => { if (!ms) return '아직 없음'; const m = Math.round((Date.now() - ms) / 60000); return m < 1 ? '방금' : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`; };
+  let drops = []; try { drops = typeof B.drops === 'function' ? JSON.parse(B.drops() || '[]') : null; } catch (e) { drops = []; }
+  UI.drops = drops || [];
+  openSheet(`<h3 id="sheetTitle">알림 점검</h3>
+    <div class="list">
+      <div class="li"><span class="t">알림 읽기<small>${pm.noti ? '켜짐' : '꺼짐 — 아래 버튼으로 켜 주세요'}</small></span></div>
+      ${drops ? `<div class="li"><span class="t">마지막으로 본 알림<small>${ago(pm.seen)}</small></span></div><div class="li"><span class="t">마지막 결제 알림<small>${ago(pm.pay)}</small></span></div>` : ''}
+    </div>
+    ${pm.noti ? '' : `<button class="btn primary block" data-act="nat-noti">알림 읽기 켜기</button>`}
+    ${drops == null ? `<p class="result">이 앱은 예전 빌드라 점검을 못 해요. 새 앱을 받아 주세요.</p><button class="btn primary block" data-act="apk-update">앱 새로 받기</button>`
+      : `<h2>금액은 있는데 결제로 안 본 알림 <small class="muted">(이 폰에만 하루)</small></h2>
+      ${drops.length ? `<div class="list">${drops.slice().reverse().map((d, i) => `<div class="li"><span class="t" style="white-space:pre-line">${esc(String(d.text).slice(0, 140))}<small>${ago(d.at)}</small></span><button class="btn" data-dropok="${drops.length - 1 - i}">결제예요</button></div>`).join('')}</div>
+        <p class="small muted">'결제예요'를 누르면 장부의 확인할 거로 들어가요.</p>` : '<p class="small muted">없어요. 결제했는데 안 들어왔다면, 그 알림이 금액(원)을 안 보여 주는 형식일 수 있어요. 알림을 캡처해서 의견으로 보내 주세요.</p>'}`}`);
+}
 /* 사진을 골랐는데 앱으로 안 넘어오면(고르기 창은 닫혔는데 change가 안 옴) 조용히 끝내지 말고 화면에 알린다 */
 function watchPick(inp, onFiles) {
   let waiting = false, t = 0;
@@ -3012,7 +3053,12 @@ async function sheetBundle() {
   $('#bCopy').onclick = () => copy(code);
   $('#bShare').onclick = () => shareText(code);
 }
-async function copy(s) { try { await navigator.clipboard.writeText(s); toast('복사했어요'); } catch (e) { toast('복사가 막혔어요. 길게 눌러 직접 복사해 주세요'); } }
+async function copy(s) {
+  try { await navigator.clipboard.writeText(s); toast('복사했어요'); return; } catch (e) {}
+  // 앱(웹뷰)에서 막히면 예전 방식으로
+  try { const ta = document.createElement('textarea'); ta.value = s; ta.setAttribute('readonly', ''); ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0'; document.body.appendChild(ta); ta.select(); const ok = document.execCommand('copy'); ta.remove(); if (ok) { toast('복사했어요'); return; } } catch (e) {}
+  toast('복사가 막혔어요. 길게 눌러 직접 복사해 주세요');
+}
 async function shareText(s, url) {
   if (navigator.share) { try { await navigator.share(url ? { url, text: s } : { text: s }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   copy(url || s);
@@ -3202,6 +3248,7 @@ function sheetAuto() {
     <div class="note"><div class="ic">${ic('phone')}</div><div><b>왜 '전부 자동 스캔'은 안 되나요?</b><p>아이폰은 어떤 앱도 문자를 읽을 수 없게 막혀 있고, 안드로이드도 웹앱(브라우저)에는 문자 권한이 없어요. 그래서 아래 방법으로 탭 한두 번에 기록되게 했어요.</p></div></div>
     ${NATIVE() ? (() => { const pm = nativePerms(); return `<h2>이 폰 자동 기록</h2><div class="list">
       <button class="li" data-act="nat-noti">${ic(pm.noti ? 'check' : 'msg')}<span class="t">결제 알림 읽기 (모든 카드·페이·은행 앱, 문자 포함)<small>${pm.noti ? '켜짐 · 결제 아닌 알림은 폰에서 바로 버려요' : '꺼짐 · 눌러서 허용'}</small></span>${ic('right', 's')}</button></div>
+      <button class="li" data-act="noti-check">${ic('search')}<span class="t">알림 점검<small>결제했는데 안 들어왔을 때</small></span>${ic('right', 's')}</button>
       <p class="small muted">결제·입출금 알림과 문자만 골라 이 폰 안에서 장부로 옮겨요. 다른 문자는 읽어도 저장하거나 보내지 않아요.</p>`; })()
     : /android/i.test(navigator.userAgent) ? `<h2>안드로이드 완전 자동</h2><p class="small muted">자동 기록 앱을 깔면 카드·은행 문자와 알림이 저절로 들어와요. 지금은 비공개 테스트라 테스터 목록에 있는 구글 계정만 받을 수 있어요.</p><a class="btn primary block" href="${APK_URL}" rel="noopener">Play에서 테스트 참여하기</a>` : ''}
     <h2>안드로이드 (앱 없이)</h2>
@@ -3562,6 +3609,7 @@ document.addEventListener('click', async (e) => {
   if (d.famdel != null) { const p = S.family[+d.famdel]; if (p && confirm(`${p.name} 지울까요?`)) { S.family.splice(+d.famdel, 1); save(false); sheetFamily($('[data-act=fam-add]')?.dataset.from); } return; }
   if (d.memotag) { const m = $('#fMemo'); if (!m) return; const parts = m.value.split('·').map((x) => x.trim()).filter(Boolean), k = parts.indexOf(d.memotag); if (k >= 0) parts.splice(k, 1); else parts.push(d.memotag); m.value = parts.join(' · '); el.setAttribute('aria-pressed', String(k < 0)); return; }
   if (d.taxcheck) { e.stopPropagation(); e.preventDefault(); const t = S.txs.find((x) => x.id === d.taxcheck); if (t) { const m = GGBBiz.classifyExpense(t, acc(t.acc), GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); const txt = `${t.date} ${t.merchant || ''} ${won(t.amt)} · ${acc(t.acc)?.name || ''}\n메모: ${m ? m.line : ''}\n확인할 것: 이 지출의 사업 관련 비율과 증빙\n(${GGBTax.RULES.year}년 귀속 규칙 기준 일반 정보)`; navigator.clipboard?.writeText(txt).then(() => toast('요약을 복사했어요'), () => toast('복사하지 못했어요')); } return; }
+  if (d.dropok != null) { const x = (UI.drops || [])[+d.dropok]; if (!x) return; const n = ingestTexts([{ text: x.text, at: x.at, maybe: true }], 'android', '알림'); el.disabled = true; el.textContent = n ? '넣었어요' : '못 읽었어요'; return; }
   if (d.pnear != null) { const n = (PY && PY.near || [])[+d.pnear]; if (!n) return; const on = PY.merchant !== n.name; PY.merchant = on ? n.name : ''; PY.place = on ? n.place : ''; $$('[data-pnear]').forEach((b) => b.setAttribute('aria-pressed', String(on && b === el))); $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pplace === PY.place))); payRender(); return; }
   if (d.pplace) { PY.place = PY.place === d.pplace ? '' : d.pplace; PY.merchant = ''; $$('[data-pnear]').forEach((b) => b.setAttribute('aria-pressed', 'false')); PY.guessed = false; const gh = $('#payGuess'); if (gh) gh.hidden = true; $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pplace === PY.place))); payRender(); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
@@ -3796,6 +3844,8 @@ document.addEventListener('click', async (e) => {
     case 'recur-new': closeSheet(); setTimeout(() => { sheetTx(null); F.repeat = true; drawTxSheet(); }, 300); break;
     case 'budget-save': S.budget = parseInt($('#bAll').value.replace(/[^\d]/g, ''), 10) || 0; $$('[data-bcat]').forEach((i) => { cat(i.dataset.bcat).budget = parseInt(i.value.replace(/[^\d]/g, ''), 10) || 0; }); save(false); closeSheet(); render(); break;
     case 'fill-more': sheetFillMore(); break;
+    case 'apk-update': sheetApkUpdate(); break;
+    case 'noti-check': sheetNotiCheck(); break;
     case 'nat-noti': try { window.BudgerNative.openNotiSettings(); } catch (e) {} break;
     case 'auto': if (NATIVE()) { sheetAuto(); break; } if (!isStandalone() && !S.installed && (S.instAsk || 0) < 3 && !S.instAuto) { S.instAuto = true; save(false); closeSheet(); instAsk('문자 자동 기록은 홈 화면에 둔 앱에서만 돼요.'); break; } sheetAuto(); break;
     case 'auto-toggle': S.autoSave = !S.autoSave; el.setAttribute('aria-checked', S.autoSave); save(false); break;

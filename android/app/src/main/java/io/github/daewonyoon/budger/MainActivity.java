@@ -216,6 +216,8 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject();
                 o.put("noti", notiOn());
                 o.put("waiting", Inbox.size(MainActivity.this));
+                o.put("seen", Inbox.seenAt(MainActivity.this, "seen"));
+                o.put("pay", Inbox.seenAt(MainActivity.this, "pay"));
                 return o.toString();
             } catch (Exception e) { return "{}"; }
         }
@@ -266,6 +268,8 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> { try { startActivity(Intent.createChooser(s, "내보내기")); } catch (Exception ignored) {} });
             } catch (Exception ignored) {}
         }
+        @JavascriptInterface public String drops() { return ours() ? Inbox.drops(MainActivity.this) : "[]"; }
+        @JavascriptInterface public void clearDrops() { if (ours()) Inbox.clearDrops(MainActivity.this); }
         @JavascriptInterface public void openNotiSettings() {
             if (!ours()) return;
             runOnUiThread(MainActivity.this::askNoti);
