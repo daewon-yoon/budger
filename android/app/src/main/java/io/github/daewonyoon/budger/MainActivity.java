@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
                 return android.view.WindowInsets.CONSUMED;
             });
         }
+        if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true); // 디버그 빌드만: 에뮬레이터 점검용
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
