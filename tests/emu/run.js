@@ -68,6 +68,8 @@ let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass,
   // 재설계 화면(v86~)
   try { page = await require('../basic-steps.js')(page, shot, step, sleep); } catch (e) { step('기본 기능 점검 실행', false, String(e).slice(0, 300)); }
   try { page = await require('../redesign-steps.js')(page, shot, step, sleep, async () => { await page.evaluate(() => location.reload()); await sleep(6000); page = await wv.page(); return page; }); } catch (e) { step('재설계 점검 실행', false, String(e).slice(0, 300)); }
+  // 버저 센서 층 실험(숨은 스위치)
+  try { R.exp = await require('./exp.js')(page, sh, step, sleep, PKG); } catch (e) { step('실험 점검 실행', false, String(e).slice(0, 300)); }
   R.txs = await txs().catch(() => []);
   fs.writeFileSync('out/result.json', JSON.stringify(R, null, 1));
   await device.close();

@@ -175,6 +175,8 @@ public class MainActivity extends Activity {
 
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         if (code == 10) { if (smsOn()) backfillSms(); return; }
+        if (code == 21) { if (Exp.has(this, android.Manifest.permission.ACCESS_FINE_LOCATION) && android.os.Build.VERSION.SDK_INT >= 29 && !Exp.has(this, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 22); return; }
+        if (code == 22) return;
         if (code == 8 && geoCb != null) {
             boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
             geoCb.invoke(geoOrigin, ok, false);
@@ -310,6 +312,20 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void askSms() { if (ours()) runOnUiThread(MainActivity.this::askSms); }
         @JavascriptInterface public String drops() { return ours() ? Inbox.drops(MainActivity.this) : "[]"; }
         @JavascriptInterface public void clearDrops() { if (ours()) Inbox.clearDrops(MainActivity.this); }
+        /* 숨은 실험 스위치(버저 센서 층이 될지 재기). 직접 받는 APK에서만 권한이 있다 */
+        @JavascriptInterface public String expState() { return ours() ? Exp.state(MainActivity.this) : "{}"; }
+        @JavascriptInterface public void expOn(boolean v) { if (ours()) Exp.setOn(MainActivity.this, v); }
+        @JavascriptInterface public void expClear() { if (ours()) Exp.clear(MainActivity.this); }
+        @JavascriptInterface public String expWifi() { return ours() && Exp.on(MainActivity.this) ? Exp.wifi(MainActivity.this) : "{}"; }
+        @JavascriptInterface public void expGeo() { if (ours() && Exp.on(MainActivity.this)) runOnUiThread(() -> Exp.geoSet(MainActivity.this)); }
+        @JavascriptInterface public void expAskUsage() { if (ours()) runOnUiThread(() -> { try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); } catch (Exception ignored) {} }); }
+        @JavascriptInterface public void expAskLoc() {
+            if (!ours()) return;
+            runOnUiThread(() -> {
+                if (!Exp.has(MainActivity.this, android.Manifest.permission.ACCESS_FINE_LOCATION)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 21);
+                else if (android.os.Build.VERSION.SDK_INT >= 29 && !Exp.has(MainActivity.this, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 22);
+            });
+        }
         @JavascriptInterface public void openNotiSettings() {
             if (!ours()) return;
             runOnUiThread(MainActivity.this::askNoti);

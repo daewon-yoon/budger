@@ -1804,7 +1804,7 @@ function viewSet() {
   </div>
   <div class="list" style="margin-top:22px"><button class="li" data-act="promise"><span class="t">Budger 약속<small>계속 무료 · 광고·제휴·데이터 판매 없음</small></span>${ic('right', 's')}</button></div>
   <p class="small muted" style="margin:22px 2px 0">기록은 이 폰에 저장돼요. 공유하기로 한 항목만 암호화해서 ${esc(pName())}님에게 전달되고, 서버는 내용을 읽을 수 없어요.</p>
-  <p class="small muted ver" style="margin:10px 2px 0">${verLine()}</p>`;
+  <p class="small muted ver" data-act="ver-tap" style="margin:10px 2px 0">${verLine()}</p>`;
 }
 const visIcon = (s) => `<span class="muted" aria-label="${s === 'private' ? '나만' : s === 'amount' ? '금액만' : '공유'}">${ic(s === 'private' ? 'lock' : s === 'amount' ? 'half' : 'eye', 's')}</span>`;
 
@@ -2680,6 +2680,33 @@ const maskTxt = (t) => String(t || '')
   .replace(/승인\s*번호\s*[:：]?\s*\d+/g, '승인번호 ****').slice(0, 1200);
 const diagSkip = (t) => t.share === 'private' || ['health', 'care'].includes(t.cat) || t.partner;
 function diagFail(text) { if (!S.diag?.on) return; (S.diag.fails ||= []).push({ at: Date.now(), text: maskTxt(text) }); S.diag.fails = S.diag.fails.slice(-20); }
+/* ───── 숨은 실험 스위치 (직접 받는 APK): 버저 센서 층이 될지 재기만. 설정 맨 아래 버전 줄을 7번 누르면 열림 ───── */
+function expState() { try { const B = window.BudgerNative; return B && typeof B.expState === 'function' ? JSON.parse(B.expState() || '{}') : {}; } catch { return {}; } }
+function expStats(ev) {
+  const pay = ev.filter((e) => e.k === 'pay'), hit = pay.filter((e) => e.lagMs != null), ok2 = hit.filter((e) => e.lagMs <= 2000);
+  const dw = ev.filter((e) => e.k === 'geo' && e.ev === 'dwell'), dok = dw.filter((e) => e.afterEnterMs != null && e.afterEnterMs <= 300000);
+  const wf = ev.filter((e) => e.k === 'wifi' && !e.err), wk = wf.filter((e) => (e.kinds || []).length);
+  const med = (a) => { if (!a.length) return '—'; const x = [...a].sort((p, q) => p - q); return (x[Math.floor(x.length / 2)] / 1000).toFixed(1) + '초'; };
+  return [
+    ['결제 앱 감지', `결제 알림 ${pay.length}번 중 앱 열림 잡힘 ${hit.length}번, 2초 안 ${ok2.length}번 · 가운데 ${med(hit.map((e) => e.lagMs))}`],
+    ['단골 지오펜스', `들어감 ${ev.filter((e) => e.k === 'geo' && e.ev === 'enter').length}번 · 머무름 발화 ${dw.length}번, 들어가고 5분 안 ${dok.length}번`],
+    ['와이파이 매장', `${wf.length}번 재서 매장 이름 보임 ${wk.length}번${wk.length ? ' · ' + [...new Set(wk.flatMap((e) => e.kinds))].join(', ') : ''}`],
+  ];
+}
+function sheetExp() {
+  const st = expState(), B = window.BudgerNative;
+  if (!B || typeof B.expState !== 'function') { openSheet('<h3 id="sheetTitle">실험</h3><p class="muted">이 기능은 직접 받는 안드로이드 앱의 새 버전에서만 돼요.</p>'); return; }
+  const ev = st.ev || [];
+  openSheet(`<h3 id="sheetTitle">실험 (센서 층 재기)</h3>
+    <p class="muted small" style="margin-top:-4px">화면 기능은 없고 재기만 해요. 결제 앱 이름·걸린 시간, 단골 자리 발화 시각, 와이파이 '매장 종류'만 이 폰에 남아요(위치 좌표·와이파이 이름 원문은 안 남김). '문제 보내기'를 켜 두면 잠가서 개발자에게 가요.</p>
+    <div class="list"><div class="li"><span class="t">실험 켜기</span><button class="switch" role="switch" data-act="exp-toggle" aria-checked="${!!st.on}" aria-label="실험 켜기"></button></div>
+      <button class="li" data-act="exp-usage">${ic('phone')}<span class="t">사용 정보 접근<small>${st.usage ? '켜짐' : '꺼짐 · 결제 앱이 열린 시각을 보려면 켜기'}</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="exp-loc">${ic('near')}<span class="t">정확한 위치 · 항상 허용<small>${st.fine ? (st.bg ? '켜짐' : '앱 쓸 때만 · 지오펜스는 "항상 허용" 필요') : '꺼짐'}</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="exp-geo">${ic('target')}<span class="t">여기를 단골로<small>반경 100m · 2분 머무르면 기록</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="exp-wifi">${ic('search')}<span class="t">지금 와이파이 재기<small>가게 안에서 눌러 주세요</small></span>${ic('right', 's')}</button></div>
+    <h2>지금까지</h2><div class="list">${expStats(ev).map(([k, v]) => `<div class="li"><span class="t">${esc(k)}<small>${esc(v)}</small></span></div>`).join('')}</div>
+    <p class="small muted">기록 ${ev.length}건 <button class="btn ghost" data-act="exp-clear">비우기</button></p>`);
+}
 function diagPayload() {
   const pm = (() => { try { return nativePerms(); } catch { return {}; } })(), B = window.BudgerNative || {};
   let drops = []; try { drops = typeof B.drops === 'function' ? JSON.parse(B.drops() || '[]') : []; } catch {}
@@ -2687,7 +2714,7 @@ function diagPayload() {
   const recs = S.txs.filter((t) => !t.deleted && !diagSkip(t) && (t.raw || t.fx) && (t.status === 'inbox' || (t.updated || 0) - (t.created || 0) > 60000 || t.fx || (t.created || 0) > since - 7 * 864e5))
     .slice(-60).map((t) => ({ t: t.t, amt: t.amt, date: t.date, time: t.time, mer: t.merchant, cat: t.cat, st: t.status, src: t.src || t.source, edited: (t.updated || 0) - (t.created || 0) > 60000, fx: t.fx || undefined, memo: t.memo || undefined, raw: maskTxt(t.raw) }));
   return { v: 1, dev: (S.diag.dev ||= uid().slice(0, 8)), at: new Date().toISOString(), web: SWV || '', app: apkVer(), src: apkSrc(), ua: navigator.userAgent.replace(/\([^)]*\)/, '(…)').slice(0, 160),
-    perms: pm, counts: { txs: S.txs.length, inbox: inboxTx().length }, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], recs };
+    perms: pm, exp: expState().on ? expState().ev.slice(-120) : undefined, counts: { txs: S.txs.length, inbox: inboxTx().length }, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], recs };
 }
 const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function diagSeal(text) {
@@ -4007,6 +4034,14 @@ document.addEventListener('click', async (e) => {
     case 'badger': sheetBadger(); break;
     case 'todo': sheetDeck(); break;
     case 'share-ask': sheetShareAsk(); break;
+    case 'exp-open': sheetExp(); break;
+    case 'ver-tap': UI.verTap = (UI.verTap || 0) + 1; if (UI.verTap >= 7) { UI.verTap = 0; sheetExp(); } break;
+    case 'exp-toggle': { const B = window.BudgerNative; B?.expOn?.(!expState().on); sheetExp(); break; }
+    case 'exp-usage': window.BudgerNative?.expAskUsage?.(); break;
+    case 'exp-loc': window.BudgerNative?.expAskLoc?.(); setTimeout(sheetExp, 1500); break;
+    case 'exp-geo': if (!expState().on) { toast('실험을 먼저 켜 주세요'); break; } window.BudgerNative?.expGeo?.(); toast('여기를 단골로 걸었어요'); setTimeout(sheetExp, 2500); break;
+    case 'exp-wifi': { if (!expState().on) { toast('실험을 먼저 켜 주세요'); break; } let r = {}; try { r = JSON.parse(window.BudgerNative?.expWifi?.() || '{}'); } catch {} toast(r.err ? '위치 권한이 필요해요' : `와이파이 ${r.n || 0}개 · ${(r.kinds || []).join(', ') || '매장 이름 없음'}`); sheetExp(); break; }
+    case 'exp-clear': window.BudgerNative?.expClear?.(); sheetExp(); break;
     case 'deck-close': DK = null; closeSheet(); break;
     case 'peek-x': S.peekDay = today(); UI.peekGone = true; save(false); bzIn(); render(); break;
     case 'why': UI.why = !UI.why; render(); break;
