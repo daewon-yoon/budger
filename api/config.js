@@ -4,5 +4,7 @@ const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https:
 module.exports = (req, res) => {
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('vary', 'origin'); }
   res.setHeader('cache-control', 'public, max-age=300');
+  // ?health=1: 환경변수가 '있는지'만(값은 절대 안 줌). 배포·팀 이전 뒤 점검용
+  if (req.query && req.query.health) { const has = (k) => !!process.env[k]; res.setHeader('cache-control', 'no-store'); return res.status(200).json({ ok: true, env: { SUPABASE_URL: has('SUPABASE_URL'), SUPABASE_ANON_KEY: has('SUPABASE_ANON_KEY'), AI: has('GEMINI_API_KEY') || has('FAL_KEY'), CODEF: has('CODEF_CLIENT_ID') || has('CODEF_ID'), KAKAO: has('KAKAO_REST_KEY') }, region: process.env.VERCEL_REGION || '' }); }
   res.status(200).json({ supabaseUrl: process.env.SUPABASE_URL || '', supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '' });
 };

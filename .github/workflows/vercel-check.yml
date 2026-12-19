@@ -1,0 +1,15 @@
+# 배포 점검(수동): 주소·API가 응답하는지, 환경변수가 '있는지'만 본다(값은 안 봄). AI는 부르지 않아 돈이 들지 않는다.
+name: vercel-check
+on: { workflow_dispatch: {} }
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          B=https://mybudger.vercel.app
+          for u in / /get/ /sw.js; do echo "$u $(curl -s -o /dev/null -w '%{http_code}' $B$u)"; done
+          echo "sw: $(curl -s $B/sw.js | grep -o "budger-v[0-9]*" | head -1)"
+          echo "health: $(curl -s "$B/api/config?health=1")"
+          echo "badger POST(빈 요청→400 기대): $(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/badger -H 'content-type: application/json' -d '{}')"
+          echo "inbox POST(빈 요청): $(curl -s -o /dev/null -w '%{http_code}' -X POST "$B/api/inbox?op=take" -H 'content-type: application/json' -d '{}')"
+          echo "codef POST(빈 요청): $(curl -s -o /dev/null -w '%{http_code}' -X POST $B/api/codef -H 'content-type: application/json' -d '{}')"
