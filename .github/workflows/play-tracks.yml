@@ -1,0 +1,13 @@
+name: play-tracks
+on:
+  workflow_dispatch:
+    inputs:
+      mode: { description: '빈칸=보기, copy=alpha 최신 빌드를 internal에도', default: '' }
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q google-auth requests
+      - env: { PLAY_SA_JSON: '${{ secrets.PLAY_SA_JSON }}', MODE: '${{ inputs.mode }}' }
+        run: python .github/scripts/play_tracks.py

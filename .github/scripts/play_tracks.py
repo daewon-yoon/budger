@@ -1,0 +1,26 @@
+# Play 트랙 상태 보기 (+ 선택: 최신 빌드를 내부 테스트에도 올림). 비밀값은 env PLAY_SA_JSON에서만, 출력하지 않음
+import json, os, sys
+from google.oauth2 import service_account
+from google.auth.transport.requests import AuthorizedSession
+PKG = 'io.github.daewonyoon.budger'
+cred = service_account.Credentials.from_service_account_info(json.loads(os.environ['PLAY_SA_JSON']), scopes=['https://www.googleapis.com/auth/androidpublisher'])
+s = AuthorizedSession(cred)
+B = f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}/edits'
+e = s.post(B).json()['id']
+tracks = s.get(f'{B}/{e}/tracks').json().get('tracks', [])
+for t in tracks:
+    for r in t.get('releases', []):
+        print(t['track'], r.get('name'), r.get('versionCodes'), r.get('status'), r.get('userFraction', ''))
+testers = {}
+for t in ('internal', 'alpha'):
+    r = s.get(f'{B}/{e}/testers/{t}')
+    print('testers', t, 'groups:', len((r.json() or {}).get('googleGroups', [])) if r.ok else r.status_code)
+mode = os.environ.get('MODE', '')
+if mode == 'copy':
+    alpha = next((t for t in tracks if t['track'] == 'alpha'), None)
+    top = max(alpha['releases'], key=lambda r: max(map(int, r.get('versionCodes', ['0'])))) if alpha else None
+    if top:
+        body = {'track': 'internal', 'releases': [{'versionCodes': top['versionCodes'], 'status': 'completed', 'name': top.get('name')}]}
+        print('copy to internal', top['versionCodes'], s.put(f'{B}/{e}/tracks/internal', json=body).status_code)
+        c = s.post(f'{B}/{e}:commit'); print('commit', c.status_code, c.text[:300]); sys.exit(0)
+s.delete(f'{B}/{e}')
