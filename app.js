@@ -4109,7 +4109,7 @@ async function nativeOnCheck() {
   for (let i = 0; i < 3; i++) await bzPlay('eat', T);
   await bzPlay('bounce', T);
   toast('이제 결제 알림이 저절로 들어와요');
-  if ((S.links || []).length) autoPull(true); else if (!myTx().length) setTimeout(sheetLink, 400);
+  if ((S.links || []).length) autoPull(true); // 연결 시트를 저절로 띄우지 않는다(첫 알림이 들어올 때 카드사 아이디·비밀번호 화면이 갑자기 떠서 놀람 — 에뮬레이터 점검에서 발견)
 }
 window.addEventListener('budger-native', () => { nativeDrain(); nativeOnCheck(); });
 function nativePerms() { try { return JSON.parse(window.BudgerNative.perms() || '{}'); } catch (e) { return {}; } }
