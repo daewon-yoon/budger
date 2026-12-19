@@ -75,7 +75,8 @@ public class MainActivity extends Activity {
         s.setGeolocationEnabled(true);
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         String av = BuildConfigLite.VERSION; try { av = String.valueOf(getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode()); } catch (Exception ignored) {}
-        s.setUserAgentString(s.getUserAgentString() + " BudgerApp/" + av);
+        String src = "other"; try { String ip = getPackageManager().getInstallerPackageName(getPackageName()); if ("com.android.vending".equals(ip)) src = "play"; } catch (Exception ignored) {}
+        s.setUserAgentString(s.getUserAgentString() + " BudgerApp/" + av + " BudgerSrc/" + src);
         web.addJavascriptInterface(new Bridge(), "BudgerNative");
         web.setWebViewClient(new WebViewClient() {
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {

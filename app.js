@@ -2116,20 +2116,27 @@ function apkLatest() {
   return c?.n || 0;
 }
 function apkStale() { const v = apkVer(); if (!v) return false; const L = apkLatest(); return v < 14 || (L && v < L); }
-function apkUpdRow() { if (!apkStale()) return ''; const v = apkVer(), L = S.apkLatest?.n || 0;
-  return `<button class="todo-row" data-act="apk-update"><span class="tile dsh">${ic('refresh')}</span><span class="tn"><b>앱을 새로 받아 주세요</b><small>지금 ${v}번 빌드${L ? ` · 최신 ${L}번` : ''} · 사진 올리기·결제 알림 인식이 고쳐졌어요</small></span>${ic('right', 's')}</button>`; }
+/* 어디서 깔았나: 새 빌드는 UA에 BudgerSrc/play|other. 옛 빌드는 모름 → Play 먼저, APK는 보조 */
+function apkSrc() { const m = navigator.userAgent.match(/BudgerSrc\/(\w+)/); return m ? m[1] : ''; }
+const PLAY_STORE = 'https://play.google.com/store/apps/details?id=io.github.daewonyoon.budger';
+function apkUpdRow() { if (!apkStale()) return ''; const v = apkVer(), L = S.apkLatest?.n || 0, play = apkSrc() !== 'other';
+  return `<button class="todo-row" data-act="apk-update"><span class="tile dsh">${ic('refresh')}</span><span class="tn"><b>${play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요'}</b><small>지금 ${v}번 빌드${L ? ` · 최신 ${L}번` : ''} · 사진 올리기·결제 알림 인식이 고쳐졌어요</small></span>${ic('right', 's')}</button>`; }
 function sheetApkUpdate() {
-  const v = apkVer(), L = S.apkLatest?.n || 0;
-  openSheet(`<h3 id="sheetTitle" class="bigtitle">앱 새로 받기</h3>
-    <p class="muted">지금 앱은 ${v}번 빌드예요${L ? `, 최신은 ${L}번이에요` : ''}. 예전 빌드는 사진이 앱으로 안 넘어오고, 카드사 앱 몇 곳의 결제 알림만 읽어요.</p>
-    <ol class="steps">
+  const v = apkVer(), L = S.apkLatest?.n || 0, src = apkSrc();
+  const apkPart = `<ol class="steps">
       <li><b>먼저 백업</b>: 아래 버튼으로 모든 기록을 복사해 둬요. 앱을 지우면 이 폰의 기록도 같이 지워지거든요.</li>
-      <li><b>새 앱 받기</b>를 눌러 설치해요. "업데이트할 수 없어요"가 뜨면 지금 앱(Play에서 받은 앱)을 지우고 다시 설치해요.</li>
+      <li><b>새 앱 받기</b>를 눌러 설치해요. "업데이트할 수 없어요"가 뜨면 지금 앱을 지우고 다시 설치해요.</li>
       <li>새 앱을 열고 <b>설정 › 백업과 복원</b>에 붙여 넣어요. 알림 읽기도 다시 켜 주세요.</li>
     </ol>
     <button class="btn block" data-act="backup-copy">${ic('copy', 's')}1. 전체 백업 복사</button>
-    <a class="btn primary block" style="margin-top:10px" href="${APK_DIRECT}" target="_blank" rel="noopener">2. 새 앱 받기 (APK)</a>
-    <p class="small muted" style="margin-top:10px">짝꿍과 공유한 항목은 다시 연결하면 돌아와요. 나만 보는 항목은 백업으로만 옮겨져요.</p>`);
+    <a class="btn ${src === 'other' ? 'primary' : ''} block" style="margin-top:10px" href="${APK_DIRECT}" target="_blank" rel="noopener">2. 새 앱 받기 (APK)</a>`;
+  const playPart = `<p>Play 스토어에서 받은 앱이면 <b>Play 스토어 › 업데이트</b>만 누르면 돼요. 기록은 그대로 남아요.</p>
+    <a class="btn primary block" href="${PLAY_STORE}" target="_blank" rel="noopener">Play 스토어에서 업데이트</a>
+    <p class="small muted" style="margin-top:8px">업데이트 버튼이 안 보이면 새 버전이 Play 검토 중이에요. 보통 하루 안에 떠요.</p>`;
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">앱 업데이트</h3>
+    <p class="muted">지금 앱은 ${v}번 빌드예요${L ? `, 최신은 ${L}번이에요` : ''}. 예전 빌드는 사진이 앱으로 안 넘어오고, 카드사 앱 몇 곳의 결제 알림만 읽어요.</p>
+    ${src === 'other' ? apkPart : src === 'play' ? playPart : `${playPart}<details style="margin-top:14px"><summary class="small muted">Play 말고 GitHub에서 받은 앱이라면</summary>${apkPart}</details>`}
+    <p class="small muted" style="margin-top:10px">짝꿍과 공유한 항목은 다시 연결하면 돌아와요.</p>`);
 }
 /* 알림 점검 (새 앱만): 알림 읽기가 살아 있는지 + 금액은 있는데 결제로 안 본 알림(이 폰에 하루만) */
 function sheetNotiCheck() {
