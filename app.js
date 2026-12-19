@@ -3252,16 +3252,18 @@ const APK_URL = 'https://play.google.com/apps/testing/io.github.daewonyoon.budge
 function sheetAuto() {
   const url = appUrl();
   openSheet(`<h3 id="sheetTitle">문자·알림 자동 입력</h3>
-    <div class="note"><div class="ic">${ic('phone')}</div><div><b>왜 '전부 자동 스캔'은 안 되나요?</b><p>아이폰은 어떤 앱도 문자를 읽을 수 없게 막혀 있고, 안드로이드도 웹앱(브라우저)에는 문자 권한이 없어요. 그래서 아래 방법으로 탭 한두 번에 기록되게 했어요.</p></div></div>
+    ${NATIVE() ? '' : `<div class="note"><div class="ic">${ic('phone')}</div><div><b>왜 '전부 자동 스캔'은 안 되나요?</b><p>아이폰은 어떤 앱도 문자를 읽을 수 없게 막혀 있고, 안드로이드도 웹앱(브라우저)에는 문자 권한이 없어요. 그래서 아래 방법으로 탭 한두 번에 기록되게 했어요.</p></div></div>`}
     ${NATIVE() ? (() => { const pm = nativePerms(); return `<h2>이 폰 자동 기록</h2><div class="list">
       <button class="li" data-act="nat-noti">${ic(pm.noti ? 'check' : 'msg')}<span class="t">결제 알림 읽기 (모든 카드·페이·은행 앱, 문자 포함)<small>${pm.noti ? '켜짐 · 결제 아닌 알림은 폰에서 바로 버려요' : '꺼짐 · 눌러서 허용'}</small></span>${ic('right', 's')}</button></div>
       ${typeof window.BudgerNative.askSms === 'function' && pm.smsOk ? `<button class="li" data-act="nat-sms">${ic(pm.sms ? 'check' : 'msg')}<span class="t">카드·은행 문자도 읽기<small>${pm.sms ? '켜짐 · 알림을 꺼 둔 문자도 들어와요' : '켜면 지난 3달 치 카드 문자도 한 번에 가져와요'}</small></span>${ic('right', 's')}</button>` : ''}
+      ${typeof window.BudgerNative.askSms === 'function' && pm.smsOk ? '' : `<p class="small muted" style="margin:6px 2px">카드 문자도 알림으로 오면 위 '결제 알림 읽기'로 들어와요. 알림을 꺼 둔 문자까지 읽는 기능은 Play 승인을 기다리는 중이에요. 그동안은 문자를 길게 눌러 <b>공유 › Budger</b>로 넣을 수 있어요.</p>`}
       <button class="li" data-act="noti-check">${ic('search')}<span class="t">알림 점검<small>결제했는데 안 들어왔을 때</small></span>${ic('right', 's')}</button>
       <p class="small muted">결제·입출금 알림과 문자만 골라 이 폰 안에서 장부로 옮겨요. 다른 문자는 읽어도 저장하거나 보내지 않아요.</p>`; })()
     : /android/i.test(navigator.userAgent) ? `<h2>안드로이드 완전 자동</h2><p class="small muted">자동 기록 앱을 깔면 카드·은행 문자와 알림이 저절로 들어와요. 지금은 비공개 테스트라 테스터 목록에 있는 구글 계정만 받을 수 있어요.</p><a class="btn primary block" href="${APK_URL}" rel="noopener">Play에서 테스트 참여하기</a>` : ''}
-    <h2>안드로이드 (앱 없이)</h2>
+    ${NATIVE() || /iphone|ipad/i.test(navigator.userAgent) ? '' : `    <h2>안드로이드 (앱 없이)</h2>
     <ol class="steps"><li>이 앱을 <b>홈 화면에 설치</b>해요 (설정 › 홈 화면에 앱으로 설치).</li><li>카드 문자를 길게 눌러 <b>공유</b> › <b>Budger</b>를 고르면 바로 읽어 와요.</li><li>여러 문자를 복사해 + › 문자 붙여넣기로 한 번에 넣을 수도 있어요.</li></ol>
-    <h2>아이폰 (단축어 자동화)</h2>
+`}
+    ${NATIVE() || (/android/i.test(navigator.userAgent) && !/iphone|ipad/i.test(navigator.userAgent)) ? '' : `    <h2>아이폰 (단축어 자동화)</h2>
     ${inboxUrl() ? (S.drop?.reg ? `<p class="small muted">앱이 안 열리고 조용히 쌓였다가, Budger를 열 때 들어와요. 문자는 이 폰만 풀 수 있게 잠겨서 가고, 가져오면 서버에서 바로 지워져요.</p>
     ${(window.GGB_CONFIG || {}).shortcutUrl ? `<button class="btn primary block" data-act="sc-get">1. 단축어 'Budger 기록' 받기</button><p class="small muted" style="margin:6px 2px 12px">누르면 내 주소가 복사돼요. 단축어를 추가할 때 묻는 칸에 붙여 넣기만 하면 돼요.</p>
     <ol class="steps" start="2"><li><b>문자</b>: 단축어 앱 › 자동화 › <b>+</b> › <b>메시지</b> › '메시지에 포함' <b>승인</b> › <b>즉시 실행</b> › <b>단축어 실행 › Budger 기록</b> (입력: 메시지 내용). 입금도 받으려면 <b>입금</b>으로 하나 더.</li>
@@ -3279,6 +3281,7 @@ function sheetAuto() {
     : `<ol class="steps"><li><b>단축어</b> 앱 › 자동화 › 새로운 자동화 › <b>메시지</b>.</li><li>'메시지에 포함' 에 <b>승인</b> 입력 (입금 알림도 받으려면 자동화를 하나 더 만들어 <b>입금</b>). <b>즉시 실행</b> 선택.</li><li>동작 추가: <b>URL 인코딩</b> (입력: 단축어 입력 › 메시지 내용).</li><li>동작 추가: <b>URL 열기</b> › 주소에 아래를 넣고 끝에 'URL 인코딩된 텍스트'를 붙여요.</li></ol>
     <div class="code" style="margin-top:8px">${esc(url)}?text=</div>
     <div class="row" style="gap:8px;margin-top:8px"><button class="btn grow" data-copy="${esc(url)}?text=">${ic('copy', 's')}주소 복사</button></div>`}
+`}
     <div class="row card" style="margin-top:16px"><span class="grow"><b style="display:block">받으면 바로 저장</b><span class="small muted">공유·단축어로 들어온 문자가 확실하면 확인 없이 기록하고 되돌리기를 띄워요.</span></span><button class="switch" role="switch" aria-checked="${S.autoSave}" data-act="auto-toggle" aria-label="바로 저장"></button></div>
     <h2>지원하는 문자</h2>
     <p class="small muted">신한·KB국민·삼성·현대·롯데·하나·우리·BC·NH농협·IBK 카드 승인/취소, 은행 입출금, 토스·카카오뱅크 송금 알림, 경기지역화폐·온누리·서울사랑·인천e음·동백전 등 지역화폐 결제/충전.</p>`);

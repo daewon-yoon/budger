@@ -202,7 +202,7 @@ public class MainActivity extends Activity {
 
     private String startUrl(Intent i) {
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
-            String t = i.getStringExtra(Intent.EXTRA_TEXT);
+            CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT); String t = cs == null ? null : cs.toString();
             if (!TextUtils.isEmpty(t)) return HOME + "?src=share&text=" + Uri.encode(t);
         }
         return HOME;
