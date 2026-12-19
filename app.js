@@ -2120,7 +2120,7 @@ function apkStale() { const v = apkVer(); if (!v) return false; const L = apkLat
 function apkSrc() { const m = navigator.userAgent.match(/BudgerSrc\/(\w+)/); return m ? m[1] : ''; }
 const PLAY_STORE = 'https://play.google.com/store/apps/details?id=io.github.daewonyoon.budger';
 function apkUpdRow() { if (!apkStale()) return ''; const v = apkVer(), L = S.apkLatest?.n || 0, play = apkSrc() !== 'other';
-  return `<button class="todo-row" data-act="apk-update"><span class="tile dsh">${ic('refresh')}</span><span class="tn"><b>${play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요'}</b><small>지금 ${v}번 빌드${L ? ` · 최신 ${L}번` : ''} · 사진 올리기·결제 알림 인식이 고쳐졌어요</small></span>${ic('right', 's')}</button>`; }
+  return `<button class="todo-row" data-act="apk-update"><span class="tile dsh">${ic('refresh')}</span><span class="tn"><b>${play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요'}</b><small>${v < 14 ? '예전 빌드' : `지금 ${v}번 빌드`}${L ? ` · 최신 ${L}번` : ''} · 사진 올리기·결제 알림 인식이 고쳐졌어요</small></span>${ic('right', 's')}</button>`; }
 function sheetApkUpdate() {
   const v = apkVer(), L = S.apkLatest?.n || 0, src = apkSrc();
   const apkPart = `<ol class="steps">
@@ -2134,7 +2134,7 @@ function sheetApkUpdate() {
     <a class="btn primary block" href="${PLAY_STORE}" target="_blank" rel="noopener">Play 스토어에서 업데이트</a>
     <p class="small muted" style="margin-top:8px">업데이트 버튼이 안 보이면 새 버전이 Play 검토 중이에요. 보통 하루 안에 떠요.</p>`;
   openSheet(`<h3 id="sheetTitle" class="bigtitle">앱 업데이트</h3>
-    <p class="muted">지금 앱은 ${v}번 빌드예요${L ? `, 최신은 ${L}번이에요` : ''}. 예전 빌드는 사진이 앱으로 안 넘어오고, 카드사 앱 몇 곳의 결제 알림만 읽어요.</p>
+    <p class="muted">지금 앱은 ${v < 14 ? '예전 빌드(14번 이전)' : `${v}번 빌드`}예요${L ? `, 최신은 ${L}번이에요` : ''}. 예전 빌드는 사진이 앱으로 안 넘어오고, 카드사 앱 몇 곳의 결제 알림만 읽어요.</p>
     ${src === 'other' ? apkPart : src === 'play' ? playPart : `${playPart}<details style="margin-top:14px"><summary class="small muted">Play 말고 GitHub에서 받은 앱이라면</summary>${apkPart}</details>`}
     <p class="small muted" style="margin-top:10px">짝꿍과 공유한 항목은 다시 연결하면 돌아와요.</p>`);
 }
@@ -2166,7 +2166,7 @@ function watchPick(inp, onFiles) {
 function noPick() {
   const out = $('#impOut'); if (!out) return;
   const v = apkVer();
-  out.innerHTML = `<p class="result">고른 사진이 넘어오지 않았어요.${v ? ` 지금 앱은 ${v}번 빌드예요.` : ''} ${oldApk() ? '이 빌드는 사진을 넘기지 못하는 문제가 있어요. 새 앱으로 바꾸기 전까지는 한 장씩 고르거나 크롬에서 mybudger.vercel.app 을 열어 올려 주세요.' : '사진첩 대신 파일 앱에서 골라 보거나, 크롬에서 mybudger.vercel.app 을 열어 올려 주세요.'}</p>`;
+  out.innerHTML = `<p class="result">고른 사진이 넘어오지 않았어요.${v >= 14 ? ` 지금 앱은 ${v}번 빌드예요.` : ''} ${oldApk() ? '이 빌드는 사진을 넘기지 못하는 문제가 있어요. 새 앱으로 바꾸기 전까지는 한 장씩 고르거나 크롬에서 mybudger.vercel.app 을 열어 올려 주세요.' : '사진첩 대신 파일 앱에서 골라 보거나, 크롬에서 mybudger.vercel.app 을 열어 올려 주세요.'}</p>`;
 }
 /* 캡처 읽다 멈춘 이유를 그대로 보여 준다 (예전엔 무슨 오류든 '글자 인식 파일' 문구 하나였음) */
 function shotErrMsg(e, file) {
@@ -4220,7 +4220,7 @@ window.addEventListener('appinstalled', () => { S.installed = true; save(false);
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if ($('.welcome') && !$('.welcome [data-act=install-go]')) sheetWelcome(); });
 /* 버전 표시: 화면이 쓰는 셸 버전(서비스 워커) · 안드로이드 앱 버전 */
 let SWV = '';
-function verLine() { const apk = (navigator.userAgent.match(/BudgerApp\/([\w.]+)/) || [])[1]; return [SWV ? SWV.replace('budger-', '') : '', apk ? `앱 ${apk}` : ''].filter(Boolean).join(' · ') || '웹'; }
+function verLine() { const apk = (navigator.userAgent.match(/BudgerApp\/([\w.]+)/) || [])[1]; return [SWV ? SWV.replace('budger-', '') : '', apk ? `앱 ${+apk < 14 ? '예전 빌드' : apk}` : ''].filter(Boolean).join(' · ') || '웹'; }
 function askSwVer() { const c = navigator.serviceWorker?.controller; if (!c) return; const ch = new MessageChannel(); ch.port1.onmessage = (e) => { SWV = e.data || ''; const el = $('.ver'); if (el) el.textContent = verLine(); }; c.postMessage('ver', [ch.port2]); }
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
