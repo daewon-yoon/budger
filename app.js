@@ -1327,7 +1327,7 @@ function nextTax() {
 function bookStatus(cc) {
   if (cc.missing) return `<button class="st warn" id="bzTarget" data-act="todo"><i class="num">${cc.missing}</i>확인할 거<em>${esc((cc.items[0] && cc.items[0].text) || '')}</em>${ic('right', 's')}</button>`;
   const T = today(), auto = myTx().filter((t) => t.date === T && t.src !== 'manual' && t.source !== 'manual').length;
-  const lq = loanGuesses().length;
+  const lq = extraAsks().length;
   if (lq) return `<button class="st" data-act="todo"><i>${ic('check', 's')}</i>기록 끝<em>물어볼 게 ${lq}개 ›</em></button>`;
   return `<div class="st"><i>${ic('check', 's')}</i>기록 끝<em>${auto ? `오늘 알림 ${auto}건 · 자동` : '오늘은 아직 없어요'}</em></div>`;
 }
@@ -2988,7 +2988,7 @@ const SRC_L = { paste: '붙여넣기', share: '문자 공유', shortcut: '단축
 /* ───── 확인할 거 = 짐작 카드 한 장씩 (재설계 C). 오른쪽으로 밀면 맞아요, 왼쪽은 아니에요. 두 번 결제 의심은 지우지 않고 물음 ───── */
 let DK = null;
 function sheetDeck() {
-  const items = [...completeness().items.filter((i) => i.kind !== 'gap' || i.id), ...loanGuesses().map((g) => ({ kind: 'loanq', g }))];
+  const items = [...completeness().items.filter((i) => i.kind !== 'gap' || i.id), ...extraAsks()];
   DK = { items, i: 0, done: 0 };
   if (!items.length) { toast('확인할 거 없어요. 기록 끝!'); return; }
   openSheet('<div class="deck2" id="deck2"></div>');
@@ -3000,6 +3000,13 @@ function loanGuesses() {
   const known = new Set([...(S.loanAsked || []), ...(S.recur || []).filter((r) => !r.off).map((r) => (r.tpl.merchant || '').replace(/\s+/g, '').toLowerCase())]);
   return GGBCore.radar(myTx(), today(), known).filter((r) => LOANISH.test(r.merchant) && !/적금|보험|월세|관리비|청약|펀드/.test(r.merchant) && r.amt >= 5e4 && !(S.loans || []).some((L) => !L.done && Math.abs(loanRow(L).pay - r.amt) <= r.amt * 0.05)).slice(0, 2);
 }
+// 짝꿍 초대: 혼자 시작해 기록이 쌓인 뒤 한 번만. '아니에요'면 다시 안 물음. 하루 한 번 말 걸기 예산(S.talkDay) 안에서만
+function inviteAsk() {
+  if (S.hh || S.inviteAsked || myTx().length < 15 || S.sample) return false;
+  if (S.talkDay === today()) return S.talkWhat === 'invite';
+  S.talkDay = today(); S.talkWhat = 'invite'; save(false); return true;
+}
+function extraAsks() { return [...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(inviteAsk() ? [{ kind: 'invite' }] : [])]; }
 function deckCard(it) {
   const SRC = { noti: '결제 알림', sms: '문자', share: '공유', paste: '붙여넣기', shot: '캡처', file: '내역 파일', shortcut: '단축어', codef: '카드사', recurring: '고정 지출' };
   if (it.kind === 'inbox') {
@@ -3008,6 +3015,7 @@ function deckCard(it) {
     const why = dup ? '같은 가게·금액 결제가 이미 있어요. 두 번 결제했나요?' : !(t.merchant || '').trim() ? '가게를 못 읽었어요' : t.fx ? `${t.fx.cur} ${t.fx.amt} · 원화는 청구 때 확정` : (t.conf || 1) < 0.8 ? '알림은 왔는데 결제인지 몰라요' : '처음 보는 가게예요';
     return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + t.amt.toLocaleString('ko-KR'), name: t.merchant || TYPE[t.t]?.l || '기록', sub: `${md(t.date)}${t.time ? ' · ' + t.time : ''} · ${SRC[t.source] || '자동'}`, why, yes: dup ? '둘 다 맞아요' : '맞아요', no: dup ? '하나는 중복' : '아니에요', edit: t.id };
   }
+  if (it.kind === 'invite') return { amt: '둘이', name: '짝꿍도 부를까요?', sub: '링크 하나면 돼요', why: '연결해도 내 기록은 고르기 전까지 나만 봐요.', yes: '부를래요', no: '아니에요' };
   if (it.kind === 'loanq') return { amt: it.g.amt.toLocaleString('ko-KR'), name: `${it.g.merchant} · 매달 ${it.g.day}일쯤`, sub: '석 달째 같은 금액이 나가요', why: '대출 갚는 중이에요? 적금·월세·보험일 수도 있어서 답하기 전엔 빚에 넣지 않아요.', yes: '대출이에요', no: '아니에요' };
   if (it.kind === 'quiet') return { amt: '0', name: `${md(it.date)} 기록이 없어요`, sub: '그날 쓴 돈이 없었나요?', why: '', yes: '안 썼어요', no: '썼어요 · 적기' };
   if (it.kind === 'recur') { const r = (S.recur || []).find((x) => x.id === it.id); return r ? { amt: r.tpl.amt.toLocaleString('ko-KR'), name: r.tpl.merchant || '고정 지출', sub: `${md(it.date)} 나갈 날이 지났어요`, why: '알림이 안 왔어요. 나갔나요?', yes: '나갔어요', no: '안 나갔어요' } : null; }
@@ -3034,6 +3042,7 @@ function deckAct(yes) {
     if (t) { if (yes) confirmMany([t], ''); else { t.status = 'dismissed'; t.updated = Date.now(); save(); } }
   } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
+  else if (it.kind === 'invite') { S.inviteAsked = true; save(false); if (yes) { closeSheet(); if (S.me.mode === 'solo') { S.me.mode = 'couple'; S.me.updated = Date.now(); save(); render(); } sheetConnect(); return; } }
   else if (it.kind === 'loanq') { (S.loanAsked ||= []).push(it.g.key); save(false); if (yes) { closeSheet(); sheetLoan(null, { name: it.g.merchant, kind: 'credit', day: it.g.day, acc: it.g.acc || '' }); return; } }
   else if (it.kind === 'loan' && yes) { closeSheet(); sheetLoan(it.id); return; }
   else if (it.kind === 'gap' && yes) { closeSheet(); sheetAcc(it.id); return; }
