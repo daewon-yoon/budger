@@ -17,4 +17,7 @@ shot ios-05-pay "$B/?try=1&act=pay"
 shot ios-06-paste "$B/?try=1&act=paste"
 shot ios-07-shot "$B/?try=1&act=shot"
 shot ios-08-auto "$B/?try=1&act=auto"
+shot ios-09-todo "$B/?try=1&act=todo"
+shot ios-10-day "$B/?try=1&day=$(date +%Y-%m-%d)"
+shot ios-11-srch "$B/?try=1&act=srch"
 xcrun simctl shutdown "$U" || true

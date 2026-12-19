@@ -1,0 +1,73 @@
+/* 재설계 화면 점검(안드로이드 웹뷰·아이폰 WebKit 공용). 기록이 몇 건 들어간 장부에서:
+   첫 화면 구성 → 달력 칸 → 하루 영수증 → 확인할 거 카드(밀기·버튼) → 전체 기록 찾기 → 짝꿍 초대 카드 → 우리 탭 */
+module.exports = async function redesign(page, shot, step, sleep, reload) {
+  const ev = (f, a) => page.evaluate(f, a);
+  const click = (sel) => ev((s) => { const x = document.querySelector(s); if (x) x.click(); return !!x; }, sel);
+  const closeSheet = async () => { await ev(() => document.querySelector('#scrim')?.click()); await sleep(700); await ev(() => scrollTo(0, 0)); };
+  // 1 첫 화면
+  const home = await ev(() => ({
+    st: document.querySelector('.st')?.innerText.replace(/\s+/g, ' ') || '', big: document.querySelector('.bbig')?.innerText.replace(/\s+/g, ' ') || '',
+    cells: document.querySelectorAll('.bcal2 .c:not(.e)').length, amts: document.querySelectorAll('.bcal2 .c em.num').length, today: !!document.querySelector('.bcal2 .c.td'),
+    week: [...document.querySelectorAll('.bcal2 .g > b')].map((b) => b.innerText).join(''), dock: [...document.querySelectorAll('.dock4 .tb span')].map((s) => s.innerText), slot: !!document.querySelector('.dock4 .bzslot'),
+    tile: (() => { const t = document.querySelector('#bzTile'), s = document.querySelector('.dock4 .bzslot'); if (!t || !s) return null; const a = t.getBoundingClientRect(), b = s.getBoundingClientRect(); return { dx: Math.round(a.left + a.width / 2 - (b.left + b.width / 2)), out: t.classList.contains('out') }; })(),
+  }));
+  await shot('r1-home');
+  step('장부 첫 화면(기록 끝 줄·큰 숫자·월요일 달력·독)', !!home.st && !!home.big && home.cells >= 28 && home.amts >= 1 && home.today && home.week.startsWith('월') && home.slot && home.tile && Math.abs(home.tile.dx) <= 2 && !home.tile.out, home);
+  // 2 하루 영수증
+  const day = await ev(() => { const c = [...document.querySelectorAll('.bcal2 .c')].reverse().find((x) => x.querySelector('em.num')); c?.click(); return c?.dataset.calday; });
+  await sleep(900); await shot('r2-day');
+  const rc = await ev(() => ({ rows: [...document.querySelectorAll('#sheet.on .rcpt .r')].map((r) => r.innerText.replace(/\s+/g, ' ')), tt: document.querySelector('#sheet.on .rcpt .tt')?.innerText }));
+  step('달력 칸 → 하루 영수증', rc.rows.length >= 1 && /\d/.test(rc.tt || ''), { day, ...rc });
+  await closeSheet();
+  // 3 확인할 거 카드: 하나는 밀어서, 나머지는 버튼
+  const n0 = await ev(() => document.querySelectorAll('.st.warn').length);
+  if (n0) {
+    await click('.st'); await sleep(900); await shot('r3-deck');
+    const card = await ev(() => ({ h: document.querySelector('.dk-h')?.innerText.replace(/\s+/g, ' '), amt: document.querySelector('.dk-card .amt')?.innerText, nm: document.querySelector('.dk-card .nm')?.innerText }));
+    await ev(() => { const c = document.querySelector('#dkCard'); if (!c) return; const r = c.getBoundingClientRect(), y = r.top + 100, x0 = r.left + 80; const pe = (t, x) => c.dispatchEvent(new PointerEvent(t, { bubbles: true, clientX: x, clientY: y, pointerId: 1, pointerType: 'touch' }));
+      pe('pointerdown', x0); for (let i = 1; i <= 8; i++) pe('pointermove', x0 + i * 25); pe('pointerup', x0 + 200); });
+    await sleep(1000);
+    const after = await ev(() => document.querySelector('.dk-h')?.innerText.replace(/\s+/g, ' ') || (document.querySelector('.dk-end') ? 'end' : ''));
+    step('확인할 거 카드 → 오른쪽으로 밀기', after !== card.h, { before: card, after });
+    for (let i = 0; i < 12; i++) { const more = await click('[data-dk=yes]'); if (!more) break; await sleep(700); }
+    const end = await ev(() => document.querySelector('.dk-end')?.innerText.replace(/\s+/g, ' ') || '');
+    await shot('r4-deck-end');
+    step('카드 다 넘기면 "기록 끝."', /기록 끝/.test(end), end);
+    await click('[data-act=deck-close]'); await sleep(800);
+  } else step('확인할 거 카드', true, '확인할 거 없음 · 건너뜀');
+  const st2 = await ev(() => document.querySelector('.st')?.innerText.replace(/\s+/g, ' '));
+  step('맨 위 줄이 "기록 끝"으로', /기록 끝/.test(st2 || ''), st2);
+  // 4 전체 기록·찾기
+  await click('[data-act=srch]'); await sleep(800);
+  const all = await ev(() => document.querySelectorAll('.tl .tx').length);
+  const first = await ev(() => document.querySelector('.tl .tx b')?.innerText || '');
+  await ev((q) => { const i = document.querySelector('#q'); i.value = q; i.dispatchEvent(new Event('input', { bubbles: true })); }, first.slice(0, 3)); await sleep(800);
+  const found = await ev(() => ({ n: document.querySelectorAll('.tl .tx').length, ask: !!document.querySelector('.askbz') }));
+  await shot('r5-search');
+  step('전체 기록·찾기(폰 안)', all >= 1 && found.n >= 1 && found.ask, { all, q: first.slice(0, 3), ...found });
+  await click('[data-act=srch]'); await sleep(600);
+  // 5 짝꿍 초대: 기록 15건 넘긴 솔로
+  await ev(() => { const S = JSON.parse(localStorage.getItem('ggb.v1')); const T = new Date(); for (let i = 0; i < 16; i++) { const d = new Date(T - (i + 1) * 864e5); const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; S.txs.push({ id: 'rt' + i, t: 'spend', amt: 5000 + i * 700, date: ds, time: '12:00', merchant: '테스트식당' + i, cat: 'food', acc: (S.accs || [])[0]?.id || '', status: 'confirmed', src: 'noti', source: 'noti', share: 'private', created: Date.now() - 864e5, updated: Date.now() - 864e5 }); } S.talkDay = ''; S.inviteAsked = false; localStorage.setItem('ggb.v1', JSON.stringify(S)); });
+  page = await reload(); await sleep(1500);
+  const st3 = await ev(() => document.querySelector('.st')?.innerText.replace(/\s+/g, ' '));
+  await click('.st'); await sleep(900);
+  const inv = await ev(() => [...document.querySelectorAll('.dk-card .nm')].map((x) => x.innerText).join(' '));
+  let invOk = /짝꿍도 부를까요/.test(inv);
+  if (!invOk) for (let i = 0; i < 8 && !invOk; i++) { await click('[data-dk=yes]'); await sleep(600); invOk = /짝꿍도 부를까요/.test(await ev(() => document.querySelector('.dk-card .nm')?.innerText || '')); }
+  await shot('r6-invite');
+  step('짝꿍 초대 카드(기록 15건 넘으면 한 번)', invOk, { st: st3, inv });
+  if (invOk) { await click('[data-dk=yes]'); await sleep(1200); }
+  const mode = await ev(() => ({ mode: JSON.parse(localStorage.getItem('ggb.v1')).me.mode, sheet: document.querySelector('#sheet.on #sheetTitle')?.innerText || '' }));
+  await shot('r7-connect');
+  step('부를래요 → 둘이 쓰기 + 연결 시트', mode.mode !== 'solo' && !!mode.sheet, mode);
+  await closeSheet();
+  // 6 우리 탭
+  await click('.dock4 [data-tab=us]'); await sleep(1200); await ev(() => scrollTo(0, 0));
+  const us = await ev(() => ({ rc: [...document.querySelectorAll('.rc2 .n')].map((x) => x.innerText), settle: !!document.querySelector('[data-act=settle-now]'), seesaw: !!document.querySelector('.seesaw'), dock: [...document.querySelectorAll('.dock4 .tb span')].map((s) => s.innerText) }));
+  await shot('r8-us');
+  step('우리 탭(두 영수증·정산은 열 때만·시소 없음)', us.rc.length === 2 && /나/.test(us.rc[0]) && us.settle && !us.seesaw && us.dock.includes('우리'), us);
+  await click('[data-act=settle-now]'); await sleep(900); await shot('r9-settle');
+  const se = await ev(() => document.querySelector('#sheet.on')?.innerText.slice(0, 120) || '');
+  step('정산 열기', !!se, se); await closeSheet();
+  return page;
+};

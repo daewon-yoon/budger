@@ -3667,7 +3667,7 @@ function ensureTile() {
   if (!t) {
     t = document.createElement('button'); t.id = 'bzTile'; t.className = 'bztile'; t.dataset.act = 'pay';
     t.setAttribute('aria-label', '뭘로 낼까 묻기. 길게 누르면 버저와 이야기');
-    t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: VB.join(' ') }) : BZ_TILE}</span><span class="tplus" aria-hidden="true">${ic('plus')}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
+    t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: '25 -5 210 210' }) : BZ_TILE}</span><span class="tplus" aria-hidden="true">${ic('plus')}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
     document.body.appendChild(t);
     if (RG) { T = RG.B(t.querySelector('.hole')); T.shadow.style.display = 'none'; }
   }
@@ -4574,7 +4574,7 @@ load();
 /* 둘러보기 주소: ?try=1 (처음이면 예시 데이터로 바로 시작) &tab=fin|us &act=paste|shot|pay|badger|auto — 시뮬레이터 점검·미리보기용 */
 { const q = new URL(location.href).searchParams;
   if (q.get('try') === '1' && !S.onboarded) { S.me.name = '버저'; S.me.mode = q.get('mode') === 'solo' ? 'solo' : 'couple'; S.onboarded = true; S.welcomed = true; makeSample(); localStorage.setItem('ggb.web', '1'); save(false); }
-  if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
+  if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (q.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('day'))) setTimeout(() => sheetDay(q.get('day')), 900); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust', 'todo', 'srch'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
 materialize();
 materializeLoans();
 render();
