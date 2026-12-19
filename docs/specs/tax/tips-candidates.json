@@ -1,0 +1,394 @@
+{
+ "note": "매주 수집한 절세팁 후보. 사용자가 고르기 전에는 앱(tips-2026.json)에 넣지 않음. 상품 가입 권유(IRP·연금저축·ISA·노란우산·보험·은행 신탁)는 수집 단계에서 뺌.",
+ "weeks": [
+  {
+   "week": "2026-W50",
+   "collected": "2026-12-12",
+   "skipped": [
+    "연금저축·IRP(상품)",
+    "노란우산공제(상품)",
+    "증여신탁·유언대용신탁(은행 상품)",
+    "가족법인(일반 가계 범위 밖, 다음에 검토)"
+   ],
+   "tips": [
+    {
+     "id": "spouse-house-6eok",
+     "group": "부부 자산",
+     "who": "집값이 많이 오른 부부",
+     "trigger": "자산 탭 부동산 + 우리 모드",
+     "head": "오른 집 지분을 배우자에게 넘기고 10년 뒤 팔아요",
+     "mine": "예: 3억에 산 집이 10억 → 지분 50%(5억)를 배우자에게(6억 공제 안) → 10년 뒤 팔면 그 지분 차익은 5억 기준",
+     "how": [
+      "증여일·평가액 기록",
+      "달력에 10년 되는 날(나만)"
+     ],
+     "care": "10년 안에 팔면 원래 산 값으로 돌아가 효과 없음(이월과세). 1세대 1주택 비과세면 해당 없음",
+     "src": [
+      "https://kbthink.com/tax/expert/wm/260618.html"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "spouse-stock-1yr",
+     "group": "부부 자산",
+     "who": "해외주식 차익이 큰 사람",
+     "trigger": "자산 탭 주식 평가차익 큼",
+     "head": "차익 큰 주식은 배우자에게 주고 1년 뒤 팔아요",
+     "mine": "배우자 6억 공제 안이면 증여세 0, 취득가가 증여일 값으로 올라가요",
+     "how": [
+      "증여일 기록",
+      "달력에 1년 되는 날"
+     ],
+     "care": "2025년부터 주식은 1년 안에 팔면 이월과세",
+     "src": [
+      "https://kbthink.com/tax/expert/wm/260618.html"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "grandchild-first",
+     "group": "증여",
+     "who": "자녀에게 이미 증여한 부모",
+     "trigger": "가족 정보에 자녀 지난 증여 + 손주",
+     "head": "자녀에게 또 주기보다 손주에게 처음 주면 덜 내요",
+     "mine": "예: 자녀 5년 전 1억 + 1억 더 → 합산 20% 구간 / 손주 첫 1억 → 10%+할증 30% = 13%",
+     "how": [
+      "gift.js 비교표로 자녀 vs 손주"
+     ],
+     "care": "손주 할증 30%(미성년 20억 초과 40%). 손주는 5년 지나면 상속 합산 안 됨",
+     "src": [
+      "https://magazine.hankyung.com/money/article/202608190690c"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "gift-on-dip",
+     "group": "증여",
+     "who": "주식 증여 생각 중",
+     "trigger": "증여 팁 열람 + 자산 탭 주식",
+     "head": "주식은 많이 떨어졌을 때 줘요",
+     "mine": "상장주식은 증여일 앞뒤 2달 평균값으로 계산",
+     "how": [
+      "원하는 종목의 지금 평가액 보기"
+     ],
+     "care": "회사가 튼튼할 때 얘기. 오를지 보장 없음",
+     "src": [
+      "https://magazine.hankyung.com/money/article/202608190690c"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "gift-cancel-redo",
+     "group": "증여",
+     "who": "주식 증여한 달 이후 값이 떨어짐",
+     "trigger": "증여 꼬리표 + 신고 기한 안",
+     "head": "증여한 주식이 떨어지면 신고 기한 안에 돌려받고 다시 줘요",
+     "mine": "신고 기한(증여한 달 말부터 3달) 안에 돌려받으면 처음 증여는 없던 일로",
+     "how": [
+      "달력에 신고 마감일",
+      "마감 전 평가액 확인"
+     ],
+     "care": "현금 증여는 돌려받아도 취소 안 돼요. 기한 지나면 돌려받는 것도 증여",
+     "src": [
+      "https://magazine.hankyung.com/money/article/202608190690c"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "child-account-early",
+     "group": "증여",
+     "who": "미성년·사회초년생 자녀",
+     "trigger": "가족 정보에 자녀",
+     "head": "자녀 계좌로 일찍 주고 그 안에서 굴려요",
+     "mine": "증여 뒤 불어난 수익은 자녀 몫 — 미성년 10년 2천만, 성년 5천만",
+     "how": [
+      "증여 신고까지 해 두기(나중에 출처 증명)",
+      "달력에 다음 10년 창"
+     ],
+     "care": "부모가 다시 꺼내 쓰면 재증여",
+     "src": [
+      "https://magazine.hankyung.com/money/article/202608190690c"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "small-estate-inherit",
+     "group": "증여",
+     "who": "재산 10억 안팎 부모",
+     "trigger": "자산 합계 약 15억 이하",
+     "head": "재산이 10억 안팎이면 미리 주는 것보다 상속이 나을 수 있어요",
+     "mine": "상속은 일괄 5억 + 배우자 5억 = 기본 10억 공제",
+     "how": [
+      "순자산 합계 보기"
+     ],
+     "care": "사전증여는 10년 안 사망 시 합산, 공제는 상속 당시 재산 한도",
+     "src": [
+      "https://magazine.hankyung.com/money/article/202608190690c"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "couple-split-interest",
+     "group": "부부 자산",
+     "who": "이자·배당이 많은 사람",
+     "trigger": "장부 이자·배당 입금 연 1,500만 원 이상",
+     "head": "이자·배당은 연 2천만 원 안 넘게 부부가 나눠요",
+     "mine": "2천만 원 넘는 부분은 다른 소득과 합쳐 누진세율",
+     "how": [
+      "올해 이자·배당 누적 보기",
+      "넘을 것 같으면 알림"
+     ],
+     "care": "배우자에게 주는 원금은 10년 6억 공제 안에서",
+     "src": [
+      "https://www.wegotogether.co.kr/%EC%A0%88%EC%84%B8-%EC%A0%84%EB%9E%B5/"
+     ],
+     "layer": 2,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "donation-over-10m",
+     "group": "연말정산",
+     "who": "기부를 꾸준히 하는 사람",
+     "trigger": "장부 기부 연 500만 원 이상",
+     "head": "기부금은 1천만 원 넘는 부분부터 30%",
+     "mine": "1천만 원까지 15%, 넘는 부분 30% — 올해 기부 누적 {sum}원",
+     "how": [
+      "기부 영수증 모으기"
+     ],
+     "care": "",
+     "src": [
+      "https://www.wegotogether.co.kr/%EC%A0%88%EC%84%B8-%EC%A0%84%EB%9E%B5/"
+     ],
+     "layer": 2,
+     "status": "candidate",
+     "week": "2026-W50"
+    },
+    {
+     "id": "gift-tax-loan-interest",
+     "group": "사업자",
+     "who": "임대사업자",
+     "trigger": "사업자 + 임대 수입",
+     "head": "증여세 낼 돈을 대출로 내면 그 이자를 임대 경비로 넣는 경우가 있어요",
+     "mine": "",
+     "how": [
+      "대출 이자 이체를 사업용으로 표시"
+     ],
+     "care": "임대 건물을 증여받아 임대하는 경우 등 조건 있음 — 확인 필요",
+     "src": [
+      "https://landvalueup.hankyung.com/?p=13919"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W50"
+    }
+   ]
+  },
+  {
+   "week": "2026-W51",
+   "collected": "2026-12-15",
+   "skipped": [
+    "연금저축·IRP 막차 납입(상품)",
+    "노란우산공제 12월 납입(상품)",
+    "2027 프리랜서 원천징수 3%→2%(팁이 아니라 규칙 변경 → 바뀐 규칙 피드로)"
+   ],
+   "tips": [
+    {
+     "id": "overseas-loss-harvest",
+     "group": "투자",
+     "who": "해외주식 이익이 250만 원 넘은 사람",
+     "trigger": "자산 탭 해외주식 + 올해 실현 이익",
+     "head": "올해 해외주식 이익이 크면 손실 난 종목을 연말 전에 팔아요",
+     "mine": "예: 이익 5천만 원 → 세금 1,045만 원, 손실 2천만 원 정리하면 605만 원",
+     "how": [
+      "손실 종목 목록 보기",
+      "달력에 올해 결제 마감일"
+     ],
+     "care": "손실은 다음 해로 안 넘어가요. 매도일이 아니라 결제일 기준이라 12월 마지막 주 매도는 해를 넘길 수 있어요. 같은 날 다시 사면 인정 안 될 수 있어요",
+     "src": [
+      "https://www.hankyung.com/article/2026120401656"
+     ],
+     "layer": 2,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "domestic-loss-offmarket",
+     "group": "투자",
+     "who": "국내 상장주 손실 + 해외주식 이익",
+     "trigger": "자산 탭 국내·해외 주식",
+     "head": "국내 주식 손실은 장외로 팔아야 해외 이익과 합쳐져요",
+     "mine": "예: 해외 이익 3천만 + 국내 손실 1천만 장외 매도 → 세금 605만 → 385만 원(거래세 약 7만 원 별도)",
+     "how": [
+      "장외 매도 신고: 그 반기 끝나고 2달 안"
+     ],
+     "care": "장내 매도한 국내 손실은 못 합쳐요",
+     "src": [
+      "https://www.hankyung.com/article/2026120401656"
+     ],
+     "layer": 3,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "kids-arts-academy",
+     "group": "연말정산",
+     "who": "만 9세 미만·초2 이하 자녀",
+     "trigger": "가족 정보 자녀 + 학원·체육시설 결제",
+     "head": "어린 자녀 예체능 학원비도 이제 교육비 공제돼요",
+     "mine": "자녀 1명 연 300만 원까지 15% → 최대 45만 원",
+     "how": [
+      "학원 결제를 \"교육비\" 꼬리표로"
+     ],
+     "care": "교과목 학원은 빠져요. 월 단위 교습비만",
+     "src": [
+      "https://www.dailian.co.kr/news/view/1723606"
+     ],
+     "layer": 1,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "college-tuition-anyincome",
+     "group": "연말정산",
+     "who": "대학생 자녀",
+     "trigger": "가족 정보 대학생 자녀 + 등록금 결제",
+     "head": "대학생 자녀가 알바로 벌어도 등록금 공제돼요",
+     "mine": "소득요건 폐지 → 연 900만 원까지 15%, 최대 135만 원",
+     "how": [],
+     "care": "장학금으로 낸 부분은 빠져요",
+     "src": [
+      "https://www.dailian.co.kr/news/view/1723606"
+     ],
+     "layer": 1,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "childcare-allowance",
+     "group": "연말정산",
+     "who": "6세 이하 자녀 직장인",
+     "trigger": "가족 정보 6세 이하 자녀 + 월급 입금",
+     "head": "회사에서 보육수당을 따로 받으면 월 20만 원까지 세금이 없어요",
+     "mine": "자녀 2명이면 연 480만 원 비과세",
+     "how": [
+      "회사 급여 담당에게 보육수당 항목 있는지 확인"
+     ],
+     "care": "",
+     "src": [
+      "https://www.dailian.co.kr/news/view/1723606"
+     ],
+     "layer": 2,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "dual-rent-credit",
+     "group": "연말정산",
+     "who": "무주택 맞벌이, 근무지가 다른 시·군·구",
+     "trigger": "우리 모드 + 월세 이체 2곳",
+     "head": "근무지가 달라 각자 월세를 내면 둘 다 월세 공제돼요",
+     "mine": "부부 합쳐 연 1천만 원까지 15~17%",
+     "how": [
+      "월세 이체를 각자 \"월세\" 꼬리표로"
+     ],
+     "care": "총급여 8천만 원 이하 등 조건",
+     "src": [
+      "https://www.dailian.co.kr/news/view/1723606"
+     ],
+     "layer": 1,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "hometown-donation",
+     "group": "연말정산",
+     "who": "주소지 밖 고향이 있는 사람",
+     "trigger": "올해 고향사랑기부 기록 없음 + 12월",
+     "head": "고향에 20만 원 기부하면 14만 4천 원이 돌아와요",
+     "mine": "10만 원 넘는 부분 공제율 15% → 40%, 답례품 최대 6만 원 상당",
+     "how": [
+      "12월 31일 전에"
+     ],
+     "care": "주소지 지자체에는 기부 못 해요",
+     "src": [
+      "https://www.dailian.co.kr/news/view/1723606"
+     ],
+     "layer": 1,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "hometax-consent",
+     "group": "연말정산",
+     "who": "부모님·자녀를 부양가족으로 올리는 직장인",
+     "trigger": "가족 정보 + 1월",
+     "head": "부양가족 간소화 자료 동의는 1월 19일까지",
+     "mine": "",
+     "how": [
+      "가족에게 홈택스 자료 제공 동의 부탁",
+      "올해 이직했으면 새 회사에서 다시"
+     ],
+     "care": "부양가족 소득금액 100만 원 넘으면 자료가 안 나와요",
+     "src": [
+      "https://www.dailian.co.kr/news/view/1723606"
+     ],
+     "layer": 1,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "second-half-income",
+     "group": "연말정산",
+     "who": "하반기에 이직·부업 소득이 생긴 사람",
+     "trigger": "하반기 새 입금처(급여·사업소득)",
+     "head": "하반기 추가 소득은 간소화 자료에 빠질 수 있어요",
+     "mine": "국세청 자료는 상반기 근로소득·10월까지 신고분 기준",
+     "how": [
+      "이직 전 회사 원천징수영수증 챙기기"
+     ],
+     "care": "빠지면 5월 종합소득세로 다시 신고",
+     "src": [
+      "https://www.dailian.co.kr/news/view/1723606"
+     ],
+     "layer": 2,
+     "status": "candidate",
+     "week": "2026-W51"
+    },
+    {
+     "id": "biz-december-proof",
+     "group": "사업자",
+     "who": "개인사업자",
+     "trigger": "12월 + 사업용 결제 중 증빙 없음",
+     "head": "올해 경비 증빙은 12월 안에 챙겨요",
+     "mine": "비용은 확정된 해에 들어가요 — 증빙 없는 사업용 결제 {n}건",
+     "how": [
+      "증빙 없는 결제 목록 보기",
+      "세금계산서 요청"
+     ],
+     "care": "성실신고 대상이면 신고기한 6월 30일",
+     "src": [
+      "https://enjoytax.net/blog/december-tax-saving-checklist-sole-proprietor"
+     ],
+     "layer": 1,
+     "status": "candidate",
+     "week": "2026-W51"
+    }
+   ]
+  }
+ ]
+}

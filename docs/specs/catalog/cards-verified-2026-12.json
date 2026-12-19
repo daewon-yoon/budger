@@ -1,0 +1,507 @@
+{
+ "note": "기획팀 검수 카탈로그 1차(2026-12-12). 원본은 카드고릴라 정리글·언론 출시 기사(카드사 상품설명서 대조는 다음 회차). asOf = 원본 글의 작성·수정일. 혜택별 전월실적(minPrev)과 한도가 다른 카드가 많아 스키마 확장 제안: b[].minPrev, b[].capByTier, b[].perTxCap, b[].minAmt, card.tiers[].",
+ "schema": {
+  "tiers": "[{prev, cap}] 전월실적 구간별 통합 월 한도(원). cap null=확인 필요, 0=무제한",
+  "b[].minPrev": "이 혜택이 켜지는 최소 전월실적",
+  "b[].capByTier": "이 혜택만의 구간별 월 한도",
+  "b[].perTxCap": "1회 할인 상한",
+  "b[].minAmt": "1회 최소 결제액",
+  "excludes": "실적 제외: discounted(이 카드로 할인받은 결제), giftcard, utility, insurance, loan, tuition, aptfee"
+ },
+ "cards": [
+  {
+   "id": "kb-goodday",
+   "name": "굿데이카드",
+   "asOf": "2026-08-25",
+   "src": "https://www.card-gorilla.com/contents/detail/4307",
+   "tiers": [
+    {
+     "prev": 300000,
+     "cap": null
+    },
+    {
+     "prev": 600000,
+     "cap": null
+    },
+    {
+     "prev": 1200000,
+     "cap": null
+    }
+   ],
+   "b": [
+    {
+     "cats": [
+      "subs"
+     ],
+     "rate": 0.1,
+     "minPrev": 300000,
+     "capByTier": [
+      3000,
+      3000,
+      3000
+     ],
+     "label": "통신 10% (월 3천 원)"
+    },
+    {
+     "cats": [
+      "trans"
+     ],
+     "rate": 0.1,
+     "minPrev": 300000,
+     "capByTier": [
+      5000,
+      5000,
+      5000
+     ],
+     "label": "교통 10% (월 5천 원)"
+    },
+    {
+     "cats": [
+      "food",
+      "cafe",
+      "conv"
+     ],
+     "rate": 0.1,
+     "minPrev": 600000,
+     "capByTier": [
+      0,
+      5000,
+      5000
+     ],
+     "label": "음식점·커피·편의점·약국 10% (60만 원부터, 월 5천 원)"
+    },
+    {
+     "cats": [
+      "health"
+     ],
+     "merch": "약국",
+     "rate": 0.1,
+     "minPrev": 600000,
+     "capByTier": [
+      0,
+      5000,
+      5000
+     ],
+     "label": "약국 10% (생활 한도 공유)",
+     "shareCapWith": "food"
+    },
+    {
+     "cats": [
+      "fuel"
+     ],
+     "perLiter": 60,
+     "minPrev": 300000,
+     "label": "주유 리터당 60원(월 주유비 한도 구간별, 확인 필요)"
+    }
+   ],
+   "excludes": [
+    "discounted",
+    "loan",
+    "aptfee",
+    "tuition",
+    "utility",
+    "giftcard",
+    "fees"
+   ],
+   "notes": [
+    "신규 발급 후 90일은 실적 없이 1구간",
+    "생활(음식·커피·편의점·약국) 한도 5천 원은 네 업종 합산"
+   ]
+  },
+  {
+   "id": "shinhan-mrlife",
+   "name": "Mr.Life",
+   "asOf": "2026-12-12",
+   "src": "https://www.shinhancard.com/pconts/html/card/apply/credit/1187937_2207.html",
+   "srcAlt": "https://www.ajd.co.kr/card/detail/19",
+   "tiers": [
+    {
+     "prev": 300000,
+     "cap": 13000
+    },
+    {
+     "prev": 500000,
+     "cap": 27000
+    },
+    {
+     "prev": 1000000,
+     "cap": 40000
+    }
+   ],
+   "b": [
+    {
+     "key": "bill",
+     "cats": [
+      "home",
+      "subs"
+     ],
+     "merch": "전기|한국전력|도시가스|SKT|KT|LG유플러스|LGU\\+",
+     "rate": 0.1,
+     "minPrev": 300000,
+     "capByTier": [
+      3000,
+      7000,
+      10000
+     ],
+     "perTxBase": 50000,
+     "label": "월납요금(전기·가스·통신) 10% (일 1회, 1회 5만 원까지)"
+    },
+    {
+     "key": "time",
+     "cats": [
+      "conv",
+      "health",
+      "laundry"
+     ],
+     "rate": 0.1,
+     "minPrev": 300000,
+     "capByTier": [
+      10000,
+      20000,
+      30000
+     ],
+     "perTxBase": 10000,
+     "maxPerMonth": 5,
+     "label": "TIME 10% 편의점·병원약국·세탁소 (업종별 일 1회·월 5회, 1회 1만 원까지)",
+     "note": "동물병원 제외, 치과·한의원 포함. maxPerMonth는 업종별"
+    },
+    {
+     "key": "night-shop",
+     "cats": [
+      "shop"
+     ],
+     "merch": "옥션|G마켓|지마켓|AK몰|11번가|티몬|롯데홈쇼핑|쿠팡",
+     "hours": [
+      21,
+      9
+     ],
+     "rate": 0.1,
+     "minPrev": 300000,
+     "shareCapWith": "time",
+     "perTxBase": 10000,
+     "maxPerMonth": 10,
+     "label": "Night 온라인쇼핑 10% (밤 9시~아침 9시, 업체별 일 1회·월 10회)",
+     "note": "티몬·롯데홈쇼핑·쿠팡은 직접 접속·가맹점 앱만"
+    },
+    {
+     "key": "night-life",
+     "cats": [
+      "food",
+      "cafe",
+      "trans"
+     ],
+     "merchTrans": "택시",
+     "hours": [
+      21,
+      9
+     ],
+     "rate": 0.1,
+     "minPrev": 300000,
+     "shareCapWith": "time",
+     "perTxBase": 10000,
+     "label": "Night 음식점·커피·택시 10% (밤 9시~아침 9시, 1회 1만 원까지)",
+     "note": "trans는 택시만. 횟수 제한 표기 없음"
+    },
+    {
+     "key": "weekend",
+     "cats": [
+      "groc"
+     ],
+     "merch": "이마트|롯데마트|홈플러스|슈퍼",
+     "weekend": true,
+     "rate": 0.1,
+     "minPrev": 300000,
+     "capByTier": [
+      3000,
+      7000,
+      10000
+     ],
+     "perTxBase": 50000,
+     "label": "주말 할인마트 10% (토·일, 공휴일 제외, 1회 5만 원까지, 상품권 제외)"
+    },
+    {
+     "cats": [
+      "fuel"
+     ],
+     "perLiter": 60,
+     "weekend": true,
+     "shareCapWith": "weekend",
+     "label": "주말 주유 리터당 60원 (월 30만 원까지)"
+    }
+   ],
+   "excludes": [
+    "loan",
+    "fees",
+    "giftcard",
+    "utility?"
+   ],
+   "notes": [
+    "12-12 재검수: 공식 상품 페이지 기준. 한도는 서비스별 3개(월납 3천/7천/1만, TIME 1/2/3만, 주말 3천/7천/1만). 전에 쓰던 'Night 별도 한도·주말 마트가 Night와 공유'는 틀림 → TIME과 주말이 각각 한도",
+    "TIME 상시는 편의점·병원약국·세탁소만. 음식점·커피·온라인쇼핑·택시는 밤 9시~아침 9시만",
+    "할인받은 결제·무이자 할부·아파트 관리비도 실적 인정(카드고릴라). 실적 제외 상세는 상품설명서 대조 필요",
+    "tiers.cap은 세 한도의 합(참고값)",
+    "카드고릴라 2026-07 글은 셋째 구간을 70만으로 적었지만 공식 페이지는 100만"
+   ]
+  },
+  {
+   "id": "samsung-idselectall",
+   "name": "iD SELECT ALL",
+   "asOf": "2026-08-21",
+   "src": "https://www.card-gorilla.com/contents/detail/3966",
+   "tiers": [
+    {
+     "prev": 400000,
+     "cap": null
+    },
+    {
+     "prev": 800000,
+     "cap": null
+    },
+    {
+     "prev": 1200000,
+     "cap": null
+    }
+   ],
+   "choice": {
+    "life": {
+     "cats": [
+      "food",
+      "conv",
+      "groc",
+      "fuel"
+     ],
+     "rate": 0.07
+    },
+    "online": {
+     "cats": [
+      "shop",
+      "health",
+      "deliv"
+     ],
+     "rate": 0.07
+    },
+    "capByTier": [
+     7000,
+     10000,
+     15000
+    ],
+    "note": "선택① 고정비 10%와 선택② 생활비 7%가 통합 한도 공유"
+   },
+   "b": [
+    {
+     "cats": [
+      "subs"
+     ],
+     "merch": "넷플릭스|NETFLIX|디즈니|유튜브|YOUTUBE|티빙",
+     "rate": 0.5,
+     "minPrev": 400000,
+     "capByTier": [
+      5000,
+      5000,
+      5000
+     ],
+     "label": "디지털 콘텐츠 50% (월 5천 원)"
+    },
+    {
+     "cats": [
+      "shop"
+     ],
+     "merch": "다이소|알라딘|NOL|와인앤모어",
+     "rate": 0.05,
+     "minPrev": 400000,
+     "capByTier": [
+      5000,
+      5000,
+      5000
+     ],
+     "label": "생활 편의 5% (월 5천 원)"
+    }
+   ],
+   "excludes": [
+    "giftcard",
+    "loan",
+    "fees"
+   ],
+   "notes": [
+    "기본 혜택 전체 월 최대 1만 원",
+    "해외 2% 한도 없음",
+    "실적 제외 세부는 상품설명서 대조 필요"
+   ]
+  },
+  {
+   "id": "hyundai-alphabet-s",
+   "name": "알파벳카드S",
+   "asOf": "2026-07-01",
+   "src": "https://www.card-gorilla.com/contents/detail/4288",
+   "verified": false,
+   "notes": [
+    "카드고릴라 글은 S BOLD 기준(전월 40/80/120만, 통합 1.5/3/5만 원, 쇼핑 10% 1/2/3.5만, 카페·편의점·대중교통 5% 0.5/1/1.5만). 일반 S의 실적·한도는 미기재 → 상품설명서 확인 전까지 BOLD 값을 쓰지 말 것"
+   ]
+  },
+  {
+   "id": "kb-mywesh",
+   "name": "My WE:SH",
+   "asOf": "2025-05-09",
+   "src": "https://www.card-gorilla.com/contents/detail/3821",
+   "tiers": [
+    {
+     "prev": 400000,
+     "cap": null
+    },
+    {
+     "prev": 800000,
+     "cap": null
+    }
+   ],
+   "b": [
+    {
+     "cats": [
+      "food",
+      "conv"
+     ],
+     "rate": 0.1,
+     "minPrev": 400000,
+     "capByTier": [
+      5000,
+      5000
+     ],
+     "perTxCap": 2500,
+     "label": "음식점·편의점 10% (월 5천 원, 1회 2,500원)"
+    },
+    {
+     "cats": [
+      "subs"
+     ],
+     "rate": 0.1,
+     "minPrev": 400000,
+     "capByTier": [
+      5000,
+      5000
+     ],
+     "perTxCap": 2500,
+     "label": "통신 10%"
+    },
+    {
+     "cats": [
+      "subs"
+     ],
+     "merch": "넷플릭스|NETFLIX|유튜브|YOUTUBE|티빙|웨이브|왓챠|디즈니",
+     "rate": 0.3,
+     "minPrev": 400000,
+     "capByTier": [
+      null,
+      null
+     ],
+     "label": "OTT 30% (한도 확인 필요)"
+    }
+   ],
+   "excludes": [
+    "discounted?"
+   ],
+   "notes": [
+    "asOf가 180일을 넘음(2025-05) → 지금 규칙상 추천 제외 대상. 재검수 필요",
+    "택1(먹는데·노는데·관리에 진심) 5%는 My WE:SH+ 카드 것일 수 있음 → 제외"
+   ]
+  },
+  {
+   "id": "bc-kbank-hidden",
+   "name": "바로 케이뱅크 히든카드",
+   "asOf": "2026-09-02",
+   "src": "https://fintechtimes.co.kr/mobile/article.html?no=58330",
+   "tiers": [
+    {
+     "prev": 400000,
+     "cap": 10000
+    },
+    {
+     "prev": 1000000,
+     "cap": 30000
+    },
+    {
+     "prev": 1500000,
+     "cap": 40000
+    }
+   ],
+   "b": [
+    {
+     "cats": [
+      "*"
+     ],
+     "merch": "네이버페이|카카오페이|쿠팡페이|쿠페이",
+     "online": true,
+     "rate": 0.06,
+     "minPrev": 400000,
+     "minAmt": 10000,
+     "perTxCap": 3000,
+     "label": "온라인 간편결제 6% (1만 원 이상, 1회 3천 원)"
+    }
+   ],
+   "excludes": [],
+   "notes": [
+    "온라인 결제만. 오프라인 간편결제는 대상 아님"
+   ]
+  },
+  {
+   "id": "lotte-likit15",
+   "name": "LOCA LIKIT 1.5",
+   "asOf": "2026-07-30",
+   "src": "https://www.card-gorilla.com/contents/detail/4269",
+   "tiers": [
+    {
+     "prev": 0,
+     "cap": 0
+    }
+   ],
+   "b": [
+    {
+     "cats": [
+      "*"
+     ],
+     "rate": 0.008,
+     "label": "국내 0.8% 무제한"
+    },
+    {
+     "cats": [
+      "*"
+     ],
+     "overseas": true,
+     "rate": 0.015,
+     "label": "해외 1.5%"
+    }
+   ],
+   "excludes": []
+  },
+  {
+   "id": "woori-jungseok2-super",
+   "name": "카드의정석2 SUPER",
+   "asOf": "2026-08-25",
+   "src": "https://www.card-gorilla.com/contents/detail/4257",
+   "tiers": [
+    {
+     "prev": 0,
+     "cap": 100000
+    }
+   ],
+   "b": [
+    {
+     "cats": [
+      "*"
+     ],
+     "rate": 0.02,
+     "label": "국내외 2% (월 10만 원)"
+    }
+   ],
+   "excludes": []
+  },
+  {
+   "id": "hana-moving-allday",
+   "name": "MOVING카드 (ALLDAY)",
+   "asOf": "2026-07-01",
+   "src": "https://biz.sbs.co.kr/amp/article/20000320013",
+   "verified": false,
+   "notes": [
+    "출시 기사에 ALLDAY 모드 요율·실적·한도 없음. 현재 카탈로그 값(쇼핑·배달 2%, 교통 3%, 한도 5만)은 출처 미확인 → 상품설명서 확인 전 '카드사 확인' 표시. 적립형(포인트)일 가능성 확인"
+   ]
+  }
+ ]
+}
