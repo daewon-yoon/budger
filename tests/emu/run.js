@@ -8,7 +8,7 @@ const PKG = 'io.github.daewonyoon.budger';
 const sh = (c) => { try { return execSync(c, { encoding: 'utf8', timeout: 60000 }); } catch (e) { return 'ERR ' + e.message; } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const R = { steps: [], ok: true };
-const step = (name, pass, info) => { R.steps.push({ name, pass, info }); if (!pass) R.ok = false; console.log(pass ? 'PASS' : 'FAIL', name, info ? JSON.stringify(info).slice(0, 300) : ''); };
+let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass, info }); if (!pass) R.ok = false; console.log(pass ? 'PASS' : 'FAIL', name, info ? JSON.stringify(info).slice(0, 300) : ''); };
 (async () => {
   const [device] = await _android.devices();
   const shot = async (n) => { try { await device.screenshot({ path: `out/${n}.png` }); } catch (e) { console.log('shot', n, e.message); } };
@@ -24,6 +24,7 @@ const step = (name, pass, info) => { R.steps.push({ name, pass, info }); if (!pa
   const perms = await page.evaluate(() => { try { return JSON.parse(window.BudgerNative.perms()); } catch (e) { return { err: String(e) }; } });
   step('알림 읽기 권한 켜짐', !!perms.noti, perms);
   step('문자 권한 켜짐(direct)', !!perms.sms, perms);
+  await page.evaluate(() => document.addEventListener('click', (e) => (window.__clicks ||= []).push(`${e.target.closest('[data-act]')?.dataset.act || e.target.tagName} trusted:${e.isTrusted}`), true));
   await shot('02-ledger-empty');
   const txs = () => page.evaluate(() => { const S = JSON.parse(localStorage.getItem('ggb.v1') || '{}'); return (S.txs || []).filter((t) => !t.deleted).map((t) => ({ t: t.t, amt: t.amt, mer: t.merchant, st: t.status, src: t.src || t.source, fx: t.fx, memo: t.memo })); });
   const waitTx = async (pred, ms = 20000) => { const end = Date.now() + ms; let last = []; while (Date.now() < end) { try { page = await wv.page(); last = await txs(); if (last.some(pred)) return { ok: true, last }; } catch (e) {} await sleep(1500); } return { ok: false, last }; };
@@ -32,6 +33,7 @@ const step = (name, pass, info) => { R.steps.push({ name, pass, info }); if (!pa
   sh(`adb shell "cmd notification post -S bigtext -t '삼성카드 승인' card1 '홍*동 12,300원 일시불 12/19 14:00 GS25역삼점 누적 512,300원'"`);
   let r = await waitTx((t) => t.amt === 12300);
   step('카드 알림 → 장부', r.ok, r.last); await shot('03-noti-card');
+  R.afterNoti = await page.evaluate(() => ({ sheet: document.querySelector('#sheet.on #sheetTitle')?.innerText || '', clicks: window.__clicks || [] })).catch((e) => String(e));
   // 2) 페이 앱 형식 알림
   sh(`adb shell "cmd notification post -S bigtext -t '(결제) 8,900원' pay1 '스타벅스 강남점 / 신용(일시불) / 12.19 14:05 / 누적이용금액 801,410원'"`);
   r = await waitTx((t) => t.amt === 8900);

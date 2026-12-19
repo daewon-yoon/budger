@@ -1,0 +1,32 @@
+# 아이폰 점검: (1) 실제 iOS 시뮬레이터 Mobile Safari로 주요 화면 찍기 (2) WebKit 엔진(iPhone 15 화면)으로 문자 붙여넣기·캡처 올리기. 결과는 ios-results 브랜치.
+# 단축어·실제 문자·지갑 자동화는 시뮬레이터에서 못 함.
+name: ios-sim
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  ios:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - name: 시뮬레이터 Safari 화면
+        run: bash tests/ios/sim.sh
+      - uses: actions/setup-node@v4
+        with: { node-version: '20' }
+      - name: WebKit 상호작용
+        run: |
+          python3 -m pip install -q pillow --break-system-packages || python3 -m pip install -q pillow
+          python3 tests/ios/make-card.py tests/ios/card-list.png
+          npm i --no-save playwright@1.49.1 && npx playwright install webkit
+          node tests/ios/run.js
+      - name: 결과 남기기 (ios-results 브랜치)
+        if: always()
+        run: |
+          cat out/result.json || true
+          mkdir -p /tmp/r && cp -r out/* /tmp/r/ 2>/dev/null; cp tests/ios/card-list.png /tmp/r/ 2>/dev/null || true
+          git config user.name "budger-ios" && git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan ios-results && git rm -rqf . && rm -rf ./* && cp -r /tmp/r/* . 2>/dev/null || true
+          echo "run ${{ github.run_number }} · ${{ github.sha }}" > RUN.txt
+          git add -A && git commit -qm "ios run ${{ github.run_number }}" && git push -qf origin ios-results

@@ -3,12 +3,13 @@
 set -x
 PKG=io.github.daewonyoon.budger
 adb install -r -g "$APK" || exit 1
+adb shell dumpsys package io.github.daewonyoon.budger | grep -m2 -E "versionCode|versionName" > out_ver.txt; cat out_ver.txt
 adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS || true
 adb shell pm grant $PKG android.permission.READ_SMS || true
 adb shell pm grant $PKG android.permission.RECEIVE_SMS || true
 adb shell cmd notification allow_listener $PKG/$PKG.NotiListener
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
-mkdir -p out
+mkdir -p out; mv out_ver.txt out/ 2>/dev/null
 node tests/emu/run.js; echo "exit $?" > out/exit.txt
 adb logcat -d -t 400 | grep -iE "budger|chromium|AndroidRuntime" > out/logcat.txt || true
 exit 0

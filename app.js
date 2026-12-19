@@ -4018,16 +4018,18 @@ function looseNoti(t) {
 }
 /* 카드사 알림의 '누적이용금액'을 카드별로 기억 → 장부 합계보다 크면 빠진 결제가 있다는 뜻 */
 function noteCum(r) {
-  for (const x of r) { if (!x.cum || x.wallet) continue; const a = accForIssuer(x); if (!a) continue;
-    const at = `${x.date} ${x.time || '23:59'}`, c = (S.cum ||= {})[a];
-    if (!c || c.at <= at) S.cum[a] = { ym: ymOf(x.date), amt: x.cum, at }; }
+  // 카드사별로 기억한다(기본 '내 신용카드' 하나에 여러 카드사가 섞이면 누적이 서로 안 맞아 '빠졌어요'가 잘못 뜸)
+  for (const x of r) { if (!x.cum || x.wallet || !x.issuer) continue; const a = accForIssuer(x); if (!a) continue;
+    const at = `${x.date} ${x.time || '23:59'}`, k = 'i:' + x.issuer, c = (S.cum ||= {})[k];
+    if (!c || c.at <= at) S.cum[k] = { ym: ymOf(x.date), amt: x.cum, at, acc: a }; }
 }
 function cumGaps() {
   const ym = ymOf(today()), out = [];
-  for (const [id, c] of Object.entries(S.cum || {})) {
-    if (c.ym !== ym || !acc(id)) continue;
-    const led = [...myTx(), ...inboxTx()].filter((t) => !t.deleted && t.acc === id && ymOf(t.date) === ym && `${t.date} ${t.time || '00:00'}` <= c.at).reduce((s, t) => s + (t.t === 'spend' ? t.amt : t.t === 'refund' ? -t.amt : 0), 0);
-    const gap = c.amt - led; if (gap >= 1000) out.push({ id, gap, name: acc(id).name });
+  for (const [k, c] of Object.entries(S.cum || {})) {
+    if (!k.startsWith('i:') || c.ym !== ym || !acc(c.acc)) continue; // 예전 방식(계좌별) 기록은 건너뜀
+    const iss = k.slice(2);
+    const led = [...myTx(), ...inboxTx()].filter((t) => !t.deleted && t.issuer === iss && ymOf(t.date) === ym && `${t.date} ${t.time || '00:00'}` <= c.at).reduce((s, t) => s + (t.t === 'spend' ? t.amt : t.t === 'refund' ? -t.amt : 0), 0);
+    const gap = c.amt - led; if (gap >= 1000) out.push({ id: c.acc, gap, name: /카드|페이|뱅크|은행/.test(iss) ? iss : iss + '카드' });
   }
   return out;
 }
@@ -4325,6 +4327,10 @@ function materialize() {
   if (n) { save(); setTimeout(() => toast(n - auto ? `고정 지출 ${n - auto}건이 받은편지함에 왔어요` : `고정 지출 ${n}건을 기록했어요`), 400); }
 }
 load();
+/* 둘러보기 주소: ?try=1 (처음이면 예시 데이터로 바로 시작) &tab=fin|us &act=paste|shot|pay|badger|auto — 시뮬레이터 점검·미리보기용 */
+{ const q = new URL(location.href).searchParams;
+  if (q.get('try') === '1' && !S.onboarded) { S.me.name = '버저'; S.me.mode = q.get('mode') === 'solo' ? 'solo' : 'couple'; S.onboarded = true; S.welcomed = true; makeSample(); localStorage.setItem('ggb.web', '1'); save(false); }
+  if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
 materialize();
 materializeLoans();
 render();
