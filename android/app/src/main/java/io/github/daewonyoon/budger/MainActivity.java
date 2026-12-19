@@ -137,6 +137,15 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** 이 빌드에 문자 권한이 들어 있나 (Play용 빌드는 없음) */
+    private boolean smsDeclared() {
+        try {
+            String[] ps = getPackageManager().getPackageInfo(getPackageName(), android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
+            if (ps != null) for (String s : ps) if (android.Manifest.permission.READ_SMS.equals(s)) return true;
+        } catch (Exception ignored) {}
+        return false;
+    }
+
     private boolean smsOn() {
         return checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED
             && checkSelfPermission(android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
@@ -242,6 +251,7 @@ public class MainActivity extends Activity {
                 JSONObject o = new JSONObject();
                 o.put("noti", notiOn());
                 o.put("sms", smsOn());
+                o.put("smsOk", smsDeclared());
                 o.put("waiting", Inbox.size(MainActivity.this));
                 o.put("seen", Inbox.seenAt(MainActivity.this, "seen"));
                 o.put("pay", Inbox.seenAt(MainActivity.this, "pay"));

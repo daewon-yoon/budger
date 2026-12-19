@@ -29,6 +29,12 @@ android {
             signingConfig System.getenv('KS_FILE') ? signingConfigs.release : signingConfigs.debug
         }
     }
+    // play: Play 스토어용(문자 권한 없음, Play 정책 신고 전까지). direct: GitHub에서 바로 받는 APK(문자도 읽기 가능)
+    flavorDimensions 'store'
+    productFlavors {
+        play { dimension 'store' }
+        direct { dimension 'store' }
+    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17

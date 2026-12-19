@@ -3248,7 +3248,7 @@ function sheetAuto() {
     <div class="note"><div class="ic">${ic('phone')}</div><div><b>왜 '전부 자동 스캔'은 안 되나요?</b><p>아이폰은 어떤 앱도 문자를 읽을 수 없게 막혀 있고, 안드로이드도 웹앱(브라우저)에는 문자 권한이 없어요. 그래서 아래 방법으로 탭 한두 번에 기록되게 했어요.</p></div></div>
     ${NATIVE() ? (() => { const pm = nativePerms(); return `<h2>이 폰 자동 기록</h2><div class="list">
       <button class="li" data-act="nat-noti">${ic(pm.noti ? 'check' : 'msg')}<span class="t">결제 알림 읽기 (모든 카드·페이·은행 앱, 문자 포함)<small>${pm.noti ? '켜짐 · 결제 아닌 알림은 폰에서 바로 버려요' : '꺼짐 · 눌러서 허용'}</small></span>${ic('right', 's')}</button></div>
-      ${typeof window.BudgerNative.askSms === 'function' ? `<button class="li" data-act="nat-sms">${ic(pm.sms ? 'check' : 'msg')}<span class="t">카드·은행 문자도 읽기<small>${pm.sms ? '켜짐 · 알림을 꺼 둔 문자도 들어와요' : '켜면 지난 3달 치 카드 문자도 한 번에 가져와요'}</small></span>${ic('right', 's')}</button>` : ''}
+      ${typeof window.BudgerNative.askSms === 'function' && pm.smsOk ? `<button class="li" data-act="nat-sms">${ic(pm.sms ? 'check' : 'msg')}<span class="t">카드·은행 문자도 읽기<small>${pm.sms ? '켜짐 · 알림을 꺼 둔 문자도 들어와요' : '켜면 지난 3달 치 카드 문자도 한 번에 가져와요'}</small></span>${ic('right', 's')}</button>` : ''}
       <button class="li" data-act="noti-check">${ic('search')}<span class="t">알림 점검<small>결제했는데 안 들어왔을 때</small></span>${ic('right', 's')}</button>
       <p class="small muted">결제·입출금 알림과 문자만 골라 이 폰 안에서 장부로 옮겨요. 다른 문자는 읽어도 저장하거나 보내지 않아요.</p>`; })()
     : /android/i.test(navigator.userAgent) ? `<h2>안드로이드 완전 자동</h2><p class="small muted">자동 기록 앱을 깔면 카드·은행 문자와 알림이 저절로 들어와요. 지금은 비공개 테스트라 테스터 목록에 있는 구글 계정만 받을 수 있어요.</p><a class="btn primary block" href="${APK_URL}" rel="noopener">Play에서 테스트 참여하기</a>` : ''}
