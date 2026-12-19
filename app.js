@@ -2679,7 +2679,23 @@ const maskTxt = (t) => String(t || '')
   .replace(/([가-힣])[가-힣*](?=[가-힣*]?\s*님)/g, '$1*')             // 사람 이름(…님)
   .replace(/승인\s*번호\s*[:：]?\s*\d+/g, '승인번호 ****').slice(0, 1200);
 const diagSkip = (t) => t.share === 'private' || ['health', 'care'].includes(t.cat) || t.partner;
-function diagFail(text) { if (!S.diag?.on) return; (S.diag.fails ||= []).push({ at: Date.now(), text: maskTxt(text) }); S.diag.fails = S.diag.fails.slice(-20); }
+// 실패·오류는 켜짐과 상관없이 이 폰에만 가려서 남김(최근 20개). 보내는 건 '문제 보내기'를 켠 폰만
+function diagFail(text) { S.diag ||= {}; (S.diag.fails ||= []).push({ at: Date.now(), text: maskTxt(text) }); S.diag.fails = S.diag.fails.slice(-20); }
+function diagErr(msg, src) {
+  try { if (typeof S === 'undefined' || !S) return; S.diag ||= {}; const m = maskTxt(String(msg || '')).slice(0, 160);
+    const L = (S.diag.errs ||= []), last = L[L.length - 1];
+    if (last && last.m === m && last.s === src) { last.n = (last.n || 1) + 1; last.at = Date.now(); } else L.push({ at: Date.now(), m, s: src, web: SWV || '' });
+    S.diag.errs = L.slice(-20); clearTimeout(diagErr.t); diagErr.t = setTimeout(() => { try { save(false); } catch {} }, 1500);
+  } catch {}
+}
+window.addEventListener('error', (e) => { const f = String(e.filename || '').split('/').pop(); if (f && !/\.js$/.test(f)) return; diagErr(e.message, `${f}:${e.lineno || 0}`); });
+window.addEventListener('unhandledrejection', (e) => { const r = e.reason; diagErr('promise: ' + (r?.message || r), (String(r?.stack || '').match(/([\w.-]+\.js):(\d+)/) || []).slice(1).join(':')); });
+function diagAsk() {
+  if (S.diag?.on || S.diagAsked || S.sample || !inboxUrl()) return false;
+  const n = (S.diag?.fails || []).length + (S.diag?.errs || []).length; if (!n) return false;
+  if (S.talkDay === today()) return S.talkWhat === 'diag';
+  S.talkDay = today(); S.talkWhat = 'diag'; save(false); return true;
+}
 /* ───── 숨은 실험 스위치 (직접 받는 APK): 버저 센서 층이 될지 재기만. 설정 맨 아래 버전 줄을 7번 누르면 열림 ───── */
 function expState() { try { const B = window.BudgerNative; return B && typeof B.expState === 'function' ? JSON.parse(B.expState() || '{}') : {}; } catch { return {}; } }
 function expStats(ev) {
@@ -2714,7 +2730,7 @@ function diagPayload() {
   const recs = S.txs.filter((t) => !t.deleted && !diagSkip(t) && (t.raw || t.fx) && (t.status === 'inbox' || (t.updated || 0) - (t.created || 0) > 60000 || t.fx || (t.created || 0) > since - 7 * 864e5))
     .slice(-60).map((t) => ({ t: t.t, amt: t.amt, date: t.date, time: t.time, mer: t.merchant, cat: t.cat, st: t.status, src: t.src || t.source, edited: (t.updated || 0) - (t.created || 0) > 60000, fx: t.fx || undefined, memo: t.memo || undefined, raw: maskTxt(t.raw) }));
   return { v: 1, dev: (S.diag.dev ||= uid().slice(0, 8)), at: new Date().toISOString(), web: SWV || '', app: apkVer(), src: apkSrc(), ua: navigator.userAgent.replace(/\([^)]*\)/, '(…)').slice(0, 160),
-    perms: pm, exp: expState().on ? expState().ev.slice(-120) : undefined, counts: { txs: S.txs.length, inbox: inboxTx().length }, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], recs };
+    perms: pm, exp: expState().on ? expState().ev.slice(-120) : undefined, counts: { txs: S.txs.length, inbox: inboxTx().length }, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], errs: S.diag.errs || [], recs };
 }
 const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function diagSeal(text) {
@@ -2734,7 +2750,7 @@ async function diagSend(force) {
   try {
     for (let i = 0; i < n; i++) { const s = await diagSeal(JSON.stringify({ id, i, n, gz, b: b64e(bytes.slice(i * CH, (i + 1) * CH)) }));
       const r = await fetch(inboxUrl() + '?op=put', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: DIAG.code, ...s }) }); if (!r.ok) throw new Error(r.status); }
-    S.diag.last = Date.now(); S.diag.fails = []; (S.aiLog ||= []).push({ at: Date.now(), body: `문제 보내기(진단) ${Math.round(body.length / 1024)}KB — 개발자만 열 수 있게 잠가서 보냄` }); save(false); return true;
+    S.diag.last = Date.now(); S.diag.fails = []; S.diag.errs = []; (S.aiLog ||= []).push({ at: Date.now(), body: `문제 보내기(진단) ${Math.round(body.length / 1024)}KB — 개발자만 열 수 있게 잠가서 보냄` }); save(false); return true;
   } catch { return false; }
 }
 function sheetDiag() {
@@ -3034,7 +3050,7 @@ function inviteAsk() {
   if (S.talkDay === today()) return S.talkWhat === 'invite';
   S.talkDay = today(); S.talkWhat = 'invite'; save(false); return true;
 }
-function extraAsks() { return [...(apkStale() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(inviteAsk() ? [{ kind: 'invite' }] : [])]; }
+function extraAsks() { return [...(apkStale() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : [])]; }
 function deckCard(it) {
   const SRC = { noti: '결제 알림', sms: '문자', share: '공유', paste: '붙여넣기', shot: '캡처', file: '내역 파일', shortcut: '단축어', codef: '카드사', recurring: '고정 지출' };
   if (it.kind === 'inbox') {
@@ -3044,6 +3060,7 @@ function deckCard(it) {
     return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + t.amt.toLocaleString('ko-KR'), name: t.merchant || TYPE[t.t]?.l || '기록', sub: [acc(t.acc)?.name || '', cat(t.cat).name, `${md(t.date)}${t.time ? ' ' + t.time : ''}`, SRC[t.source] || '자동'].filter(Boolean).join(' · '), why, yes: dup ? '둘 다 맞아요' : '맞아요', no: dup ? '하나는 중복' : '아니에요', edit: t.id };
   }
   if (it.kind === 'apk') { const v = apkVer(), L = S.apkLatest?.n || 0, play = apkSrc() !== 'other'; return { amt: L ? L + '번' : '새 버전', name: play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요', sub: `${v < 14 ? '예전 빌드' : `지금 ${v}번 빌드`}${L ? ` · 최신 ${L}번` : ''}`, why: '사진 올리기·결제 알림 인식이 고쳐졌어요.', yes: '받는 법', no: '나중에' }; }
+  if (it.kind === 'diag') { const n = (S.diag?.fails || []).length + (S.diag?.errs || []).length; return { amt: n + '건', name: '못 읽거나 멈춘 게 있었어요', sub: '고칠 수 있게 개발자에게 보낼까요?', why: '번호·카드 끝자리·이름은 가리고 잠가서 보내요. 나만·건강·짝꿍 기록은 안 보내요. 설정에서 언제든 꺼요.', yes: '보낼게요', no: '안 보낼래요' }; }
   if (it.kind === 'invite') return { amt: '둘이', name: '짝꿍도 부를까요?', sub: '링크 하나면 돼요', why: '연결해도 내 기록은 고르기 전까지 나만 봐요.', yes: '부를래요', no: '아니에요' };
   if (it.kind === 'loanq') return { amt: it.g.amt.toLocaleString('ko-KR'), name: `${it.g.merchant} · 매달 ${it.g.day}일쯤`, sub: '석 달째 같은 금액이 나가요', why: '대출 갚는 중이에요? 적금·월세·보험일 수도 있어서 답하기 전엔 빚에 넣지 않아요.', yes: '대출이에요', no: '아니에요' };
   if (it.kind === 'quiet') return { amt: '0', name: `${md(it.date)} 기록이 없어요`, sub: '그날 쓴 돈이 없었나요?', why: '', yes: '안 썼어요', no: '썼어요 · 적기' };
@@ -3072,6 +3089,7 @@ function deckAct(yes) {
   } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
   else if (it.kind === 'apk') { if (yes) { closeSheet(); sheetApkUpdate(); return; } }
+  else if (it.kind === 'diag') { S.diagAsked = true; if (yes) { S.diag ||= {}; S.diag.on = true; diagSend(true); } save(false); }
   else if (it.kind === 'invite') { S.inviteAsked = true; save(false); if (yes) { closeSheet(); if (S.me.mode === 'solo') { S.me.mode = 'couple'; S.me.updated = Date.now(); save(); render(); } sheetConnect(); return; } }
   else if (it.kind === 'loanq') { (S.loanAsked ||= []).push(it.g.key); save(false); if (yes) { closeSheet(); sheetLoan(null, { name: it.g.merchant, kind: 'credit', day: it.g.day, acc: it.g.acc || '' }); return; } }
   else if (it.kind === 'loan' && yes) { closeSheet(); sheetLoan(it.id); return; }

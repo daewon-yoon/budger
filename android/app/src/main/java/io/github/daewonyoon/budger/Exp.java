@@ -87,7 +87,7 @@ final class Exp {
                     com.google.android.gms.location.LocationServices.getGeofencingClient(c).addGeofences(rq, geoPi(c))
                         .addOnSuccessListener(x -> { try { log(c, new JSONObject().put("k", "geo").put("ev", "set").put("acc", Math.round(loc.getAccuracy())).put("bg", has(c, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION))); } catch (Exception ignored) {} })
                         .addOnFailureListener(x -> { try { log(c, new JSONObject().put("k", "geo").put("err", "add:" + x.getMessage())); } catch (Exception ignored) {} });
-                } catch (SecurityException se) { try { log(c, new JSONObject().put("k", "geo").put("err", "sec")); } catch (Exception ignored) {} }
+                } catch (SecurityException se) { try { log(c, new JSONObject().put("k", "geo").put("err", "sec")); } catch (Exception ignored) {} } catch (Exception e2) { }
             });
         } catch (Throwable t) { try { log(c, new JSONObject().put("k", "geo").put("err", t.getClass().getSimpleName())); } catch (Exception ignored) {} }
     }
