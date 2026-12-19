@@ -1325,7 +1325,7 @@ function nextTax() {
   return x && diffDays(T, x.on) <= 90 ? x : null;
 }
 function bookStatus(cc) {
-  if (cc.missing) return `<button class="st warn" id="bzTarget" data-act="todo"><i class="num">${cc.missing}</i>확인할 거<em>${esc((cc.items[0] && cc.items[0].text) || '')}</em>${ic('right', 's')}</button>`;
+  if (cc.missing) return `<button class="st warn" id="bzTarget" data-act="todo"><i class="num">${cc.missing + extraAsks().length}</i>확인할 거<em>${esc((cc.items[0] && cc.items[0].text) || '')}</em>${ic('right', 's')}</button>`;
   const T = today(), auto = myTx().filter((t) => t.date === T && t.src !== 'manual' && t.source !== 'manual').length;
   const lq = extraAsks().length;
   if (lq) return `<button class="st" data-act="todo"><i>${ic('check', 's')}</i>기록 끝<em>물어볼 게 ${lq}개 ›</em></button>`;
@@ -1358,7 +1358,7 @@ function viewBook() {
   if (UI.srch) return bookList(p);
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
-  return `${mv}${apkUpdRow()}${bookStatus(cc)}${bookBig(cc)}${why}${gapRow}${bookCal(nx)}${tax}${peek}${dedBar()}<div class="bbar-sp"></div>`;
+  return `${mv}${bookStatus(cc)}${bookBig(cc)}${why}${gapRow}${bookCal(nx)}${tax}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
 }
 // 당겨서 여는 전체 장부: 찾기 + 목록 + 버저에게 묻기 (AI 없이 폰 안에서 찾음)
 function bookList(p) {
@@ -1718,7 +1718,7 @@ function viewTogether() {
     <div class="rcs">${rc('●', '나', st.usMe, mineUs, '아직 없어요')}${rc('○', pName(), st.usYou, yourUs, S.hh ? '아직 없어요' : '연결하면 들어와요')}</div>
     <button class="ann on" data-act="settle-now"><b>정산</b><span>열면 보여요</span>${ic('right', 's')}</button>
     ${ev ? `<button class="ann" data-ev="${ev.id}"><b class="num">${+ev.on.slice(5, 7)}.${+ev.on.slice(8)}</b>${esc(ev.title)} · 공유 달력${ic('right', 's')}</button>` : ''}
-    <button class="ann" data-act="rules">나만 보기 <b class="num">${nPriv}건</b> · ${esc(usName())} 공유 <b class="num">${nShare}건</b><span>공개 범위</span>${ic('right', 's')}</button>`;
+    <button class="ann" data-act="rules"><em class="wide">나만 보기 <b class="num">${nPriv}건</b> · ${esc(usName())} 공유 <b class="num">${nShare}건</b></em><em class="narrow">나만 <b class="num">${nPriv}</b> · ${esc(usName())} <b class="num">${nShare}</b></em><span>공개 범위</span>${ic('right', 's')}</button>`;
   const bal = '';
   // 우리 재무: 공동 계좌·함께 갚는 대출·함께 모으기
   const uAcc = liveAccs().filter((a) => a.owner === 'us'), uLoan = (S.loans || []).filter((l) => !l.done && l.owner === 'us'), goals = S.goals.filter((g) => !g.deleted);
@@ -2023,7 +2023,7 @@ function dockHTML() {
   const items = [b('book', 'b_ledger', '장부'), ...(couple() ? [b('us', 'b_us', '우리')] : []), b('fin', 'b_money', '재무'), ...(taxSeason() ? [`<button class="tb tab" data-act="tax-go" aria-label="세금">${ic('receipt')}<span>세금</span></button>`] : []), '<span class="bzslot" aria-hidden="true"></span>'];
   return `<nav class="tabs dock dock4" aria-label="메뉴" style="grid-template-columns:${items.map((x) => (x.includes("bzslot") ? "88px" : "1fr")).join(' ')}">${items.join('')}</nav>`;
 }
-function placeTile() { const s = $('.dock .bzslot'), t = $('#bzTile'); if (!s || !t) return; const r = s.getBoundingClientRect(); t.style.left = Math.round(r.left + r.width / 2 - t.offsetWidth / 2) + 'px'; }
+function placeTile() { const s = $('.dock .bzslot'), t = $('#bzTile'), d = $('.dock4'); if (!s || !t) return; const r = s.getBoundingClientRect(); t.style.left = Math.round(r.left + r.width / 2 - t.offsetWidth / 2) + 'px'; if (d) { const q = d.getBoundingClientRect(); t.style.bottom = Math.round(innerHeight - q.bottom + (q.height - t.offsetHeight) / 2) + 'px'; } }
 addEventListener('resize', () => placeTile());
 /* 먹이 주기: 숫자 패드 + 분류 아이콘 */
 let FD = null;
@@ -3007,7 +3007,7 @@ function inviteAsk() {
   if (S.talkDay === today()) return S.talkWhat === 'invite';
   S.talkDay = today(); S.talkWhat = 'invite'; save(false); return true;
 }
-function extraAsks() { return [...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(inviteAsk() ? [{ kind: 'invite' }] : [])]; }
+function extraAsks() { return [...(apkStale() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(inviteAsk() ? [{ kind: 'invite' }] : [])]; }
 function deckCard(it) {
   const SRC = { noti: '결제 알림', sms: '문자', share: '공유', paste: '붙여넣기', shot: '캡처', file: '내역 파일', shortcut: '단축어', codef: '카드사', recurring: '고정 지출' };
   if (it.kind === 'inbox') {
@@ -3016,6 +3016,7 @@ function deckCard(it) {
     const why = dup ? '같은 가게·금액 결제가 이미 있어요. 두 번 결제했나요?' : !(t.merchant || '').trim() ? '가게를 못 읽었어요' : t.fx ? `${t.fx.cur} ${t.fx.amt} · 원화는 청구 때 확정` : (t.conf || 1) < 0.8 ? '알림은 왔는데 결제인지 몰라요' : '처음 보는 가게예요';
     return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + t.amt.toLocaleString('ko-KR'), name: t.merchant || TYPE[t.t]?.l || '기록', sub: `${md(t.date)}${t.time ? ' · ' + t.time : ''} · ${SRC[t.source] || '자동'}`, why, yes: dup ? '둘 다 맞아요' : '맞아요', no: dup ? '하나는 중복' : '아니에요', edit: t.id };
   }
+  if (it.kind === 'apk') { const v = apkVer(), L = S.apkLatest?.n || 0, play = apkSrc() !== 'other'; return { amt: L ? L + '번' : '새 버전', name: play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요', sub: `${v < 14 ? '예전 빌드' : `지금 ${v}번 빌드`}${L ? ` · 최신 ${L}번` : ''}`, why: '사진 올리기·결제 알림 인식이 고쳐졌어요.', yes: '받는 법', no: '나중에' }; }
   if (it.kind === 'invite') return { amt: '둘이', name: '짝꿍도 부를까요?', sub: '링크 하나면 돼요', why: '연결해도 내 기록은 고르기 전까지 나만 봐요.', yes: '부를래요', no: '아니에요' };
   if (it.kind === 'loanq') return { amt: it.g.amt.toLocaleString('ko-KR'), name: `${it.g.merchant} · 매달 ${it.g.day}일쯤`, sub: '석 달째 같은 금액이 나가요', why: '대출 갚는 중이에요? 적금·월세·보험일 수도 있어서 답하기 전엔 빚에 넣지 않아요.', yes: '대출이에요', no: '아니에요' };
   if (it.kind === 'quiet') return { amt: '0', name: `${md(it.date)} 기록이 없어요`, sub: '그날 쓴 돈이 없었나요?', why: '', yes: '안 썼어요', no: '썼어요 · 적기' };
@@ -3043,6 +3044,7 @@ function deckAct(yes) {
     if (t) { if (yes) confirmMany([t], ''); else { t.status = 'dismissed'; t.updated = Date.now(); save(); } }
   } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
+  else if (it.kind === 'apk') { if (yes) { closeSheet(); sheetApkUpdate(); return; } }
   else if (it.kind === 'invite') { S.inviteAsked = true; save(false); if (yes) { closeSheet(); if (S.me.mode === 'solo') { S.me.mode = 'couple'; S.me.updated = Date.now(); save(); render(); } sheetConnect(); return; } }
   else if (it.kind === 'loanq') { (S.loanAsked ||= []).push(it.g.key); save(false); if (yes) { closeSheet(); sheetLoan(null, { name: it.g.merchant, kind: 'credit', day: it.g.day, acc: it.g.acc || '' }); return; } }
   else if (it.kind === 'loan' && yes) { closeSheet(); sheetLoan(it.id); return; }
@@ -3787,11 +3789,12 @@ const instHidden = () => { try { return sessionStorage.getItem('ggb.instx') === 
 function instBar() {
   const show = S.onboarded && !isStandalone() && !S.installed && !instHidden();
   let b = $('#instbar');
-  if (!show) { b?.remove(); return; }
-  if (b) return;
+  const slot = $('#instSlot');
+  if (!show || !slot) { b?.remove(); return; }
+  if (b) { if (b.parentNode !== slot) slot.appendChild(b); return; }
   b = document.createElement('div'); b.id = 'instbar'; b.className = 'instbar'; b.setAttribute('role', 'region'); b.setAttribute('aria-label', '앱 설치');
   b.innerHTML = `<img class="ib-ic" src="icons/icon-192.png" alt="" width="38" height="38"><span class="ib-t"><b>홈 화면에 두기</b><small>앱처럼 바로 열려요</small></span><button class="btn primary ib-add" data-act="inst-open">추가</button><button class="ib-x" data-act="inst-later" aria-label="이번엔 닫기">${ic('x', 's')}</button>`;
-  document.body.appendChild(b);
+  slot.appendChild(b);
 }
 function instAsk(why) {
   if (isStandalone() || S.installed || (S.instAsk || 0) >= 3 || $('#sheet.on')) return false;

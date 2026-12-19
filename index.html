@@ -1025,8 +1025,12 @@ body:has(.dock4) .bztile .hole .bsvg,.bztile .hole .bsvg{left:0;top:0;width:100%
 .rc2 .r{display:flex;justify-content:space-between;margin:0;padding:3px 0;font:700 12.5px var(--font)}.rc2 .r em{font:800 12.5px var(--num);font-style:normal}.rc2 .r.z{color:#71717a}
 .ann{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:8px;padding:0 12px 0 14px;border:0;border-radius:14px;background:none;box-shadow:inset 0 0 0 1px var(--hair2);color:var(--t2);font:700 13.5px var(--font);text-align:left}
 .ann b{color:var(--t1);font:800 13px var(--num)}.ann span{margin-left:auto;color:var(--t3)}.ann .i{color:var(--t3);flex:none}.ann.on{background:var(--s1)}.ann.on b{font-family:var(--font);font-size:14px}
-.ann{white-space:nowrap;overflow:hidden}@media (max-width:380px){.ann span{display:none}.ann{font-size:13px}}
+.ann{white-space:nowrap;overflow:hidden}
 .todo-row .tn b{word-break:keep-all}
+#instSlot .instbar{position:static;margin:12px 0 0;max-width:none;left:auto;right:auto;bottom:auto;transform:none}
+body:has(.dock4) .bztile{transition:none}
+#app[data-tab] .bbar-sp{height:calc(118px + var(--safe-b))}
+.ann em{font-style:normal}.ann .narrow{display:none}@media (max-width:380px){.ann .wide{display:none}.ann .narrow{display:inline}}
 </style>
 </head>
 <body>
