@@ -212,6 +212,8 @@ function load() {
     }
     S.fxFixV = 1;
   }
+  // 짐작 규칙 1: 연결 뒤 공개 범위를 한 번 묻고, 답 전에는 아무것도 안 보냄. 이미 주고받던 폰은 지금 규칙 그대로
+  if (S.hh && S.shareAns === undefined && (S.sync?.pushed || 0) > 0) S.shareAns = 'rules';
 }
 /* 외화 결제: 원화는 카드 청구 때 정해져서 기준 환율로 '약' 금액. 환율은 하루 한 번 받아 둔다(ECB 기준, 개인 정보 안 보냄) */
 const fxMemo = (fx) => `${fx.cur} ${fx.amt.toLocaleString('en-US', { maximumFractionDigits: 2 })} · 약 ${Math.round(fx.rate * 100) / 100}원 기준(청구 때 확정)`;
@@ -398,7 +400,7 @@ function render() {
   if (S.pin && !sessionStorage.getItem('ggb.unlocked')) return lockScreen();
   const views = { book: viewBook, fin: viewFin, us: viewTogether, set: viewSet };
   if (!views[UI.tab] || (UI.tab === 'us' && !couple())) UI.tab = 'book';
-  UI.lscope = 'me'; if (UI.tab === 'book') UI.scope = 'all';
+  if (UI._lsTab !== UI.tab) { UI.lscope = 'me'; UI._lsTab = UI.tab; } if (UI.tab === 'book') UI.scope = 'all';
   const showMonth = UI.tab === 'book';
   const ymLabel = (() => { const [y, m] = UI.ym.split('-').map(Number); return (y === new Date().getFullYear() ? '' : y + '년 ') + m + '월'; })();
   const online = S.hh && GGBSync.online();
@@ -406,7 +408,7 @@ function render() {
   root.innerHTML = `
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
-      ${showMonth ? `<h1 class="ttl"><span>${couple() ? '내 장부' : '장부'}</span><button class="mo" data-act="cal" aria-expanded="${!!UI.cal}" aria-label="${ymLabel} 달력 ${UI.cal ? '닫기' : '열기'}">${ymLabel}<svg class="i chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5l5 5 5-5"/></svg></button></h1>`
+      ${showMonth ? `<h1 class="ttl"><span>${UI.lscope === 'us' ? esc(usName()) + ' 장부' : couple() ? '내 장부' : '장부'}</span></h1>`
         : UI.tab === 'set' ? `<h1><button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
       <div class="row" style="gap:6px">
       ${couple() && UI.tab !== 'set' ? `<button class="sync" data-act="sync" aria-label="동기화">${S.hh ? `<span class="dot ${online ? 'on' : ''}"></span>${online ? (S.sync.last ? '연결됨' : '연결 중') : '코드 공유'}` : `${ic('link', 's')}연결`}</button>` : ''}
@@ -463,8 +465,11 @@ function pingAfter(list) {
   const h = new Date().getHours(); if (h >= 23 || h < 8) return line;
   const d = today(); if (n.day !== d) { n.day = d; n.count = 0; }
   if (n.count >= (n.max || 5) || document.visibilityState === 'visible') return line;
+  // 잠금 화면엔 소리 없는 묶음 한 줄만: 금액·가게 숨김, '나만' 기록은 세지도 않음 (재설계 알림 예산)
+  if (list.every((t) => t.share === 'private')) return line;
+  const nDay = myTx().filter((t) => t.date === d && t.share !== 'private').length; if (!nDay) return line;
   n.count++; save(false);
-  navigator.serviceWorker?.getRegistration().then((r) => r?.showNotification('Budger', { body: line, icon: 'icons/icon-192.png', tag: 'after-pay', silent: true })).catch(() => {});
+  navigator.serviceWorker?.getRegistration().then((r) => r?.showNotification('Budger', { body: `오늘 ${nDay}건 적었어요`, icon: 'icons/icon-192.png', tag: 'day-bundle', renotify: false, silent: true })).catch(() => {});
   return line;
 }
 
@@ -820,8 +825,9 @@ function sheetBiz() {
 const man = (n) => { const v = Math.round(n / 1e4); return v.toLocaleString('ko-KR'); };
 const manOf = (n) => (Math.abs(n) >= 1e4 ? `${man(n)}만` : won(n));
 function accUsed(a) { return !!(+a.init || a.product || a.customCard || a.added || a.realBal != null || a.biz || S.txs.some((t) => !t.deleted && (t.acc === a.id || t.to === a.id))); }
-const CARD_ART = { 신한: '#1f3b73,#3c64b1', KB: '#5c5446,#9a8f78', 국민: '#5c5446,#9a8f78', 삼성: '#1b2a4a,#3d5a9a', 현대: '#2a2a2e,#56565c', 롯데: '#7a1f2b,#c2404f', 하나: '#0d5d52,#25a08c', 우리: '#103a6b,#2f75c6', BC: '#7a1414,#d23a3a', NH: '#1e5a2e,#3f9e57' };
-function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#2a2d3a,#4a4f66'; return `<span class="fx-art" style="background:linear-gradient(135deg,${g})" aria-hidden="true"></span>`; }
+// 카드 색 조각은 회색 톤만(재설계 12-19: 흑백 기본). 카드사마다 밝기만 달라 구별돼요
+const CARD_ART = { 신한: '#3f3f46,#5b5b63', KB: '#52525b,#71717a', 국민: '#52525b,#71717a', 삼성: '#27272a,#46464d', 현대: '#1f1f22,#3a3a3f', 롯데: '#5b5b63,#8a8a93', 하나: '#46464d,#66666e', 우리: '#2f2f34,#55555c', BC: '#66666e,#9a9aa2', NH: '#3a3a3f,#61616a' };
+function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#2a2a2e,#4a4a50'; return `<span class="fx-art" style="background:linear-gradient(135deg,${g})" aria-hidden="true"></span>`; }
 function ring(pct, done) {
   const C = 94.2, off = C * (1 - Math.max(0, Math.min(1, pct)));
   return `<svg class="fx-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" stroke="var(--line)" stroke-width="4" fill="none"/>${done ? `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none"/><path d="M12.5 18.5l3.5 3.5 7-7.5" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 18 18)"/>`}</svg>`;
@@ -868,7 +874,7 @@ function viewFin() {
     const sub = prev ? (c.toGo ? `다음 구간까지 ${manOf(c.toGo)}` : `실적 채움 · 혜택 ${manOf(c.earned || 0)}`) : `혜택 ${manOf(c.earned || 0)}${prev === null ? ' · 실적은 카드사 확인' : ''}`;
     return `<button class="fx-cd" data-acc="${c.a.id}">${cardArt(c.card)}<span class="n"><b>${esc(c.a.name)}</b><small>${sub}${c.met === false ? ' · 지난달 실적 미달' : ''}</small></span>${ring(pct, done)}</button>`;
   };
-  const cardSec = cards.length ? `<p class="fx-sec">카드 <span>이번 달 ${manOf(cardSpend)}</span></p><div class="fx-cards">${cards.map(cardRow).join('')}
+  const cardSec = cards.length ? `<p class="fx-sec">카드 <span>카드로 쓴 돈 ${manOf(cardSpend)}</span></p><div class="fx-cards">${cards.map(cardRow).join('')}
     <button class="fx-add" data-act="card-shot">${ic('camera', 's')} 카드 찍어서 추가</button></div>
     ${miss.sum >= 1000 ? `<p class="small muted" style="margin:8px 4px 0">다른 카드로 냈으면 +${manOf(miss.sum)} 더 받았어요</p>` : ''}` : '';
   // 목표: 막대 위를 걷는 저금통
@@ -876,7 +882,7 @@ function viewFin() {
   // 빚
   const loanSec = loans.length ? `<p class="fx-sec">빚 <span>${manOf(loans.reduce((x, l) => x + l.bal, 0))}</span></p><div class="fx-list">${loans.map((l) => { const r = loanRow(l), nx = loanNext(l); return `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic(l.kind === 'mortgage' || l.kind === 'jeonse' ? 'home' : 'bank', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>${md(nx)} · ${manOf(r.pay)}</small></span><em>${manOf(l.bal)}</em></button>`; }).join('')}</div>` : '';
   // 세금
-  const taxSec = taxOn ? `<p class="fx-sec">세금 <button class="fx-chip txt" data-act="tax-pick">${S.biz?.on ? '개인사업자' : '직장인'}</button></p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, '').replace(/<div class="seg" role="group" aria-label="세금 종류"[^]*?<\/div>/, '')}${tipsEntry()}` : '';
+  const taxSec = taxOn ? `<p class="fx-sec" id="finTax">세금 <button class="fx-chip txt" data-act="tax-pick">${S.biz?.on ? '개인사업자' : '직장인'}</button></p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, '').replace(/<div class="seg" role="group" aria-label="세금 종류"[^]*?<\/div>/, '')}${tipsEntry()}` : '';
   return `${hero}${myMoney}${cardSec}${goalSec}${loanSec}${taxSec}${moreTiles(goals, loans, taxOn, !mine.some((a) => a.kind !== 'card'), !cards.length)}<div class="bbar-sp"></div>`;
 }
 /* 아직 없는 것만 작은 타일로 */
@@ -1297,49 +1303,119 @@ function dedBar() {
   const pct = e.used / e.threshold, seg = [0, 1, 2, 3].map((i) => Math.max(0, Math.min(1, pct * 4 - i)));
   return `<button class="dedbar" data-act="tax-pick" aria-label="공제 문턱 ${Math.round(pct * 100)}%"><span class="row1"><span>공제 문턱</span><b class="num">${Math.round(pct * 100)}%</b></span><span class="segs">${seg.map((v) => `<i><i style="width:${v * 100}%"></i></i>`).join('')}</span><span class="row2"><span>${manOf(e.used)}</span><span>총급여 25% · ${manOf(e.threshold)}</span></span></button>`;
 }
+/* ───── 장부 첫 화면 (재설계 12-19, design/v2/redesign/merged-v2): ✓ 기록 끝 → 남은 돈(또는 쓴 돈) → 달력(칸에 금액, 앞날은 점선) → 다음 세금 날.
+   전체 목록·찾기는 위에서 당기거나 달력 아래 '전체 기록' */
+const calAmt = (v) => (v >= 1e6 ? String(Math.round(v / 1e4)) : String(Math.max(0.1, Math.round(v / 1e3) / 10)));
+// 앞으로 나갈 돈(날짜별): 고정 지출·대출 상환·앞날짜 기록
+function futureByDay(ym) {
+  const T = today(), [y, m] = ym.split('-').map(Number), end = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`, out = {};
+  if (end <= T) return out;
+  const add = (d, v, n) => { if (d > T && ymOf(d) === ym && v > 0) { const o = (out[d] ||= { v: 0, n: [] }); o.v += v; o.n.push(n); } };
+  for (const r of (S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in')) for (const d of GGBCore.dueDates(r.rule, r.last, end)) add(d, r.tpl.amt, r.tpl.merchant || '고정 지출');
+  for (const L of (S.loans || []).filter((l) => !l.done && l.bal > 0)) add(loanNext(L), loanRow(L).pay, L.name);
+  for (const t of myTx().filter((t) => t.date > T && SPENDS.has(t.t))) add(t.date, t.amt, t.merchant || '예정');
+  return out;
+}
+// 다음 세금 날: 사업자면 신고 일정, 아니면 연말정산 간소화(1.15). 90일 안만
+function nextTax() {
+  const T = today(), y = +T.slice(0, 4);
+  let x = null;
+  if (S.biz?.on && window.GGBBiz) { const n = GGBBiz.schedule(S.biz, T)[0]; if (n) x = { on: n.on, t: n.t }; }
+  else { const on = [`${y}-01-15`, `${y + 1}-01-15`].find((d) => d >= T); x = { on, t: '연말정산 간소화 · 미리보기' }; const e = taxEst(); if (e && e.deduction > 0) x.amt = '공제액 ' + wonMs(e.deduction); }
+  return x && diffDays(T, x.on) <= 90 ? x : null;
+}
+function bookStatus(cc) {
+  if (cc.missing) return `<button class="st warn" id="bzTarget" data-act="todo"><i class="num">${cc.missing}</i>확인할 거<em>${esc((cc.items[0] && cc.items[0].text) || '')}</em>${ic('right', 's')}</button>`;
+  const T = today(), auto = myTx().filter((t) => t.date === T && t.src !== 'manual' && t.source !== 'manual').length;
+  const lq = loanGuesses().length;
+  if (lq) return `<button class="st" data-act="todo"><i>${ic('check', 's')}</i>기록 끝<em>물어볼 게 ${lq}개 ›</em></button>`;
+  return `<div class="st"><i>${ic('check', 's')}</i>기록 끝<em>${auto ? `오늘 알림 ${auto}건 · 자동` : '오늘은 아직 없어요'}</em></div>`;
+}
+function bookBig(cc) {
+  const p = monthPlan(), left = p.free - p.todayS, mo = +p.ym.slice(5) + '월', about = cc.missing ? '<span class="about">약 </span>' : '';
+  const fut = p.futureFix > 0 ? `앞으로 <u>${wonMs(p.futureFix)}</u> 예정` : '';
+  let cap, v, sub;
+  if (p.M) { cap = `${mo} 남은 돈`; v = left; sub = [`쓴 돈 ${wonMs(p.spent)}`, fut]; }
+  else {
+    cap = `${mo} 쓴 돈`; v = p.spent;
+    const lm = inMonth(myTx(), ymShift(p.ym, -1)).reduce((a, t) => a + spendVal(t), 0);
+    sub = [lm > 0 ? `지난달은 ${wonMs(lm)} 썼어요` : `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건`, fut];
+  }
+  const tog = couple() ? `<button class="scope" data-act="lscope" aria-label="장부 바꾸기">${UI.lscope === 'us' ? '◐ ' + esc(usName()) + ' 장부' : '● 내 장부'} ▾</button>` : '';
+  return `<section class="bbig" data-act="exact" role="button" aria-label="계산 근거 보기">
+    ${tog}<p class="cap">${cap}</p><p class="n ${p.M && left < 0 ? 'over' : ''}" data-roll="${p.M ? 'left' : 'spent'}" data-v="${v}">${about}${bigNum(v)}</p>
+    <p class="s">${sub.filter(Boolean).join(' · ')}</p></section>`;
+}
 function viewBook() {
   const cc = completeness();
-  const scope = ''; // 우리 장부는 '우리' 탭으로
   const p = monthPlan(), left = p.free - p.todayS;
-  const why = UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈</dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
-  if (UI.cal) return `${scope}${bookHero()}${why}${bookCal()}<div class="bbar-sp"></div>`;
-  const first = cc.items[0];
-  const todo = cc.missing ? `<button class="todo-row" id="bzTarget" data-act="todo"><span class="tile dsh">${ic('b_inbox')}</span><span class="tn"><b>확인할 거 <span class="num">${cc.missing}</span></b><small>${esc((first && first.text) || '')}</small></span>${ic('right', 's')}</button>` : '';
+  const why = UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈 <small>이체·환불 뺌</small></dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
   const gapRow = UI.lscope === 'us' ? '' : cumGaps().slice(0, 1).map((g) => `<button class="todo-row" data-act="cum-shot" data-cumacc="${g.id}"><span class="tile dsh">${ic('camera')}</span><span class="tn"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b><small>이용내역 캡처 한 장이면 채워요</small></span>${ic('right', 's')}</button>`).join('');
   const pk = peekLine();
-  const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc${pk.big ? ' pk2' : ''}" ${todo ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="pk-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="pk-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
-  const srch = UI.srch ? `<label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label>` : '';
-  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${scope}${bookHero()}${why}${apkUpdRow()}${todo}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
+  const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc${pk.big ? ' pk2' : ''}" ${cc.missing ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="pk-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="pk-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
+  const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${apkUpdRow()}${bookBig(cc)}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
+  if (UI.srch) return bookList(p);
+  const nx = nextTax();
+  const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
+  return `${mv}${apkUpdRow()}${bookStatus(cc)}${bookBig(cc)}${why}${gapRow}${bookCal(nx)}${tax}${peek}${dedBar()}<div class="bbar-sp"></div>`;
+}
+// 당겨서 여는 전체 장부: 찾기 + 목록 + 버저에게 묻기 (AI 없이 폰 안에서 찾음)
+function bookList(p) {
   let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym || (t.date >= p.start && t.date <= p.end && UI.ym === ymOf(today())));
   arr = [...new Map(arr.map((t) => [t.id, t])).values()];
-  if (UI.srch && UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = arr.filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
+  if (UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = bookSrc().filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
   arr.sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
-  const T = today();
-  const tl = (UI.ym === ymOf(T) && !groups[T] && !UI.q ? `<h2 class="sec">오늘</h2><p class="quiet" style="margin:6px 8px 16px">오늘은 아직 기록이 없어요.</p>` : '')
-    + Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
-    + (!arr.length && (UI.q || UI.ym !== ymOf(T)) ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
-  const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  return `${scope}${mv}${bookHero()}${why}${dedBar()}${apkUpdRow()}${todo}${gapRow}${peek}${srch}<div class="tl">${tl}</div><div class="bbar-sp"></div>`;
+  const T = today(), mo = +UI.ym.slice(5);
+  const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
+    + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
+  return `<div class="blist-h"><button class="bk" data-act="srch" aria-label="달력으로">${ic('left', 's')}</button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>
+    ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : `<div class="mnav"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${UI.ym.slice(0, 4) == T.slice(0, 4) ? '' : UI.ym.slice(0, 4) + '년 '}${mo}월 전체</b><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>`}
+    <div class="tl">${tl}</div><div class="bbar-sp"></div>`;
 }
-/* 12월 ▾ = 같은 자리에 달력 (한눈에 대신) */
-function bookCal() {
+/* 달력: 월요일 시작, 칸에 만 단위 금액, 오늘은 해바라기 테두리, 앞날은 나갈 돈 점선 상자 */
+function bookCal(nx) {
   const [y, m] = UI.ym.split('-').map(Number);
-  const first = new Date(y, m - 1, 1).getDay(), n = new Date(y, m, 0).getDate();
+  const first = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
   const src = bookSrc().filter((t) => ymOf(t.date) === UI.ym);
   const by = {}; for (const t of src) by[t.date] = (by[t.date] || 0) + spendVal(t);
-  const max = Math.max(1, ...Object.values(by));
+  const fut = UI.lscope === 'us' ? {} : futureByDay(UI.ym);
   const T = today(); const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
-  let cells = ''; for (let i = 0; i < first; i++) cells += '<span></span>';
+  let cells = ''; for (let i = 0; i < first; i++) cells += '<span class="c e"></span>';
   for (let d = 1; d <= n; d++) {
-    const ds = `${UI.ym}-${String(d).padStart(2, '0')}`, v = by[ds] || 0;
-    cells += `<button class="${ds === T ? 'td' : ''}${miss.has(ds) ? ' m' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}"><em>${d}</em>${v ? `<i style="height:${Math.max(3, Math.round((v / max) * 16))}px"></i>` : '<i class="z"></i>'}</button>`;
+    const ds = `${UI.ym}-${String(d).padStart(2, '0')}`, v = by[ds] || 0, f = fut[ds], future = ds > T;
+    const amt = v > 0 ? `<em class="num">${calAmt(v)}</em>` : f ? `<i class="pr num">${calAmt(f.v)}</i>` : !future && v === 0 ? '<em class="z">—</em>' : '';
+    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${nx && nx.on === ds ? ' tx' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}"><span class="num">${d}</span>${amt}</button>`;
   }
   const tot = Object.values(by).reduce((a, v) => a + v, 0);
-  return `<section class="bcal" aria-label="${y}년 ${m}월 달력">
-    <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y}년 ${m}월</b><span class="num">−${won(tot)}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
-    <div class="bcal-g">${['일', '월', '화', '수', '목', '금', '토'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
-    ${tot ? `<button class="st-link" data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>${m}월 어디에 썼나</span>${ic('right', 's')}</button>` : ''}</section>`;
+  return `<section class="bcal2" aria-label="${y}년 ${m}월 달력">
+    <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y === +T.slice(0, 4) ? '' : y + '년 '}${m}월</b><span class="num">${tot ? '−' + wonMs(tot) : ''}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
+    <div class="g">${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
+    <div class="bcal-f"><button data-act="srch">${ic('list', 's')}<span>전체 기록 · 찾기</span></button>${tot ? `<button data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>어디에 썼나</span></button>` : ''}</div></section>`;
+}
+/* 하루 = 영수증 한 장 (A). 품목이 없으면 품목 줄은 숨김. 줄을 누르면 그 기록 */
+function sheetDay(ds) {
+  const list = bookSrc().filter((t) => t.date === ds).sort(sortTx);
+  const fut = (UI.lscope === 'us' ? {} : futureByDay(ymOf(ds)))[ds];
+  const tot = list.reduce((a, t) => a + spendVal(t), 0);
+  const dw = '일월화수목금토'[new Date(ds + 'T00:00:00').getDay()];
+  const rows = list.map((t) => {
+    const sign = t.t === 'in' || t.t === 'refund' ? '+' : SPENDS.has(t.t) ? '−' : '';
+    const subs = [];
+    for (const it of (t.items || []).slice(0, 4)) subs.push(`<div class="sb"><span>${esc(it.name || '')}${it.qty > 1 ? ' ×' + it.qty : ''}</span><em class="num">${it.amt ? won(it.amt).replace('원', '') : ''}</em></div>`);
+    if (t.partner) subs.push(`<div class="sb"><span>${esc(pName())}이(가) 냈어요</span><em></em></div>`);
+    if (t.save && t.save > 0) subs.push(`<div class="sb"><span>아낌</span><em class="num">${won(t.save).replace('원', '')}</em></div>`);
+    if (t.memo) subs.push(`<div class="sb"><span>✎ ${esc(t.memo)}</span><em></em></div>`);
+    return `<button class="r" data-tx="${esc(t.id)}" ${t.partner ? 'data-partner="1"' : ''}><span>${esc(t.hidden ? '비공개' : t.merchant || cat(t.cat).name)}</span><em class="num">${sign}${won(t.amt).replace('원', '')}</em></button>${subs.join('')}`;
+  }).join('');
+  openSheet(`<div class="rcpt"><div class="paper">
+    <div class="h"><span class="num">${+ds.slice(5, 7)}.${+ds.slice(8)} ${dw}</span><span>BUDGER</span></div>
+    <div class="tt num">${tot ? '−' + tot.toLocaleString('ko-KR') : '0'}</div>
+    ${rows || `<p class="none">${ds > today() ? '아직 오지 않은 날이에요' : '이날은 기록이 없어요'}</p>`}
+    ${fut ? `<div class="dash"></div>${fut.n.map((n, i) => `<div class="r f"><span>${esc(n)} <small>예정</small></span><em class="num"></em></div>`).join('')}<div class="sb"><span>나갈 돈</span><em class="num">${fut.v.toLocaleString('ko-KR')}</em></div>` : ''}
+  </div></div>
+  <div class="rcpt-act"><button class="btn" data-act="add" data-date="${ds}">${ic('plus', 's')}이날 적기</button>${ds <= today() && !list.length ? `<button class="btn" data-quiet="${ds}">안 쓴 날 맞아요</button>` : ''}</div>`);
 }
 /* 버저 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
 function piggy(r, over) {
@@ -1632,10 +1708,18 @@ function cycleInsight() {
 function viewTogether() {
   const ym = ymOf(today()), b = balances();
   const st = settlement(ym);
-  const paid = `<section class="paid"><p class="q">${+ym.slice(5)}월 ${esc(usName())} 돈</p><p class="ptotal num">${wonK(st.total)}</p>
-    <dl><dt><i class="who me"></i>${esc(myName())}</dt><dd class="num">${wonK(st.usMe)}</dd><dt><i class="who you"></i>${esc(pName())}</dt><dd class="num">${wonK(st.usYou)}</dd></dl>
-    <p class="small muted">${S.hh ? '함께 채운 만큼이에요' : `${esc(pName())}님 기록은 연결하면 들어와요`}</p></section>`;
-  const bal = st.total > 0 ? `<div class="feed" style="margin-top:6px">${homeNotes(ym).match(/<div class="note us balance">[\s\S]*?<\/div><\/div><\/div>/)?.[0] || ''}</div>` : '';
+  // 재설계(merged-v2): 큰 숫자 하나 + 두 영수증(나·짝꿍 많이 쓴 곳 3) + 정산은 열 때만 + 기념일·공개 범위 줄. 시소 없음
+  const top3 = (list) => { const by = {}; for (const t of list) { const v = spendVal(t); if (v > 0) { const k = cat(t.cat).name.split('·')[0]; by[k] = (by[k] || 0) + v; } } return Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 3); };
+  const mineUs = inMonth(myTx(), ym).filter((t) => t.forUs), yourUs = inMonth(pTx(), ym).filter((t) => t.forUs);
+  const rc = (who, nm, v, list, none) => `<div class="rc2"><p class="n">${who} ${esc(nm)}</p><p class="v num">${bigNum(v)}</p>${list.length ? top3(list).map(([k, x]) => `<p class="r"><span>${esc(k)}</span><em class="num">${calAmt(x)}</em></p>`).join('') : `<p class="r z">${none}</p>`}</div>`;
+  const ev = upcoming(60).find((e) => !e.goal);
+  const nPriv = inMonth(myTx(), ym).filter((t) => t.share === 'private').length, nShare = inMonth(myTx(), ym).length - nPriv;
+  const paid = `<section class="usbig"><p class="cap">${+ym.slice(5)}월 ${esc(usName())} 돈</p><p class="n num">${bigNum(st.total)}</p></section>
+    <div class="rcs">${rc('●', myName(), st.usMe, mineUs, '아직 없어요')}${rc('○', pName(), st.usYou, yourUs, S.hh ? '아직 없어요' : '연결하면 들어와요')}</div>
+    <button class="ann on" data-act="settle-now"><b>정산</b><span>열면 보여요</span>${ic('right', 's')}</button>
+    ${ev ? `<button class="ann" data-ev="${ev.id}"><b class="num">${+ev.on.slice(5, 7)}.${+ev.on.slice(8)}</b>${esc(ev.title)} · 공유 달력${ic('right', 's')}</button>` : ''}
+    <button class="ann" data-act="rules">나만 보기 <b class="num">${nPriv}건</b> · ${esc(usName())} 공유 <b class="num">${nShare}건</b><span>공개 범위</span>${ic('right', 's')}</button>`;
+  const bal = '';
   // 우리 재무: 공동 계좌·함께 갚는 대출·함께 모으기
   const uAcc = liveAccs().filter((a) => a.owner === 'us'), uLoan = (S.loans || []).filter((l) => !l.done && l.owner === 'us'), goals = S.goals.filter((g) => !g.deleted);
   const fin = `<h2>${esc(usName())} 재무 <small><button class="btn ghost" data-act="us-add">추가</button></small></h2>
@@ -1661,6 +1745,7 @@ function setMoreRows() {
   const sync = S.hh ? (GGBSync.online() ? '실시간 연결됨' : '코드로 주고받는 중') : '아직 연결 전';
   return `${couple() ? `<h2>함께 쓰기</h2><div class="list">
     <button class="li" data-act="connect">${ic('link')}<span class="t">${esc(pName())}님과 연결<small>${esc(sync)}</small></span>${ic('right', 's')}</button>
+    ${S.hh ? `<button class="li" data-act="share-ask">${ic('eye')}<span class="t">무엇을 보여 줄까<small>${{ us: usName() + ' 지출만', rules: '버저 제안대로', none: '아직 다 나만' }[S.shareAns] || '아직 안 정함 · 다 나만'}</small></span>${ic('right', 's')}</button>` : ''}
     <button class="li" data-act="rules">${ic('half')}<span class="t">공개 범위 규칙<small>카테고리·계좌마다 보여 줄 범위</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="pview">${ic('eye')}<span class="t">${esc(pName())}님 눈으로 보기<small>상대에게 보이는 화면 미리 보기</small></span>${ic('right', 's')}</button>
     <button class="li" data-act="settle">${ic('us')}<span class="t">정산 비율<small>${esc(myName())} ${S.settle.ratio} : ${100 - S.settle.ratio} ${esc(pName())}</small></span>${ic('right', 's')}</button>
@@ -1930,12 +2015,15 @@ function bookHero() {
 }
 const BZ_TILE = `<svg class="bb" viewBox="-10 20 280 200"><g class="body"><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><circle cx="62" cy="62" r="18" fill="#0b0b0c"/><circle cx="198" cy="62" r="18" fill="#0b0b0c"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="#0b0b0c"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="#f4f4f5"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="#0b0b0c"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="#f4f4f5"/><circle cx="164" cy="118" r="7" fill="#f4f4f5"/></g></g></svg>`;
 const BZ_FREE = `<svg viewBox="-30 0 320 240"><g class="body"><g stroke="#f4f4f5" stroke-width="22" stroke-linejoin="round" fill="#f4f4f5"><rect x="66" y="190" width="34" height="22" rx="11"/><rect x="160" y="190" width="34" height="22" rx="11"/><circle cx="62" cy="62" r="18"/><circle cx="198" cy="62" r="18"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z"/><rect x="70" y="150" width="120" height="50"/></g><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><circle cx="62" cy="62" r="18" fill="#0b0b0c"/><circle cx="198" cy="62" r="18" fill="#0b0b0c"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="#0b0b0c"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="#f4f4f5"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="#0b0b0c"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="#f4f4f5"/><circle cx="164" cy="118" r="7" fill="#f4f4f5"/></g></g></svg>`;
+function taxSeason() { const m = +today().slice(5, 7); return !!S.biz?.on || m <= 2 || m === 5; }
+// 독(재설계): 장부 · 우리 · [버저] · 재무 (+ 세금은 시즌·사업자일 때만). 버저 타일(#bzTile)은 body에 있고 가운데 빈칸(.bzslot) 위에 놓인다
 function dockHTML() {
-  const n = completeness().missing;
-  const b = (id, i, l) => `<button class="tb tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''} aria-label="${l}">${ic(UI.tab === id ? i + '_f' : i)}</button>`;
-  return `<nav class="tabs dock dock3" aria-label="메뉴">${b('book', 'b_ledger', couple() ? '내 장부' : '장부')}${b('fin', 'b_money', couple() ? '내 재무' : '재무')}${couple() ? b('us', 'b_us', usName()) : ''}</nav>
-`;
+  const b = (id, i, l) => `<button class="tb tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''} aria-label="${l}">${ic(UI.tab === id ? i + '_f' : i)}<span>${l}</span></button>`;
+  const items = [b('book', 'b_ledger', '장부'), ...(couple() ? [b('us', 'b_us', '우리')] : []), '<span class="bzslot" aria-hidden="true"></span>', b('fin', 'b_money', '재무'), ...(taxSeason() ? [`<button class="tb tab" data-act="tax-go" aria-label="세금">${ic('receipt')}<span>세금</span></button>`] : [])];
+  return `<nav class="tabs dock dock4" aria-label="메뉴" style="grid-template-columns:${items.map((x) => (x.includes('bzslot') ? '92px' : '1fr')).join(' ')}">${items.join('')}</nav>`;
 }
+function placeTile() { const s = $('.dock .bzslot'), t = $('#bzTile'); if (!s || !t) return; const r = s.getBoundingClientRect(); t.style.left = Math.round(r.left + r.width / 2 - t.offsetWidth / 2) + 'px'; }
+addEventListener('resize', () => placeTile());
 /* 먹이 주기: 숫자 패드 + 분류 아이콘 */
 let FD = null;
 function sheetFeed() {
@@ -2733,7 +2821,7 @@ function sheetTx(t, opts = {}) {
   const ty = opts.t || 'spend';
   const lastAcc = ty === 'spend' && S.lastAcc && acc(S.lastAcc) ? S.lastAcc
     : (S.accs.find((a) => a.kind === (ty === 'spend' ? 'card' : 'bank') && a.owner === 'me') || S.accs[0])?.id;
-  F = t ? { ...t } : { id: uid(), t: opts.t || 'spend', amt: 0, date: today(), time: nowHM(), cat: '', acc: opts.acc || lastAcc, to: '', merchant: '', memo: '', forUs: acc(lastAcc)?.owner === 'us', share: null, src: 'manual', bonus: 0 };
+  F = t ? { ...t } : { id: uid(), t: opts.t || 'spend', amt: 0, date: opts.date || today(), time: nowHM(), cat: '', acc: opts.acc || lastAcc, to: '', merchant: '', memo: '', forUs: acc(lastAcc)?.owner === 'us', share: null, src: 'manual', bonus: 0 };
   if (F.t === 'charge') { F.to = F.to || S.accs.find((a) => a.kind === 'local')?.id || ''; F.acc = F.acc && acc(F.acc)?.kind !== 'local' ? F.acc : S.accs.find((a) => a.kind === 'bank')?.id; }
   F._new = isNew;
   F._shareTouched = !!t;
@@ -2897,6 +2985,80 @@ function localHints(t) {
 /* 받은편지함 */
 const SRC_IC = { paste: 'msg', share: 'share', shortcut: 'phone', recurring: 'refresh', receipt: 'copy', partner: 'us', manual: 'plus' };
 const SRC_L = { paste: '붙여넣기', share: '문자 공유', shortcut: '단축어', recurring: '고정 지출', receipt: '영수증', partner: '상대', manual: '직접', vinus: 'VinUS' };
+/* ───── 확인할 거 = 짐작 카드 한 장씩 (재설계 C). 오른쪽으로 밀면 맞아요, 왼쪽은 아니에요. 두 번 결제 의심은 지우지 않고 물음 ───── */
+let DK = null;
+function sheetDeck() {
+  const items = [...completeness().items.filter((i) => i.kind !== 'gap' || i.id), ...loanGuesses().map((g) => ({ kind: 'loanq', g }))];
+  DK = { items, i: 0, done: 0 };
+  if (!items.length) { toast('확인할 거 없어요. 기록 끝!'); return; }
+  openSheet('<div class="deck2" id="deck2"></div>');
+  deckDraw();
+}
+// 짐작 규칙 2: 같은 금액이 석 달 은행·캐피탈로 나가면 "대출 갚는 중이에요?". 답 전에는 빚 합계에 안 넣음(대출로 등록할 때만 들어감)
+const LOANISH = /은행|캐피탈|저축은행|카드론|대출|론\b|금융|파이낸스|크레디트/;
+function loanGuesses() {
+  const known = new Set([...(S.loanAsked || []), ...(S.recur || []).filter((r) => !r.off).map((r) => (r.tpl.merchant || '').replace(/\s+/g, '').toLowerCase())]);
+  return GGBCore.radar(myTx(), today(), known).filter((r) => LOANISH.test(r.merchant) && !/적금|보험|월세|관리비|청약|펀드/.test(r.merchant) && r.amt >= 5e4 && !(S.loans || []).some((L) => !L.done && Math.abs(loanRow(L).pay - r.amt) <= r.amt * 0.05)).slice(0, 2);
+}
+function deckCard(it) {
+  const SRC = { noti: '결제 알림', sms: '문자', share: '공유', paste: '붙여넣기', shot: '캡처', file: '내역 파일', shortcut: '단축어', codef: '카드사', recurring: '고정 지출' };
+  if (it.kind === 'inbox') {
+    const t = S.txs.find((x) => x.id === it.id); if (!t) return null;
+    const dup = GGBCore.isDuplicate(t, myTx());
+    const why = dup ? '같은 가게·금액 결제가 이미 있어요. 두 번 결제했나요?' : !(t.merchant || '').trim() ? '가게를 못 읽었어요' : t.fx ? `${t.fx.cur} ${t.fx.amt} · 원화는 청구 때 확정` : (t.conf || 1) < 0.8 ? '알림은 왔는데 결제인지 몰라요' : '처음 보는 가게예요';
+    return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + t.amt.toLocaleString('ko-KR'), name: t.merchant || TYPE[t.t]?.l || '기록', sub: `${md(t.date)}${t.time ? ' · ' + t.time : ''} · ${SRC[t.source] || '자동'}`, why, yes: dup ? '둘 다 맞아요' : '맞아요', no: dup ? '하나는 중복' : '아니에요', edit: t.id };
+  }
+  if (it.kind === 'loanq') return { amt: it.g.amt.toLocaleString('ko-KR'), name: `${it.g.merchant} · 매달 ${it.g.day}일쯤`, sub: '석 달째 같은 금액이 나가요', why: '대출 갚는 중이에요? 적금·월세·보험일 수도 있어서 답하기 전엔 빚에 넣지 않아요.', yes: '대출이에요', no: '아니에요' };
+  if (it.kind === 'quiet') return { amt: '0', name: `${md(it.date)} 기록이 없어요`, sub: '그날 쓴 돈이 없었나요?', why: '', yes: '안 썼어요', no: '썼어요 · 적기' };
+  if (it.kind === 'recur') { const r = (S.recur || []).find((x) => x.id === it.id); return r ? { amt: r.tpl.amt.toLocaleString('ko-KR'), name: r.tpl.merchant || '고정 지출', sub: `${md(it.date)} 나갈 날이 지났어요`, why: '알림이 안 왔어요. 나갔나요?', yes: '나갔어요', no: '안 나갔어요' } : null; }
+  if (it.kind === 'loan') { const L = (S.loans || []).find((x) => x.id === it.id); return L ? { amt: loanRow(L).pay.toLocaleString('ko-KR'), name: `${L.name} 상환`, sub: `${md(it.date)} 상환 기록이 없어요`, why: '', yes: '갚았어요', no: '나중에' } : null; }
+  if (it.kind === 'gap') { const a = acc(it.id); return a ? { amt: Math.abs(it.amt).toLocaleString('ko-KR'), name: `${a.name} 잔액이 ${it.amt < 0 ? '비어요' : '남아요'}`, sub: '기록과 실제 잔액이 달라요', why: '빠진 기록이 있을 수 있어요', yes: '잔액 보기', no: '나중에' } : null; }
+  return null;
+}
+function deckDraw() {
+  const box = $('#deck2'); if (!box || !DK) return;
+  while (DK.i < DK.items.length && !deckCard(DK.items[DK.i])) DK.i++;
+  if (DK.i >= DK.items.length) { box.innerHTML = `<div class="dk-end"><p class="huge">기록 끝.</p><p>${DK.done ? `${DK.done}장 확인했어요` : '확인할 게 없어요'}</p><button class="btn primary block" data-act="deck-close">닫기</button></div>`; render(); return; }
+  const c = deckCard(DK.items[DK.i]), n = DK.items.length;
+  box.innerHTML = `<p class="dk-h"><span>확인할 거</span><b class="num">${DK.i + 1}</b><span class="num">/ ${n}</span></p>
+    <div class="dk-stack">${DK.i + 1 < n ? '<div class="dk-back"></div>' : ''}<div class="dk-card" id="dkCard"><span class="stamp y">${esc(c.yes)}</span><span class="stamp n">${esc(c.no)}</span>
+      <p class="amt num">${esc(c.amt)}</p><p class="nm">${esc(c.name)}</p><p class="sb">${esc(c.sub)}</p>${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}
+      ${c.edit ? `<button class="ed" data-ibedit="${c.edit}">${ic('gear', 's')}고치기</button>` : ''}</div></div>
+    <div class="dk-yn"><button data-dk="no">← ${esc(c.no)}</button><button class="y" data-dk="yes">${esc(c.yes)} →</button></div>`;
+  deckBind();
+}
+function deckAct(yes) {
+  const it = DK.items[DK.i]; if (!it) return;
+  if (it.kind === 'inbox') {
+    const t = S.txs.find((x) => x.id === it.id);
+    if (t) { if (yes) confirmMany([t], ''); else { t.status = 'dismissed'; t.updated = Date.now(); save(); } }
+  } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
+  else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
+  else if (it.kind === 'loanq') { (S.loanAsked ||= []).push(it.g.key); save(false); if (yes) { closeSheet(); sheetLoan(null, { name: it.g.merchant, kind: 'credit', day: it.g.day, acc: it.g.acc || '' }); return; } }
+  else if (it.kind === 'loan' && yes) { closeSheet(); sheetLoan(it.id); return; }
+  else if (it.kind === 'gap' && yes) { closeSheet(); sheetAcc(it.id); return; }
+  DK.done++; DK.i++; deckDraw();
+}
+function deckBind() {
+  const c = $('#dkCard'); if (!c) return;
+  let x0 = 0, y0 = 0, dx = 0, on = false, lock = null;
+  c.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; on = true; x0 = e.clientX; y0 = e.clientY; dx = 0; lock = null; c.style.transition = 'none'; });
+  c.addEventListener('pointermove', (e) => {
+    if (!on) return; const mx = e.clientX - x0, my = e.clientY - y0;
+    if (lock === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) lock = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+    if (lock !== 'x') return; dx = mx; c.style.transform = `translateX(${dx}px) rotate(${dx / 24}deg)`; c.dataset.dir = dx > 0 ? 'y' : 'n';
+  });
+  const end = () => {
+    if (!on) return; on = false; c.style.transition = '';
+    if (lock === 'x' && Math.abs(dx) > 90) deckFly(dx > 0); else { c.style.transform = ''; delete c.dataset.dir; }
+  };
+  c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+}
+function deckFly(yes) {
+  const c = $('#dkCard'); if (!c) return deckAct(yes);
+  c.dataset.dir = yes ? 'y' : 'n'; c.style.transition = 'transform .26s cubic-bezier(.4,0,1,1)'; c.style.transform = `translateX(${yes ? 130 : -130}%) rotate(${yes ? 10 : -10}deg)`;
+  setTimeout(() => deckAct(yes), RM() ? 0 : 220);
+}
 function sheetInbox() {
   const list = inboxTx().sort(sortTx);
   const conf = myTx();
@@ -3035,8 +3197,9 @@ function outgoing(all) {
   const since = all ? 0 : S.sync.pushed;
   const items = [];
   for (const t of S.txs) {
+    if (!S.shareAns) break; // 답하기 전에는 기록을 하나도 안 보냄('아직 나만'은 아래에서 전부 지움 표시)
     if (t.updated <= since) continue;
-    const hide = t.deleted || t.status !== 'confirmed' || t.share === 'private' || t.share === 'gift';
+    const hide = t.deleted || t.status !== 'confirmed' || t.share === 'private' || t.share === 'gift' || S.shareAns === 'none' || (S.shareAns === 'us' && !t.forUs);
     items.push({ id: 'tx:' + t.id, kind: 'tx', updated: t.updated, deleted: hide, payload: hide ? null : payloadOf(t) });
   }
   for (const g of S.goals) if (g.updated > since && (!g.author || g.author === S.me.id || g.edited)) items.push({ id: 'goal:' + g.id, kind: 'goal', updated: g.updated, deleted: !!g.deleted, payload: { name: g.name, target: g.target, saved: g.saved, date: g.date } });
@@ -3514,6 +3677,25 @@ async function bzPlay(clip, who) {
   if (RM()) { b.face(RM_FACE[clip] || 'eo'); await RG.sl(900); b.face('eo'); return; }
   BUSY++; try { rigReset(b); await RG.C[clip](b); } catch (e) {} finally { BUSY--; if (clip === 'flip') b.rig.getAnimations().forEach((a) => a.cancel()); ghClear(b); }
 }
+/* 동전은 열 때 한 번에 (재설계: 결제마다 먹지 않음). 지난번 연 뒤 자동으로 들어온 기록 수만큼(최대 3개) 떨어져 버저가 먹는다 */
+let COIN_BUSY = false;
+async function coinsOnOpen() {
+  if (COIN_BUSY || !S.onboarded || document.visibilityState !== 'visible' || !$('#bzTile') || $('#sheet.on')) return;
+  const since = S.coinAt || 0, n = myTx().filter((t) => (t.created || 0) > since && t.source !== 'manual' && t.src !== 'manual').length;
+  S.coinAt = Date.now(); save(false);
+  if (!n || !since) return;
+  COIN_BUSY = true;
+  try {
+    const r = $('#bzTile').getBoundingClientRect(), k = Math.min(3, n);
+    for (let i = 0; i < k && !RM(); i++) {
+      const c = document.createElement('i'); c.className = 'coinx'; c.style.left = (r.left + r.width / 2 - 11) + 'px'; document.body.appendChild(c);
+      await c.animate([{ transform: 'translateY(-40px)', opacity: 0 }, { opacity: 1, offset: 0.15 }, { transform: `translateY(${r.top + 6}px)`, opacity: 1 }], { duration: 520, easing: 'cubic-bezier(.55,0,1,.45)' }).finished.catch(() => {});
+      c.remove(); bzPlay('eat', T);
+      await new Promise((ok) => setTimeout(ok, 160));
+    }
+    toast(`그새 ${n}건 적었어요`);
+  } finally { COIN_BUSY = false; }
+}
 function bzIdleLoop() { setInterval(() => { if (!BUSY && T && !UI.bzOut && !RM() && document.visibilityState === 'visible') bzPlay('idle', T); }, 5600); }
 function bzFree() {
   let f = $('#bzFree');
@@ -3647,7 +3829,8 @@ function instVisit() {
 }
 function afterRender() {
   UI._lastTab = UI.tab;
-  ensureTile();
+  ensureTile(); placeTile();
+  if (couple() && S.hh && !S.shareAns && S.shareAskAt !== today() && !$('#sheet.on')) setTimeout(() => { if (!$('#sheet.on') && !S.shareAns && S.shareAskAt !== today()) sheetShareAsk(); }, 900);
   { const m = completeness().missing; if (UI.lastMiss > 0 && m === 0 && myTx().length) setTimeout(() => (UI.bzOut ? bzIn(true) : bzPlay('bounce', T)), 300); UI.lastMiss = m; }
   instBar();
   if (UI.bzOut && !UI.bzBusy && !$('#bzTarget')) bzIn();
@@ -3664,7 +3847,7 @@ document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-taxcheck],[data-tipopen],button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2');
   if (!el) return;
   if (UI.bzOut && el.closest('#bzTarget')) setTimeout(() => bzIn(completeness().missing === 0), 120);
-  if (el.dataset.calday) { UI.cal = false; UI.jump = el.dataset.calday; render(); return; }
+  if (el.dataset.calday) { sheetDay(el.dataset.calday); return; }
   const d = el.dataset;
   if (d.stcat && UI.st) { UI.st.cat = d.stcat; stRender(); return; }
   if (d.tab) { if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); return; }
@@ -3672,7 +3855,7 @@ document.addEventListener('click', async (e) => {
   if (d.q !== undefined && el.closest('.rank')) { UI.q = d.q; UI.book = 'list'; render(); scrollTo(0, 0); return; }
   if (d.loan) { sheetLoan(d.loan); return; }
   if (d.rc) { F._rc = d.rc; $('.rc-choice')?.remove(); saveTx(); if (d.rc === 'all') toast('앞으로도 이렇게 적을게요'); return; }
-  if (d.quiet) { (S.quietOk ||= {})[d.quiet] = true; save(false); render(); toast('알겠어요. 그날은 다 들어온 걸로 할게요'); return; }
+  if (d.quiet) { (S.quietOk ||= {})[d.quiet] = true; save(false); closeSheet(); render(); toast('알겠어요. 그날은 다 들어온 걸로 할게요'); return; }
   if (d.recadd) { const r = S.recur.find((x) => x.id === d.recadd); if (r) { const t = { ...r.tpl, id: uid(), date: d.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }; S.txs.push(t); save(); render(); toast(afterLine([t]) || '기록했어요', () => { t.deleted = true; save(); render(); }); } return; }
   if (d.asset !== undefined) { const a = S.assets[+d.asset]; const v = prompt(`${a.name} 지금 가치 (비우면 삭제)`, a.value.toLocaleString('ko-KR')); if (v === null) return; const pv = GGBCore.parseAmount(v); if (pv) a.value = pv.amt; else S.assets.splice(+d.asset, 1); save(false); render(); return; }
   if (d.loandraft) { sheetLoan(null, JSON.parse(d.loandraft)); return; }
@@ -3703,6 +3886,7 @@ document.addEventListener('click', async (e) => {
   if (d.fdcat) { FD.cat = d.fdcat; $$('[data-fdcat]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.fdus !== undefined) { FD.forUs = d.fdus === '1'; $$('[data-fdus]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
   if (d.ev) { sheetEvent(d.ev); return; }
+  if (d.sharea) { shareAnswer(d.sharea); return; }
   if (d.evkind) { readEvent(); EF.kind = d.evkind; EF._keep = true; sheetEvent(); return; }
   if (el.id === 'eYear') { EF.yearly = !EF.yearly; el.setAttribute('aria-checked', EF.yearly); return; }
   if (d.lscope) { UI.lscope = d.lscope; UI.scope = d.lscope === 'us' ? 'us' : 'all'; render(); return; }
@@ -3721,6 +3905,7 @@ document.addEventListener('click', async (e) => {
   if (d.inst !== undefined) { readTx(); F.install = +d.inst; drawTxSheetKeepFocus(); return; }
   if (el.id === 'fRep') { readTx(); F.repeat = !F.repeat; drawTxSheetKeepFocus(); return; }
   if (d.rdel) { const r = S.recur.find((x) => x.id === d.rdel); r.off = true; save(false); sheetRecur(); render(); toast('반복을 멈췄어요. 이미 기록된 내역은 그대로예요'); return; }
+  if (d.dk) { deckFly(d.dk === 'yes'); return; }
   if (d.ibok) { inboxOk(d.ibok); return; }
   if (d.ibno) { inboxNo(d.ibno); return; }
   if (d.ibedit) { if (el.closest('.icard')?.dataset.swiped) return; sheetTx(S.txs.find((t) => t.id === d.ibedit)); return; }
@@ -3762,7 +3947,9 @@ document.addEventListener('click', async (e) => {
     case 'st-back': UI.st.cat = null; stRender(); break;
     case 'ym-1': UI.ym = ymShift(UI.ym, -1); render(); break;
     case 'ym+1': UI.ym = ymShift(UI.ym, 1); render(); break;
-    case 'add': sheetTx(null); break;
+    case 'add': sheetTx(null, d.date ? { date: d.date } : {}); break;
+    case 'lscope': UI.lscope = UI.lscope === 'us' ? 'me' : 'us'; render(); break;
+    case 'tax-go': closeSheet(); UI.tab = 'fin'; render(); setTimeout(() => { const el = $('#finTax'); if (!el) { sheetTaxPick(); return; } scrollTo({ top: el.getBoundingClientRect().top + scrollY - 70, behavior: RM() ? 'auto' : 'smooth' }); }, 60); break;
     case 'loan-new': sheetLoan(null); break;
     case 'loan-save': { readLoan(); if (!LF.bal || !LF.months) { toast('남은 원금과 기간을 적어 주세요'); break; } const L = { ...LF }; const isNew = L._new; delete L._new; if (!L.last) L.last = addDays(today(), -1); const i = S.loans.findIndex((l) => l.id === L.id); if (i >= 0) S.loans[i] = L; else S.loans.push(L); save(false); closeSheet(); UI.tab = 'fin'; render(); toast(isNew ? `${L.name} 등록했어요 · 월 ${won(loanRow(L).pay)}` : '저장했어요'); break; }
     case 'loan-del': { const i = S.loans.findIndex((l) => l.id === LF.id); if (i < 0) break; const old = S.loans[i]; S.loans.splice(i, 1); save(false); closeSheet(); render(); toast(`${old.name}을 목록에서 뺐어요`, () => { S.loans.splice(i, 0, old); save(false); render(); }); break; }
@@ -3805,7 +3992,9 @@ document.addEventListener('click', async (e) => {
     case 'gross-edit': UI.grossEdit = true; badgerSay('연말정산 얼마나 받을까?'); break; // 저장된 값은 새로 적을 때까지 그대로
     case 'exact': UI.exact = !UI.exact; render(); break;
     case 'badger': sheetBadger(); break;
-    case 'todo': if (inboxTx().length && completeness().items.every((i) => i.kind === 'inbox')) sheetInbox(); else badgerSay('뭐 놓친 거 없어?'); break;
+    case 'todo': sheetDeck(); break;
+    case 'share-ask': sheetShareAsk(); break;
+    case 'deck-close': DK = null; closeSheet(); break;
     case 'peek-x': S.peekDay = today(); UI.peekGone = true; save(false); bzIn(); render(); break;
     case 'why': UI.why = !UI.why; render(); break;
     case 'reply-close': UI.reply = null; render(); break;
@@ -3980,6 +4169,23 @@ function onboardAct(a) {
     if (OB.sample) { const keep = S.budgetBy === 'user' ? S.budget : 0; makeSample(); if (keep) S.budget = keep; }
     save(false); render(); handleIncoming(); setTimeout(maybeWelcome, 600);
   }
+}
+/* 연결 뒤 한 번: 기록을 어떻게 나눌까요 (기획 짐작 규칙 1). 답하기 전에는 전부 '나만' */
+function sheetShareAsk() {
+  S.shareAskAt = today(); save(false);
+  const n = myTx().length, nUs = myTx().filter((t) => t.forUs).length;
+  openSheet(`<h3 id="sheetTitle">${esc(pName())}님과 연결됐어요</h3>
+    <p class="muted" style="margin-top:-4px">지금까지 기록 ${n}건은 모두 나만 보고 있어요. 어떻게 나눌까요? 나중에 설정에서 바꿀 수 있어요.</p>
+    <div class="list">
+      <button class="li" data-sharea="us">${ic('us')}<span class="t">${esc(usName())} 지출만 보여 주기<small>${nUs}건 · '${esc(usName())}'로 표시한 것만</small></span>${ic('right', 's')}</button>
+      <button class="li" data-sharea="rules">${ic('half')}<span class="t">버저 제안대로<small>분류·계좌 규칙대로. 병원·뷰티 같은 건 나만, 일부는 금액만</small></span>${ic('right', 's')}</button>
+      <button class="li" data-sharea="none">${ic('lock')}<span class="t">아직은 다 나만<small>아무것도 보내지 않아요</small></span>${ic('right', 's')}</button>
+    </div>`);
+}
+function shareAnswer(v) {
+  S.shareAns = v; S.sync.pushed = 0; save(false); closeSheet(); render();
+  toast(v === 'none' ? '아무것도 보내지 않아요' : v === 'us' ? `${usName()} 지출만 보여 줘요` : '제안대로 나눠요');
+  if (v !== 'none') syncNow(false);
 }
 function joinHousehold(code) {
   const h = GGBSync.parseInvite(code);
@@ -4355,11 +4561,6 @@ document.addEventListener('touchend', () => {
   if (m) { m.style.transition = 'transform .32s cubic-bezier(.23,1,.32,1)'; m.style.transform = ''; }
   if (open) { UI.srch = true; UI.pulled = true; render(); }
 });
-addEventListener('scroll', () => {
-  if (!UI.srch || UI.q || UI.tab !== 'book') return;
-  const q = $('#pullq'); if (!q || document.activeElement === $('#q')) return;
-  if (scrollY > 60) { const h = q.offsetHeight + 12; UI.srch = false; q.remove(); scrollBy(0, -h); }
-}, { passive: true });
 function pullHint() {
   if (S.pullHint || UI.tab !== 'book' || UI.cal || !myTx().length || RM()) return;
   S.pullHint = true; save(false);
@@ -4378,6 +4579,6 @@ instVisit();
 { const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
 bzIdleLoop();
 vnHash(); addEventListener('hashchange', vnHash);
-if (S.onboarded) { fxRefresh(); setTimeout(() => diagSend(false), 5000); if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
+if (S.onboarded) { fxRefresh(); setTimeout(() => diagSend(false), 5000); setTimeout(coinsOnOpen, 1800); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(coinsOnOpen, 1200); }); if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
 fbFlush();
 }
