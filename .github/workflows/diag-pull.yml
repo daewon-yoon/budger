@@ -3,6 +3,8 @@
 name: diag-pull
 on:
   workflow_dispatch:
+    inputs:
+      selftest: { description: '시험 조각 하나 보내고 받기', type: boolean, default: false }
   schedule: [{ cron: '17 */6 * * *' }]
 jobs:
   pull:
@@ -11,9 +13,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: 받기
         run: |
-          B=https://mybudger.vercel.app/api/inbox
+          export B=https://mybudger.vercel.app/api/inbox
           CODE=$(jq -r .code .github/diag-pub.json)
           jq '{code: .code, pub: .pub}' .github/diag-pub.json | curl -sf -X POST "$B?op=key" -H 'content-type: application/json' --data-binary @- >/dev/null || echo "key register failed"
+          if [ "${{ inputs.selftest }}" = "true" ]; then node -e '
+            const { webcrypto: c } = require("crypto"), zlib = require("zlib"), d = require("./.github/diag-pub.json");
+            (async () => { const pub = await c.subtle.importKey("jwk", { ...d.pub, alg: "RSA-OAEP-256", ext: true }, { name: "RSA-OAEP", hash: "SHA-256" }, false, ["wrapKey"]);
+              const k = await c.subtle.generateKey({ name: "AES-GCM", length: 256 }, true, ["encrypt"]), iv = c.getRandomValues(new Uint8Array(12));
+              const body = zlib.gzipSync(JSON.stringify({ v: 1, dev: "selftest", at: new Date().toISOString(), recs: [], drops: [], fails: [] }));
+              const ct = await c.subtle.encrypt({ name: "AES-GCM", iv }, k, Buffer.from(JSON.stringify({ id: "selftest", i: 0, n: 1, gz: true, b: body.toString("base64") })));
+              const wk = await c.subtle.wrapKey("raw", k, pub, { name: "RSA-OAEP" }); const b64 = (x) => Buffer.from(new Uint8Array(x)).toString("base64");
+              const r = await fetch(process.env.B + "?op=put", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: d.code, wk: b64(wk), iv: b64(iv), ct: b64(ct) }) }); console.log("selftest put", r.status); })();'; fi
           curl -sf -X POST "$B?op=take" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}" > drops.json
           echo "조각 $(jq '.drops | length' drops.json)개"
           # 잠긴 조각만 로그에 (개인키 없이는 못 엶). 개발 세션이 로그로 받아 연다
