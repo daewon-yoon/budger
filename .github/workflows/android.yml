@@ -61,3 +61,7 @@ jobs:
           releaseFiles: budger.aab
           track: "${{ vars.PLAY_TRACK || 'alpha' }}"
           status: "${{ vars.PLAY_STATUS || 'completed' }}"
+      - name: 같은 빌드를 내부 테스트에도 (검토 없이 바로)
+        if: env.HAS_PLAY == 'true' && inputs.sms_bundle != true
+        env: { PLAY_SA_JSON: '${{ secrets.PLAY_SA_JSON }}', MODE: copy }
+        run: pip install -q google-auth requests && python .github/scripts/play_tracks.py
