@@ -1,4 +1,4 @@
-# 문제 보내기(진단) 받기: 폰이 개발자 공개키로 잠가 보낸 조각을 가져와(서버에서는 지워짐) 잠긴 그대로 아티팩트로 둔다.
+# 문제 보내기(진단) 받기: 폰이 개발자 공개키로 잠가 보낸 조각을 가져와(서버에서는 지워짐) 잠긴 그대로 로그에 남긴다.
 # 여는 열쇠(개인키)는 저장소에 없다. 공개 저장소라 로그에 내용은 남기지 않는다.
 name: diag-pull
 on:
@@ -16,5 +16,5 @@ jobs:
           jq '{code: .code, pub: .pub}' .github/diag-pub.json | curl -sf -X POST "$B?op=key" -H 'content-type: application/json' --data-binary @- >/dev/null || echo "key register failed"
           curl -sf -X POST "$B?op=take" -H 'content-type: application/json' -d "{\"code\":\"$CODE\"}" > drops.json
           echo "조각 $(jq '.drops | length' drops.json)개"
-      - uses: actions/upload-artifact@v4
-        with: { name: diag, path: drops.json, retention-days: 7 }
+          # 잠긴 조각만 로그에 (개인키 없이는 못 엶). 개발 세션이 로그로 받아 연다
+          jq -c '.drops[] | {wk, iv, ct, at}' drops.json | sed 's/^/DIAG /'
