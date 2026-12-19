@@ -44,6 +44,13 @@ module.exports = async (req, res) => {
       await rpc('ggb_drop_key_set', { p_code: body.code, p_pub: { kty: 'RSA', n: body.pub.n, e: body.pub.e, alg: 'RSA-OAEP-256', ext: true } });
       return res.json({ ok: true });
     }
+    if (q.op === 'put') { // 폰이 이미 잠근 것(문제 보내기): 서버는 못 읽고 그대로 둔다
+      const ok = (x, n) => typeof x === 'string' && x.length > 0 && x.length <= n && /^[A-Za-z0-9+/=]+$/.test(x);
+      if (!okCode(body.code) || !ok(body.wk, 1000) || !ok(body.iv, 40) || !ok(body.ct, 6000)) return res.status(400).json({ error: 'bad' });
+      if (!(await rpc('ggb_drop_key_get', { p_code: body.code }))) return res.status(404).json({ error: 'nokey' });
+      await rpc('ggb_drop_put', { p_code: body.code, p_wk: body.wk, p_iv: body.iv, p_ct: body.ct });
+      return res.json({ ok: true });
+    }
     if (q.op === 'take') { // 앱이 가져가고 지움
       if (!okCode(body.code)) return res.status(400).json({ error: 'bad' });
       const rows = await rpc('ggb_drop_take', { p_code: body.code });

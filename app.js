@@ -2580,6 +2580,57 @@ function sheetChangelog() {
     ${months.length ? months.map((ym) => { const e = cl[ym], mine = new Set(myReflected(e)); return `<h2>${+ym.slice(5)}월 · ${(e.items || []).length}개</h2><ul class="cl">${(e.items || []).map((i) => `<li>${esc(i.title)}${mine.has(i) ? ' <b class="mine">내 의견</b>' : ''}${i.from ? `<small>${esc(i.from)}</small>` : ''}</li>`).join('')}</ul>${(e.held || []).length ? `<p class="small muted">보류: ${e.held.map((h) => `${esc(h.title)}(${esc(h.reason)})`).join(', ')}</p>` : ''}`; }).join('') : '<p class="small muted">아직 기록이 없어요.</p>'}`);
 }
 
+
+/* ───── 문제 보내기(진단): 사용자가 켠 폰만. 개발자 공개키로 이 폰에서 잠가 보내고, 서버는 못 읽는다(7일 뒤 지워짐).
+   보내는 것: 앱·빌드 정보, 알림 점검 목록, 확인할 거·고친 기록·읽기 실패한 문자의 원문(카드·계좌번호·이름 가림). 몸 리듬·가족·'나만'·병원·위생 기록은 안 보냄 ───── */
+const DIAG = { code: "diag_Zoa_QwZJfWoDrPIwsnQHRAFt", pub: {"kty": "RSA", "n": "mDTXyWhepEipihehkJsH_YLPVCUoQ-ixmEiIuP-8wN6YaofaXR22fgpkb0eY6gYZTMB4FLnR-tab2JIgYtAAsuCdU7wX8Ar5xk1pn8oIeWPlU5xOeY9TRENXK_pIhJd4PMJBNL-RQBrRYr26So0d7XGHkoCyk16Z8nElwVN17LzHy5_GhFMkoBvTvIwmYVgi6rtNuK6woDj1zU3aDBIooGHK0fpxx6uqekM-itfPB0ZwvYVtb3qzKC_2_24U73wLoGavdbBCO2XWtB66p4_ejkdnjsu9EVvyBeGAXOM5lSfm4JNS9rRpAUddjQDEVUKKAaBTBmw9DI5TjctUtoCip1M58H0YxXO-gHFbYrUAir1LQFXN85ntBozFsfMgc2mGXLmcRErz2iUUsUFKiLcLpAKJAYaV9KRR9E4jsoookiNy_BXcyKED-zT4IzBo8xqNTea1LUpPaQP7n3lgdi8PCgQcFU7dyw2KMW_LIXkz1ucmCFphaD3Iy7138k0J-7NP", "e": "AQAB"} };
+const maskTxt = (t) => String(t || '')
+  .replace(/\d[\d\- ]{7,}\d/g, (m) => m.replace(/\d/g, '*'))           // 긴 번호(카드·계좌·전화)
+  .replace(/([가-힣A-Za-z]{1,8}카드|삼성|신한|현대|롯데|하나|우리|국민|KB|NH|BC|IBK)\s?\(?(\d{4})\)?/g, '$1****') // 카드 끝 4자리
+  .replace(/([가-힣])[가-힣*](?=[가-힣*]?\s*님)/g, '$1*')             // 사람 이름(…님)
+  .replace(/승인\s*번호\s*[:：]?\s*\d+/g, '승인번호 ****').slice(0, 1200);
+const diagSkip = (t) => t.share === 'private' || ['health', 'care'].includes(t.cat) || t.partner;
+function diagFail(text) { if (!S.diag?.on) return; (S.diag.fails ||= []).push({ at: Date.now(), text: maskTxt(text) }); S.diag.fails = S.diag.fails.slice(-20); }
+function diagPayload() {
+  const pm = (() => { try { return nativePerms(); } catch { return {}; } })(), B = window.BudgerNative || {};
+  let drops = []; try { drops = typeof B.drops === 'function' ? JSON.parse(B.drops() || '[]') : []; } catch {}
+  const since = S.diag?.last || 0;
+  const recs = S.txs.filter((t) => !t.deleted && !diagSkip(t) && (t.raw || t.fx) && (t.status === 'inbox' || (t.updated || 0) - (t.created || 0) > 60000 || t.fx || (t.created || 0) > since - 7 * 864e5))
+    .slice(-60).map((t) => ({ t: t.t, amt: t.amt, date: t.date, time: t.time, mer: t.merchant, cat: t.cat, st: t.status, src: t.src || t.source, edited: (t.updated || 0) - (t.created || 0) > 60000, fx: t.fx || undefined, memo: t.memo || undefined, raw: maskTxt(t.raw) }));
+  return { v: 1, dev: (S.diag.dev ||= uid().slice(0, 8)), at: new Date().toISOString(), web: SWV || '', app: apkVer(), src: apkSrc(), ua: navigator.userAgent.replace(/\([^)]*\)/, '(…)').slice(0, 160),
+    perms: pm, counts: { txs: S.txs.length, inbox: inboxTx().length }, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], recs };
+}
+const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function diagSeal(text) {
+  const pub = await crypto.subtle.importKey('jwk', { ...DIAG.pub, alg: 'RSA-OAEP-256', ext: true }, { name: 'RSA-OAEP', hash: 'SHA-256' }, false, ['wrapKey']);
+  const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(text));
+  return { wk: b64e(await crypto.subtle.wrapKey('raw', k, pub, { name: 'RSA-OAEP' })), iv: b64e(iv), ct: b64e(ct) };
+}
+async function diagSend(force) {
+  if (!S.diag?.on || !inboxUrl()) return false;
+  if (!force && Date.now() - (S.diag.last || 0) < 6 * 3600e3) return false;
+  const body = JSON.stringify(diagPayload());
+  let bytes = new TextEncoder().encode(body), gz = false;
+  try { if (window.CompressionStream) { bytes = new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()); gz = true; } } catch {}
+  const id = uid().slice(0, 8), CH = 3000, n = Math.ceil(bytes.length / CH);
+  try {
+    for (let i = 0; i < n; i++) { const s = await diagSeal(JSON.stringify({ id, i, n, gz, b: b64e(bytes.slice(i * CH, (i + 1) * CH)) }));
+      const r = await fetch(inboxUrl() + '?op=put', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: DIAG.code, ...s }) }); if (!r.ok) throw new Error(r.status); }
+    S.diag.last = Date.now(); S.diag.fails = []; (S.aiLog ||= []).push({ at: Date.now(), body: `문제 보내기(진단) ${Math.round(body.length / 1024)}KB — 개발자만 열 수 있게 잠가서 보냄` }); save(false); return true;
+  } catch { return false; }
+}
+function sheetDiag() {
+  const on = !!S.diag?.on;
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">문제 보내기</h3>
+    <p class="muted">켜 두면 인식이 틀린 문자·알림을 개발자가 보고 고칠 수 있어요. 이 폰에서 개발자만 열 수 있게 잠가서 보내고, 서버는 내용을 못 읽어요. 받은 뒤 지우고, 안 가져가도 7일 뒤 지워져요.</p>
+    <div class="row card"><span class="grow"><b style="display:block">문제 보내기</b><span class="small muted">${on ? `켜짐 · 6시간에 한 번까지${S.diag.last ? ` · 마지막 ${new Date(S.diag.last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: 'numeric', minute: '2-digit' })}` : ''}` : '꺼짐'}</span></span><button class="switch" role="switch" aria-checked="${on}" data-act="diag-toggle" aria-label="문제 보내기"></button></div>
+    <h2>보내는 것</h2><p class="small muted">앱·빌드 정보와 권한 상태, 알림 점검 목록, 확인할 거·고친 기록·읽지 못한 문자의 원문. 카드·계좌·전화번호, 카드 끝자리, 사람 이름은 가려요.</p>
+    <h2>안 보내는 것</h2><p class="small muted">몸 리듬, 가족 정보, '나만' 기록, 병원·위생 기록, 짝꿍 기록.</p>
+    ${on ? `<button class="btn primary block" data-act="diag-now">지금 보내기</button>` : ''}
+    <details style="margin-top:12px"><summary class="small muted">보낼 내용 그대로 보기</summary><pre class="ailog" style="max-height:50vh;overflow:auto">${esc(JSON.stringify(on ? diagPayload() : { 안내: '켜면 여기에 보낼 내용이 보여요' }, null, 1))}</pre></details>`);
+}
 /* 내 데이터 지키기 */
 function sheetTrust() {
   const ym = ymOf(today()); const nAi = (S.aiLog || []).filter((l) => ymOf(new Date(l.at).toISOString().slice(0, 10)) === ym).length;
@@ -2594,6 +2645,7 @@ function sheetTrust() {
       <button class="li" data-act="pin"><span class="t">잠금</span><small class="muted">${S.pin ? '켜짐' : '꺼짐'}</small>${ic('right', 's')}</button>
       <button class="li" data-act="devices"><span class="t">내 기기</span><small class="muted">${S.hh ? '연결됨' : '이 폰만'}</small>${ic('right', 's')}</button>
       <button class="li" data-act="csv"><span class="t">CSV로 내보내기</span>${ic('right', 's')}</button>
+      <button class="li" data-act="diag"><span class="t">문제 보내기</span><small class="muted">${S.diag?.on ? '켜짐' : '꺼짐'}</small>${ic('right', 's')}</button>
       <button class="li" data-act="wipe"><span class="t">전부 지우기</span>${ic('right', 's')}</button>
     </div>
     <p class="small muted">카드번호·계좌번호·비밀번호는 저장하지 않아요. 분석·추적 도구도 없어요.</p>`);
@@ -2954,7 +3006,7 @@ function doParse() {
   const r = SmsParser.parseMessages(txt);
   PARSED = r.map((p) => ({ p, tx: toTx(p), on: !isDup(p) && !isAdNoti(p), dup: isDup(p) }));
   const out = $('#pOut');
-  if (!PARSED.length) { out.innerHTML = `<div class="empty"><b>금액을 찾지 못했어요</b>문자 전체를 그대로 붙여넣어 주세요. 형식이 다르면 알려 주시면 맞춰 드릴게요.</div>`; return; }
+  if (!PARSED.length) { diagFail(txt); out.innerHTML = `<div class="empty"><b>금액을 찾지 못했어요</b>문자 전체를 그대로 붙여넣어 주세요. 형식이 다르면 알려 주시면 맞춰 드릴게요.</div>`; return; }
   const catOpts = (sel, kind) => S.cats.filter((c) => c.kind === kind).map((c) => `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
   out.innerHTML = `<div class="parsed">${PARSED.map((x, i) => `<label class="pitem"><input type="checkbox" data-pi="${i}" ${x.on ? 'checked' : ''}><span class="t"><b>${esc(x.tx.merchant || TYPE[x.tx.t].l)} · <span class="num">${won(x.tx.amt)}</span></b><span>${TYPE[x.tx.t].l} · ${md(x.tx.date)} ${esc(x.tx.time || '')} · ${esc(acc(x.tx.acc)?.name || '')}${x.p.local ? ' · 지역화폐' : ''} ${x.dup ? '<span class="dup">이미 있는 내역 같아요</span>' : ''}</span></span>${x.tx.t !== 'charge' ? `<select data-pc="${i}" aria-label="카테고리">${catOpts(x.tx.cat, x.tx.t === 'in' || x.tx.t === 'refund' ? 'in' : 'out')}</select>` : ''}</label>`).join('')}</div>
   <div class="sticky-act"><button class="btn primary block" data-act="parse-save">${PARSED.filter((x) => x.on).length}건 받은편지함에 넣기</button></div>`;
@@ -3768,6 +3820,9 @@ document.addEventListener('click', async (e) => {
     case 'paste': sheetPaste(); break;
     case 'paste-clip': try { $('#pText').value = await navigator.clipboard.readText(); doParse(); } catch (err) { toast('클립보드를 읽을 수 없어요. 입력칸을 길게 눌러 붙여넣어 주세요'); } break;
     case 'parse': doParse(); break;
+    case 'diag': sheetDiag(); break;
+    case 'diag-toggle': S.diag ||= {}; S.diag.on = !S.diag.on; save(false); if (S.diag.on) diagSend(true).then((ok) => { toast(ok ? '보냈어요. 고마워요' : '켰어요. 다음에 앱을 열 때 보내요'); sheetDiag(); }); sheetDiag(); break;
+    case 'diag-now': diagSend(true).then((ok) => { toast(ok ? '보냈어요. 고마워요' : '지금은 못 보냈어요. 잠시 뒤 다시 해 주세요'); sheetDiag(); }); break;
     case 'parse-save': saveParsed(); break;
     case 'save-tx': saveTx(); break;
     case 'del-tx': {
@@ -4316,6 +4371,6 @@ instVisit();
 { const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
 bzIdleLoop();
 vnHash(); addEventListener('hashchange', vnHash);
-if (S.onboarded) { fxRefresh(); if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
+if (S.onboarded) { fxRefresh(); setTimeout(() => diagSend(false), 5000); if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
 fbFlush();
 }
