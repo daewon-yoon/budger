@@ -16,7 +16,7 @@ function badgerSVG(id,{sticker=false,vb="-70 -200 400 440"}={}){
   <g class="ftL"><rect x="66" y="190" width="34" height="22" rx="11" fill="${K}"/></g><g class="ftR"><rect x="160" y="190" width="34" height="22" rx="11" fill="${K}"/></g>
   <g class="head">
    <g class="earL"><circle cx="62" cy="62" r="18" fill="${K}"/></g><g class="earR"><circle cx="198" cy="62" r="18" fill="${K}"/></g>
-   <g class="chL"><circle cx="34" cy="172" r="34" fill="${K}"/></g><g class="chR"><circle cx="226" cy="172" r="34" fill="${K}"/></g>
+   <g class="chL" style="transform:scale(0)"><circle cx="34" cy="172" r="34" fill="${K}"/></g><g class="chR" style="transform:scale(0)"><circle cx="226" cy="172" r="34" fill="${K}"/></g>
    <path d="${DOME}" fill="${K}"/><path class="stripe" d="${STRIPE}" fill="${Wh}"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="${K}"/>
    <g class="eyes">
     <g class="e eo"><circle cx="96" cy="118" r="7" fill="${Wh}"/><circle cx="164" cy="118" r="7" fill="${Wh}"/></g>
