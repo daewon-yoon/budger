@@ -48,7 +48,7 @@ public class NotiListener extends NotificationListenerService {
         // 앱 이름을 첫 줄에: 카드사를 알아보고(하나Pay → 하나), 지갑(삼성 월렛)은 카드사 모름으로 둔다
         String s = (label != null && !label.isEmpty() ? "[" + label + "]\n" : "") + body;
         Inbox.add(this, s, grade == Fin.PAY ? "noti" : "noti-maybe");
-        if (grade == Fin.PAY) Exp.onPayNoti(this, pkg, label);
+        Exp.onPayNoti(this, pkg, label); // 결제·애매 둘 다(애매도 실제 결제일 수 있음)
         MainActivity.poke();
     }
 }
