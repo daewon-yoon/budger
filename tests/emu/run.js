@@ -24,6 +24,7 @@ let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass,
   const perms = await page.evaluate(() => { try { return JSON.parse(window.BudgerNative.perms()); } catch (e) { return { err: String(e) }; } });
   step('알림 읽기 권한 켜짐', !!perms.noti, perms);
   step('문자 권한 켜짐(direct)', !!perms.sms, perms);
+  await page.evaluate(() => { const sh = document.getElementById('sheet'); if (sh) new MutationObserver(() => { const t = document.querySelector('#sheet.on #sheetTitle')?.innerText; if (t) (window.__opens ||= []).push(t + ' @' + new Date().toISOString().slice(11, 19) + ' ' + (new Error().stack || '').split('\n').slice(1, 4).join('|')); }).observe(sh, { attributes: true, childList: true }); });
   await page.evaluate(() => document.addEventListener('click', (e) => (window.__clicks ||= []).push(`${e.target.closest('[data-act]')?.dataset.act || e.target.tagName} trusted:${e.isTrusted}`), true));
   await shot('02-ledger-empty');
   const txs = () => page.evaluate(() => { const S = JSON.parse(localStorage.getItem('ggb.v1') || '{}'); return (S.txs || []).filter((t) => !t.deleted).map((t) => ({ t: t.t, amt: t.amt, mer: t.merchant, st: t.status, src: t.src || t.source, fx: t.fx, memo: t.memo })); });
@@ -46,6 +47,7 @@ let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass,
   sh(`adb emu sms send 15888900 "[Web발신] 신한카드(1234)승인 홍*동 23,000원(일시불)12/19 14:10 교촌치킨 누적1,234,000원"`);
   r = await waitTx((t) => t.amt === 23000, 25000);
   step('카드 문자 → 장부', r.ok, r.last); await shot('04-sms');
+  R.afterSms = await page.evaluate(() => ({ sheet: document.querySelector('#sheet.on #sheetTitle')?.innerText || '', clicks: window.__clicks || [], opens: window.__opens || [] })).catch((e) => String(e));
   // 5) 해외 승인 문자
   sh(`adb emu sms send 15888900 "[Web발신] 삼성1111해외승인 홍*동 USD 110.00 12/19 14:20 EXAMPLE,INC"`);
   r = await waitTx((t) => t.fx && t.fx.cur === 'USD' && t.fx.amt === 110, 25000);
