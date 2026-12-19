@@ -11,21 +11,23 @@ final class Inbox {
     private static final String P = "budger_inbox", K = "items";
     private Inbox() {}
 
-    static synchronized void add(Context c, String text, String src) {
+    static void add(Context c, String text, String src) { add(c, text, src, System.currentTimeMillis()); }
+
+    static synchronized void add(Context c, String text, String src, long at) {
         if (src.startsWith("noti") ? text == null : !Fin.isMoney(text)) return;
         SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
         try {
             JSONArray a = new JSONArray(sp.getString(K, "[]"));
-            long now = System.currentTimeMillis();
+            long now = at;
             String key = text.replaceAll("\\s+", "");
             for (int i = 0; i < a.length(); i++) {
                 JSONObject o = a.getJSONObject(i);
-                if (o.optString("text").replaceAll("\\s+", "").equals(key) && now - o.optLong("at") < 600_000) return;
+                if (o.optString("text").replaceAll("\\s+", "").equals(key) && Math.abs(now - o.optLong("at")) < 600_000) return;
             }
             JSONObject o = new JSONObject();
             o.put("text", text); o.put("src", src); o.put("at", now);
             a.put(o);
-            while (a.length() > 300) a.remove(0);
+            while (a.length() > 1000) a.remove(0);
             sp.edit().putString(K, a.toString()).apply();
         } catch (Exception ignored) {}
     }

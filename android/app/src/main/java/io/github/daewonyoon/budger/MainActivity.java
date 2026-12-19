@@ -137,7 +137,33 @@ public class MainActivity extends Activity {
         }
     }
 
+    private boolean smsOn() {
+        return checkSelfPermission(android.Manifest.permission.READ_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            && checkSelfPermission(android.Manifest.permission.RECEIVE_SMS) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** '문자도 읽기': 무엇을 읽는지 먼저 알리고 동의하면 권한을 묻는다 (Play 정책: 눈에 띄는 고지) */
+    private void askSms() {
+        if (isFinishing()) return;
+        if (smsOn()) { backfillSms(); return; }
+        new android.app.AlertDialog.Builder(this)
+            .setTitle("카드·은행 문자도 읽기")
+            .setMessage("Budger가 받은 문자 중 카드 승인·입출금 문자만 골라 장부에 적어요.\n\n"
+                + "• 켜면 지난 3달 치 카드·은행 문자를 한 번 가져와요.\n"
+                + "• 금액과 승인·입출금 말이 함께 있는 문자만 남기고, 다른 문자는 읽고 바로 버려요. 저장하거나 보내지 않아요.\n"
+                + "• 남긴 문자는 이 폰 안에서만 장부로 옮겨요.\n\n"
+                + "설정에서 언제든 끌 수 있어요.")
+            .setPositiveButton("동의하고 켜기", (d, w) -> requestPermissions(new String[]{ android.Manifest.permission.READ_SMS, android.Manifest.permission.RECEIVE_SMS }, 10))
+            .setNegativeButton("나중에", null)
+            .show();
+    }
+
+    private void backfillSms() {
+        new Thread(() -> { int n = SmsIn.backfill(this); runOnUiThread(() -> { notifyWeb(); android.widget.Toast.makeText(this, n > 0 ? "지난 문자 " + n + "건을 가져왔어요" : "가져올 카드·은행 문자가 없어요", android.widget.Toast.LENGTH_SHORT).show(); }); }).start();
+    }
+
     @Override public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
+        if (code == 10) { if (smsOn()) backfillSms(); return; }
         if (code == 8 && geoCb != null) {
             boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
             geoCb.invoke(geoOrigin, ok, false);
@@ -215,6 +241,7 @@ public class MainActivity extends Activity {
             try {
                 JSONObject o = new JSONObject();
                 o.put("noti", notiOn());
+                o.put("sms", smsOn());
                 o.put("waiting", Inbox.size(MainActivity.this));
                 o.put("seen", Inbox.seenAt(MainActivity.this, "seen"));
                 o.put("pay", Inbox.seenAt(MainActivity.this, "pay"));
@@ -268,6 +295,7 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> { try { startActivity(Intent.createChooser(s, "내보내기")); } catch (Exception ignored) {} });
             } catch (Exception ignored) {}
         }
+        @JavascriptInterface public void askSms() { if (ours()) runOnUiThread(MainActivity.this::askSms); }
         @JavascriptInterface public String drops() { return ours() ? Inbox.drops(MainActivity.this) : "[]"; }
         @JavascriptInterface public void clearDrops() { if (ours()) Inbox.clearDrops(MainActivity.this); }
         @JavascriptInterface public void openNotiSettings() {

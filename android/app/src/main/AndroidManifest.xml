@@ -1,6 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- 카드·은행 문자 (사용자가 '문자도 읽기'를 켤 때만 묻는다. 금융 문자만 남기고 나머지는 버림) -->
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.RECEIVE_SMS" />
     <!-- 버저 결제 추천의 "근처 가게" 버튼을 눌렀을 때만, 대략 위치(약 100m) -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
 
@@ -41,6 +44,15 @@
             android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/files" />
         </provider>
+
+        <receiver
+            android:name=".SmsIn"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED" />
+            </intent-filter>
+        </receiver>
 
         <service
             android:name=".NotiListener"
