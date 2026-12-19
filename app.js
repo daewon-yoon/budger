@@ -4157,7 +4157,8 @@ document.addEventListener('change', (e) => {
 function load2() { const d = defaultState(); for (const k of Object.keys(d)) if (S[k] === undefined) S[k] = d[k]; }
 
 function onboardAct(a) {
-  if (a === 'start') { OB.step = 1; renderOnboard(); return; }
+  // 처음은 질문 0개(재설계 여정): 혼자인지 둘인지·이름·예산은 묻지 않음. 짝꿍은 연결할 때, 몸 리듬은 설정에서
+  if (a === 'start') { S.me.mode = 'solo'; S.me.updated = Date.now(); S.onboarded = true; save(false); render(); handleIncoming(); setTimeout(maybeWelcome, 600); return; }
   if (a === 'sample') { OB.step = 1; OB.sample = true; OB.cycle = false; renderOnboard(); return; }
   if (a === 'cycle') { OB.monthly = $('#obM')?.value || OB.monthly; OB.name = $('#obName')?.value || OB.name; OB.pname = $('#obP')?.value || OB.pname; OB.cycle = !OB.cycle; renderOnboard(); return; }
   if (a === 'done') {
@@ -4189,6 +4190,7 @@ function shareAnswer(v) {
 }
 function joinHousehold(code) {
   const h = GGBSync.parseInvite(code);
+  if (S.me.mode === 'solo') { S.me.mode = 'couple'; S.me.updated = Date.now(); }
   S.hh = h; S.sync = { pushed: 0, cursor: 0, last: 0 }; save(false);
   closeSheet(); render();
   toast('연결했어요');
