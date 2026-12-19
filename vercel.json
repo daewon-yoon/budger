@@ -34,5 +34,8 @@
     "api/codef.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "regions": [
+    "icn1"
+  ]
 }
