@@ -2694,7 +2694,8 @@ function openSheet(html, onClose) {
   requestAnimationFrame(() => { sheet.classList.add('on'); scrim.classList.add('on'); });
   sheetBody.scrollTop = 0;
   const f = sheetBody.querySelector('[autofocus]');
-  if (f) setTimeout(() => f.focus({ preventScroll: true }), 380);
+  // 아이폰 Safari는 키보드가 시트를 덮고 화면을 밀어 올림 → 긴 입력칸(문자 붙여넣기)은 저절로 포커스하지 않는다
+  if (f && !(f.tagName === 'TEXTAREA' && /iPhone|iPad|iPod/.test(navigator.userAgent))) setTimeout(() => f.focus({ preventScroll: true }), 380);
 }
 function closeSheet() {
   sheet.classList.remove('on'); scrim.classList.remove('on');
