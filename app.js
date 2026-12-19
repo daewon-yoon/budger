@@ -411,7 +411,7 @@ function render() {
       ${showMonth ? `<h1 class="ttl"><span>${UI.lscope === 'us' ? esc(usName()) + ' 장부' : couple() ? '내 장부' : '장부'}</span></h1>`
         : UI.tab === 'set' ? `<h1><button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
       <div class="row" style="gap:6px">
-      ${couple() && UI.tab !== 'set' ? `<button class="sync" data-act="sync" aria-label="동기화">${S.hh ? `<span class="dot ${online ? 'on' : ''}"></span>${online ? (S.sync.last ? '연결됨' : '연결 중') : '코드 공유'}` : `${ic('link', 's')}연결`}</button>` : ''}
+      
       ${UI.tab !== 'set' ? `<button class="prof" data-tab="set" aria-label="설정">${esc((S.me.name || '나').slice(0, 1))}</button>` : ''}
       </div>
     </header>
@@ -1715,7 +1715,7 @@ function viewTogether() {
   const ev = upcoming(60).find((e) => !e.goal);
   const nPriv = inMonth(myTx(), ym).filter((t) => t.share === 'private').length, nShare = inMonth(myTx(), ym).length - nPriv;
   const paid = `<section class="usbig"><p class="cap">${+ym.slice(5)}월 ${esc(usName())} 돈</p><p class="n num">${bigNum(st.total)}</p></section>
-    <div class="rcs">${rc('●', myName(), st.usMe, mineUs, '아직 없어요')}${rc('○', pName(), st.usYou, yourUs, S.hh ? '아직 없어요' : '연결하면 들어와요')}</div>
+    <div class="rcs">${rc('●', '나', st.usMe, mineUs, '아직 없어요')}${rc('○', pName(), st.usYou, yourUs, S.hh ? '아직 없어요' : '연결하면 들어와요')}</div>
     <button class="ann on" data-act="settle-now"><b>정산</b><span>열면 보여요</span>${ic('right', 's')}</button>
     ${ev ? `<button class="ann" data-ev="${ev.id}"><b class="num">${+ev.on.slice(5, 7)}.${+ev.on.slice(8)}</b>${esc(ev.title)} · 공유 달력${ic('right', 's')}</button>` : ''}
     <button class="ann" data-act="rules">나만 보기 <b class="num">${nPriv}건</b> · ${esc(usName())} 공유 <b class="num">${nShare}건</b><span>공개 범위</span>${ic('right', 's')}</button>`;
@@ -3834,7 +3834,7 @@ function afterRender() {
   { const m = completeness().missing; if (UI.lastMiss > 0 && m === 0 && myTx().length) setTimeout(() => (UI.bzOut ? bzIn(true) : bzPlay('bounce', T)), 300); UI.lastMiss = m; }
   instBar();
   if (UI.bzOut && !UI.bzBusy && !$('#bzTarget')) bzIn();
-  if (UI.tab === 'book' && !UI.cal && $('#bzTarget') && S.bzDay !== today() && !UI.bzOut && !UI.bzBusy) { clearTimeout(UI.bzT); UI.bzT = setTimeout(() => { if ($('#bzTarget') && !$('#sheet.on')) bzOut(); }, 1400); }
+  // 재설계: 버저는 늘 독 가운데 타일 안(결제 추천). 밖으로 나가 타일이 '+'가 되는 동작은 끔
   pullHint();
   if (UI.jump) { const el = $(`[data-day="${UI.jump}"]`); UI.jump = null; if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: RM() ? 'auto' : 'smooth' }); }
   rollNumbers();
