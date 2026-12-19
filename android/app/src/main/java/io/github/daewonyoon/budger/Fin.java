@@ -10,7 +10,7 @@ final class Fin {
     private Fin() {}
 
     // 금액: 12,000원 / 12000원 / 1.2만원
-    private static final Pattern AMT = Pattern.compile("[0-9][0-9,]*\\s*원|[0-9.]+\\s*만\\s*원|[₩￦]\\s?[0-9][0-9,]*");
+    private static final Pattern AMT = Pattern.compile("[0-9][0-9,]*\\s*원|[0-9.]+\\s*만\\s*원|[₩￦]\\s?[0-9][0-9,]*|(?:USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR)\\s?\\$?\\s?[0-9][0-9,]*(?:\\.[0-9]+)?|[0-9][0-9,]*(?:\\.[0-9]+)?\\s?(?:USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR)(?![A-Z])"); // 해외 승인은 외화만 옴
     // 돈이 움직였다는 말
     private static final Pattern MOVE = Pattern.compile("승인|결제|취소|입금|출금|이체|송금|충전|사용|일시불|할부|체크|자동이체|납부|환불|보냈|받았");
     // 카드사·은행·간편결제·지역화폐 이름

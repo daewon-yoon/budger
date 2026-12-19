@@ -45,5 +45,15 @@ if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length);
   for (const [app, body, amt, mer, iss] of P) { const r = parseMessages(`[${app}]\n${body}`, at, { push: true })[0];
     if (!r || r.amt !== amt || r.merchant !== mer || (iss && r.issuer !== iss)) { fail++; console.log('FAIL push ' + app, JSON.stringify(r)); } }
 }
+// 해외 승인: 외화 숫자를 원으로 읽지 않고, 기준 환율로 '약' 원화 + fx
+{ const F = [['[Web발신]\n삼성1111해외승인 홍*동\nUSD 110.00\n12/04 22:19 EXAMPLE,INC', 'USD', 110, 'EXAMPLE,INC'],
+    ['[Web발신]\n삼성2222해외승인 홍*동\nUSD 2,000.00\n12/08 18:41 SAMPLESHOPLABS', 'USD', 2000, 'SAMPLESHOPLABS'],
+    ['[Web발신]\n신한카드(3333)해외승인 홍*동 JPY 3,500 12/01 10:00 LAWSON', 'JPY', 3500, 'LAWSON'],
+    ['[Web발신]\n현대카드 해외승인 홍*동 25.90 EUR 12/02 09:10 CAFE PARIS', 'EUR', 25.9, null]];
+  for (const [txt, cur, a, mer] of F) { const r = parseMessages(txt, now)[0];
+    const want = Math.round(a * require('../parser.js').FX[cur]);
+    if (!r || !r.fx || r.fx.cur !== cur || r.fx.amt !== a || r.amt !== want || r.confidence > 0.6 || (mer && r.merchant !== mer)) { fail++; console.log('FAIL fx', cur, JSON.stringify(r)); } }
+  const k = parseMessages('[Web발신]\n삼성1111승인 홍*동\n12,000원 일시불\n12/08 18:41 GS25', now)[0];
+  if (!k || k.fx || k.amt !== 12000) { fail++; console.log('FAIL krw not fx', JSON.stringify(k)); } }
 console.log(fail ? `${fail} failed` : 'all passed', cases.length + 2);
 process.exit(fail ? 1 : 0);

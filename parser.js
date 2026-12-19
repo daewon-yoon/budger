@@ -22,6 +22,22 @@
   const APP_LINE = /^\[(?!(?:web|국외|국제)발신)([^\]\n]{2,30})\]\s*\n/i;
   const WALLET = /월렛|wallet|삼성\s*페이|samsung\s*pay|애플\s*페이|apple\s*pay|토스페이|페이코|payco|google\s*pay|구글\s*페이/i;
   const NUM = (s) => parseInt(String(s).replace(/[^\d]/g, ''), 10) || 0;
+  /* 해외 승인: 'USD 2,000.00', '2,000.00 USD', '$12.50'. 원화는 청구 때 정해지므로 기준 환율로 '약' 금액을 잡는다.
+     FX는 1단위당 원(앱이 하루 한 번 최신 환율로 바꿔 넣음). */
+  const CUR = 'USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR';
+  const FX = { USD: 1400, EUR: 1550, JPY: 9.3, CNY: 195, GBP: 1800, SGD: 1050, HKD: 180, AUD: 920, CAD: 1000, THB: 41, VND: 0.055, TWD: 43, PHP: 24, CHF: 1650, NZD: 820, MYR: 320, IDR: 0.086 };
+  function findFx(s) {
+    let m = s.match(new RegExp(`(?:^|[^A-Z])(${CUR})\\s?\\$?\\s?(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d/:])`)) || null;
+    let cur, v;
+    if (m) { cur = m[1]; v = m[2]; } else {
+      m = s.match(new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s?(${CUR})(?![A-Z])`)); if (m) { cur = m[2]; v = m[1]; }
+      else { m = s.match(/(?:US)?\$\s?(\d[\d,]*(?:\.\d+)?)/); if (m) { cur = 'USD'; v = m[1]; } }
+    }
+    if (!cur) return null;
+    const amt = parseFloat(String(v).replace(/,/g, '')); if (!(amt > 0)) return null;
+    const rate = FX[cur] || 0;
+    return { cur, amt, rate, krw: rate ? Math.round(amt * rate) : 0 };
+  }
 
   function split(text) {
     const t = String(text || '').replace(/\r/g, '').trim();
@@ -80,7 +96,7 @@
     let m = s.match(/(20\d{2})[.\-/년]\s?(\d{1,2})[.\-/월]\s?(\d{1,2})/);
     if (m) { y = +m[1]; mo = +m[2]; d = +m[3]; }
     else {
-      m = s.match(/(?<![\d,])(\d{1,2})[/.](\d{1,2})(?![\d,])/) || s.match(/(\d{1,2})월\s?(\d{1,2})일/);
+      m = [...s.matchAll(/(?<![\d,.])(\d{1,2})[/.](\d{1,2})(?![\d,])/g)].find((x) => +x[1] >= 1 && +x[1] <= 12 && +x[2] >= 1 && +x[2] <= 31) || s.match(/(\d{1,2})월\s?(\d{1,2})일/);
       if (m) { mo = +m[1]; d = +m[2]; }
     }
     if (!mo || mo > 12 || !d || d > 31) { mo = now.getMonth() + 1; d = now.getDate(); }
@@ -180,7 +196,9 @@
     const cardLine = wallet ? (s.match(/^\s*(.{1,12}카드)(?:\s.*)?$/m) || [])[1] : '';
     const issuer = wallet ? (cardLine ? findIssuer(cardLine) : { name: '', local: false }) : findIssuer((app ? app + '\n' : '') + s);
     const t = detectType(s, issuer);
-    const amt = findAmount(s, t);
+    // 해외 승인(원화 금액 없이 외화만): 외화 숫자를 원으로 읽지 않는다
+    const fx = !/[\d,]+\s*원/.test(s.replace(/[₩￦]\s?([\d,]+)/g, '$1원')) ? findFx(s) : null;
+    const amt = fx ? fx.krw : findAmount(s, t);
     if (!t || !amt) return null;
     let { date, time } = findDate(s, now);
     const timeFound = !!time;
@@ -197,8 +215,10 @@
     if (timeFound) confidence += 0.1;
     if (/원|₩/.test(s)) confidence += 0.1;
     if (wallet && merchant) confidence = Math.max(confidence, 0.8);
+    if (fx) confidence = Math.min(confidence, 0.6); // 원화는 추정 → 확인할 거로
     return {
       t, amt, date, time, merchant, issuer: issuer.name, local: issuer.local, app, wallet,
+      fx: fx ? { cur: fx.cur, amt: fx.amt, rate: fx.rate } : null,
       install: inst ? +inst[1] : 0, card4, appr, raw: raw.trim(), confidence: Math.min(1, confidence), cum: (() => { const c = s.match(/누적(?:이용)?(?:금액)?\s*[:：]?\s*([\d,]+)\s*원/); return c ? +c[1].replace(/,/g, '') : 0; })(),
     };
   }
@@ -208,7 +228,7 @@
     return split(text).map((p) => parseOne(p, now, opt)).filter(Boolean);
   }
 
-  const api = { parseMessages, parseOne, split };
+  const api = { parseMessages, parseOne, split, findFx, FX };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SmsParser = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -202,6 +202,26 @@ function load() {
     }
     S.cleanV = 1;
   }
+  fxApply();
+  if ((S.fxFixV || 0) < 1 && window.SmsParser) {
+    for (const t of S.txs || []) {
+      if (t.deleted || t.partner || t.fx || !t.raw) continue;
+      const p = SmsParser.parseOne(t.raw, new Date(t.created || Date.now())); if (!p?.fx) continue;
+      if (!t.rawAmt) t.rawAmt = t.amt;
+      t.amt = p.amt; t.fx = p.fx; t.memo = fxMemo(p.fx) + (t.memo ? ' · ' + t.memo : ''); t.updated = Date.now();
+    }
+    S.fxFixV = 1;
+  }
+}
+/* 외화 결제: 원화는 카드 청구 때 정해져서 기준 환율로 '약' 금액. 환율은 하루 한 번 받아 둔다(ECB 기준, 개인 정보 안 보냄) */
+const fxMemo = (fx) => `${fx.cur} ${fx.amt.toLocaleString('en-US', { maximumFractionDigits: 2 })} · 약 ${Math.round(fx.rate * 100) / 100}원 기준(청구 때 확정)`;
+function fxApply() { if (window.SmsParser?.FX && S.fxRates?.r) Object.assign(SmsParser.FX, S.fxRates.r); }
+function fxRefresh() {
+  if (S.fxRates && Date.now() - S.fxRates.at < 864e5) return;
+  fetch('https://api.frankfurter.dev/v1/latest?base=KRW').then((r) => r.json()).then((j) => {
+    const r = {}; for (const [k, v] of Object.entries(j.rates || {})) if (v > 0) r[k] = Math.round((1 / v) * 1e4) / 1e4;
+    if (r.USD) { S.fxRates = { at: Date.now(), r }; fxApply(); save(false); }
+  }).catch(() => {});
 }
 function migrate() {
   { const f = S.cats.find((c) => c.id === 'fun'); if (f && f.color === '#455a64') f.color = '#1aa3c2'; } // 문화·여가 기본색이 회색 '기타'와 비슷해 또렷한 하늘색으로 (직접 바꾼 색은 그대로)
@@ -2909,7 +2929,7 @@ function toTx(p) {
   let t = p.t === 'refund' ? 'refund' : p.t;
   const accId = accForIssuer(p);
   p = { ...p, merchant: cleanMerchant(p.merchant) };
-  const tx = { id: uid(), t, amt: p.amt, date: p.date, time: p.time, merchant: p.merchant, memo: p.install ? `${p.install}개월 할부` : '', cat: guessCat(p.merchant, t), acc: accId, to: '', forUs: acc(accId)?.owner === 'us', src: 'sms', raw: p.raw, install: p.install, appr: p.appr || '', wallet: p.wallet || '', issuer: p.issuer || '', created: Date.now(), updated: Date.now() };
+  const tx = { id: uid(), t, amt: p.amt, date: p.date, time: p.time, merchant: p.merchant, memo: [p.fx ? fxMemo(p.fx) : '', p.install ? `${p.install}개월 할부` : ''].filter(Boolean).join(' · '), ...(p.fx ? { fx: p.fx } : {}), cat: guessCat(p.merchant, t), acc: accId, to: '', forUs: acc(accId)?.owner === 'us', src: 'sms', raw: p.raw, install: p.install, appr: p.appr || '', wallet: p.wallet || '', issuer: p.issuer || '', created: Date.now(), updated: Date.now() };
   if (t === 'charge') { const la = S.accs.find((a) => a.kind === 'local'); tx.to = la?.id; tx.acc = S.accs.find((a) => a.kind === 'bank')?.id; tx.bonus = Math.round((p.amt * (la?.rate || 0)) / 100); tx.cat = 'etc'; tx.merchant = tx.merchant || `${p.issuer} 충전`; }
   if (p.local) tx.local = true;
   if ((S.famLoan || []).includes(tx.merchant)) tx.memo = (tx.memo ? tx.memo + ' · ' : '') + '가족 대출';
@@ -4296,6 +4316,6 @@ instVisit();
 { const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
 bzIdleLoop();
 vnHash(); addEventListener('hashchange', vnHash);
-if (S.onboarded) { if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
+if (S.onboarded) { fxRefresh(); if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
 fbFlush();
 }

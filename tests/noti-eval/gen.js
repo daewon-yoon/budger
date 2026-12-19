@@ -86,5 +86,10 @@ for (let k = 0; k < 10; k++) {
   N('com.shinhan.sbanking', '신한 SOL뱅크', '자동이체 예정', `내일 ${won(550000)}원 자동이체 예정이에요 잔액을 확인하세요`, 'bill');
   N('com.google.android.apps.messaging', '메시지', '010-1234-5678', `택배비 ${won(3000)}원 결제 부탁드려요`, 'chat');
 }
+// 해외 승인 문자(원화 없이 외화만). 원화는 파서 기준 환율로 '약' 금액
+{ const FX = require('../../parser.js').FX;
+  for (const [cur, v, m] of [['USD', '110.00', 'EXAMPLE,INC'], ['USD', '2,000.00', 'SAMPLELABS'], ['JPY', '3,500', 'LAWSON'], ['EUR', '25.90', 'CAFE PARIS']]) {
+    const n = parseFloat(v.replace(/,/g, ''));
+    P('com.samsung.android.messaging', '메시지', '1588-8900', `[Web발신]\n삼성${1000 + Math.floor(rnd() * 8999)}해외승인 ${pick(NAME)}\n${cur} ${v}\n${mm()} ${hm()} ${m}`, 'spend', Math.round(n * FX[cur]), m); } }
 require('fs').writeFileSync(__dirname + '/set.json', JSON.stringify(out, null, 0));
 console.log('set', out.length, 'pay', out.filter((x) => x.pay).length, 'not', out.filter((x) => !x.pay).length);
