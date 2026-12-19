@@ -29,7 +29,8 @@ module.exports = async function redesign(page, shot, step, sleep, reload) {
     await sleep(1000);
     const after = await ev(() => document.querySelector('.dk-h')?.innerText.replace(/\s+/g, ' ') || (document.querySelector('.dk-end') ? 'end' : ''));
     step('확인할 거 카드 → 오른쪽으로 밀기', after !== card.h, { before: card, after });
-    for (let i = 0; i < 12; i++) { const more = await click('[data-dk=yes]'); if (!more) break; await sleep(700); }
+    const NO = /새로 받아|업데이트/; // 앱 업데이트 안내 카드는 '나중에'
+    for (let i = 0; i < 12; i++) { const nm = await ev(() => document.querySelector('.dk-card .nm')?.innerText || ''); const more = await click(NO.test(nm) ? '[data-dk=no]' : '[data-dk=yes]'); if (!more) break; await sleep(700); }
     const end = await ev(() => document.querySelector('.dk-end')?.innerText.replace(/\s+/g, ' ') || '');
     await shot('r4-deck-end');
     step('카드 다 넘기면 "기록 끝."', /기록 끝/.test(end), end);
@@ -53,7 +54,7 @@ module.exports = async function redesign(page, shot, step, sleep, reload) {
   await click('.st'); await sleep(900);
   const inv = await ev(() => [...document.querySelectorAll('.dk-card .nm')].map((x) => x.innerText).join(' '));
   let invOk = /짝꿍도 부를까요/.test(inv);
-  if (!invOk) for (let i = 0; i < 8 && !invOk; i++) { await click('[data-dk=yes]'); await sleep(600); invOk = /짝꿍도 부를까요/.test(await ev(() => document.querySelector('.dk-card .nm')?.innerText || '')); }
+  if (!invOk) for (let i = 0; i < 8 && !invOk; i++) { const nm = await ev(() => document.querySelector('.dk-card .nm')?.innerText || ''); await click(/새로 받아|업데이트/.test(nm) ? '[data-dk=no]' : '[data-dk=yes]'); await sleep(600); invOk = /짝꿍도 부를까요/.test(await ev(() => document.querySelector('.dk-card .nm')?.innerText || '')); }
   await shot('r6-invite');
   step('짝꿍 초대 카드(기록 15건 넘으면 한 번)', invOk, { st: st3, inv });
   if (invOk) { await click('[data-dk=yes]'); await sleep(1200); }
