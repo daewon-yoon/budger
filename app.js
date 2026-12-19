@@ -4393,10 +4393,10 @@ function sheetVinus() {
       <button class="li" data-vn="pull"><span class="t">지금 VinUS 구매 맞추기</span>${ic('refresh', 's')}</button>
       <a class="li" href="${GGBVinus.ORIGIN}/budger" target="_blank" rel="noopener"><span class="t">VinUS에서 받은 구매 보기</span>${ic('right', 's')}</a>
     </div><button class="btn block" data-vn="unlink" style="margin-top:10px">이 폰에서 연결 끊기</button>`
-    : `<ol class="small muted" style="padding-left:18px;line-height:1.7"><li>VinUS 설정 › Budger 연결 › 연결 코드 만들기</li><li>복사된 코드를 아래에 붙여 넣기</li></ol>
+    : `<a class="btn primary block" href="${esc(vnJoinUrl(null))}" target="_blank" rel="noopener">VinUS 열어 바로 잇기</a>
+      <p class="small muted" style="margin:12px 0 4px">VinUS에서 로그인(처음이면 가입)하면 자동으로 이어져요. 홈 화면에 설치한 Budger라 안 되면 코드를 붙여 넣어 주세요: VinUS 설정 › Budger 연결 › 연결 코드 만들기.</p>
       <input class="input" id="vnCode" placeholder="연결 코드 붙여 넣기" autocomplete="off" autocapitalize="off" spellcheck="false">
-      <button class="btn primary block" data-vn="link" style="margin-top:10px">연결</button>
-      <a class="btn block" href="${GGBVinus.ORIGIN}/account" target="_blank" rel="noopener" style="margin-top:8px">VinUS 설정 열기</a>`}`);
+      <button class="btn block" data-vn="link" style="margin-top:10px">코드로 연결</button>`}`);
 }
 /* 영수증 → 술 품목 (AI). 읽기용 1600px, VinUS에 붙일 사진 900px */
 async function vnRead(file) {
@@ -4450,8 +4450,32 @@ async function vnSend(id) {
 }
 /* 술 결제가 들어오면 한 번 물어봄 (가게에서 산 것만, 바·펍은 안 물음) */
 let vnAskT;
+/* VinUS를 안 쓰는 사람: 술 가게 결제가 두 번째일 때 딱 한 번 "셀러에도 담아 둘까요?" (하루 한 번 말 걸기 예산 안에서, '다시 안 묻기'면 끝, 그 뒤엔 설정에만) */
+function vnInviteSoon() {
+  const v = VN(); if (v.invited || S.sample || !navigator.onLine) return;
+  clearTimeout(vnAskT); vnAskT = setTimeout(() => {
+    if (sheet.classList.contains('on')) return vnInviteSoon();
+    const shops = myTx().filter((x) => vnDrinkTx(x) && GGBVinus.isShop(x.merchant));
+    const t = shops.find((x) => Date.now() - (x.updated || x.created || 0) < 15 * 60e3);
+    if (shops.length < 2 || !t) return;
+    if (S.talkDay === today() && S.talkWhat !== 'vinus') return;
+    S.talkDay = today(); S.talkWhat = 'vinus'; v.invited = true; save(false); sheetVinusInvite(t.id);
+  }, 1200);
+}
+const vnJoinUrl = (t) => `${GGBVinus.ORIGIN}/budger/join?${new URLSearchParams({ back: location.origin, ...(t ? { ref: t.id, store: t.merchant || '', date: t.date, total: String(t.amt) } : {}) })}`;
+function sheetVinusInvite(id) {
+  const t = S.txs.find((x) => x.id === id); if (!t) return;
+  openSheet(`<p class="small muted" style="margin:0">${esc(t.merchant || '술 구매')} · ${won(t.amt)} · ${md(t.date)}</p>
+    <h3 id="sheetTitle" class="bigtitle">셀러에도<br>담아 둘까요?</h3>
+    <p class="muted">VinUS는 산 와인·위스키를 셀러처럼 모아 보고 마신 날을 적는 앱이에요. 누르면 이 구매가 채워진 채로 열리고, 가입하면 Budger와 바로 이어져요. 가게·날짜·금액만 넘어가요.</p>
+    <div class="sticky-act" style="display:grid;grid-template-columns:1fr 2fr;gap:8px;margin-top:12px">
+      <button class="btn" data-vn="invite-off">다시 안 묻기</button>
+      <a class="btn primary" href="${esc(vnJoinUrl(t))}" target="_blank" rel="noopener" data-vn="invite-go">VinUS에서 담기</a>
+    </div>`);
+}
 function vnSoon() {
-  if (!vnOn() || VN().ask === false) return;
+  if (!vnOn()) { try { vnInviteSoon(); } catch {} return; }
+  if (VN().ask === false) return;
   clearTimeout(vnAskT); vnAskT = setTimeout(() => {
     if (sheet.classList.contains('on')) return vnSoon();
     const now = Date.now();
@@ -4490,6 +4514,8 @@ document.addEventListener('click', async (e) => {
   if (el.dataset.vnline !== undefined) { const l = VNR?.read?.items[+el.dataset.vnline]; if (l) l.on = el.checked; return; }
   const a = el.dataset.vn;
   if (a === 'open') sheetVinus();
+  else if (a === 'invite-off') { VN().invited = true; save(false); closeSheet(); toast('다시 묻지 않을게요. 설정 › VinUS 연결에서 언제든 이을 수 있어요'); }
+  else if (a === 'invite-go') setTimeout(closeSheet, 300);
   else if (a === 'link') { if (vnLink($('#vnCode')?.value)) sheetVinus(); }
   else if (a === 'unlink') { VN().code = ''; save(false); closeSheet(); render(); toast('이 폰에서 VinUS 연결을 끊었어요'); }
   else if (a === 'ask') { VN().ask = VN().ask === false; el.setAttribute('aria-checked', VN().ask); save(false); }
