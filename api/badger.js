@@ -163,6 +163,7 @@ module.exports = async (req, res) => {
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
   if (b?.op === 'rows') return rowsOp(b, res);
+  if (b?.op === 'bench') return require('./_bench')(b, res, { take, ROW_P, CAT_SYS }); // 임시 속도 점검, 끝나면 지움
   if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && ['cat', 'vision', 'drinks', 'cardid'].includes(b?.op))) return res.status(200).json({ fallback: 'off' });
   const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (['cat', 'vision', 'drinks', 'cardid'].includes(b?.op)) return special(b, anon0, res);
