@@ -2,7 +2,7 @@
    카탈로그 = 기획팀 검수본 specs/catalog/cards-verified-2026-12.json (카드마다 asOf·원본). 확인 안 된 값은 null, 화면에 '카드사 확인'.
    스키마:
      tiers: [{prev, cap}] 전월실적 구간과 구간별 통합 월 한도 (cap null=확인 필요, 0=무제한)
-     b[]: {cats, merch, rate, hours, weekend, minPrev(이 혜택이 켜지는 전월실적), capByTier(이 혜택만의 구간별 한도),
+     b[]: {cats, merch, overseas(외화 결제만), rate, hours, weekend, minPrev(이 혜택이 켜지는 전월실적), capByTier(이 혜택만의 구간별 한도),
            perTxCap(1회 할인 상한), perTxBase(1회 할인 대상 금액 상한), minAmt(1회 최소 결제), maxPerMonth(월 횟수), online(온라인만), shareCapWith}
      excludes: 실적 제외 — discounted(이 카드로 할인받은 결제), giftcard, utility, insurance, loan, tuition, aptfee, fees
      verified:false = 원본에서 조건을 못 찾음 → 추천에 '카드사 확인' */
@@ -90,6 +90,7 @@
       if (r.online && !ONLINE_CATS.has(tx.cat)) continue;
       if (r.hours && !inHours(hourOf(tx.time), r.hours)) continue;
       if (r.weekend && !isWeekend(tx.date)) continue;
+      if (r.overseas && !tx.fx) continue; // 해외 결제 혜택은 외화 결제만
       if (r.minAmt && tx.amt < r.minAmt) continue;
       if (r.minPrev && prevSpent != null && prevSpent < r.minPrev) continue;
       out.push(r);

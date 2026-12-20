@@ -225,6 +225,9 @@ const CARDINFO_SYS = (m) => [
   '   "minPrev":이 혜택이 켜지는 전월 실적 원,"capByTier":[구간별 이 혜택만의 월 한도 원],"perTxCap":1회 할인 상한 원|null,"minAmt":1회 최소 결제 원|null,"maxPerMonth":월 횟수|null,"online":온라인만이면 true,"hours":[시작시,끝시]|null,"weekend":주말만이면 true,"label":"짧은 한국어 설명(예: 커피 10% (월 5천 원))"}],',
   ' "events":[{"title":"행사 이름","benefit":"받는 것 한 줄","until":"끝나는 날 YYYY-MM-DD 또는 null","apply":응모가 필요하면 true,"merch":"대상 가맹점 |로 또는 빈칸","url":"행사 페이지 주소"}]}',
   `업종 id: ${CATS.filter((c) => !['send', 'loan', 'save', 'etc'].includes(c)).join(', ')}. (food 식당, cafe 카페, deliv 배달, groc 마트·장보기, conv 편의점, drink 술, shop 쇼핑·온라인몰, trans 교통·주유·택시, home 공과금·관리비, subs 통신·구독·OTT, health 병원·약국, beauty 뷰티, fun 영화·여가, edu 학원, kid 육아)`,
+  'merch에는 실제 가맹점 이름만(예: 스타벅스, 이마트). "식당", "카페", "해외 가맹점" 같은 업종 말은 merch에 넣지 말고 cats로.',
+  '해외 결제 혜택은 cats ["*"]에 "overseas":true. 리터당 할인(예: 리터당 60원)은 휘발유 1,700원 기준으로 rate 환산(60원이면 0.035), fixed는 쓰지 마.',
+  '통합 한도를 메모에서 직접 찾지 못했으면 혜택별 한도를 더해 만들지 말고 cap은 null.',
   '찾은 내용만 적어. 모르는 값은 null. 지어내지 마. 같은 이름 카드가 여러 개면 가장 흔한 현재 발급 상품으로. 단종 카드도 혜택 표가 있으면 found=true.',
   '신규 발급·신규 회원·카드 신청·다른 카드 가입을 권하는 이벤트, 대출·현금서비스·리볼빙 이벤트는 events에서 빼.',
   '카드를 못 찾으면 {"found":false}. 카드번호·개인정보는 적지 마.',
@@ -270,6 +273,9 @@ function cleanCard(o) {
     if (int(r.maxPerMonth, 100)) x.maxPerMonth = int(r.maxPerMonth, 100);
     if (r.online === true) x.online = true;
     if (r.weekend === true) x.weekend = true;
+    if (r.overseas === true || /해외/.test(String(r.label || '') + String(r.merch || ''))) { x.overseas = true; delete x.merch; }
+    if (x.merch) x.merch = x.merch.split('|').filter((v) => !/^(식당|음식점|식음료|카페|커피전문점|편의점|병원|약국|세탁소|택시|버스|지하철|주유소|충전소|학원|휘트니스센터|피트니스)$/.test(v)).join('|') || undefined;
+    if (x.merch === undefined) delete x.merch;
     if (Array.isArray(r.hours) && r.hours.length === 2 && r.hours.every((h) => Number.isInteger(+h) && +h >= 0 && +h <= 24)) x.hours = r.hours.map(Number);
     b.push(x);
   }

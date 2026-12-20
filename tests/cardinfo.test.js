@@ -32,3 +32,13 @@ assert.strictEqual(CC.query('내 신용카드'), null);
 assert.strictEqual(CC.findByName('신한 Mr.Life'), 'shinhan-mrlife');
 assert.strictEqual(CC.findByName('우리 카드의정석'), null, '비슷하기만 한 상품은 안 고름');
 console.log('cardinfo ok');
+// 실제 측정에서 나온 실수: 해외 혜택이 국내 결제에도 붙음, 업종 말을 가게 이름으로 씀
+const o2 = clean({ found: true, b: [{ cats: ['*'], rate: 0.02, merch: '해외 온|오프라인 가맹점', label: '해외 결제 2%' },
+  { cats: ['shop', 'trans', 'food'], rate: 0.1, merch: '옥션|쿠팡|택시|식당|카페', label: 'Night 10%' }, { cats: ['trans'], rate: 0.1, merch: '택시', label: '택시 10%' }] });
+assert.strictEqual(o2.b[0].overseas, true); assert.ok(!o2.b[0].merch);
+assert.strictEqual(o2.b[1].merch, '옥션|쿠팡', '업종 말은 가게 이름에서 뺌');
+assert.ok(!o2.b[2].merch, '업종 말만이면 merch 지움');
+const c2 = CC.prep({ id: 'x', issuer: '', name: '', tiers: [{ prev: 0, cap: 0 }], b: o2.b.slice(0, 1) });
+assert.strictEqual(CC.discount(c2, { amt: 10000, cat: 'food', merchant: '김밥집', date: '2026-12-10' }, { prevSpent: 0 }).disc, 0, '국내 결제엔 해외 혜택 없음');
+assert.strictEqual(CC.discount(c2, { amt: 10000, cat: 'food', merchant: 'NYC DELI', date: '2026-12-10', fx: { cur: 'USD', amt: 7 } }, { prevSpent: 0 }).disc, 200);
+console.log('cardinfo 측정 실수 ok');
