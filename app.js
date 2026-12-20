@@ -445,7 +445,7 @@ function render() {
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
       ${showMonth ? `<h1 class="ttl"><span>${UI.lscope === 'us' ? esc(usName()) + ' 장부' : couple() ? '내 장부' : '장부'}</span></h1>`
-        : UI.tab === 'set' ? `<h1><button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span></h1>` : `<h1>${esc(title)}</h1>`}
+        : UI.tab === 'set' ? `<h1>${UI.setSub && SET_SUBS[UI.setSub] ? `<button data-tab="set" aria-label="설정으로">${ic('left', 's')}</button><span>${SET_SUBS[UI.setSub]}</span>` : `<button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span>`}</h1>` : `<h1>${esc(title)}</h1>`}
       <div class="row" style="gap:6px">
       
       ${UI.tab !== 'set' ? `<button class="prof" data-tab="set" aria-label="설정">${esc((S.me.name || '나').slice(0, 1))}</button>` : ''}
@@ -2029,71 +2029,89 @@ function viewTogether() {
   ${arr.length ? `<div class="tl">${tl}</div>` : `<p class="quiet">기록할 때 '${esc(usName())} 지출'을 켜면 여기 같이 쌓여요.</p>`}
   <div class="bbar-sp"></div>`;
 }
-/* 설정 안으로 옮긴 것: 함께 쓰기(연결·공개 범위·상대 눈·정산 비율), 예산과 목표 */
-function setMoreRows() {
-  const sync = S.hh ? (GGBSync.online() ? '실시간 연결됨' : '코드로 주고받는 중') : '아직 연결 전';
-  return `${couple() ? `<h2>함께 쓰기</h2><div class="list">
-    <button class="li" data-act="connect">${ic('link')}<span class="t">${esc(pName())}님과 연결<small>${esc(sync)}</small></span>${ic('right', 's')}</button>
-    ${S.hh ? `<button class="li" data-act="share-ask">${ic('eye')}<span class="t">무엇을 보여 줄까<small>${{ us: usName() + ' 지출만', rules: '버저 제안대로', none: '아직 다 나만' }[S.shareAns] || '아직 안 정함 · 다 나만'}</small></span>${ic('right', 's')}</button>` : ''}
-    <button class="li" data-act="rules">${ic('half')}<span class="t">공개 범위 규칙<small>카테고리·계좌마다 보여 줄 범위</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="pview">${ic('eye')}<span class="t">${esc(pName())}님 눈으로 보기<small>상대에게 보이는 화면 미리 보기</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="settle">${ic('us')}<span class="t">정산 비율<small>${esc(myName())} ${S.settle.ratio} : ${100 - S.settle.ratio} ${esc(pName())}</small></span>${ic('right', 's')}</button>
-  </div>` : ''}
-  <h2>예산과 목표</h2><div class="list">
-    <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 예산<small>${S.budget ? won(S.budget) : '정하지 않음'}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="goals">${ic('gift')}<span class="t">${couple() ? '함께 모으기·기념일' : '모으기 목표'}<small>${S.goals.filter((g) => !g.deleted).length}개</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="recur">${ic('refresh')}<span class="t">고정 지출·수입<small>${(S.recur || []).filter((r) => !r.off).length}개</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="wish">${ic('clock')}<span class="t">24시간 장바구니<small>${S.wish.filter((w) => !w.state).length}개 대기</small></span>${ic('right', 's')}</button>
-  </div>`;
+/* 설정(이름을 눌러 들어옴): 맨 위 내 카드 → 자주 바꾸는 돈 계획 → 묶음 5개(눌러 들어감) → 의견·약속·버전.
+   전에는 32줄을 한 장에 늘어놓았고 '한 달 예산'과 '한 달 생활비'가 같은 걸 두 번 열었음(사용자 12-20 "나열만 된 거 아냐?") */
+const SET_SUBS = { us: '함께 쓰기', fill: '기록 채우기', buzz: '버저와 알림', keep: '사생활과 데이터', apps: '연결과 앱' };
+const setRow = (act, icon, t, sub, chev = true, extra = '') => `<button class="li" ${act.startsWith('vn:') ? `data-vn="${act.slice(3)}"` : `data-act="${act}"`}${extra}>${ic(icon)}<span class="t">${t}<small>${sub}</small></span>${chev ? ic('right', 's') : ''}</button>`;
+const subRow = (k, icon, sub) => `<button class="li" data-tab="set" data-sub="${k}">${ic(icon)}<span class="t">${SET_SUBS[k]}<small>${sub}</small></span>${ic('right', 's')}</button>`;
+function setSubHTML(k) {
+  const on = (x) => (x ? '켜짐' : '꺼짐');
+  if (k === 'us') {
+    const sync = S.hh ? (GGBSync.online() ? `실시간 연결됨${S.sync.last ? ' · ' + new Date(S.sync.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}` : '서버 없이 코드로 주고받는 중') : '아직 연결 전';
+    return `<div class="list">
+      ${setRow('connect', 'link', `${esc(pName())}님과 연결`, esc(sync))}
+      ${S.hh ? setRow('share-ask', 'eye', '무엇을 보여 줄까', { us: usName() + ' 지출만', rules: '버저 제안대로', none: '아직 다 나만' }[S.shareAns] || '아직 안 정함 · 다 나만') : ''}
+      ${setRow('rules', 'half', '공개 범위 규칙', '카테고리·계좌마다 보여 줄 범위')}
+      ${setRow('pview', 'eye', `${esc(pName())}님 눈으로 보기`, '상대에게 보이는 화면 미리 보기')}
+      ${setRow('settle', 'us', '정산 비율', `${esc(myName())} ${S.settle.ratio} : ${100 - S.settle.ratio} ${esc(pName())}`)}
+    </div>
+    <p class="small muted" style="margin:14px 2px 0">공유하기로 한 항목만 암호화해서 ${esc(pName())}님에게 전달되고, 서버는 내용을 읽을 수 없어요.</p>`;
+  }
+  if (k === 'fill') return `<h2>채우는 길</h2><div class="list">
+      ${setRow('auto', 'msg', '문자·알림 자동 입력', '안드로이드 공유, 아이폰 단축어 설정법')}
+      ${setRow('shot', 'camera', '캡처·사진으로 채우기', '카드·은행 앱 거래내역 캡처를 여러 장 한 번에')}
+      ${setRow('import', 'share', '은행·카드 내역 파일', '엑셀·CSV로 지난 기록을 한 번에')}
+      ${setRow('link', 'link', '계좌·카드 연결', (S.links || []).length ? S.links.map((l) => esc(l.name)).join(', ') : '은행·카드사에서 바로 가져오기')}
+    </div>
+    <h2>버저가 알아서</h2><div class="list">
+      ${setRow('auto-small', 'check', '1만 원 이하 카드 문자는 바로 반영', S.autoRules.small ? '켜짐 · 되돌리기 가능' : '꺼짐 · 모두 확인 후 반영', false)}
+      ${setRow('auto-recur', 'refresh', '고정 지출은 날짜에 자동 기록', S.autoRules.recur ? '켜짐' : '꺼짐 · 확인할 거에서 물어봐요', false)}
+    </div>`;
+  if (k === 'buzz') return `<div class="list">
+      ${setRow('notify', 'msg', '결제 직후 한 줄 알림', S.notify.on ? `켜짐 · 하루 최대 ${S.notify.max}개 · 밤 11시~아침 8시엔 조용히` : '"점심 12,000원 → 오늘 남은 돈 약 2만 원"', false)}
+      ${setRow('wish', 'clock', '24시간 장바구니', `사기 전에 하루 기다려 보기 · ${S.wish.filter((w) => !w.state).length}개 대기`)}
+      ${setRow('gross-edit', 'target', '올해 총급여(세전)', S.tax.gross ? won(S.tax.gross) + ' · 세금 계산에 써요 · 이 폰에만' : '카드 공제 문턱·연말정산 계산에 써요 · 이 폰에만')}
+      ${setRow('chat-clear', 'trash', '버저 대화 지우기', `대화 기록은 이 폰에만 있어요 · ${S.chat.length}개`, false)}
+    </div>`;
+  if (k === 'keep') return `<div class="list trustrows">
+      ${setRow('trust', 'lock', '내 데이터 지키기', '버저가 보낸 것 · 문제 보내기 · 전부 지우기')}
+      ${setRow('pin', 'lock', '앱 잠금', S.pin ? '켜짐 · 숫자 4자리' : '꺼짐')}
+    </div>
+    <h2>꺼내고 옮기기</h2><div class="list">
+      ${setRow('backup', 'copy', '백업과 복원', '새 폰으로 옮길 때 · 모든 기록을 텍스트로')}
+      ${setRow('csv', 'share', 'CSV로 내보내기', '엑셀·구글 시트에서 열려요', false)}
+      ${S.sample ? setRow('clear-sample', 'trash', '예시 데이터 지우고 시작하기', '둘러보기용 내역을 모두 지워요', false) : ''}
+    </div>
+    <p class="small muted" style="margin:14px 2px 0">기록은 이 폰에 저장돼요. '나만' 기록과 몸 리듬은 폰 밖으로 나가지 않아요.</p>`;
+  if (k === 'apps') return `<div class="list">
+      ${isStandalone() ? '' : setRow('install', 'phone', '홈 화면에 앱으로 설치', '아이콘 눌러 바로 열기')}
+      ${setRow('vn:open', 'link', 'VinUS 연결', vnOn() ? '연결됨 · 술 산 건 셀러로, VinUS 구매는 장부로' : '와인·위스키 산 걸 VinUS 셀러로')}
+      ${S.me.sex === 'f' ? setRow('cycle', 'drop', '몸 리듬 가계부', S.cycle.on ? '켜짐 · 기록은 이 폰에만 있어요' : '생리·배란 주기와 소비를 함께 봐요') : ''}
+    </div>`;
+  return '';
 }
 function viewSet() {
-  const mode = S.me.mode;
-  const keep = `<div class="list trustrows">
-    <button class="li" data-act="trust">${ic('lock')}<span class="t">내 데이터 지키기<small>기록은 이 폰에 있어요 · 버저가 보낸 것 · 전부 지우기</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="feedback">${ic('msg')}<span class="t">의견 보내기<small>불편한 거 한 줄 · 매달 1일 반영 기록</small></span>${ic('right', 's')}</button>
-  </div>`;
-  const b = balances();
-  const sync = S.hh ? (GGBSync.online() ? `실시간 연결됨${S.sync.last ? ' · ' + new Date(S.sync.last).toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }) : ''}` : '서버 없이 코드로 주고받는 중') : '아직 연결 안 됨';
-  return `
-  ${keep}
-  <div class="seg" role="group" aria-label="모드" style="margin-top:6px">${[['solo', '솔로'], ['dating', '연인'], ['couple', '부부']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div>
-  ${setMoreRows()}
-  <h2>나를 위한 기능</h2>
-  <div class="list">
-    ${S.me.sex === 'f' ? `<button class="li" data-act="cycle">${ic('drop')}<span class="t">몸 리듬 가계부<small>${S.cycle.on ? '켜짐 · 기록은 이 폰에만 있어요' : '생리·배란 주기와 소비를 함께 봐요'}</small></span>${ic('right', 's')}</button>` : ''}
-    <button class="li" data-act="auto">${ic('msg')}<span class="t">문자·알림 자동 입력<small>안드로이드 공유, 아이폰 단축어 설정법</small></span>${ic('right', 's')}</button>
-    <button class="li" data-vn="open">${ic('link')}<span class="t">VinUS 연결<small>${vnOn() ? '연결됨 · 술 산 건 셀러로, VinUS 구매는 장부로' : '와인·위스키 산 걸 VinUS 셀러로'}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="install">${ic('phone')}<span class="t">홈 화면에 앱으로 설치<small>아이콘 눌러 바로 열기</small></span>${ic('right', 's')}</button>
+  if (UI.setSub && SET_SUBS[UI.setSub] && !(UI.setSub === 'us' && !couple())) return setSubHTML(UI.setSub);
+  UI.setSub = null;
+  const mode = S.me.mode, nm = (S.me.name || '').trim();
+  const modeL = { solo: '혼자 써요', dating: '연인과 써요', couple: '부부가 같이 써요' }[mode] || '';
+  const pLine = couple() ? (S.hh ? ` · ${esc(pName())}님과 연결됨` : ` · ${esc(pName())}님과 연결 전`) : '';
+  const me = `<section class="mecard">
+    <button class="me-h" data-act="profile"><span class="me-av">${esc((nm || '나').slice(0, 1))}</span><span class="t"><b>${nm ? esc(nm) : '이름 정하기'}</b><small>${modeL}${pLine}</small></span>${ic('right', 's')}</button>
+    <div class="seg" role="group" aria-label="누구와 쓰나요">${[['solo', '혼자'], ['dating', '연인'], ['couple', '부부']].map(([k, l]) => `<button data-mode="${k}" aria-pressed="${mode === k}">${l}</button>`).join('')}</div>
+  </section>`;
+  const nGoal = S.goals.filter((g) => !g.deleted).length, nRec = (S.recur || []).filter((r) => !r.off).length;
+  const fillOn = [S.autoRules.small && '1만 원 이하 바로 반영', (S.links || []).length && '계좌 연결 ' + S.links.length].filter(Boolean);
+  const keepSub = [S.pin ? '앱 잠금 켜짐' : '앱 잠금 꺼짐', '백업', 'CSV', '전부 지우기'].join(' · ');
+  return `${me}
+  <h2>돈 계획</h2><div class="list">
+    ${setRow('budget', 'target', '한 달 예산', S.budget ? won(S.budget) : '정하지 않음 · 안 정해도 지난 석 달 평균으로 봐요')}
+    ${setRow('payday', 'calendar', '월급일', S.payday ? `매달 ${S.payday}일` : '정하지 않음')}
+    ${setRow('recur', 'refresh', '고정 지출·수입', nRec ? nRec + '개' : '월세·구독·통신비 같은 것')}
+    ${setRow('goals', 'gift', couple() ? '함께 모으기·기념일' : '모으기 목표', nGoal ? nGoal + '개' : '아직 없어요')}
+    ${setRow('cats', 'tag', '카테고리', '이름 바꾸기·새로 만들기·숨기기')}
   </div>
-  <h2>기본</h2>
-  <div class="list">
-    <button class="li" data-act="payday">${ic('clock')}<span class="t">월급일<small>${S.payday ? `매달 ${S.payday}일 · 그날은 이번 달 계획을 보여 줘요` : '정하지 않음'}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="cats">${ic('tag')}<span class="t">카테고리<small>이름 바꾸기·새로 만들기·숨기기</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="budget">${ic('target')}<span class="t">한 달 생활비<small>${S.budget ? won(S.budget) : '정하지 않음'}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="pin">${ic('lock')}<span class="t">앱 잠금<small>${S.pin ? '켜짐 · 숫자 4자리' : '꺼짐'}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="link">${ic('link')}<span class="t">계좌·카드 연결<small>${(S.links || []).length ? S.links.map((l) => esc(l.name)).join(', ') : '은행·카드사에서 바로 가져오기'}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="shot">${ic('camera')}<span class="t">캡처·사진으로 채우기<small>카드·은행 앱 거래내역 캡처를 여러 장 한 번에</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="import">${ic('share')}<span class="t">은행·카드 내역 가져오기<small>엑셀·CSV 파일로 지난 기록을 한 번에</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="csv">${ic('share')}<span class="t">CSV로 내보내기<small>엑셀·구글 시트에서 열려요</small></span></button>
+  <h2>더 보기</h2><div class="list">
+    ${couple() ? subRow('us', 'us', `연결 · 보여 줄 범위 · 정산 ${S.settle.ratio}:${100 - S.settle.ratio}`) : ''}
+    ${subRow('fill', 'camera', fillOn.length ? '문자·캡처·파일 · ' + fillOn.join(' · ') : '문자·알림, 캡처, 파일, 계좌 연결')}
+    ${subRow('buzz', 'msg', S.notify.on ? '결제 직후 알림 켜짐 · 장바구니 · 총급여' : '결제 직후 알림 · 장바구니 · 총급여')}
+    ${subRow('keep', 'lock', keepSub)}
+    ${subRow('apps', 'phone', [isStandalone() ? '' : '홈 화면 설치', vnOn() ? 'VinUS 연결됨' : 'VinUS', S.me.sex === 'f' ? '몸 리듬' : ''].filter(Boolean).join(' · '))}
   </div>
-  <h2>버저</h2>
-  <div class="list">
-    <button class="li" data-act="gross-edit">${ic('target')}<span class="t">올해 총급여(세전)<small>${S.tax.gross ? won(S.tax.gross) + ' · 이 폰에만 저장' : '카드 공제 문턱 계산에 써요 · 이 폰에만 저장'}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="notify">${ic('msg')}<span class="t">결제 직후 한 줄 알림<small>${S.notify.on ? `켜짐 · 하루 최대 ${S.notify.max}개 · 밤 11시~아침 8시엔 조용히` : '"점심 12,000원 → 오늘 남은 돈 약 2만 원"'}</small></span></button>
-    <button class="li" data-act="auto-small">${ic('check')}<span class="t">1만 원 이하 카드 문자는 바로 반영<small>${S.autoRules.small ? '켜짐 · 되돌리기 가능' : '꺼짐 · 모두 확인 후 반영'}</small></span></button>
-    <button class="li" data-act="auto-recur">${ic('refresh')}<span class="t">고정 지출은 날짜에 자동 기록<small>${S.autoRules.recur ? '켜짐' : '꺼짐 · 받은편지함에서 확인'}</small></span></button>
-    <button class="li" data-act="chat-clear">${ic('trash')}<span class="t">버저 대화 지우기<small>대화 기록은 이 폰에만 있어요 · ${S.chat.length}개</small></span></button>
+  <div class="list" style="margin-top:22px">
+    ${setRow('feedback', 'msg', '의견 보내기', '불편한 거 한 줄 · 매달 1일 반영 기록')}
+    <button class="li" data-act="promise"><span class="t">Budger 약속<small>계속 무료 · 광고·제휴·데이터 판매 없음</small></span>${ic('right', 's')}</button>
   </div>
-  <h2>내 정보와 데이터</h2>
-  <div class="list">
-    <button class="li" data-act="sex">${ic('user')}<span class="t">성별 (선택)<small>${{ f: '여성 · 몸 리듬 가계부를 쓸 수 있어요', m: '남성' }[S.me.sex] || '말 안 함'} · 이 폰에만 저장</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="family">${ic('user')}<span class="t">가족<small>${S.family?.length ? S.family.map((p) => esc(p.name)).join(', ') : '증여 팁을 맞추려면'} · 이 폰에만, 나만</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="profile">${ic('user')}<span class="t">이름<small>${esc(myName())}${couple() ? ' · ' + esc(pName()) : ''}</small></span>${ic('right', 's')}</button>
-    <button class="li" data-act="backup">${ic('copy')}<span class="t">백업과 복원<small>모든 기록을 텍스트로 복사하거나 불러와요</small></span>${ic('right', 's')}</button>
-    ${S.sample ? `<button class="li" data-act="clear-sample">${ic('trash')}<span class="t">예시 데이터 지우고 시작하기<small>둘러보기용 내역을 모두 지워요</small></span></button>` : ''}
-  </div>
-  <div class="list" style="margin-top:22px"><button class="li" data-act="promise"><span class="t">Budger 약속<small>계속 무료 · 광고·제휴·데이터 판매 없음</small></span>${ic('right', 's')}</button></div>
-  <p class="small muted" style="margin:22px 2px 0">기록은 이 폰에 저장돼요. 공유하기로 한 항목만 암호화해서 ${esc(pName())}님에게 전달되고, 서버는 내용을 읽을 수 없어요.</p>
   ${S.expUnlocked ? `<div class="list" style="margin-top:10px"><button class="li" data-act="exp-open">${ic('target')}<span class="t">실험<small>${esc(expLine())}</small></span>${ic('right', 's')}</button></div>` : ''}
   <p class="small muted ver" data-act="ver-tap" role="button" style="margin:10px 2px 0;padding:10px 0;user-select:none">${verLine()}</p>`;
 }
@@ -4367,10 +4385,15 @@ function sheetBackup() {
     <button class="btn ghost block" style="margin-top:20px;color:var(--me)" data-act="reset">모든 기록 지우기</button>`);
 }
 function sheetProfile() {
-  openSheet(`<h3 id="sheetTitle">이름</h3>
+  openSheet(`<h3 id="sheetTitle">내 정보</h3>
     <label class="field"><span>내 이름</span><input class="input" id="pMe" value="${esc(S.me.name)}" maxlength="12"></label>
     ${couple() ? `<label class="field"><span>함께 쓰는 사람 이름 <span class="muted">(연결되면 상대가 정한 이름이 보여요)</span></span><input class="input" id="pYou" value="${esc(S.partner.name)}" maxlength="12"></label>` : ''}
-    <button class="btn primary block" data-act="profile-save">저장</button>`);
+    <button class="btn primary block" data-act="profile-save">저장</button>
+    <p class="small muted" style="margin:18px 2px 6px">이 폰에만 있고 ${couple() ? esc(pName()) + '님에게도 ' : ''}보내지 않아요</p>
+    <div class="list">
+      <button class="li" data-act="sex">${ic('user')}<span class="t">성별 (선택)<small>${{ f: '여성 · 몸 리듬 가계부를 쓸 수 있어요', m: '남성' }[S.me.sex] || '말 안 함'}</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="family">${ic('heart')}<span class="t">가족<small>${S.family?.length ? S.family.map((p) => esc(p.name)).join(', ') : '증여 팁을 맞추려면'}</small></span>${ic('right', 's')}</button>
+    </div>`);
 }
 function viewPartnerTx(id) {
   const t = S.ptx[id]; if (!t) return;
@@ -4639,7 +4662,7 @@ document.addEventListener('click', async (e) => {
   if (el.dataset.calday) { sheetDay(el.dataset.calday); return; }
   const d = el.dataset;
   if (d.stcat && UI.st) { UI.st.cat = d.stcat; stRender(); return; }
-  if (d.tab) { if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); return; }
+  if (d.tab) { if (d.tab === 'set') UI.setSub = d.sub || null; if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); return; }
   if (d.book) { UI.book = d.book; render(); return; }
   if (d.q !== undefined && el.closest('.rank')) { UI.q = d.q; UI.book = 'list'; render(); scrollTo(0, 0); return; }
   if (d.loan) { sheetLoan(d.loan); return; }
