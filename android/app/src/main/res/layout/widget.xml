@@ -1,219 +1,88 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Budger 홈 화면 위젯. 그래파이트(#0b0b0c), 글자 흑백, 해바라기는 오늘·주의 하나에만. 글자 기본값은 위젯 고르기 미리보기용 -->
+<!-- Budger 홈 화면 위젯 (사용자 12-20: 쓴 돈·내역은 앱에서, 위젯은 뭘로 결제 · 분류 · 빨리 적기).
+     그래파이트, 글자 흑백, 해바라기는 '지금' 칸과 아끼는 돈에만. 글자 기본값은 위젯 고르기 미리보기용 -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/w_root"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/w_bg"
-    android:orientation="vertical"
-    android:paddingLeft="16dp"
-    android:paddingTop="12dp"
-    android:paddingRight="16dp"
-    android:paddingBottom="12dp">
+    android:id="@+id/w_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/w_bg" android:orientation="vertical"
+    android:paddingLeft="14dp" android:paddingTop="12dp" android:paddingRight="14dp" android:paddingBottom="12dp">
 
-    <!-- 1. 기록 상태 + 몇 시 기준 -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
-        <TextView
-            android:id="@+id/w_st"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:fontFamily="sans-serif-medium"
-            android:maxLines="1"
-            android:text="✓ 기록 끝 · 오늘 알림 3건"
-            android:textColor="#f4f4f5"
-            android:textSize="12sp" />
-        <TextView
-            android:id="@+id/w_at"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:fontFeatureSettings="tnum"
-            android:maxLines="1"
-            android:text="14:05"
-            android:textColor="#71717a"
-            android:textSize="11sp" />
+    <!-- 머리: 지금 어떤 곳으로 봤나 + 새 알림·확인할 거 -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+        <TextView android:id="@+id/w_ctx" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="뭘로 결제? · 점심시간엔 보통 식당" android:textColor="#a1a1aa" android:textSize="12sp" />
+        <TextView android:id="@+id/w_badge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="확인 2" android:textColor="#ffc21a" android:textSize="12sp" />
     </LinearLayout>
 
-    <!-- 2. 큰 숫자 하나 + 오른쪽 작은 셋 -->
-    <LinearLayout
-        android:id="@+id/w_hero"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
-        android:gravity="bottom"
-        android:orientation="horizontal">
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-            <TextView
-                android:id="@+id/w_cap"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:maxLines="1"
-                android:text="12월 남은 돈"
-                android:textColor="#a1a1aa"
-                android:textSize="12sp" />
-            <TextView
-                android:id="@+id/w_big"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:fontFeatureSettings="tnum"
-                android:includeFontPadding="false"
-                android:maxLines="1"
-                android:text="1,284,000"
-                android:textColor="#f4f4f5"
-                android:textSize="30sp" />
+    <!-- 1. 지금의 답 -->
+    <LinearLayout android:id="@+id/w_hero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center_vertical" android:orientation="horizontal">
+        <ImageView android:layout_width="28dp" android:layout_height="28dp" android:layout_marginRight="10dp" android:src="@mipmap/ic_launcher" />
+        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+            <TextView android:id="@+id/w_hname" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-black" android:includeFontPadding="false" android:maxLines="1" android:text="국민 톡톡 O" android:textColor="#f4f4f5" android:textSize="22sp" />
+            <TextView android:id="@+id/w_hwhy" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:maxLines="1" android:text="식당 10% 할인 · 실적 8만 남음" android:textColor="#71717a" android:textSize="11sp" />
         </LinearLayout>
-        <LinearLayout
-            android:id="@+id/w_side"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="10dp"
-            android:gravity="right"
-            android:orientation="vertical">
-            <TextView android:id="@+id/w_s1" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="오늘 −32,400" android:textColor="#f4f4f5" android:textSize="12sp" />
-            <TextView android:id="@+id/w_s2" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="이번 주 −18.2만" android:textColor="#a1a1aa" android:textSize="12sp" />
-            <TextView android:id="@+id/w_s3" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="지난달보다 −4.1만" android:textColor="#a1a1aa" android:textSize="12sp" />
+        <TextView android:id="@+id/w_hsave" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginLeft="8dp" android:fontFamily="sans-serif-black" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="−1,200" android:textColor="#ffc21a" android:textSize="16sp" />
+    </LinearLayout>
+
+    <!-- 곳마다 가장 나은 카드 (2줄 × 4칸) -->
+    <LinearLayout android:id="@+id/w_gr0" android:layout_width="match_parent" android:layout_height="36dp" android:layout_marginTop="10dp" android:orientation="horizontal">
+            <LinearLayout android:id="@+id/w_g0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="0dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g0l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="편의점" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g0n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="현대 M" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/w_g1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g1l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="카페" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g1n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="신한 Deep" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/w_g2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g2l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="식당" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g2n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="국민 톡톡" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/w_g3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g3l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="마트" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g3n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="삼성 iD" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+    </LinearLayout>
+    <LinearLayout android:id="@+id/w_gr1" android:layout_width="match_parent" android:layout_height="36dp" android:layout_marginTop="4dp" android:orientation="horizontal">
+            <LinearLayout android:id="@+id/w_g4" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="0dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g4l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="온라인" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g4n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="현대 M" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/w_g5" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g5l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="배달" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g5n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="신한 Deep" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/w_g6" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g6l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="주유" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g6n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="국민 톡톡" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+            <LinearLayout android:id="@+id/w_g7" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_cell" android:gravity="center_vertical" android:orientation="vertical" android:paddingLeft="8dp" android:paddingRight="6dp">
+                <TextView android:id="@+id/w_g7l" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="병원·약국" android:textColor="#71717a" android:textSize="10sp" />
+                <TextView android:id="@+id/w_g7n" android:layout_width="match_parent" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="아무 카드" android:textColor="#f4f4f5" android:textSize="11sp" />
+            </LinearLayout>
+    </LinearLayout>
+
+    <!-- 2. 분류할 거: 칩을 누르면 바로 -->
+    <LinearLayout android:id="@+id/w_cat" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical">
+        <LinearLayout android:id="@+id/w_crow" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:id="@+id/w_ccap" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginRight="8dp" android:maxLines="1" android:text="분류 3" android:textColor="#71717a" android:textSize="12sp" />
+            <TextView android:id="@+id/w_cm" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="GS25 역삼점 · 3,200원 · 14:05" android:textColor="#f4f4f5" android:textSize="12sp" />
+        </LinearLayout>
+        <LinearLayout android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="6dp" android:orientation="horizontal">
+            <TextView android:id="@+id/w_c0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="0dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="식비" android:textColor="#f4f4f5" android:textSize="12sp" />
+            <TextView android:id="@+id/w_c1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="카페" android:textColor="#f4f4f5" android:textSize="12sp" />
+            <TextView android:id="@+id/w_c2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="장보기" android:textColor="#f4f4f5" android:textSize="12sp" />
+            <TextView android:id="@+id/w_c3" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="생활" android:textColor="#f4f4f5" android:textSize="12sp" />
+            <TextView android:id="@+id/w_cmore" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginLeft="4dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="⋯" android:textColor="#f4f4f5" android:textSize="12sp" />
         </LinearLayout>
     </LinearLayout>
 
-    <!-- 3. 쓴 돈 / 생활비 막대 + 한 줄 -->
-    <ImageView
-        android:id="@+id/w_bar"
-        android:layout_width="match_parent"
-        android:layout_height="8dp"
-        android:layout_marginTop="8dp"
-        android:scaleType="fitXY" />
-    <TextView
-        android:id="@+id/w_sub"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="5dp"
-        android:ellipsize="end"
-        android:fontFeatureSettings="tnum"
-        android:maxLines="1"
-        android:text="쓴 돈 87.6만 / 220만 · 앞으로 23만 · 11일 남음"
-        android:textColor="#a1a1aa"
-        android:textSize="11sp" />
-
-    <!-- 4. 날짜별 막대 (오늘 해바라기, 앞날은 점선) -->
-    <ImageView
-        android:id="@+id/w_chart"
-        android:layout_width="match_parent"
-        android:layout_height="40dp"
-        android:layout_marginTop="10dp"
-        android:scaleType="fitXY" />
-
-    <!-- 5. 최근 기록 4줄 -->
-    <LinearLayout
-        android:id="@+id/w_recent"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="vertical">
-        <LinearLayout android:id="@+id/w_r0" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="2dp" android:paddingBottom="2dp">
-            <TextView android:id="@+id/w_r0d" android:layout_width="44dp" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="14:05" android:textColor="#71717a" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r0m" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="스타벅스" android:textColor="#f4f4f5" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r0a" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="−5,600" android:textColor="#f4f4f5" android:textSize="12sp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/w_r1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="2dp" android:paddingBottom="2dp">
-            <TextView android:id="@+id/w_r1d" android:layout_width="44dp" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="12:10" android:textColor="#71717a" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r1m" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="김밥천국" android:textColor="#f4f4f5" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r1a" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="−8,000" android:textColor="#f4f4f5" android:textSize="12sp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/w_r2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="2dp" android:paddingBottom="2dp">
-            <TextView android:id="@+id/w_r2d" android:layout_width="44dp" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="어제" android:textColor="#71717a" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r2m" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="GS25" android:textColor="#f4f4f5" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r2a" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="−3,200" android:textColor="#f4f4f5" android:textSize="12sp" />
-        </LinearLayout>
-        <LinearLayout android:id="@+id/w_r3" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingTop="2dp" android:paddingBottom="2dp">
-            <TextView android:id="@+id/w_r3d" android:layout_width="44dp" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="12/18" android:textColor="#71717a" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r3m" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:maxLines="1" android:text="쿠팡" android:textColor="#f4f4f5" android:textSize="12sp" />
-            <TextView android:id="@+id/w_r3a" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="−42,900" android:textColor="#f4f4f5" android:textSize="12sp" />
-        </LinearLayout>
+    <!-- 3. 빨리 적기 -->
+    <LinearLayout android:id="@+id/w_add" android:layout_width="match_parent" android:layout_height="32dp" android:layout_marginTop="12dp" android:orientation="horizontal">
+            <TextView android:id="@+id/w_q0" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="0dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="김밥천국 8,000" android:textColor="#f4f4f5" android:textSize="12sp" />
+            <TextView android:id="@+id/w_q1" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="세탁소 6,000" android:textColor="#f4f4f5" android:textSize="12sp" />
+            <TextView android:id="@+id/w_q2" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginLeft="4dp" android:background="@drawable/w_pill" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="붕어빵 3,000" android:textColor="#f4f4f5" android:textSize="12sp" />
+            <TextView android:id="@+id/w_qadd" android:layout_width="wrap_content" android:layout_height="match_parent" android:layout_marginLeft="4dp" android:background="@drawable/w_pill_on" android:ellipsize="end" android:fontFamily="sans-serif-medium" android:gravity="center" android:maxLines="1" android:paddingLeft="8dp" android:paddingRight="8dp" android:text="＋ 적기" android:textColor="#0b0b0c" android:textSize="12sp" />
     </LinearLayout>
+    <TextView android:id="@+id/w_last" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:ellipsize="end" android:fontFeatureSettings="tnum" android:maxLines="1" android:text="✓ 김밥천국 8,000원 적었어요 · 되돌리기" android:textColor="#a1a1aa" android:textSize="11sp" />
 
-    <!-- 6. 곧 나갈 돈 · 많이 쓴 곳 -->
-    <TextView
-        android:id="@+id/w_next"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:ellipsize="end"
-        android:fontFeatureSettings="tnum"
-        android:maxLines="1"
-        android:text="곧  12/25 넷플릭스 1.7만 · 1/15 연말정산 D-26"
-        android:textColor="#a1a1aa"
-        android:textSize="11sp" />
-    <TextView
-        android:id="@+id/w_cats"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:ellipsize="end"
-        android:fontFeatureSettings="tnum"
-        android:maxLines="1"
-        android:text="많이  식비 32만 · 카페 8.4만 · 교통 5.1만"
-        android:textColor="#a1a1aa"
-        android:textSize="11sp" />
-
-    <!-- 남는 높이는 여기로: 버튼 줄은 늘 바닥 -->
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1" />
-
-    <!-- 7. 버튼 셋: 버저(결제 추천) · 적기 · 확인할 거 -->
-    <LinearLayout
-        android:id="@+id/w_btns"
-        android:layout_width="match_parent"
-        android:layout_height="34dp"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
-        <LinearLayout
-            android:id="@+id/w_b_pay"
-            android:layout_width="0dp"
-            android:layout_height="match_parent"
-            android:layout_weight="1"
-            android:background="@drawable/w_pill_on"
-            android:gravity="center"
-            android:orientation="horizontal">
-            <ImageView android:layout_width="20dp" android:layout_height="20dp" android:layout_marginRight="4dp" android:src="@mipmap/ic_launcher" />
-            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-medium" android:maxLines="1" android:text="뭘로 결제?" android:textColor="#0b0b0c" android:textSize="12sp" />
-        </LinearLayout>
-        <TextView
-            android:id="@+id/w_b_add"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_marginLeft="6dp"
-            android:background="@drawable/w_pill"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:paddingLeft="14dp"
-            android:paddingRight="14dp"
-            android:text="＋ 적기"
-            android:textColor="#f4f4f5"
-            android:textSize="12sp" />
-        <TextView
-            android:id="@+id/w_b_todo"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:layout_marginLeft="6dp"
-            android:background="@drawable/w_pill"
-            android:fontFamily="sans-serif-medium"
-            android:gravity="center"
-            android:paddingLeft="14dp"
-            android:paddingRight="14dp"
-            android:text="확인 2"
-            android:textColor="#ffc21a"
-            android:textSize="12sp" />
-    </LinearLayout>
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
 </LinearLayout>
