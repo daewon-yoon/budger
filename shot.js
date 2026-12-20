@@ -231,12 +231,14 @@
     if (!cand.length) return { name: c.phone || '', sure: false, by: 'none' };
     // 줄바꿈된 이름: 서버는 첫 줄만 보니, 폰이 다음 줄까지 이어 읽은 게 더 길고 앞부분이 같으면 폰 쪽('… S'+'UB' 같은 꼬리)
     const ph = cand.find(([k]) => k === 'phone');
-    const ext = (v) => (ph && !junk(ph[1]) && nkey(v).length >= 6 && nkey(ph[1]).startsWith(nkey(v)) && /^[a-z가-힣]{1,6}$/.test(nkey(ph[1]).slice(nkey(v).length)) ? ph[1] : v);
+    // 서버가 읽은 글자 모양은 두고, 폰이 더 읽은 꼬리 글자만 붙임('LABEL'+'S', '… S'+'UB')
+    const glue = (v, longer) => { const tl = nkey(longer).length - nkey(v).length, raw = String(longer).replace(/[^A-Za-z0-9가-힣]/g, ''); return v + raw.slice(raw.length - tl); };
+    const ext = (v) => (ph && !junk(ph[1]) && nkey(v).length >= 6 && nkey(ph[1]).startsWith(nkey(v)) && /^[a-z가-힣]{1,6}$/.test(nkey(ph[1]).slice(nkey(v).length)) ? glue(v, ph[1]) : v);
     for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
       const a = nkey(cand[i][1]), b = nkey(cand[j][1]);
       if (a === b) return { name: ext(junk(cand[i][1]) ? cand[j][1] : cand[i][1]), sure: true, by: `${cand[i][0]}=${cand[j][0]}` };
       const [s2, l2] = a.length <= b.length ? [cand[i], cand[j]] : [cand[j], cand[i]];
-      if (nkey(s2[1]).length >= 6 && nkey(l2[1]).startsWith(nkey(s2[1])) && !junk(l2[1])) return { name: l2[1], sure: true, by: `${s2[0]}<${l2[0]}` };
+      if (nkey(s2[1]).length >= 6 && nkey(l2[1]).startsWith(nkey(s2[1])) && !junk(l2[1])) return { name: l2[0] === 'phone' && /^[a-z가-힣]{1,6}$/.test(nkey(l2[1]).slice(nkey(s2[1]).length)) ? glue(s2[1], l2[1]) : l2[1], sure: true, by: `${s2[0]}<${l2[0]}` };
     }
     let best = null, bs = 0;
     for (const d of dict || []) { const dk = nkey(d); for (const [, v] of cand) { const r = ratio(nkey(v), dk); if (r >= (dk.length >= 4 ? 0.75 : 0.99) && r > bs) { bs = r; best = d; } } }
