@@ -226,7 +226,8 @@ const CARDINFO_SYS = (m) => [
 async function geminiSearch(system, prompt) {
   const key = process.env.GEMINI_API_KEY; if (!key) return null;
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
+    // 카드 찾기만 다른 모델로 시험하려면 CARD_MODEL (없으면 GEMINI_MODEL). 백그라운드로 달마다 한 번이라 속도보다 표 읽기 정확도가 중요
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(50000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }],
         generationConfig: { maxOutputTokens: 6000, temperature: 0, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
