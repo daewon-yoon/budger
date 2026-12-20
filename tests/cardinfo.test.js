@@ -42,3 +42,7 @@ const c2 = CC.prep({ id: 'x', issuer: '', name: '', tiers: [{ prev: 0, cap: 0 }]
 assert.strictEqual(CC.discount(c2, { amt: 10000, cat: 'food', merchant: '김밥집', date: '2026-12-10' }, { prevSpent: 0 }).disc, 0, '국내 결제엔 해외 혜택 없음');
 assert.strictEqual(CC.discount(c2, { amt: 10000, cat: 'food', merchant: 'NYC DELI', date: '2026-12-10', fx: { cur: 'USD', amt: 7 } }, { prevSpent: 0 }).disc, 200);
 console.log('cardinfo 측정 실수 ok');
+// 리터당 60원을 결제 한 번에 60원으로 적은 경우 → 휘발유 1,700원 기준 비율로
+const o3 = clean({ found: true, b: [{ cats: ['trans'], rate: 1, perTxCap: 60, label: '주유 리터당 60원' }, { cats: ['trans'], fixed: 60, label: '주말 주유 리터당 60원' }] });
+assert.deepStrictEqual(o3.b.map((r) => [r.rate, r.perTxCap]), [[0.035, undefined], [0.035, undefined]]);
+console.log('cardinfo 리터당 ok');

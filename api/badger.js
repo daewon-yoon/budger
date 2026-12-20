@@ -207,6 +207,8 @@ async function special(b, anon, res) {
    카드 이름 하나로 혜택·전월 실적·월 한도·이번 달 행사를 구글 검색으로 찾아 cards.js 카탈로그 모양으로 돌려준다.
    같은 카드·같은 달은 Vercel CDN이 한 달 캐시 → 여러 사람이 같은 카드를 써도 검색은 달마다 한 번. 실패는 캐시 안 함.
    신규 발급·가입 유도 행사는 뺀다(이미 가진 사람이 받는 것만). 상한 1번 차감(캐시 적중이면 차감 없음). */
+// 카드 찾기 모델: 12-21 카드 4장 측정에서 혜택표는 3.8 Flash와 같고, 이번 달 카드사 이벤트는 4 Hydrogen이 3장에서 찾음(3.8은 2장). 카드당 약 70원, 달에 한 번
+const CARD_MODEL = process.env.CARD_MODEL || 'gemini-4-hydrogen';
 const OK_EXCL = ['discounted', 'giftcard', 'utility', 'insurance', 'loan', 'tuition', 'aptfee', 'fees'];
 const FIND_SYS = (m) => [
   '너는 한국 카드 혜택을 조사하는 도구야. 기억으로 답하지 말고 반드시 구글 검색을 여러 번 해서 확인한 내용만 적어.',
@@ -235,8 +237,7 @@ const CARDINFO_SYS = (m) => [
 async function geminiSearch(system, prompt, model) {
   const key = process.env.GEMINI_API_KEY; if (!key) return null;
   try {
-    // 카드 찾기만 다른 모델로 시험하려면 CARD_MODEL (없으면 GEMINI_MODEL). 백그라운드로 달마다 한 번이라 속도보다 표 읽기 정확도가 중요
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || CARD_MODEL}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(35000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }],
         generationConfig: { maxOutputTokens: 6000, temperature: 0, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
@@ -264,11 +265,13 @@ function cleanCard(o) {
     const x = { cats: cats.includes('*') ? ['*'] : cats.slice(0, 6), label: txt(r.label, 60) || '혜택' };
     let rate = +r.rate; if (rate > 1 && rate <= 100) rate /= 100;
     const fixed = int(r.fixed, 1e6);
-    if (fixed) { x.rate = 1; x.perTxCap = fixed; } else if (rate > 0 && rate <= 1) x.rate = Math.round(rate * 10000) / 10000; else continue;
+    if (fixed && /리터|ℓ|L당/i.test(String(r.label || ''))) x.rate = Math.round((fixed / 1700) * 1000) / 1000; // 리터당 정액 → 휘발유 1,700원 기준 비율
+    else if (fixed) { x.rate = 1; x.perTxCap = fixed; } else if (rate > 0 && rate <= 1) x.rate = Math.round(rate * 10000) / 10000; else continue;
     const m = merchOf(r.merch); if (m) x.merch = m;
     if (int(r.minPrev)) x.minPrev = int(r.minPrev);
     if (Array.isArray(r.capByTier) && r.capByTier.length) x.capByTier = r.capByTier.slice(0, 5).map((v) => (v === 0 ? 0 : int(v)));
     if (!x.perTxCap && int(r.perTxCap)) x.perTxCap = int(r.perTxCap);
+    if (x.rate === 1 && x.perTxCap && x.perTxCap <= 200 && /리터|ℓ|L당/i.test(x.label)) { x.rate = Math.round((x.perTxCap / 1700) * 1000) / 1000; delete x.perTxCap; }
     if (int(r.minAmt)) x.minAmt = int(r.minAmt);
     if (int(r.maxPerMonth, 100)) x.maxPerMonth = int(r.maxPerMonth, 100);
     if (r.online === true) x.online = true;
@@ -304,13 +307,13 @@ async function cardInfo(req, res) {
   const found = await geminiSearch(FIND_SYS(m), `카드: ${issuer} ${name}\n이번 달: ${m}`, model);
   if (!found?.text) return res.status(200).json({ fallback: 'err', ...(prev ? { ms: Date.now() - t0, model } : {}) });
   const t1 = Date.now();
-  const json = await gemini({ system_prompt: CARDINFO_SYS(m), prompt: `카드: ${issuer} ${name}\n조사 메모:\n${found.text.slice(0, 12000)}`, max_tokens: 6000, temperature: 0, model: model || process.env.CARD_MODEL });
+  const json = await gemini({ system_prompt: CARDINFO_SYS(m), prompt: `카드: ${issuer} ${name}\n조사 메모:\n${found.text.slice(0, 12000)}`, max_tokens: 6000, temperature: 0, model: model || CARD_MODEL });
   const out = json ? { text: json, src: found.src, usage: { ...found.usage, json: LAST_USAGE } } : null;
   if (prev && !out) return res.status(200).json({ fallback: 'err', ms: Date.now() - t0, model });
   const o = out && jsonObj(out.text);
   if (!o) return res.status(200).json({ fallback: 'err' });
   const card = cleanCard(o);
-  if (prev) return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src, ms: Date.now() - t0, msSearch: t1 - t0, model: model || process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash', usage: out.usage, memo: found.text.slice(0, 1500) });
+  if (prev) return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src, ms: Date.now() - t0, msSearch: t1 - t0, model: model || CARD_MODEL, usage: out.usage, memo: found.text.slice(0, 1500) });
   res.setHeader('cache-control', 'public, max-age=0, s-maxage=2592000');
   res.setHeader('cdn-cache-control', 'max-age=2592000');
   return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src });
