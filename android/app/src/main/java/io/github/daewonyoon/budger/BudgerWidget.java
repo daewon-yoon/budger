@@ -187,7 +187,7 @@ public class BudgerWidget extends AppWidgetProvider {
         SpannableStringBuilder cb = new SpannableStringBuilder();
         if (!cs.isEmpty()) { span(cb, "많이  ", 1f, T3); cb.append(String.join(" · ", cs)); }
         v.setTextViewText(R.id.w_cats, cb);
-        v.setViewVisibility(R.id.w_cats, hDp >= 345 && !cs.isEmpty() ? View.VISIBLE : View.GONE);
+        v.setViewVisibility(R.id.w_cats, hDp >= 385 && !cs.isEmpty() ? View.VISIBLE : View.GONE);
 
         // 7. 버튼: 확인할 거가 있으면 해바라기 '확인 N', 없으면 '전체'(찾기)
         int n = pending > 0 ? 0 : st != null && !"ok".equals(st.optString("k")) ? st.optInt("n") : 0;

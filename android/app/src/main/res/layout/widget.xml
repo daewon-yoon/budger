@@ -149,7 +149,7 @@
         android:layout_marginTop="8dp"
         android:ellipsize="end"
         android:fontFeatureSettings="tnum"
-        android:maxLines="2"
+        android:maxLines="1"
         android:text="곧  12/25 넷플릭스 1.7만 · 1/15 연말정산 D-26"
         android:textColor="#a1a1aa"
         android:textSize="11sp" />
