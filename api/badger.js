@@ -159,6 +159,7 @@ module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('vary', 'origin'); }
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method === 'GET' && req.query?.op === 'bench') return require('./_bench')({ model: req.query.model }, res, { take, ROW_P, CAT_SYS }); // 임시 속도 점검
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
