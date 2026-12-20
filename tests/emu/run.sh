@@ -13,5 +13,6 @@ mkdir -p out; mv out_ver.txt out/ 2>/dev/null
 node tests/emu/run.js; echo "exit $?" > out/exit.txt
 # 홈 화면 위젯: 디버그 빌드의 WidgetShot이 실제 위젯 그리기를 예시 숫자로 세 크기에 그림 → out/widget.png
 adb shell am start -W -n $PKG/.WidgetShot && sleep 3 && adb exec-out screencap -p > out/widget.png || true
+adb shell input swipe 300 1500 300 200 400 && sleep 2 && adb exec-out screencap -p > out/widget2.png || true
 adb logcat -d -t 400 | grep -iE "budger|chromium|AndroidRuntime" > out/logcat.txt || true
 exit 0

@@ -31,7 +31,9 @@ public class WidgetShot extends Activity {
         col.setOrientation(LinearLayout.VERTICAL);
         col.setPadding((int) (12 * dp), (int) (28 * dp), (int) (12 * dp), (int) (12 * dp));
         col.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xff3a4656, 0xff1f2a36}));
-        int[][] sizes = {{340, 380}, {340, 180}, {160, 110}};
+        // 화면 폭에 맞춰(에뮬레이터 폭이 좁을 수 있음). 세로로 넘치면 점검이 아래로 밀어 두 번째 캡처
+        int avail = (int) (getResources().getDisplayMetrics().widthPixels / dp) - 24;
+        int[][] sizes = {{Math.min(340, avail), 370}, {Math.min(320, avail), 180}, {160, 110}};
         String[] notes = {"4×4 이상", "4×2~3 (기본)", "2×2"};
         LinearLayout row = null;
         for (int k = 0; k < sizes.length; k++) {
@@ -42,6 +44,9 @@ public class WidgetShot extends Activity {
             col.addView(t);
             col.addView(v, new LinearLayout.LayoutParams((int) (w * dp), (int) (h * dp)));
         }
-        setContentView(col);
+        android.widget.ScrollView sv = new android.widget.ScrollView(this);
+        sv.setBackground(col.getBackground());
+        sv.addView(col);
+        setContentView(sv);
     }
 }
