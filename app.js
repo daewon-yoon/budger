@@ -123,12 +123,13 @@ const DEFAULT_CATS = [
   ['food', '식비', 'out'], ['cafe', '카페', 'out'], ['deliv', '배달', 'out'], ['groc', '장보기', 'out'], ['conv', '편의점', 'out'], ['drink', '술', 'out'],
   ['shop', '쇼핑', 'out'], ['trans', '교통', 'out'], ['home', '주거·공과금', 'out'], ['subs', '통신·구독', 'out'],
   ['health', '병원·약국', 'out', 'private'], ['care', '위생·생리용품', 'out', 'private'], ['beauty', '뷰티', 'out'],
-  ['fun', '문화·여가', 'out'], ['date', '데이트', 'out'], ['club', '모임비', 'out'], ['gift', '경조사·선물', 'out'], ['edu', '교육', 'out'], ['kid', '육아', 'out'],
+  ['fun', '문화·여가', 'out'], ['trip', '여행', 'out'], ['date', '데이트', 'out'], ['club', '모임비', 'out'], ['gift', '경조사·선물', 'out'], ['edu', '교육', 'out'], ['kid', '육아', 'out'],
   ['send', '송금', 'out'], ['loan', '대출 이자', 'out'], ['save', '저축·투자', 'out'], ['work', '회사 돈', 'out'], ['etc', '기타', 'out'],
   ['salary', '월급', 'in'], ['allow', '용돈', 'in'], ['side', '부수입', 'in'], ['refund', '환불', 'in'], ['workin', '회사 돈 받음', 'in'], ['inetc', '기타수입', 'in'],
 ];
 const KEYWORDS = [
   ['club', /회비|모임통장|모임비|동호회|동창회/],
+  ['trip', /여행|항공|AIRLINES?|AIR ?ASIA|대한항공|아시아나|제주항공|진에어|티웨이|에어부산|에어서울|이스타|야놀자|여기어때|에어비앤비|AIRBNB|아고다|AGODA|부킹닷컴|BOOKING\.COM|익스피디아|EXPEDIA|트립닷컴|TRIP\.COM|HOTELS?\.COM|호텔|리조트|펜션|모텔|게스트하우스|면세점|DUTY ?FREE|렌터카|렌트카|하나투어|모두투어|노랑풍선|마이리얼트립|클룩|KLOOK|KKDAY/i],
   // 순서가 중요: 구체적인 브랜드·업종 먼저, 넓은 말(마트·집·식당)은 뒤에
   ['subs', /멤버십|와우|구독|넷플릭스|NETFLIX|유튜브|YOUTUBE|멜론|스포티파이|SPOTIFY|티빙|TVING|웨이브|왓챠|쿠팡플레이|디즈니|밀리의서재|리디셀렉트|APPLE\.COM|애플|ITUNES|구글플레이|GOOGLE|OPENAI|CHATGPT|MICROSOFT|ADOBE|NOTION|SK텔레콤|SKT|\bKT\b|케이티|LG ?U\+|유플러스|엘지유플|브로드밴드|헬로비전|알뜰폰|통신/i],
   ['cafe', /스타벅스|STARBUCKS|커피|COFFEE|카페|CAFE|이디야|메가엠지씨|메가커피|투썸|빽다방|컴포즈|폴바셋|할리스|블루보틀|탐앤탐스|엔제리너스|파스쿠찌|커피빈|공차|쥬씨|스무디|배스킨|베스킨|던킨|크리스피|도넛|설빙|빙수|아이스크림|디저트|베이커리|빵|파리바게뜨|뚜레쥬르|성심당/i],
@@ -230,6 +231,8 @@ function load() {
     S.usFixV = 1; S.usFixN = n;
   }
   // 캡처로 들어온 기록 중 한글 이름이 영문 몇 글자로 깨진 것(예: PIE) → 확인할 거에서 이름 묻기(한 번)
+  // 여행 카테고리 생김(12-20): 내가 고치지 않은 기록 중 여행 가게(항공·숙박·면세점…)는 여행으로(한 번)
+  if ((S.tripV || 0) < 1) { for (const t of S.txs || []) if (!t.deleted && !t.partner && !t.catEdited && ['fun', 'trans', 'etc', 'shop'].includes(t.cat) && SPENDS.has(t.t) && t.merchant && guessCat(t.merchant, t.t) === 'trip') { t.cat = 'trip'; t.updated = Date.now(); } S.tripV = 1; }
   if ((S.nameFixV || 0) < 1) {
     for (const t of S.txs || []) if (!t.deleted && !t.partner && (t.src === 'import' || t.source === 'import') && !t.askName && (t.updated || 0) - (t.created || 0) < 60000 && acc(t.acc)?.kind === 'card' && nameDoubt(t.merchant, 'x')) { t.askName = true; t.nameRaw = t.merchant; t.nameIss = ''; t.status = 'inbox'; }
     S.nameFixV = 1;
@@ -268,7 +271,7 @@ function migrate() {
     if (!r.last) r.last = r.lastYm ? GGBCore.clampDay(r.lastYm, r.day) : today();
   }
   if (!S.settle.mode) Object.assign(S.settle, { mode: 'ratio', incMe: 0, incYou: 0, catRatio: {}, history: [] });
-  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; if (S.cycle?.on && S.me?.sex !== 'f') { if (S.me && S.me.sex === undefined && S.onboarded) S.me.sex = 'f'; else S.cycle.on = false; } S.loans ||= []; S.assets ||= []; S.family ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); for (const [id, name, kind] of [['club', '모임비', 'out'], ['work', '회사 돈', 'out'], ['workin', '회사 돈 받음', 'in']]) if (!S.cats.some((c) => c.id === id)) { const at = S.cats.findIndex((c) => c.id === (kind === 'in' ? 'inetc' : 'etc')); S.cats.splice(at < 0 ? S.cats.length : at, 0, { id, name, kind, color: CAT_COLORS[S.cats.length % CAT_COLORS.length], share: 'full', budget: 0 }); } if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
+  S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; if (S.cycle?.on && S.me?.sex !== 'f') { if (S.me && S.me.sex === undefined && S.onboarded) S.me.sex = 'f'; else S.cycle.on = false; } S.loans ||= []; S.assets ||= []; S.family ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); for (const [id, name, kind] of [['trip', '여행', 'out'], ['club', '모임비', 'out'], ['work', '회사 돈', 'out'], ['workin', '회사 돈 받음', 'in']]) if (!S.cats.some((c) => c.id === id)) { const at = S.cats.findIndex((c) => c.id === (kind === 'in' ? 'inetc' : 'etc')); S.cats.splice(at < 0 ? S.cats.length : at, 0, { id, name, kind, color: CAT_COLORS[S.cats.length % CAT_COLORS.length], share: 'full', budget: 0 }); } if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
 }
 let saveT;
 function save(doSync = true) {
@@ -2252,7 +2255,7 @@ function toTxs(records, accId) {
       // 카드 이름이 없으면 화면의 카드사(하나·삼성·신한…)와 이름이 맞는 내 카드가 하나뿐일 때 그 카드로
       const issAcc = () => { const k = String(x.issuer || '').replace(/카드$/, '').slice(0, 2); if (!k) return null; const L = liveAccs().filter((a) => a.kind === 'card' && (couple() || a.owner !== 'us') && a.name.includes(k)); return L.length === 1 ? L[0].id : null; };
       const ca = !x.card ? issAcc() : cardAcc(x.card, x.issuer, x.cardThumb, x.cardAsk) || issAcc();
-      const ICON_CAT = { '주차·교통': 'trans', '주유': 'trans', '식당': 'food', '카페': 'cafe', '마트': 'groc', '편의점': 'conv', '쇼핑': 'shop', '온라인': 'shop', '여행·숙박': 'fun', '병원': 'health', '배달': 'deliv' };
+      const ICON_CAT = { '주차·교통': 'trans', '주유': 'trans', '식당': 'food', '카페': 'cafe', '마트': 'groc', '편의점': 'conv', '쇼핑': 'shop', '온라인': 'shop', '여행·숙박': 'trip', '병원': 'health', '배달': 'deliv' };
       const issK = String(x.issuer || '').replace(/카드$/, '');
       // 예전에 고쳐 준 깨진 이름이면 그 이름으로, 처음 보는 깨진 이름이면 확인할 거에서 묻기
       const rawK = issK + ':' + String(x.merchant || '').replace(/\s+/g, ''), fixN = S.nameFix?.[rawK] || S.nameFix?.[':' + rawK.split(':').slice(1).join(':')];
