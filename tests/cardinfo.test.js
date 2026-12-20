@@ -1,0 +1,34 @@
+/* 카드 혜택 자동 채우기: 서버 정리(cleanCard)와 카드 이름 → 찾을 이름(cards.query/findByName) */
+const assert = require('assert');
+const clean = require('../api/badger.js')._cleanCard;
+const CC = require('../cards.js');
+// 모델 답을 엄격하게 다듬는다
+const c = clean({ found: true, issuer: '삼성카드', name: 'taptap O', asOf: '2026-12-01', tiers: [{ prev: 700000, cap: 30000 }, { prev: '300000', cap: 20000 }],
+  excludes: ['giftcard', 'evil'], b: [
+    { cats: ['cafe'], merch: '스타벅스|커피(빈)', rate: 50, label: '스타벅스 50%' },
+    { cats: ['food'], fixed: 3000, minAmt: 10000, label: '식당 3천 원' },
+    { cats: ['nope'], rate: 0.1 }, { cats: ['*'], rate: 0 }],
+  events: [{ title: '신규 발급 캐시백', benefit: '10만 원' }, { title: '연말 배달 할인', benefit: '5천 원', until: '2026-12-31', apply: true, url: 'javascript:alert(1)' }] });
+assert.strictEqual(c.found, true);
+assert.deepStrictEqual(c.tiers.map((t) => t.prev), [300000, 700000]);
+assert.deepStrictEqual(c.excludes, ['giftcard']);
+assert.strictEqual(c.b.length, 2);
+assert.strictEqual(c.b[0].rate, 0.5);
+assert.ok(new RegExp(c.b[0].merch).test('커피(빈) 강남점'), '가게 이름의 괄호는 글자 그대로');
+assert.deepStrictEqual([c.b[1].rate, c.b[1].perTxCap, c.b[1].minAmt], [1, 3000, 10000]);
+assert.strictEqual(c.events.length, 1, '신규 발급 행사는 뺌');
+assert.strictEqual(c.events[0].url, '', 'https 아닌 주소는 버림');
+assert.deepStrictEqual(clean({ found: false }), { found: false });
+assert.strictEqual(clean({ found: true, b: [] }).found, false);
+// 정리된 표는 혜택 계산기에 그대로 들어간다
+const card = CC.prep({ id: 'auto_x', issuer: c.issuer, name: c.name, tiers: c.tiers, excludes: c.excludes, b: c.b });
+const d = CC.discount(card, { amt: 20000, cat: 'food', merchant: '김밥집', date: '2026-12-10', time: '12:00' }, { prevSpent: 400000 });
+assert.strictEqual(d.disc, 3000, '정액 할인 3천 원');
+// 카드 이름 → 찾을 이름
+assert.deepStrictEqual(CC.query('신한 Mr.Life'), { issuer: '신한카드', name: 'Mr.Life' });
+assert.deepStrictEqual(CC.query('KB국민 굿데이'), { issuer: 'KB국민카드', name: '굿데이' });
+assert.strictEqual(CC.query('하나카드'), null, '카드사만 있으면 사진 필요');
+assert.strictEqual(CC.query('내 신용카드'), null);
+assert.strictEqual(CC.findByName('신한 Mr.Life'), 'shinhan-mrlife');
+assert.strictEqual(CC.findByName('우리 카드의정석'), null, '비슷하기만 한 상품은 안 고름');
+console.log('cardinfo ok');
