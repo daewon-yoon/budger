@@ -73,6 +73,7 @@ const P = {
   b_link: "<path d=\"M10 14a4 4 0 0 0 5.7 0l2.8-2.8a4 4 0 0 0-5.7-5.7L11.5 6.8M14 10a4 4 0 0 0-5.7 0l-2.8 2.8a4 4 0 0 0 5.7 5.7l1.3-1.3\"/>",
   b_chev: "<path d=\"M7 9.5l5 5 5-5\"/>",
   plus: '<path d="M12 5v14M5 12h14"/>',
+  up: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   us: '<circle cx="9" cy="12" r="6"/><circle cx="15" cy="12" r="6"/>',
   lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -704,6 +705,23 @@ function myCards() {
   const CC = window.GGBCards, ym = ymOf(today()), txs = myTx();
   return liveAccs().filter((a) => a.kind === 'card' && !(couple() && a.owner === 'us')).map((a) => { const card = a.product ? CC.byId(a.product) : a.customCard ? CC.prep({ id: 'custom', issuer: '', name: a.name, mine: true, asOf: today(), ...JSON.parse(JSON.stringify(a.customCard)) }) : null; return { accId: a.id, a, card, ...(card ? CC.month(card, a.id, txs, ym) : {}) }; });
 }
+/* 설명서 대신 읽었어요(G): 6달 안 쓴 카드, 이번 달 놓친 혜택, 내 패턴으로 본 다음 달 조합. 새 카드 권유 없음 */
+function cardManual(cards, withP, miss) {
+  const CC = window.GGBCards, txs = myTx(), d180 = new Date(Date.now() - 180 * 864e5).toISOString().slice(0, 10), ym = ymOf(today());
+  const idle = cards.filter((c) => { const mine = txs.filter((t) => t.acc === c.a.id); return mine.length ? mine.every((t) => t.date < d180) : !!(c.a.added && c.a.added < Date.now() - 180 * 864e5); });
+  let combo = '';
+  if (withP.length > 1) {
+    const by = {}; for (const t of inMonth(txs, ym)) if (t.t === 'spend') by[t.cat] = (by[t.cat] || 0) + t.amt;
+    const rows = Object.entries(by).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k]) => { const b = CC.best(withP, { cat: k, amt: 10000, date: today(), merchant: '' }); return b ? `<p class="cb"><span>${esc(cat(k).name)}</span><i>›</i><b>${esc(b.a.name)}</b></p>` : ''; }).filter(Boolean);
+    if (rows.length) combo = `<div class="rd"><small>내 결제 패턴으로 본 다음 달 조합</small>${rows.join('')}</div>`;
+  }
+  const L = [
+    ...idle.slice(0, 2).map((c) => `<div class="rd"><small>6달 안 쓴 카드</small><b>${esc(c.a.name)}</b><span>연회비가 있는 카드면 정리해도 돼요</span></div>`),
+    miss.sum >= 1000 ? `<div class="rd"><small>이번 달 놓친 혜택</small><b>다른 카드로 냈으면 <span class="num">+${manOf(miss.sum)}</span></b><span>가진 카드 안에서만 계산해요</span></div>` : '',
+    combo,
+  ].filter(Boolean);
+  return L.length ? `<div class="manual"><p class="mh">설명서 대신 읽었어요</p>${L.join('')}</div>` : '';
+}
 function finCards() {
   const CC = window.GGBCards, cs = myCards(), ym = ymOf(today());
   if (!cs.length) return `<h2>내 카드</h2><button class="li card2" data-act="acc-new" style="width:100%">${ic('card')}<span class="t">쓰는 카드 등록<small>상품만 고르면 혜택과 전월 실적을 챙겨요</small></span>${ic('right', 's')}</button>`;
@@ -1076,9 +1094,12 @@ function viewFin() {
     const sub = prev ? (c.toGo ? `다음 구간까지 ${manOf(c.toGo)}` : `실적 채움 · 혜택 ${manOf(c.earned || 0)}`) : `혜택 ${manOf(c.earned || 0)}${prev === null ? ' · 실적은 카드사 확인' : ''}`;
     return `<button class="fx-cd" data-acc="${c.a.id}">${cardArt(c.card)}<span class="n"><b>${esc(c.a.name)}</b><small>${sub}${c.met === false ? ' · 지난달 실적 미달' : ''}</small></span>${ring(pct, done)}</button>`;
   };
-  const cardSec = cards.length ? `<p class="fx-sec">카드 <span>카드로 쓴 돈 ${manOf(cardSpend)}</span></p><div class="fx-cards">${cards.map(cardRow).join('')}
+  const earnedAll = withP.reduce((x, c) => x + (c.earned || 0), 0);
+  const cardSec = cards.length ? `<p class="fx-sec">카드 <span>카드로 쓴 돈 ${manOf(cardSpend)}</span></p>
+    ${cards.length < 2 ? '' : `<div class="wallet"><span class="wcards" aria-hidden="true">${cards.slice(0, 3).map((c, i) => `<i style="--i:${i}"></i>`).join('')}</span><span class="wt"><b>카드 <span class="num">${cards.length}</span>${withP.length ? ` · 받은 혜택 약 <span class="num">${manOf(earnedAll)}</span>` : ''}</b><small>가진 카드 안에서만 계산해요</small></span></div>`}
+    <div class="fx-cards">${cards.map(cardRow).join('')}
     <button class="fx-add" data-act="card-shot">${ic('camera', 's')} 카드 찍어서 추가</button></div>
-    ${miss.sum >= 1000 ? `<p class="small muted" style="margin:8px 4px 0">다른 카드로 냈으면 +${manOf(miss.sum)} 더 받았어요</p>` : ''}` : '';
+    ${cardManual(cards, withP, miss)}` : '';
   // 목표: 막대 위를 걷는 저금통
   const goalSec = goals.length ? `<p class="fx-sec">목표</p>${goals.map((g) => { const r = g.target ? Math.min(1, (g.saved || 0) / g.target) : 0; return `<button class="fx-goal" data-act="goals"><span class="gt"><b>${esc(g.name)}</b><em>${g.target ? `${man(g.saved || 0)} / ${man(g.target)}만` : manOf(g.saved || 0)}</em></span>${g.target ? `<span class="track"><i style="width:${r * 100}%"></i><span class="pig" style="left:${Math.max(4, r * 100)}%"></span></span>` : ''}</button>`; }).join('')}` : '';
   // 빚
@@ -1593,11 +1614,14 @@ function bookList(p) {
   arr.sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
   const T = today(), mo = +UI.ym.slice(5);
+  const mtot = bookSrc().filter((t) => ymOf(t.date) === UI.ym && t.date <= T).reduce((a, t) => a + spendVal(t), 0);
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
   return `<div class="blist-h"><button class="bk" data-act="srch" aria-label="달력으로">${ic('left', 's')}</button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>${S.pullBack ? '' : '<p class="pullback">맨 위에서 한 번 더 당기면 달력으로 돌아가요</p>'}
-    ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : `<div class="mnav"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${UI.ym.slice(0, 4) == T.slice(0, 4) ? '' : UI.ym.slice(0, 4) + '년 '}${mo}월 전체</b><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>`}
-    <div class="tl">${tl}</div><div class="bbar-sp"></div>`;
+    ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : `<div class="lhead"><div class="mnav"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${UI.ym.slice(0, 4) == T.slice(0, 4) ? '' : UI.ym.slice(0, 4) + '년 '}${mo}월 전체</b><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div><p class="lbig num">${mtot ? wonMs(mtot) : '0'}<small>${mtot ? '씀' : '원'}</small></p><i class="grab" aria-hidden="true"></i></div>`}
+    <div class="tl">${tl}</div>
+    <div class="askdock"><input id="askq" type="text" placeholder="버저에게 묻기 · ${mo}월 카페 얼마?" enterkeyhint="send" aria-label="버저에게 묻기"><button data-act="askq" aria-label="묻기">${ic('up', 's')}</button></div>
+    <div class="bbar-sp"></div>`;
 }
 /* 달력: 월요일 시작, 칸에 만 단위 금액, 오늘은 해바라기 테두리, 앞날은 나갈 돈 점선 상자 */
 function bookCal(nx) {
@@ -1636,7 +1660,7 @@ function sheetDay(ds) {
     if (t.memo) subs.push(`<div class="sb"><span>✎ ${esc(t.memo)}</span><em></em></div>`);
     return `<button class="r" data-tx="${esc(t.id)}" ${t.partner ? 'data-partner="1"' : ''}><span>${esc(t.hidden ? '비공개' : t.merchant || cat(t.cat).name)}</span><em class="num">${sign}${won(t.amt).replace('원', '')}</em></button>${subs.join('')}`;
   }).join('');
-  openSheet(`<div class="rcpt"><div class="paper">
+  openSheet(`<div class="rcpt"><div class="slot" aria-hidden="true">${RG ? `<span class="rpk">${RG.badgerSVG('rpeek', { vb: '25 -5 210 210' })}</span>` : ''}<i></i></div><div class="paper">
     <div class="h"><span class="num">${+ds.slice(5, 7)}.${+ds.slice(8)} ${dw}</span><span>BUDGER</span></div>
     <div class="tt num">${tot ? '−' + tot.toLocaleString('ko-KR') : '0'}</div>
     ${rows || `<p class="none">${ds > today() ? '아직 오지 않은 날이에요' : '이날은 기록이 없어요'}</p>`}
@@ -1944,6 +1968,7 @@ function viewTogether() {
   const paid = `<section class="usbig"><p class="cap">${+ym.slice(5)}월 ${esc(usName())} 돈</p><p class="n num">${bigNum(st.total)}</p></section>
     <div class="rcs">${rc('●', '나', st.usMe, mineUs, '아직 없어요')}${rc('○', pName(), st.usYou, yourUs, S.hh ? '아직 없어요' : '연결하면 들어와요')}</div>
     <button class="ann on" data-act="settle-now"><b>정산</b><span>열면 보여요</span>${ic('right', 's')}</button>
+    ${(() => { const L = (S.asks || []).filter((x) => !x.deleted), todo = L.filter((x) => x.from === 'partner' && !x.ans).length, news = L.filter((x) => x.from === 'me' && x.ans && !x.seen).length; return `<button class="ann" data-act="asks"><b>궁금해요</b><span>${todo ? `${esc(pName())}님이 물었어요 <b class="num">${todo}</b>` : news ? `답이 왔어요 <b class="num">${news}</b>` : '서로 물어보기'}</span>${ic('right', 's')}</button>`; })()}
     ${ev ? `<button class="ann" data-ev="${ev.id}"><b class="num">${+ev.on.slice(5, 7)}.${+ev.on.slice(8)}</b>${esc(ev.title)} · 공유 달력${ic('right', 's')}</button>` : ''}
     <button class="ann" data-act="rules"><em class="wide">나만 보기 <b class="num">${nPriv}건</b> · ${esc(usName())} 공유 <b class="num">${nShare}건</b></em><em class="narrow">나만 <b class="num">${nPriv}</b> · ${esc(usName())} <b class="num">${nShare}</b></em><span>공개 범위</span>${ic('right', 's')}</button>`;
   const bal = '';
@@ -3179,7 +3204,7 @@ function closeSheet() {
   if (sheetOnClose) { const f = sheetOnClose; sheetOnClose = null; f(); }
 }
 scrim.addEventListener('click', closeSheet);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'askq' && !e.isComposing) { e.preventDefault(); const v = e.target.value.trim(); if (v) badgerSay(v); } });
 // 손잡이 끌어서 닫기
 {
   const grab = $('#grab'); let y0 = 0, dy = 0, t0 = 0, drag = false;
@@ -3664,6 +3689,7 @@ function outgoing(all) {
   }
   for (const g of S.goals) if (g.updated > since && (!g.author || g.author === S.me.id || g.edited)) items.push({ id: 'goal:' + g.id, kind: 'goal', updated: g.updated, deleted: !!g.deleted, payload: { name: g.name, target: g.target, saved: g.saved, date: g.date } });
   for (const e of S.events || []) if (!e.private && e.updated > since && (!e.author || e.author === S.me.id || e.edited)) items.push({ id: 'ev:' + e.id, kind: 'ev', updated: e.updated, deleted: !!e.deleted, payload: { title: e.title, date: e.date, kind: e.kind, yearly: !!e.yearly, amt: e.amt || 0 } });
+  for (const a of S.asks || []) if (a.updated > since && a.edited) items.push({ id: 'ask:' + a.id, kind: 'ask', updated: a.updated, deleted: !!a.deleted, payload: { q: a.q, from: a.from === 'me' ? S.me.id : 'partner', ans: a.ans || '', at: a.at } });
   for (const h of S.settle.history || []) if (h.updated > since) items.push({ id: 'settle:' + h.id, kind: 'settle', updated: h.updated, deleted: !!h.deleted, payload: { ym: h.ym, amt: h.amt, pays: h.from === S.me.id } });
   const prof = { name: S.me.name, mode: S.me.mode, care: careSignal(), ratio: myRatio() };
   const sig = JSON.stringify(prof);
@@ -3689,6 +3715,11 @@ function applyIncoming(items) {
       const e = (S.events ||= []).find((x) => x.id === id);
       if (!e) { if (!it.deleted) S.events.push({ id, ...it.payload, updated: it.updated, author: it.author }); }
       else if (it.updated > (e.updated || 0)) Object.assign(e, it.payload, { updated: it.updated, deleted: it.deleted, author: it.author, edited: false });
+      n++;
+    } else if (it.kind === 'ask') { // 궁금해요: 묻는 쪽(from = 물은 사람 id)과 답하는 쪽 둘 다 고침
+      const a = (S.asks ||= []).find((x) => x.id === id), from = it.payload?.from === S.me.id ? 'me' : 'partner';
+      if (!a) { if (!it.deleted) S.asks.push({ id, q: it.payload.q, ans: it.payload.ans || '', at: it.payload.at, from, updated: it.updated, edited: false }); }
+      else if (it.updated > (a.updated || 0)) Object.assign(a, { ans: it.payload?.ans ?? a.ans, updated: it.updated, deleted: it.deleted, edited: false, seen: false });
       n++;
     } else if (it.kind === 'goal') {
       const g = S.goals.find((x) => x.id === id);
@@ -3908,6 +3939,22 @@ function sheetBudget() {
     <div class="list">${S.cats.filter((c) => c.kind === 'out').map((c) => `<label class="li"><i class="sw" style="width:10px;height:10px;border-radius:50%;background:${c.color}"></i><span class="t">${esc(c.name)}</span><input class="input" style="width:130px;min-height:40px;text-align:right" inputmode="numeric" data-bcat="${c.id}" value="${c.budget ? c.budget.toLocaleString() : ''}" placeholder="0"></label>`).join('')}</div>
     <div class="sticky-act"><button class="btn primary block" data-act="budget-save">저장</button></div>`);
 }
+/* 궁금해요(우리): 판정 없이 서로 묻고 답하기. 답은 사람이 직접(숫자를 대신 꺼내 보내지 않음) */
+const ASK_PRESET = ['이번 달 얼마 썼어?', '요즘 뭐 샀어?', '카페 자주 가?', '이번 달 아낀 거 있어?'];
+function sheetAsks() {
+  const L = (S.asks || []).filter((x) => !x.deleted).sort((a, b) => b.at - a.at);
+  let ch = false; for (const a of L) if (a.from === 'me' && a.ans && !a.seen) { a.seen = true; ch = true; } if (ch) save(false);
+  const row = (a) => a.from === 'partner'
+    ? `<div class="askr in"><p class="q"><small>${esc(pName())}님</small>${esc(a.q)}</p>${a.ans ? `<p class="a">${esc(a.ans)}</p>` : `<div class="row" style="gap:8px"><input class="input grow" id="ans-${esc(a.id)}" placeholder="답하기" maxlength="80"><button class="btn primary" data-askans="${esc(a.id)}">보내기</button></div>`}</div>`
+    : `<div class="askr"><p class="q"><small>내가 물음</small>${esc(a.q)}</p><p class="a${a.ans ? '' : ' w'}">${a.ans ? esc(a.ans) : '아직 답이 없어요'}</p></div>`;
+  openSheet(`<h3 id="sheetTitle">궁금해요</h3>
+    <p class="muted small" style="margin-top:-4px">${esc(pName())}님 지갑이 궁금할 때. 숫자는 버저가 대신 꺼내지 않고, 답은 직접 해요.</p>
+    <div class="chips">${ASK_PRESET.map((q) => `<button class="chip" data-askq="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div class="row" style="gap:8px;margin:10px 0 14px"><input class="input grow" id="askNew" placeholder="직접 묻기" maxlength="80"><button class="btn primary" data-act="ask-send">묻기</button></div>
+    ${S.hh ? '' : `<p class="small muted">연결하면 ${esc(pName())}님에게 가요.</p>`}
+    ${L.map(row).join('') || '<p class="quiet">아직 주고받은 게 없어요</p>'}`);
+}
+function askSend(q) { q = String(q || '').trim().slice(0, 80); if (!q) return; (S.asks ||= []).push({ id: uid(), q, from: 'me', ans: '', at: Date.now(), updated: Date.now(), edited: true }); save(); toast(S.hh ? `${pName()}님에게 물었어요` : '연결하면 보내요'); sheetAsks(); render(); }
 function sheetSettle() {
   const st = S.settle;
   const catRows = S.cats.filter((c) => c.kind === 'out').map((c) => `<label class="li"><span class="t">${esc(c.name)}</span><input class="input" style="width:90px;min-height:40px;text-align:right" inputmode="numeric" data-catr="${c.id}" value="${st.catRatio?.[c.id] ?? ''}" placeholder="${st.ratio}"><span class="small muted">%</span></label>`).join('');
@@ -4386,6 +4433,8 @@ document.addEventListener('click', async (e) => {
   if (el.id === 'fBiz') { readTx(); F.biz = !F.biz; F._bizTouched = true; drawTxSheetKeepFocus(); return; }
   if (el.id === 'aUs' || el.id === 'aBiz') { el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true'); return; }
   if (d.rule) { const [k, id] = d.rule.split(':'); const o = k === 'acc' ? acc(id) : S.cats.find((c) => c.id === id); o.share = d.v; save(false); el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
+  if (d.askq) { askSend(d.askq); return; }
+  if (d.askans) { const a = (S.asks || []).find((x) => x.id === d.askans), v = ($('#ans-' + d.askans)?.value || '').trim(); if (a && v) { a.ans = v.slice(0, 80); a.updated = Date.now(); a.edited = true; save(); toast('답했어요'); sheetAsks(); render(); } return; }
   if (d.copy) { copy(d.copy); return; }
   if (d.shareurl) { shareText(`${pName()}님, Budger(버저) 가계부에서 같이 써요. 이 링크를 열면 연결돼요.`, d.shareurl); return; }
   if (d.cydel) { S.cycle.starts = S.cycle.starts.filter((s) => s !== d.cydel); save(false); sheetCycle(); render(); return; }
@@ -4472,6 +4521,7 @@ document.addEventListener('click', async (e) => {
     case 'todo': sheetDeck(); break;
     case 'share-ask': sheetShareAsk(); break;
     case 'exp-open': sheetExp(); break;
+    case 'askq': { const v = ($('#askq')?.value || '').trim(); if (v) badgerSay(v); else $('#askq')?.focus(); break; }
     case 'ver-tap': { // 안드로이드 개발자 옵션처럼: 3번째부터 남은 횟수, 7번째에 열림, 열린 뒤엔 바로 실험 칸
       if (S.expUnlocked) { navigator.vibrate?.(10); toast('실험 칸은 이미 열려 있어요'); sheetExp(); break; }
       const n = UI.verTap = (UI.verTap || 0) + 1; clearTimeout(UI.verT); UI.verT = setTimeout(() => { UI.verTap = 0; }, 4000);
@@ -4479,7 +4529,6 @@ document.addEventListener('click', async (e) => {
       if (n >= 7) { UI.verTap = 0; S.expUnlocked = true; save(false); navigator.vibrate?.([20, 60, 30]); render(); toast('실험 칸이 열렸어요'); sheetExp(); }
       else if (n >= 3) toast(`${7 - n}번 더 누르면 실험 칸이 열려요`);
       break; }
-    case 'exp-open': sheetExp(); break;
     case 'exp-toggle': { const B = window.BudgerNative, on = !expState().on; B?.expOn?.(on); S.fenceSig = ''; if (on) shopFencesSync(); else { try { B?.shopFences?.('[]'); } catch {} } save(false); sheetExp(); break; }
     case 'exp-usage': window.BudgerNative?.expAskUsage?.(); break;
     case 'exp-loc': window.BudgerNative?.expAskLoc?.(); setTimeout(sheetExp, 1500); break;
@@ -4544,6 +4593,8 @@ document.addEventListener('click', async (e) => {
       S.me.updated = Date.now(); save(); closeSheet(); render(); break;
     }
     case 'settle-now': sheetSettleNow(); break;
+    case 'asks': sheetAsks(); break;
+    case 'ask-send': askSend($('#askNew')?.value); break;
     case 'seesaw-nums': UI.nums = !UI.nums; render(); break;
     case 'settle-done': {
       const amt = +d.amt, pay = d.dir === 'pay';
