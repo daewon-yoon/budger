@@ -228,6 +228,11 @@ function load() {
     }
     S.usFixV = 1; S.usFixN = n;
   }
+  // 캡처로 들어온 기록 중 한글 이름이 영문 몇 글자로 깨진 것(예: PIE) → 확인할 거에서 이름 묻기(한 번)
+  if ((S.nameFixV || 0) < 1) {
+    for (const t of S.txs || []) if (!t.deleted && !t.partner && (t.src === 'import' || t.source === 'import') && !t.askName && (t.updated || 0) - (t.created || 0) < 60000 && acc(t.acc)?.kind === 'card' && nameDoubt(t.merchant, 'x')) { t.askName = true; t.nameRaw = t.merchant; t.nameIss = ''; t.status = 'inbox'; }
+    S.nameFixV = 1;
+  }
 }
 /* 외화 결제: 원화는 카드 청구 때 정해져서 기준 환율로 '약' 금액. 환율은 하루 한 번 받아 둔다(ECB 기준, 개인 정보 안 보냄) */
 const fxMemo = (fx) => `${fx.cur} ${fx.amt.toLocaleString('en-US', { maximumFractionDigits: 2 })} · ${fx.settled ? '원화 확정' : `약 ${Math.round(fx.rate * 100) / 100}원 기준(청구 때 확정)`}`;
@@ -2222,7 +2227,7 @@ function toTxs(records, accId) {
     const txs = [], diff = [], seen = new Map(), usedH = new Set(); let dup = 0;
     // 캡처에 카드 이름이 있으면 그 이름이 들어간 내 카드 계좌로 (VISA·AMEX·'나무 롯데카드' 등, 끝자리 숫자는 안 씀)
     const cardAcc = (c, iss, thumb, ask) => { if (!c) return null; const k = c.toLowerCase().replace(/\s/g, ''); return [...liveAccs(), ...NEWACC].find((a) => a.kind === 'card' && (couple() || a.owner !== 'us') && a.name.toLowerCase().replace(/\s/g, '').includes(k))?.id || newCardAcc(c, iss, thumb, ask); };
-    for (const x0 of records) { const x = { ...x0, merchant: cleanMerchant(x0.merchant) };
+    for (const x0 of records) { let x = { ...x0, merchant: cleanMerchant(x0.merchant) };
       if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
       // 문자·알림으로 먼저 들어온 해외 결제(기준 환율 '약' 원화)와 같은 외화 금액이면 새로 넣지 않고 '금액 다름'(캡처의 청구 원화로 고치기)
       if (x.fx) { const h = have.find((y) => !y.deleted && !usedH.has(y.id) && y.fx && y.fx.cur === x.fx.cur && Math.abs(y.fx.amt - x.fx.amt) < 0.01 && Math.abs(diffDays(y.date, x.date)) <= 3);
@@ -2239,12 +2244,17 @@ function toTxs(records, accId) {
       const issAcc = () => { const k = String(x.issuer || '').replace(/카드$/, '').slice(0, 2); if (!k) return null; const L = liveAccs().filter((a) => a.kind === 'card' && (couple() || a.owner !== 'us') && a.name.includes(k)); return L.length === 1 ? L[0].id : null; };
       const ca = !x.card ? issAcc() : cardAcc(x.card, x.issuer, x.cardThumb, x.cardAsk) || issAcc();
       const ICON_CAT = { '주차·교통': 'trans', '주유': 'trans', '식당': 'food', '카페': 'cafe', '마트': 'groc', '편의점': 'conv', '쇼핑': 'shop', '온라인': 'shop', '여행·숙박': 'fun', '병원': 'health', '배달': 'deliv' };
-      let cat0 = x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t);
       const issK = String(x.issuer || '').replace(/카드$/, '');
+      // 예전에 고쳐 준 깨진 이름이면 그 이름으로, 처음 보는 깨진 이름이면 확인할 거에서 묻기
+      const rawK = issK + ':' + String(x.merchant || '').replace(/\s+/g, ''), fixN = S.nameFix?.[rawK] || S.nameFix?.[':' + rawK.split(':').slice(1).join(':')];
+      const doubt = !fixN && (x.nameDoubt || nameDoubt(x.merchant, x.issuer));
+      if (fixN) x = { ...x, merchant: fixN };
+      let cat0 = x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t);
       // 이름만으론 '기타'일 때: 카드사 화면의 업종 아이콘(AI가 본 것 → 내 기록으로 배운 아이콘 표 순)
       if (cat0 === 'etc' && x.t === 'spend') cat0 = ICON_CAT[x.icon] || iconCatOf(x.iconSig, issK) || 'etc';
       const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: cat0, acc: ca || accId, to: '', src: 'import', appr: x.appr || '', created: Date.now(), updated: Date.now(), ...(x.fx ? { fx: x.fx } : {}), ...(ca ? { _cardAcc: true } : {}) };
       if (t.t === 'spend' && t.amt >= 5e6) t.askBig = true;
+      if (doubt) { t.askName = true; t.nameRaw = String(x.merchant || ''); t.nameIss = issK; if (x.nameImg) t.nameImg = x.nameImg; }
       if (x.iconSig) { t._icon = { sig: x.iconSig, iss: issK }; if (x.t === 'spend' && GGBCatSure(x.merchant)) iconLearn(x.iconSig, issK, t.cat); } // 큰 결제(사업 결제일 수 있음) → 확인할 거에서 한 번 묻기
       linkCancel(t, [...have, ...txs]);
       if (t.t === 'xfer') t.memo = (t.memo ? t.memo + ' · ' : '') + '카드값·저축(지출 아님)';
@@ -2710,6 +2720,11 @@ function shotErrMsg(e, file) {
 /* 기기 안 글자 인식: 안드로이드 앱이면 폰의 ML Kit(한국어), 아니면 tesseract.js(한국어+영어). 둘 다 무료, 사진은 폰 밖으로 안 나감 */
 const NOCR = {};
 window.__budgerOcr = (id, json) => { const f = NOCR[id]; if (f) { delete NOCR[id]; f(json); } };
+async function ocrCanvas(c) {
+  const id = uid(), b64 = c.toDataURL('image/jpeg', 0.92).split(',')[1];
+  const j = await new Promise((res) => { NOCR[id] = res; try { window.BudgerNative.ocr(id, b64); } catch (e) { res(null); } setTimeout(() => { if (NOCR[id]) { delete NOCR[id]; res(null); } }, 8000); });
+  try { return j ? ((typeof j === 'string' ? JSON.parse(j) : j).lines || []).sort((a, b) => a.y0 - b.y0) : []; } catch { return []; }
+}
 async function nativeOcr(file) {
   if (!window.BudgerNative || typeof window.BudgerNative.ocr !== 'function') return null;
   const bmp = await createImageBitmap(file);
@@ -2754,7 +2769,7 @@ function iconSig(bmp, left, top, w, h) {
 const sigDist = (a, b) => (a && b && a.length === b.length ? Math.sqrt(a.reduce((s2, v, i) => s2 + (v - b[i]) ** 2, 0) / a.length) : 999);
 /* 아이콘 → 분류: 같은 카드사 화면에서 같은 아이콘이었던 내 기록의 분류(가게 이름으로 확실했던 것·내가 고친 것) 표 */
 // 가게 이름 규칙(키워드·내가 고친 분류)으로 확실한 분류인가 = 아이콘을 배워도 되는가
-const GGBCatSure = (m) => { if (!m) return false; const key = m.replace(/\s+/g, ''); return !!S.mmap[key] || KEYWORDS.some(([, re]) => re.test(m)); };
+const GGBCatSure = (m) => { if (!m) return false; const key = m.replace(/\s+/g, ''); return !!(S.mmap || {})[key] || KEYWORDS.some(([, re]) => re.test(m)); };
 function iconCatOf(sig, iss) {
   if (!sig) return ''; let best = null, bd = 15;
   for (const e of S.iconCat || []) { if (e.iss !== iss) continue; const dd = sigDist(e.sig, sig); if (dd < bd) { bd = dd; best = e; } }
@@ -2765,6 +2780,9 @@ function iconLearn(sig, iss, cat) {
   let e = S.iconCat.find((x) => x.iss === iss && sigDist(x.sig, sig) < 10); if (!e) { e = { iss, sig, v: {} }; S.iconCat.push(e); if (S.iconCat.length > 300) S.iconCat.shift(); }
   e.v[cat] = (e.v[cat] || 0) + 1;
 }
+/* 한글 가게 이름이 글자 인식에서 영문 몇 글자로 깨지는 경우(예: 'OO(주)' → 'PIE'): 한국 카드사 화면인데 이름이 라틴 2~5자뿐이고
+   아는 가게·브랜드가 아니면 '의심'. 그 줄 이름 부분을 작게 잘라 두고, 확인할 거에서 캡처 그대로 보여 주며 한 번 묻는다 */
+const nameDoubt = (m, iss) => { const c = String(m || '').replace(/\s|\(.*?\)|[().&'-]/g, ''); return !!iss && /^[A-Z]{2,5}$/.test(c) && !GGBCatSure(m) && !S.nameOk?.[c.toUpperCase()]; };
 async function shotThumbs(file, sp) {
   try {
     const rows = sp.rows.filter((x) => x.y != null); if (!rows.length) return;
@@ -2775,6 +2793,19 @@ async function shotThumbs(file, sp) {
     for (const x of rows) {
       // 왼쪽 업종 아이콘(카드사 화면의 주차·식당·마트… 그림): 서명만 재서 내 기록으로 배운 분류를 짐작에 씀
       { const it = iconSig(bmp, W * 0.02, sx(x.y) - W * 0.03, W * 0.13, W * 0.13); if (it) x.iconSig = it; }
+      if (nameDoubt(x.merchant, sp.issuer)) {
+        try {
+          const t0 = Math.max(0, sx(x.y) - W * 0.035);
+          // 폰 글자 인식으로 그 줄만 크게(2.5배) 다시 읽기: 한글이 나오면 그 이름으로
+          if (window.BudgerNative && typeof window.BudgerNative.ocr === 'function') {
+            const bc = document.createElement('canvas'), sc = 2.5 * Math.min(1, 1080 / W); bc.width = Math.round(W * 0.66 * sc); bc.height = Math.round(W * 0.075 * sc);
+            const bg = bc.getContext('2d'); bg.fillStyle = '#fff'; bg.fillRect(0, 0, bc.width, bc.height); bg.drawImage(bmp, W * 0.14, t0, W * 0.66, W * 0.075, 0, 0, bc.width, bc.height);
+            const ls = await ocrCanvas(bc), hit = ls.map((l) => cleanMerchant(l.text)).find((t) => /[가-힣]{2,}/.test(t));
+            if (hit) { sp.reread = (sp.reread || 0) + 1; x.merchant = hit; }
+          }
+          if (nameDoubt(x.merchant, sp.issuer)) { const nc = document.createElement('canvas'); nc.width = 360; nc.height = 63; nc.getContext('2d').drawImage(bmp, W * 0.14, t0, W * 0.80, W * 0.14, 0, 0, 360, 63); x.nameImg = nc.toDataURL('image/jpeg', 0.6); x.nameDoubt = true; }
+        } catch {}
+      }
       const top = sx(x.y) + W * 0.015, h = W * 0.15, left = W * 0.83, w = W * 0.14;
       if (top + h > bmp.height) continue;
       c.width = 42; c.height = 45; g.drawImage(bmp, left, top, w, h, 0, 0, 42, 45);
@@ -2814,7 +2845,7 @@ async function readShots(files) {
       if (window.__shotDebug) window.__shotDebug({ engine: loc.engine, lines: loc.lines.length, sp, raw: loc.lines });
       const iss = sp.issuer || '';
       if (sp.rows && sp.rows.length) await shotThumbs(files[i], sp);
-      (S.shotLog ||= []).push({ at: Date.now(), eng: loc.engine, lines: loc.lines.length, rows: sp.rows.length, total: sp.screenTotal || 0, sum: sp.sum || 0, complete: !!sp.complete, more: !!sp.more, iss, cards: [...new Set(sp.rows.map((x) => x.card).filter(Boolean))].length }); if (S.shotLog.length > 30) S.shotLog.shift(); // 문제 보내기용 숫자(가게 이름·그림 없음)
+      (S.shotLog ||= []).push({ at: Date.now(), eng: loc.engine, reread: sp.reread || 0, doubt: sp.rows.filter((x) => x.nameDoubt).length, lines: loc.lines.length, rows: sp.rows.length, total: sp.screenTotal || 0, sum: sp.sum || 0, complete: !!sp.complete, more: !!sp.more, iss, cards: [...new Set(sp.rows.map((x) => x.card).filter(Boolean))].length }); if (S.shotLog.length > 30) S.shotLog.shift(); // 문제 보내기용 숫자(가게 이름·그림 없음)
       if (sp.complete && sp.rows.length) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, issuer: iss, _shot: i }))); continue; }
       // 아래가 잘린 화면(더보기·건수 > 읽은 줄)은 AI도 못 보니 부르지 않고 다음 캡처를 부탁한다
       const cut = sp.rows.length && (sp.more || (sp.screenCount && sp.screenCount > sp.rows.length));
@@ -2851,7 +2882,7 @@ function shotRec(x) {
   const disc = x.discount > 0 ? Math.min(x.discount, amt) : 0;
   if (disc >= amt) return null; // 전액 할인 = 낸 돈 없음
   const fx = x.fx && x.fx.amt > 0 ? { cur: x.fx.cur, amt: x.fx.amt, rate: Math.round(((amt) / x.fx.amt) * 1000) / 1000, ...(est ? {} : { settled: true }) } : null;
-  return { date: x.date, time: x.time || '', t: x.t, amt: amt - disc, merchant: x.merchant || '', inst: x.inst || 0, dateGuess: !!x.dateGuess, fx, cardThumb: x.cardThumb || '', cardAsk: !!x.cardAsk, iconSig: x.iconSig || null, icon: x.icon || '', card: String(x.card || '').replace(/\(\s*\*+\d*\s*\)/g, '').replace(/[*|]/g, ' ').replace(/(?<!그림 )\d{2,}/g, '').replace(/\s+/g, ' ').trim().slice(0, 24),
+  return { date: x.date, time: x.time || '', t: x.t, amt: amt - disc, merchant: x.merchant || '', inst: x.inst || 0, dateGuess: !!x.dateGuess, fx, cardThumb: x.cardThumb || '', cardAsk: !!x.cardAsk, nameImg: x.nameImg || '', nameDoubt: !!x.nameDoubt, iconSig: x.iconSig || null, icon: x.icon || '', card: String(x.card || '').replace(/\(\s*\*+\d*\s*\)/g, '').replace(/[*|]/g, ' ').replace(/(?<!그림 )\d{2,}/g, '').replace(/\s+/g, ' ').trim().slice(0, 24),
     memo: [disc ? `할인 ${won(disc)} 뺀 금액` : '', fx ? `${fx.cur} ${fx.amt}${est ? ' · 약(청구 전)' : ''}` : '', x.card ? `카드: ${String(x.card).replace(/\(\s*\*+\d*\s*\)|\d{3,}/g, '').trim()}` : '', x.dateGuess ? '날짜 확인' : ''].filter(Boolean).join(' · ') };
 }
 function shotRecs(sp) {
@@ -3510,6 +3541,7 @@ function saveTx() {
   save(); closeSheet(); render();
   if (fromInbox && $('#sheet')) setTimeout(() => { if (inboxTx().length) sheetInbox(); }, 350);
   const after = (fromInbox || was) ? pingAfter([t]) : '';
+  { const o = S.txs.find((x) => x.id === t.id); if (o && o.nameRaw) { if (t.merchant && t.merchant !== o.nameRaw) { (S.nameFix ||= {})[(o.nameIss || '') + ':' + o.nameRaw.replace(/\s+/g, '')] = t.merchant; for (const y of S.txs) if (y !== o && y.nameRaw === o.nameRaw && y.nameIss === o.nameIss && y.askName) { y.merchant = t.merchant; delete y.askName; delete y.nameImg; y.updated = Date.now(); } } delete o.askName; delete o.nameImg; save(false); } }
   if (t.merchant && couple() && F._usTouched) { S.usmap ||= {}; S.usmap[t.merchant.replace(/\s+/g, '')] = !!t.forUs; save(false); }
   toast(after || (fromInbox ? '확인했어요' : was ? `${won(t.amt)} 기록했어요` : '고쳤어요'));
 }
@@ -3599,6 +3631,7 @@ function deckCard(it) {
   if (it.kind === 'inbox') {
     const t = S.txs.find((x) => x.id === it.id); if (!t) return null;
     const dup = t.askDup || GGBCore.isDuplicate(t, [...myTx(), ...inboxTx()].filter((x) => x.id !== t.id));
+    if (t.askName && !dup) return { amt: t.amt.toLocaleString('ko-KR'), thumb: t.nameImg || '', thumbWide: true, name: t.merchant ? `'${t.merchant}' 맞나요?` : '가게 이름이 뭐예요?', sub: [acc(t.acc)?.name || '', cat(t.cat).name, `${md(t.date)}${t.time ? ' ' + t.time : ''}`, '캡처'].filter(Boolean).join(' · '), why: t.nameImg ? '캡처의 이 줄을 글자 인식이 영문으로 잘못 읽은 것 같아요. 고쳐 주면 다음 캡처부터 알아서 바꿔요' : '한글 가게 이름이 영문으로 잘못 읽힌 것 같아요. 고쳐 주면 다음부터 알아서 바꿔요', yes: '이름 고치기', no: '이대로 맞아요' };
     if (t.askBig && !dup) return { amt: t.amt.toLocaleString('ko-KR'), name: t.merchant || '큰 결제', sub: [acc(t.acc)?.name || '', `${md(t.date)}${t.time ? ' ' + t.time : ''}`, SRC[t.source] || '자동'].filter(Boolean).join(' · '), why: '큰 결제예요. 사업에 쓴 돈이면 사업 경비로 표시해 둘게요(세금 정리에 들어가요)', yes: '사업 결제', no: '내 돈', edit: t.id };
     const why = dup ? '같은 가게·금액 결제가 이미 있어요. 두 번 결제했나요?' : !(t.merchant || '').trim() ? '가게를 못 읽었어요' : t.fx ? `${t.fx.cur} ${t.fx.amt} · 원화는 청구 때 확정` : (t.conf || 1) < 0.8 ? '알림은 왔는데 결제인지 몰라요' : '처음 보는 가게예요';
     return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + t.amt.toLocaleString('ko-KR'), name: t.merchant || TYPE[t.t]?.l || '기록', sub: [acc(t.acc)?.name || '', cat(t.cat).name, `${md(t.date)}${t.time ? ' ' + t.time : ''}`, SRC[t.source] || '자동'].filter(Boolean).join(' · '), why, yes: dup ? '둘 다 맞아요' : '맞아요', no: dup ? '하나는 중복' : '아니에요', edit: t.id };
@@ -3627,7 +3660,7 @@ function deckDraw() {
   const c = deckCard(DK.items[DK.i]), n = DK.items.length; DK.shownAt = Date.now();
   box.innerHTML = `<p class="dk-h"><span>확인할 거</span><b class="num">${DK.i + 1}</b><span class="num">/ ${n}</span></p>
     <div class="dk-stack">${DK.i + 1 < n ? '<div class="dk-back"></div>' : ''}<div class="dk-card" id="dkCard"><span class="stamp y">${esc(c.yes)}</span><span class="stamp n">${esc(c.no)}</span>
-      ${c.thumb ? `<img class="dk-thumb" src="${esc(c.thumb)}" alt="카드 그림">` : ''}${c.amt && c.amt !== '0' ? `<p class="amt num">${esc(c.amt)}</p>` : ''}<p class="nm">${esc(c.name)}</p><p class="sb">${esc(c.sub)}</p>${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}
+      ${c.thumb ? `<img class="dk-thumb${c.thumbWide ? ' wide' : ''}" src="${esc(c.thumb)}" alt="${c.thumbWide ? '캡처의 그 줄' : '카드 그림'}">` : ''}${c.amt && c.amt !== '0' ? `<p class="amt num">${esc(c.amt)}</p>` : ''}<p class="nm">${esc(c.name)}</p><p class="sb">${esc(c.sub)}</p>${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}
       ${c.edit ? `<button class="ed" data-ibedit="${c.edit}">${ic('gear', 's')}고치기</button>` : ''}</div></div>
     <div class="dk-yn"><button data-dk="no">← ${esc(c.no)}</button><button class="y" data-dk="yes">${esc(c.yes)} →</button></div>`;
   deckBind();
@@ -3641,7 +3674,11 @@ function deckAct(yes) {
     else { DK.items.splice(DK.i, 1, ...it.ids.map((id) => ({ kind: 'inbox', id }))); deckDraw(); return; }
   } else if (it.kind === 'inbox') {
     const t = S.txs.find((x) => x.id === it.id);
-    if (t && t.askBig && !(t.askDup || GGBCore.isDuplicate(t, [...myTx(), ...inboxTx()].filter((x) => x.id !== t.id)))) { t.biz = !!yes; delete t.askBig; confirmTx(t); t.updated = Date.now(); save(); render(); }
+    if (t && t.askName && !(t.askDup || GGBCore.isDuplicate(t, [...myTx(), ...inboxTx()].filter((x) => x.id !== t.id)))) {
+      if (yes) { closeSheet(); setTimeout(() => sheetTx(t), 250); return; }
+      const c = String(t.nameRaw || '').replace(/\s|\(.*?\)|[.&'-]/g, '').toUpperCase(); if (c) (S.nameOk ||= {})[c] = 1;
+      delete t.askName; delete t.nameImg; confirmTx(t); t.updated = Date.now(); save(); render();
+    } else if (t && t.askBig && !(t.askDup || GGBCore.isDuplicate(t, [...myTx(), ...inboxTx()].filter((x) => x.id !== t.id)))) { t.biz = !!yes; delete t.askBig; confirmTx(t); t.updated = Date.now(); save(); render(); }
     else if (t) { if (yes) confirmTx(t); else t.status = 'dismissed'; t.updated = Date.now(); save(); render(); } // 카드마다 토스트 안 띄움(카드를 가림). 끝에 몇 장 했는지 한 번
   } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
@@ -4646,7 +4683,7 @@ document.addEventListener('click', async (e) => {
     case 'link': sheetLink(); break;
     case 'link-go': linkGo(); break;
     case 'shot': S.lastIn = 'shot'; save(false); sheetShot(); break;
-    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
+    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
