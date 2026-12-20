@@ -88,11 +88,18 @@
   function cleanName(s) {
     let t = norm(s).replace(/[|]/g, ' ');
     let w = t.split(' ');
-    while (w.length > 1 && (/^[^0-9A-Za-z가-힣(]+$/.test(w[0]) || /^(\d{1,3}|[a-z]{1,2}|[가-힣ㄱ-ㅎㅏ-ㅣ])$/.test(w[0]) || /^[ㄱ-ㅎㅏ-ㅣ]+$/.test(w[0]))) w.shift();
+    while (w.length > 1 && (/^[^0-9A-Za-z가-힣(]+$/.test(w[0]) || /^(\d{1,3}|[a-z]{1,2}|[가-힣ㄱ-ㅎㅏ-ㅣ])$/.test(w[0]) || /^[ㄱ-ㅎㅏ-ㅣ]+$/.test(w[0]) || /^\(?\d\)$/.test(w[0]) || (/^[A-Z]{1,2}$/.test(w[0]) && /^\((주|유|재)\)/.test(w[1] || '')) || (w[0].length <= 2 && !/[가-힣0-9]/.test(w[0]) && (w[0].length === 1 || /[^A-Za-z]/.test(w[0])) && /^[(가-힣]/.test(w[1] || '')))) w.shift();
     while (w.length > 1 && (/^[^0-9A-Za-z가-힣)]+$/.test(w[w.length - 1]) || /^[ㄱ-ㅎㅏ-ㅣ*]{1,3}$/.test(w[w.length - 1]) || /^[ㅁㅠ]$/.test(w[w.length - 1]))) w.pop();
     t = w.join(' ').replace(/^[^0-9A-Za-z가-힣(]+/, '').replace(/[\s\-=.·ㆍ]+$/, '');
     t = t.replace(/\((?:해외|[^)가-힣]{1,6})\)?$/, (x) => (/해외/.test(x) ? x : '')).trim();
     return t.slice(0, 40);
+  }
+  /* 카드 이름(끝자리 숫자는 버림): 'VISA | 9622' → 'VISA', '나무 롯데카드(*812)' → '나무 롯데카드' */
+  function cardOf(t) {
+    const s = norm(t);
+    let m = s.match(/\b(VISA|AMEX|MASTER(?:CARD)?|JCB|UnionPay|UPI)\b\s*[|]?\s*\*?\d{2,4}\b/i); if (m) return m[1].toUpperCase().replace('MASTERCARD', 'MASTER');
+    m = s.match(/^([가-힣A-Za-z ]{2,24}(?:카드|아멕스|프리미엄|체크|플래티넘|클래식)[가-힣A-Za-z ]{0,10})\s*\(\s*\*{1,2}\d{2,4}\s*\)\s*$/); if (m) return m[1].trim();
+    return '';
   }
   /* 줄바꿈된 가게 이름 잇기: 'LABEL'+'S', 'BYTEPLUS.CO'+'M SG' 는 붙이고, 긴 조각은 띄어서 */
   const join = (p) => (p.length <= 2 || /^[A-Za-z]{1,2}\s/.test(p) ? '' : ' ') + p;
@@ -106,9 +113,11 @@
     const issuer = opt.issuer || (ISSUERS.find(([, re]) => re.test(all)) || [''])[0];
     // 조회 기간
     let period = null;
-    { const m = all.match(/(20\d{2})\s?\.\s?(\d{1,2})\s?\.\s?(\d{1,2})\s*~\s*(?:(20\d{2})\s?\.\s?)?(\d{1,2})\s?\.\s?(\d{1,2})/);
+    const top = rows.slice(0, 8).map((r) => r.text).filter((x) => !/심의|준법|감시인/.test(x)).join('\n');
+    { const m = top.match(/(20\d{2})\s?\.\s?(\d{1,2})\s?\.\s?(\d{1,2})\s*~\s*(?:(20\d{2})\s?\.\s?)?(\d{1,2})\s?\.\s?(\d{1,2})/);
       if (m) period = [`${m[1]}-${pad(m[2])}-${pad(m[3])}`, `${m[4] || m[1]}-${pad(m[5])}-${pad(m[6])}`];
-      else { const k = all.match(/\(\s?(\d{1,2})\s?\.\s?(\d{1,2})\s*~\s*(\d{1,2})\s?\.\s?(\d{1,2})\s?\)/); if (k) { const ye = +T.slice(5, 7) < +k[3] ? TY - 1 : TY, ys = +k[1] > +k[3] ? ye - 1 : ye; period = [`${ys}-${pad(k[1])}-${pad(k[2])}`, `${ye}-${pad(k[3])}-${pad(k[4])}`]; } } }
+      else { const k = top.match(/\(\s?(\d{1,2})\s?\.\s?(\d{1,2})\s*~\s*(\d{1,2})\s?\.\s?(\d{1,2})\s?\)/) || top.match(/(?:^|\s)()(\d{1,2})\s?\.\s?(\d{1,2})\s*~\s*(\d{1,2})\s?\.\s?(\d{1,2})(?=\s|$)/m); if (k && k[1] === '') k.splice(1, 1); if (k) { const ye = +T.slice(5, 7) < +k[3] ? TY - 1 : TY, ys = +k[1] > +k[3] ? ye - 1 : ye; period = [`${ys}-${pad(k[1])}-${pad(k[2])}`, `${ye}-${pad(k[3])}-${pad(k[4])}`]; } }
+      if (false) { const k = all.match(/\(\s?(\d{1,2})\s?\.\s?(\d{1,2})\s*~\s*(\d{1,2})\s?\.\s?(\d{1,2})\s?\)/); if (k) { const ye = +T.slice(5, 7) < +k[3] ? TY - 1 : TY, ys = +k[1] > +k[3] ? ye - 1 : ye; period = [`${ys}-${pad(k[1])}-${pad(k[2])}`, `${ye}-${pad(k[3])}-${pad(k[4])}`]; } } }
     const endY = period ? +period[1].slice(0, 4) : TY, endM = period ? +period[1].slice(5, 7) : +T.slice(5, 7);
     const ymd = (y, m, d) => { if (!m || !d || m > 12 || d > 31) return null; const yy = y || (m > endM ? endY - 1 : endY); return `${yy}-${pad(m)}-${pad(d)}`; };
     const rel = (n) => { const x = new Date(T + 'T00:00:00'); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${pad(x.getMonth() + 1)}-${pad(x.getDate())}`; };
@@ -132,11 +141,15 @@
         const fx = fxIn(t); if (fx && !it.fx) it.fx = fx;
         const ins = t.match(/(\d{1,2})\s?개월/); if (ins) it.inst = +ins[1];
         if (/취소/.test(t)) it.canceled = true;
+        { const c = cardOf(t); if (c) it.card = it.card || c; }
         it.metaSeen = true; continue;
       }
       if (mt && !it) continue; // 위쪽 기간·시각 줄
       // 할인 줄
-      { const m = t.match(/할인\s*[-−]?\s*(\d[\d,]*)\s*원/); if (m && it && !/할인\s*금액/.test(t)) { it.discount = num(m[1]); continue; } }
+      { const m = t.match(/할인\s*[-−]?\s*(\d[\d,]*)\s*원?/); if (m && !/할인\s*금액/.test(t) && /^\S{0,3}\s*할인/.test(lead(t))) { if (it) it.discount = num(m[1]); continue; } }
+      if (/^\S{0,3}\s*(포인트\s*적립|적립\s*[+]|여기까지|분할\s*납부|분할납부로)/.test(lead(t))) continue; // 적립·납부 구분선·분할납부 버튼은 거래 아님
+      // 카드 이름 줄: 'VISA | 9622', '나무 롯데카드(*812)', '힐튼 아너스 아멕스 프리미엄(**323)' → 숫자는 버리고 이름만
+      { const c = cardOf(t); if (c && it) { it.card = it.card || c; if (!tailAmt(t)) continue; } }
       const a = tailAmt(t);
       const left = a ? a.left : t;
       if (a && (SUMMARY.test(lead(left).trim()) || /(^|\s)총(\s|$)/.test(left))) continue;
@@ -155,6 +168,9 @@
         if (/취소/.test(left)) it.canceled = true;
         continue;
       }
+      if (it && /^\s*취소\s*$/.test(t)) { it.canceled = true; continue; }
+      // '(USD 55.43)' 처럼 괄호 안 외화만 있는 줄
+      { const f = fxIn(t); if (f && it && !it.fx && letters(t.replace(new RegExp(CUR, 'g'), '')) < 2) { it.fx = { cur: f.cur, amt: Math.abs(f.amt) }; continue; } }
       // 금액 없는 줄
       if (it && !it.metaSeen && letters(t) >= 1 && t.length <= 24 && !/[가-힣]{2,}\s?[가-힣]{2,}/.test(t) && /^[A-Za-z0-9.*&' ]+$/.test(lead(t))) { it.merchant += join(lead(t).trim()); continue; }
     }
@@ -166,13 +182,20 @@
       const older = out.slice(i + 1).find((x) => x.date && !x.dateGuess), newer = out.slice(0, i).reverse().find((x) => x.date);
       out[i].date = !older && period ? period[0] : newer ? newer.date : older ? older.date : T; out[i].dateGuess = true;
     }
-    // 같은 가게·같은 금액의 취소(마이너스) 줄은 원거래와 함께 지움
+    // 0원·USD 0.00 줄 = 카드 확인용 인증(돈 안 나감) → 뺀다
+    for (let i = out.length - 1; i >= 0; i--) { const x = out[i]; if ((x.amt === 0 || x.amt == null) && (!x.fx || !x.fx.amt)) { if (x.amt === 0 || x.fx) out.splice(i, 1); } }
+    // 같은 가게·같은 금액의 취소(마이너스) 줄은 원거래와 함께 지움 (외화만 있는 승인·취소 짝도: 가게 이름 앞 6글자, 하루 안)
     const key = (x) => cleanName(x.merchant).toLowerCase().replace(/[^0-9a-z가-힣]/g, '');
+    const k6 = (x) => { const w = cleanName(x.merchant).toLowerCase().split(/[^a-z가-힣]+/).filter((v) => v.length >= 2 && !/^(주|유|재)$/.test(v)).sort((p, q) => q.length - p.length)[0] || ''; return w.slice(0, 6); };
+    const fxEq = (a, b) => a.cur === b.cur && (a.amt === b.amt || Math.abs(a.amt * 10 - b.amt) < 1e-6 || Math.abs(b.amt * 10 - a.amt) < 1e-6); // 글자 인식이 소수점을 놓친 1.1 ↔ 11
+    const dd = (a, b) => (a && b ? Math.abs(new Date(a) - new Date(b)) / 864e5 : 0);
     for (const x of out) {
       if (x.t !== 'refund' || x.canceled) continue;
       const v = x.amt != null ? x.amt : x.fx?.amt;
-      const o = out.find((y) => y !== x && y.t === 'spend' && !y.canceled && (y.amt != null ? y.amt : y.fx?.amt) === v && key(y) === key(x));
+      const o = out.find((y) => y !== x && y.t === 'spend' && !y.canceled && (y.amt != null ? y.amt : y.fx?.amt) === v && key(y) === key(x))
+        || out.find((y) => y !== x && y.t === 'spend' && !y.canceled && ((x.fx && y.fx && fxEq(x.fx, y.fx)) || (x.amt != null && x.amt === y.amt)) && k6(x) && k6(x) === k6(y) && dd(x.date, y.date) <= 1);
       if (o) { o.canceled = true; x.canceled = true; }
+      else if (x.amt == null) x.canceled = true; // 원화 없는 외화 취소 줄만 남음 = 승인·취소된 확인 결제(청구 없음)
     }
     for (const x of out) { delete x.metaSeen; if (!x.dateGuess) delete x.dateGuess; if (!x.fx) delete x.fx; }
     const live = out.filter((x) => !x.canceled);

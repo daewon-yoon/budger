@@ -20,7 +20,7 @@ const CAT_SYS = [
 ].join('\n');
 const VIS_SYS = [
   '너는 한국 카드·은행 앱 거래내역 캡처, 카드 문자 캡처, 영수증 사진에서 거래를 뽑는 도구야. JSON만 출력해.',
-  '출력: {"rows":[{"date":"YYYY-MM-DD","time":"HH:MM 또는 빈칸","t":"spend|in|refund","amt":원 단위 정수,"merchant":"가게·보낸 사람 이름","inst":일시불이면 0·할부면 개월 수,"discount":할인 원 또는 0,"fx":{"cur":"USD","amt":외화} 또는 null,"slip":"접수|미접수|빈칸","canceled":true|false}],"issuer":"카드사·은행 이름 또는 빈칸","screenTotal":정수 또는 null,"screenCount":정수 또는 null,"more":true|false}',
+  '출력: {"rows":[{"date":"YYYY-MM-DD","time":"HH:MM 또는 빈칸","t":"spend|in|refund","amt":원 단위 정수,"merchant":"가게·보낸 사람 이름","inst":일시불이면 0·할부면 개월 수,"discount":할인 원 또는 0,"fx":{"cur":"USD","amt":외화} 또는 null,"slip":"접수|미접수|빈칸","canceled":true|false,"card":"그 줄의 카드 이름(숫자 빼고) 또는 빈칸"}],"issuer":"카드사·은행 이름 또는 빈칸","screenTotal":정수 또는 null,"screenCount":정수 또는 null,"more":true|false}',
   '카드 이용내역 목록이면 한 줄도 빠뜨리지 말고 위에서 아래 순서대로 모두. 금액은 그 줄의 이용금액(할부도 전체 금액).',
   '외화 줄: 원화 금액이 보이면 amt=원화, fx={"cur":"USD","amt":외화}. 원화가 없으면(미접수 등) amt=null, fx만.',
   '"할인 −6,000"처럼 바로 위 결제에 붙은 할인 줄은 따로 줄로 만들지 말고 그 결제의 discount(양수)로. 전액 할인이면 discount=amt.',
@@ -28,6 +28,10 @@ const VIS_SYS = [
   '취소선이 그어진 줄(승인됐다가 취소된 원거래)은 t를 바꾸지 말고 canceled=true. 별도의 "취소" 줄이 따로 있을 때만 그 줄을 t=refund로.',
   '화면 위·아래의 이용금액 합계는 screenTotal, 건수는 screenCount, "더보기"나 "1/3"처럼 뒤에 화면이 더 있으면 more=true.',
   '연도가 안 보이면 오늘 날짜(today) 기준으로 가장 가까운 과거. 잔액·누적·한도·포인트 금액은 거래가 아니니 rows에서 빼. 취소·승인취소는 t=refund, 금액은 양수.',
+  '0원·USD 0.00처럼 금액이 0인 줄(카드 확인용 인증)은 rows에서 빼.',
+  '같은 가게에서 승인(1.1 USD)과 바로 뒤 취소(-1.1 USD)가 짝으로 있으면 둘 다 그대로 적되 취소 줄은 t=refund.',
+  '"분할납부", "분할납부로 전환", "분할납부 신청" 버튼·링크는 할부가 아니야(inst=0). "여기까지 1월 납부하실 금액" 같은 구분선, "포인트 적립 +691P", 광고·혜택 안내 카드는 거래가 아니니 빼.',
+  '한 화면에 카드가 여러 장 섞여 있으면(VISA·AMEX, "나무 롯데카드(*812)", "힐튼 아너스 아멕스 프리미엄(**323)" 등) 줄마다 card에 카드 이름만(예: "VISA", "AMEX", "나무 롯데카드"). 끝자리 숫자는 절대 넣지 마.',
   '카드번호·끝자리·계좌번호는 적지 마. 거래가 없으면 rows는 [].',
 ].join('\n');
 const DRINK_SYS = [
@@ -188,7 +192,7 @@ async function special(b, anon, res) {
     if (!out) return res.status(200).json({ fallback: 'err' });
     const recs = out.slice(0, 80).filter((x) => /^\d{4}-\d{2}-\d{2}$/.test(x?.date) && (+x.amt > 0 || x.fx)).map((x) => ({
       date: x.date, time: /^\d{1,2}:\d{2}$/.test(x.time) ? x.time : '', t: ['spend', 'in', 'refund'].includes(x.t) ? x.t : 'spend', amt: +x.amt > 0 ? Math.round(+x.amt) : null, merchant: mask(String(x.merchant || '')).slice(0, 40), inst: Math.max(0, Math.min(60, Math.round(+x.inst) || 0)),
-      discount: +x.discount > 0 ? Math.round(+x.discount) : 0, fx: x.fx && typeof x.fx === 'object' && +x.fx.amt ? { cur: String(x.fx.cur || '').slice(0, 3), amt: +x.fx.amt } : null, slip: ['접수', '미접수'].includes(x.slip) ? x.slip : '', canceled: x.canceled === true,
+      discount: +x.discount > 0 ? Math.round(+x.discount) : 0, fx: x.fx && typeof x.fx === 'object' && +x.fx.amt ? { cur: String(x.fx.cur || '').slice(0, 3), amt: +x.fx.amt } : null, slip: ['접수', '미접수'].includes(x.slip) ? x.slip : '', canceled: x.canceled === true, card: String(x.card || '').replace(/\d/g, '').replace(/[*()]/g, '').trim().slice(0, 24),
     }));
     const num = (v) => (Number.isFinite(+v) && +v > 0 ? Math.round(+v) : null); // 카드 끝자리는 받지도 돌려주지도 않는다
     return res.status(200).json({ records: recs, issuer: o && typeof o.issuer === 'string' ? o.issuer.slice(0, 20) : '', screenTotal: num(o?.screenTotal), screenCount: num(o?.screenCount), more: !!o?.more, usage: LAST_USAGE });
