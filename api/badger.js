@@ -64,7 +64,7 @@ async function gemini(body) {
   const parts = [{ text: body.prompt }];
   for (const u of body.image_urls || []) { const m = String(u).match(/^data:(image\/[a-z]+);base64,(.+)$/); if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } }); }
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${body.model && /^gemini-/.test(body.model) ? body.model : process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: body.system_prompt }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: body.max_tokens, temperature: body.temperature, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
     });
@@ -208,8 +208,14 @@ async function special(b, anon, res) {
    같은 카드·같은 달은 Vercel CDN이 한 달 캐시 → 여러 사람이 같은 카드를 써도 검색은 달마다 한 번. 실패는 캐시 안 함.
    신규 발급·가입 유도 행사는 뺀다(이미 가진 사람이 받는 것만). 상한 1번 차감(캐시 적중이면 차감 없음). */
 const OK_EXCL = ['discounted', 'giftcard', 'utility', 'insurance', 'loan', 'tuition', 'aptfee', 'fees'];
+const FIND_SYS = (m) => [
+  '너는 한국 카드 혜택을 조사하는 도구야. 기억으로 답하지 말고 반드시 구글 검색을 여러 번 해서 확인한 내용만 적어.',
+  '찾을 곳(이 순서로): 카드사 공식 상품 페이지, 상품설명서·약관(PDF), 카드고릴라. 이벤트는 카드사 이벤트 페이지.',
+  `적을 것: 1) 전월 실적 구간과 구간별 통합 월 할인 한도 2) 혜택마다 업종·가맹점·할인율(정액이면 금액)·1회 한도·월 횟수·시간대·요일·최소 결제 3) 실적 제외 항목 4) ${m}에 진행 중이고 이 카드를 이미 가진 사람이 받을 수 있는 이벤트(이름, 받는 것, 기간, 응모 필요 여부, 주소). 신규 발급 이벤트는 빼.`,
+  '항목마다 출처 주소를 붙이고, 찾지 못한 값은 "못 찾음"이라고 적어. 표 말고 줄글·목록으로.',
+].join('\n');
 const CARDINFO_SYS = (m) => [
-  '너는 한국 신용·체크카드 혜택을 찾아 정리하는 도구야. 반드시 구글 검색을 써서 카드사 공식 상품 페이지(가장 먼저), 카드고릴라, 카드사 이벤트 페이지를 확인해.',
+  '너는 조사 메모를 받아 한국 신용·체크카드 혜택표 JSON으로 옮기는 도구야. 메모에 있는 내용만 옮기고, 메모에 없는 건 null.',
   `할 일 1) 이 카드의 지금 혜택: 전월 실적 구간, 구간별 통합 월 할인 한도, 혜택마다 업종·가맹점·할인율·조건. 2) ${m}에 진행 중인 카드사 이벤트 중 이 카드를 이미 가진 사람이 받을 수 있는 것(이 카드 전용 또는 그 카드사 카드 전체 대상).`,
   'JSON 하나만 답해. 코드 블록 표시 없이.',
   '{"found":true|false,"issuer":"카드사(예: 신한카드)","name":"정식 상품 이름","kind":"credit|check","asOf":"정보 기준일 YYYY-MM-DD",',
@@ -228,7 +234,7 @@ async function geminiSearch(system, prompt, model) {
   try {
     // 카드 찾기만 다른 모델로 시험하려면 CARD_MODEL (없으면 GEMINI_MODEL). 백그라운드로 달마다 한 번이라 속도보다 표 읽기 정확도가 중요
     const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
-      method: 'POST', signal: AbortSignal.timeout(50000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      method: 'POST', signal: AbortSignal.timeout(35000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }],
         generationConfig: { maxOutputTokens: 6000, temperature: 0, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
     });
@@ -289,12 +295,16 @@ async function cardInfo(req, res) {
   const g = await take(anon).catch(() => 'total');
   if (g !== 'ok') return res.status(200).json({ fallback: 'cap', scope: g === 'user' ? 'user' : 'total' });
   const t0 = Date.now();
-  const out = await geminiSearch(CARDINFO_SYS(m), `카드: ${issuer} ${name}\n이번 달: ${m}`, model);
+  const found = await geminiSearch(FIND_SYS(m), `카드: ${issuer} ${name}\n이번 달: ${m}`, model);
+  if (!found?.text) return res.status(200).json({ fallback: 'err', ...(prev ? { ms: Date.now() - t0, model } : {}) });
+  const t1 = Date.now();
+  const json = await gemini({ system_prompt: CARDINFO_SYS(m), prompt: `카드: ${issuer} ${name}\n조사 메모:\n${found.text.slice(0, 12000)}`, max_tokens: 6000, temperature: 0, model: model || process.env.CARD_MODEL });
+  const out = json ? { text: json, src: found.src, usage: { ...found.usage, json: LAST_USAGE } } : null;
   if (prev && !out) return res.status(200).json({ fallback: 'err', ms: Date.now() - t0, model });
   const o = out && jsonObj(out.text);
   if (!o) return res.status(200).json({ fallback: 'err' });
   const card = cleanCard(o);
-  if (prev) return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src, ms: Date.now() - t0, model: model || process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash', usage: out.usage, raw: card.found ? undefined : String(out.text).slice(0, 400) });
+  if (prev) return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src, ms: Date.now() - t0, msSearch: t1 - t0, model: model || process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash', usage: out.usage, memo: found.text.slice(0, 1500) });
   res.setHeader('cache-control', 'public, max-age=0, s-maxage=2592000');
   res.setHeader('cdn-cache-control', 'max-age=2592000');
   return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src });
