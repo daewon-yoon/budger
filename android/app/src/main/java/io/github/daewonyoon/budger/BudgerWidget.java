@@ -134,7 +134,7 @@ public class BudgerWidget extends AppWidgetProvider {
         badge(c, v, pending, d.optInt("todo"));
 
         // 높이에 맞춰 넣을 칸: 머리+답 다음, 표 1줄 → 분류 → 빨리 적기 → 표 2줄 순
-        int left = hDp - 24 - 18 - 48;
+        int left = hDp - 24 - 20 - 56; // 여백·머리·답의 실제 높이(에뮬레이터 캡처로 맞춤)
         JSONArray pay = d.optJSONArray("pay");
         boolean cards = d.optBoolean("hasCards") && pay != null && pay.length() > 0;
 
@@ -161,7 +161,9 @@ public class BudgerWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.w_hwhy, why.isEmpty() ? hero.optString("l") + "에선 이 카드가 가장 나아요" : why);
             long s = hero.optLong("s");
             v.setTextViewText(R.id.w_hsave, s > 0 ? "−" + won(s) : "");
-            v.setViewVisibility(R.id.w_hsave, s > 0 ? View.VISIBLE : View.GONE);
+            v.setViewVisibility(R.id.w_hsave, s > 0 && wDp >= 220 ? View.VISIBLE : View.GONE); // 좁으면 카드 이름이 먼저
+            v.setTextViewTextSize(R.id.w_hname, android.util.TypedValue.COMPLEX_UNIT_SP, wDp >= 220 ? 22 : 17);
+            if (wDp < 220) v.setTextViewText(R.id.w_ctx, hero.optString("l") + (s > 0 ? " · −" + won(s) : ""));
             open(c, v, R.id.w_hero, "pay." + hero.optString("p"), 42);
         } else {
             v.setTextViewText(R.id.w_ctx, "뭘로 결제?");
