@@ -803,14 +803,15 @@ function finTax(e) {
   const BZ = window.GGBBiz, on = !!S.biz?.on;
   const seg = `<div class="seg" role="group" aria-label="세금 종류" style="margin-bottom:10px"><button data-act="tax-emp" aria-pressed="${!on}">직장인</button><button data-act="tax-biz" aria-pressed="${on}">개인사업자</button></div>`;
   const sr = !on ? stlResult() : null, sOpen = STL_Q.filter((x) => !stlAnswered(x.k)).length;
-  if (!on) return `<h2>세금</h2>${seg}<div class="list"><button class="li" data-act="stl-open">${ic('receipt')}<span class="t">연말정산 미리보기<small>${sr ? `${sr.total >= 0 ? '돌려받을 돈' : '더 낼 돈'} ${sr.total >= 0 ? '' : '−'}${manOf(Math.abs(sr.total))} 예상${sOpen ? ` · 짐작 ${sOpen}개` : ''}` : '몇 가지만 알려 주면 계산해요'}</small></span>${ic('right', 's')}</button><button class="li" data-say="연말정산 얼마나 받을까?">${ic('target')}<span class="t">카드 공제 문턱<small>${e ? (e.over ? `넘었어요 · 예상 공제 ${wonK(e.deduction)}` : `${wonK(e.toGo)} 남았어요`) : '총급여를 알려 주면 계산해요'}</small></span>${ic('right', 's')}</button></div>`;
+  if (!on) return `<h2>세금</h2>${seg}<div class="list"><button class="li" data-act="stl-open">${ic('receipt')}<span class="t">연말정산 미리보기<small>${sr ? `${sr.total >= 0 ? '돌려받을 돈' : '더 낼 돈'} ${manOf(Math.abs(sr.total))} 예상${sr.may && sr.may.total > 0 ? ` · 5월 +${manOf(sr.may.total)}` : ''}${sOpen ? ` · 짐작 ${sOpen}개` : ''}` : '몇 가지만 알려 주면 계산해요'}</small></span>${ic('right', 's')}</button><button class="li" data-say="연말정산 얼마나 받을까?">${ic('target')}<span class="t">카드 공제 문턱<small>${e ? (e.over ? `넘었어요 · 예상 공제 ${wonK(e.deduction)}` : `${wonK(e.toGo)} 남았어요`) : '총급여를 알려 주면 계산해요'}</small></span>${ic('right', 's')}</button></div>`;
   const x = BZ.estimate(bizTx(), S.biz, today()), nx = BZ.schedule(S.biz, today())[0];
   const none = !x.ySales && !x.yCost;
   return `<h2>세금 <small><button class="btn ghost" data-act="biz-set">${S.biz.type === 'simple' ? '간이과세' : '일반과세'}</button></small></h2>${seg}
     ${nx ? `<p class="line" style="margin:0 2px 10px">다음 신고 <b>${md(nx.on)}</b> · D-${diffDays(today(), nx.on)} · ${esc(nx.t)}</p>` : ''}
     ${none ? `<p class="quiet">사업용 카드·통장을 지정하거나, 기록할 때 '사업 경비·매출'을 켜면 여기서 세금을 미리 봐요.</p>` : `<div class="list">
       <div class="li"><span class="t">부가세 ${esc(x.period.label)} 예상 <b class="num" style="float:right">${x.vat < 0 ? '환급 ' + wonK(-x.vat) : wonK(x.vat)}</b><small>매출 ${wonK(x.sales)} · 과세 경비 ${wonK(x.costVat)} · ${md(x.period.due)}까지${x.type === 'simple' && x.vat === 0 && x.sales < 48e6 ? ' · 연 매출 4,800만 원 미만이면 납부 면제' : ''}</small></span></div>
-      <div class="li"><span class="t">종합소득세 ${x.year}년 예상 <b class="num" style="float:right">${wonK(x.totalIncomeTax)}</b><small>매출 ${wonK(x.ySales)} − 경비 ${wonK(x.yCost)} → 소득 약 ${wonK(x.profit)} · 지방소득세 포함 · 다른 공제 전</small></span></div></div>`}
+      <div class="li"><span class="t">종합소득세 ${x.year}년 예상 <b class="num" style="float:right">${wonK(x.totalIncomeTax)}</b><small>매출 ${wonK(x.ySales)} − 경비 ${wonK(x.yCost)} → 소득 약 ${wonK(x.profit)} · 지방소득세 포함 · 다른 공제 전${S.tax?.gross ? ' · 사업소득만 따로 본 값, 직장 소득과 합친 건 아래' : ''}</small></span></div></div>`}
+    <div class="list" style="margin-top:8px"><button class="li" data-act="stl-open">${ic('receipt')}<span class="t">직장도 다녀요 · 연말정산 + 5월 합산<small>${(() => { const r2 = stlResult(); return r2 ? `연말정산 ${r2.total >= 0 ? '+' : '−'}${manOf(Math.abs(r2.total))}${r2.may ? ` · 5월 ${r2.may.total > 0 ? '+' : '−'}${manOf(Math.abs(r2.may.total))}` : ''}` : '총급여를 넣으면 둘 다 합쳐 계산해요'; })()}</small></span>${ic('right', 's')}</button></div>
     ${(() => { const P = GGBBiz.proofList(myTx(), acc, bizR(), today().slice(0, 4)); return P.sum ? `<div class="list" style="margin-top:8px"><button class="li" data-act="proof">${ic('receipt')}<span class="t">증빙 모으기<small>${P.need.length ? `증빙 빠진 사업 경비 ${P.need.length}건` : `사업 경비 ${manOf(P.sum)} · 빠진 증빙 없음`}</small></span>${ic('right', 's')}</button><button class="li" data-act="regno">${ic('card')}<span class="t">지출증빙 받기<small>계산대에서 사업자번호 보여 주기</small></span>${ic('right', 's')}</button></div>` : ''; })()}
     <div class="list" style="margin-top:8px"><button class="li" data-act="biz-set">${ic('card')}<span class="t">사업용 카드·통장, 과세 유형<small>${liveAccs().filter((a) => a.biz).map((a) => esc(a.name)).join(', ') || '아직 지정 안 함'}</small></span>${ic('right', 's')}</button></div>
     <p class="small muted" style="margin:8px 2px 0">${esc(BZ.DISCLAIMER)}</p>`;
@@ -887,6 +888,8 @@ const STL_Q = [
   { k: 'sub', lab: '주택청약 납입', q: '올해 주택청약에 넣은 돈은요?', hint: '총급여 7,000만 원 이하 무주택 세대주면 300만 원까지 40% 소득공제예요.', type: 'won', ph: '예: 300만' },
   { k: 'insurance', lab: '보장성 보험료', q: '보장성 보험료(실손·종신 등)는 올해 얼마 냈어요?', hint: '100만 원까지 12% 세액공제예요.', type: 'won', ph: '예: 100만' },
   { k: 'pension', lab: '연금계좌 납입', q: '연금계좌(연금저축·퇴직연금 개인 납입)에 올해 낸 돈은요?', hint: '이미 낸 돈만 넣어요. 900만 원까지 12~15% 세액공제예요.', type: 'won', ph: '없으면 0' },
+  { k: 'bizProfit', lab: '사업소득(매출 − 경비)', q: '직장 말고 사업소득도 있어요? 올해 매출에서 경비를 뺀 금액은요?', hint: '프리랜서(3.3%)·부업·개인사업 소득이에요. 있으면 2월 연말정산과 따로 5월 종합소득세에서 합쳐 다시 계산해요.', type: 'won', ph: '예: 1200만', skip: '없어요' },
+  { k: 'prepaid', lab: '사업소득에서 미리 낸 세금', q: '사업소득에서 미리 낸 소득세는요?', hint: '11월 중간예납 고지액, 프리랜서면 떼인 3.3% 중 3%(소득세분)를 더해요.', type: 'won', ph: '없으면 0', when: () => stlBiz() > 0 },
   { k: 'donation', lab: '기부금', q: '올해 기부금은요?', hint: '종교단체·공익단체 기부금, 고향사랑기부금 등이에요.', type: 'won', ph: '없으면 0' },
 ];
 function stlLedger() {
@@ -894,14 +897,16 @@ function stlLedger() {
   const sum = (f) => L.filter(f).reduce((a, t) => a + t.amt, 0);
   return { medical: sum((t) => t.cat === 'health'), edu: sum((t) => t.cat === 'edu' && !/학원|과외|학습지/.test(t.merchant || '')), rent: sum((t) => t.cat === 'home' && /월세|임대료/.test((t.merchant || '') + (t.memo || ''))) };
 }
+function stlBizLedger() { if (!window.GGBBiz) return 0; const B = bizTx(); if (!B.some((t) => t.biz)) return 0; return GGBBiz.estimate(B, S.biz || { type: 'general' }, today()).profit; }
+function stlBiz() { return (S.tax.ans || {}).bizProfit ? +S.tax.bizProfit || 0 : stlBizLedger(); }
 function stlWedding() { const y = today().slice(0, 4); if (S.tax.wedding != null) return !!S.tax.wedding; return (S.events || []).some((e) => !e.deleted && e.kind === 'wedding' && (e.date || '').slice(0, 4) === y && +y >= 2024 && +y <= 2026); }
 function stlInput() {
   const T = S.tax, led = stlLedger(), e = taxEst(), has = (k) => T[k] != null && T[k] !== '';
   return { gross: T.gross || 0, withheld: has('withheld') ? T.withheld : null, spouse: !!T.spouse, deps: +T.deps || 0, kids: +T.children || 0, cardDed: e ? e.deduction : 0,
     rent: has('rent') ? T.rent : led.rent, sub: +T.sub || 0, insurance: +T.insurance || 0, pension: +T.pension || 0, donation: +T.donation || 0,
-    medical: T.medical != null ? T.medical : led.medical, edu: T.edu != null ? T.edu : led.edu, wedding: stlWedding() };
+    medical: T.medical != null ? T.medical : led.medical, edu: T.edu != null ? T.edu : led.edu, wedding: stlWedding(), bizProfit: stlBiz(), prepaid: +T.prepaid || 0 };
 }
-const stlAnswered = (k) => (S.tax.ans || {})[k] || (k === 'gross' && S.tax.gross > 0);
+const stlAnswered = (k) => (S.tax.ans || {})[k] || (k === 'gross' && S.tax.gross > 0) || (k === 'bizProfit' && stlBizLedger() > 0) || (STL_Q.find((x) => x.k === k)?.when && !STL_Q.find((x) => x.k === k).when());
 function stlNext() { return (UI.stlK && STL_Q.find((x) => x.k === UI.stlK)) || STL_Q.find((x) => !stlAnswered(x.k)); }
 function stlResult() { if (!S.tax.gross || GGBTax.RULES.year !== +today().slice(0, 4)) return null; return GGBTax.settle(stlInput()); }
 function stlBig(r) { return r.total >= 0 ? `+${manOf(r.total)}` : `−${manOf(-r.total)}`; }
@@ -915,7 +920,7 @@ function sheetYearEnd() {
     const inp = x.type === 'yn' ? `<div class="row" style="gap:8px"><button class="btn grow" data-act="stl-ans" data-k="${x.k}" data-v="1">있어요</button><button class="btn grow" data-act="stl-ans" data-k="${x.k}" data-v="0">없어요</button></div>`
       : x.type === 'num' ? `<div class="row" style="gap:8px">${[0, 1, 2, 3].map((n) => `<button class="btn grow" data-act="stl-ans" data-k="${x.k}" data-v="${n}">${n}${n === 3 ? '+' : ''}명</button>`).join('')}</div>`
       : `<div class="row" style="gap:8px"><input class="input grow" id="stlIn" inputmode="numeric" placeholder="${esc(cur ? wonShort(cur) + '원' : x.ph || '')}" aria-label="${esc(x.q)}" autofocus onkeydown="if(event.key==='Enter'){event.preventDefault();this.nextElementSibling.click()}"><button class="btn primary" data-act="stl-ans" data-k="${x.k}">넣기</button></div>`;
-    return `<div class="stl-q"><p class="stl-qq">${esc(x.q)}</p><p class="small muted">${esc(x.hint)}</p>${inp}${x.must ? '' : `<button class="linkrow" data-act="stl-skip" data-k="${x.k}">${x.k === 'withheld' ? '모르겠어요 · 짐작으로' : '없어요 · 건너뛰기'}</button>`}</div>`;
+    return `<div class="stl-q"><p class="stl-qq">${esc(x.q)}</p><p class="small muted">${esc(x.hint)}</p>${inp}${x.must ? '' : `<button class="linkrow" data-act="stl-skip" data-k="${x.k}">${x.k === 'withheld' ? '모르겠어요 · 짐작으로' : x.skip || '없어요 · 건너뛰기'}</button>`}</div>`;
   };
   if (!r) { openSheet(`<h3 id="sheetTitle">연말정산 미리보기</h3><p class="muted">몇 가지만 알려 주면 올해 돌려받을지 더 낼지 계산해요. 숫자는 이 폰에만 저장돼요.</p>${qCard(STL_Q[0])}`); return; }
   const c = r.credits, w = (n) => won(n);
@@ -932,17 +937,21 @@ function sheetYearEnd() {
   openSheet(`<h3 id="sheetTitle">연말정산 미리보기 <small class="muted">${y}년 귀속</small></h3>
     <div class="stl-hero"><p class="small muted">${r.total >= 0 ? '돌려받을 돈 예상' : '더 낼 돈 예상'}</p><p class="stl-big num">${stlBig(r)}<small>원</small></p>
       <p class="small">${open ? `짐작이 ${open}개 섞여 있어요. 채울수록 정확해져요.` : '알려 준 정보로 계산했어요.'}${r.guessW ? ' 기납부 세액은 짐작이라 차이가 커요.' : ''}</p></div>
+    ${r.may ? `<div class="stl-q"><p class="small muted">5월 종합소득세 · 사업소득 ${manOf(r.may.bizProfit)} 합산</p><p class="stl-big num" style="font-size:30px">${r.may.total > 0 ? '+' + manOf(r.may.total) : r.may.total < 0 ? '−' + manOf(-r.may.total) : '0'}<small>원</small></p>
+      <p class="small">${r.may.total > 0 ? '연말정산과 별개로 5월에 더 낼 돈 예상이에요. 미리 떼어 두면 편해요.' : '5월에 사업소득을 합쳐도 더 낼 게 없을 것 같아요.'}</p>
+      <div class="stl-rows" style="margin-top:8px">${[['근로소득금액 + 사업소득', won(r.may.income)], ['= 과세표준', won(r.may.base)], [`산출세액 (세율 ${Math.round(r.may.rate * 100)}% 구간)`, won(r.may.calc)], ['= 결정세액', won(r.may.decided)], ['− 연말정산에서 정한 세액', won(r.may.yearEnd)], ...(r.may.prepaid ? [['− 미리 낸 세금', won(r.may.prepaid)]] : []), ['+ 지방소득세 10%', won(r.may.local)]].map(([k, v]) => `<p class="${k.startsWith('=') ? 'eq' : ''}"><span>${esc(k)}</span><b class="num">${v}</b></p>`).join('')}</div>
+      <p class="small muted" style="margin-top:6px">근로소득세액공제는 세금 중 근로소득 몫에만 적용돼요. 사업 쪽 국민연금·건강보험(지역)과 사업 관련 공제는 빠진 추정이에요.</p></div>` : ''}
     ${nx ? qCard(nx) : ''}
     <h2>이렇게 계산했어요</h2><div class="stl-rows">${rows.map(([k, v]) => `<p class="${k.startsWith('=') ? 'eq' : ''}"><span>${esc(k)}</span><b class="num">${v}</b></p>`).join('')}</div>
     <p class="small muted">장부에서 가져옴: 병원·약국 ${manOf(led.medical)}${led.edu ? ` · 교육 ${manOf(led.edu)}` : ''}. 의료비는 총급여의 3%(${manOf(r.gross * 0.03)})를 넘은 몫부터 15%예요.</p>
     <h2>소득세 세율표 <small class="muted">2026년</small></h2>
     <table class="brk"><thead><tr><th>과세표준</th><th>세율</th><th>누진공제</th></tr></thead><tbody>${brk.map((b, i) => `<tr${i === r.bracket ? ' class="me"' : ''}><td>${b.from ? eok(b.from) + ' 초과' : ''}${b.to ? ` ~ ${eok(b.to)}` : ''}</td><td class="num">${Math.round(b.rate * 100)}%</td><td class="num">${b.minus ? manOf(b.minus) : '-'}</td></tr>`).join('')}</tbody></table>
     <p class="small muted">내 과세표준 ${manOf(r.base)}은 색칠한 줄이에요. 세액 = 과세표준 × 세율 − 누진공제.</p>
-    <h2>내 정보</h2><div class="list">${STL_Q.map((x) => `<button class="li" data-act="stl-edit" data-k="${x.k}"><span class="t">${esc(x.lab)}<small>${stlAnswered(x.k) ? esc(stlShow(x)) : '짐작 중 · 눌러서 채우기'}</small></span>${ic('right', 's')}</button>`).join('')}</div>
+    <h2>내 정보</h2><div class="list">${STL_Q.filter((x) => !x.when || x.when()).map((x) => `<button class="li" data-act="stl-edit" data-k="${x.k}"><span class="t">${esc(x.lab)}<small>${stlAnswered(x.k) ? esc(stlShow(x)) : '짐작 중 · 눌러서 채우기'}</small></span>${ic('right', 's')}</button>`).join('')}</div>
     <p class="disc">${esc(R.disclaimer)} 근로소득만 있는 경우를 가정했어요.</p>`);
 }
 const eok = (n) => (n >= 1e8 ? `${+(n / 1e8).toFixed(1)}억` : `${man(n)}만`);
-function stlShow(x) { const v = S.tax[x.k]; if (x.type === 'yn') return v ? '있어요' : '없어요'; if (x.type === 'num') return `${+v || 0}명`; return won(+v || 0); }
+function stlShow(x) { if (x.k === 'bizProfit' && stlBizLedger() > 0 && !(S.tax.ans || {}).bizProfit) return `${won(stlBizLedger())} · 장부의 사업 기록에서`; const v = S.tax[x.k]; if (x.type === 'yn') return v ? '있어요' : '없어요'; if (x.type === 'num') return `${+v || 0}명`; return won(+v || 0); }
 function stlAnswer(k, raw) {
   S.tax.ans ||= {}; const x = STL_Q.find((q) => q.k === k); if (!x) return;
   let v;

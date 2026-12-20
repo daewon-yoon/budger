@@ -117,7 +117,16 @@
     withheld = Math.round(+withheld);
     const back = withheld - decided, local = Math.round(back * R.localTaxRate);
     const bi = R.brackets.findIndex(([lim]) => lim == null || base <= lim);
-    return { gross: g, earnedDed: ed, earned, heads, personal, social, sub: Math.round(sub), card, base, calc, bracket: bi, rate: R.brackets[bi][1],
+    // 근로 + 사업: 2월 연말정산으로 근로분은 끝나고, 5월 종합소득세에서 사업소득을 더해 다시 계산 → 연말정산 결정세액·중간예납을 빼고 남는 만큼 더 냄(음수면 돌려받음)
+    let may = null; const bp = Math.round(+p.bizProfit || 0);
+    if (bp > 0) {
+      const inc = earned + bp, mBase = Math.max(0, Math.round(inc - personal - social - sub - card)), mCalc = stepTax(mBase);
+      const mEc = earnedCredit(Math.round(mCalc * (earned / Math.max(1, inc))), g); // 근로소득세액공제는 산출세액 중 근로소득 몫에만
+      const mDecided = Math.max(0, mCalc - (mEc + kc + wc + spc + pen)), prepaid = Math.round(+p.prepaid || 0);
+      const more = mDecided - decided - prepaid, mLocal = Math.round(more * R.localTaxRate);
+      may = { bizProfit: bp, income: inc, base: mBase, calc: mCalc, earnedCredit: mEc, decided: mDecided, yearEnd: decided, prepaid, more, local: mLocal, total: more + mLocal, bracket: R.brackets.findIndex(([lim]) => lim == null || mBase <= lim), rate: R.brackets[R.brackets.findIndex(([lim]) => lim == null || mBase <= lim)][1] };
+    }
+    return { may, gross: g, earnedDed: ed, earned, heads, personal, social, sub: Math.round(sub), card, base, calc, bracket: bi, rate: R.brackets[bi][1],
       credits: { earned: ec, kids: kc, wedding: wc, special: spc, std: useStd, medical: Math.round(med), edu: Math.round(edu), donation: Math.round(don), insurance: Math.round(ins), rent: Math.round(rent), pension: pen, total: credits },
       decided, withheld, guessW, back, local, total: back + local };
   }

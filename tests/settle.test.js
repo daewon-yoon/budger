@@ -17,4 +17,11 @@ eq('결정세액', r.decided, Math.max(0, r.calc - cred)); eq('돌려받을 돈(
 // 원천징수 짐작: 개인 공제 없으면 거의 0
 const g = T.settle({ gross: 50e6 }); eq('짐작만이면 0 근처', Math.abs(g.total), 0, 1);
 eq('표준공제', g.credits.special, 130000);
+// 근로 + 사업: 사업소득 1000만 더하면 5월에 더 냄 ≈ 늘어난 과세표준 × 세율(15%→24% 경계 포함) − 근로공제 몫 변화
+const b = T.settle({ gross: 50e6, withheld: 2.4e6, cardDed: 2.5e6, bizProfit: 10e6 });
+eq('5월 과세표준 = 연말정산 + 사업소득', b.may.base, b.base + 10e6);
+eq('5월 산출', b.may.calc, T.stepTax(b.base + 10e6));
+eq('근로공제 몫', b.may.earnedCredit, T.earnedCredit(Math.round(b.may.calc * b.earned / (b.earned + 10e6)), 50e6));
+eq('더 낼 돈', b.may.more, b.may.decided - b.decided);
+eq('사업소득 없으면 may 없음', T.settle({ gross: 50e6 }).may === null ? 1 : 0, 1);
 console.log(bad ? `${bad} fail` : 'settle ALL OK'); process.exit(bad ? 1 : 0);
