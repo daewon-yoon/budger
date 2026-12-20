@@ -223,11 +223,11 @@ const CARDINFO_SYS = (m) => [
   '신규 발급·신규 회원·카드 신청·다른 카드 가입을 권하는 이벤트, 대출·현금서비스·리볼빙 이벤트는 events에서 빼.',
   '카드를 못 찾으면 {"found":false}. 카드번호·개인정보는 적지 마.',
 ].join('\n');
-async function geminiSearch(system, prompt) {
+async function geminiSearch(system, prompt, model) {
   const key = process.env.GEMINI_API_KEY; if (!key) return null;
   try {
     // 카드 찾기만 다른 모델로 시험하려면 CARD_MODEL (없으면 GEMINI_MODEL). 백그라운드로 달마다 한 번이라 속도보다 표 읽기 정확도가 중요
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(50000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }],
         generationConfig: { maxOutputTokens: 6000, temperature: 0, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
@@ -237,7 +237,8 @@ async function geminiSearch(system, prompt) {
     const c = j.candidates?.[0] || {};
     const text = (c.content?.parts || []).map((x) => x.text || '').join('');
     const src = (c.groundingMetadata?.groundingChunks || []).map((g) => g.web).filter((w) => w && /^https:\/\//.test(w.uri || '')).slice(0, 5).map((w) => ({ t: String(w.title || '').slice(0, 40), u: String(w.uri).slice(0, 400) }));
-    return { text, src };
+    const u = j.usageMetadata || {};
+    return { text, src, usage: { in: u.promptTokenCount || 0, out: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), searches: (c.groundingMetadata?.webSearchQueries || []).length } };
   } catch { return null; }
 }
 const int = (v, max = 1e8) => (v == null || v === '' || !Number.isFinite(+v) ? null : Math.max(0, Math.min(max, Math.round(+v))));
@@ -279,15 +280,21 @@ function cleanCard(o) {
 async function cardInfo(req, res) {
   const q = req.query && Object.keys(req.query).length ? req.query : Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   const issuer = txt(q.issuer, 20), name = txt(q.name, 40), m = /^\d{4}-\d{2}$/.test(q.m) ? q.m : day().slice(0, 7);
-  const anon = String(req.headers['x-anon'] || '').replace(/[^\w-]/g, '').slice(0, 64);
+  // 미리보기 배포에서만: 모델 비교용 model·anon 주소 인자, 캐시 안 함, 걸린 시간·토큰 돌려줌
+  const prev = process.env.VERCEL_ENV === 'preview';
+  const anon = String(req.headers['x-anon'] || (prev ? q.anon : '') || '').replace(/[^\w-]/g, '').slice(0, 64);
+  const model = prev && /^gemini-[\w.-]{3,40}$/.test(q.model || '') ? q.model : null;
   if (name.length < 2 || !anon) return res.status(400).json({ error: 'bad request' });
   if (!process.env.GEMINI_API_KEY) return res.status(200).json({ fallback: 'off' });
   const g = await take(anon).catch(() => 'total');
   if (g !== 'ok') return res.status(200).json({ fallback: 'cap', scope: g === 'user' ? 'user' : 'total' });
-  const out = await geminiSearch(CARDINFO_SYS(m), `카드: ${issuer} ${name}\n이번 달: ${m}`);
+  const t0 = Date.now();
+  const out = await geminiSearch(CARDINFO_SYS(m), `카드: ${issuer} ${name}\n이번 달: ${m}`, model);
+  if (prev && !out) return res.status(200).json({ fallback: 'err', ms: Date.now() - t0, model });
   const o = out && jsonObj(out.text);
   if (!o) return res.status(200).json({ fallback: 'err' });
   const card = cleanCard(o);
+  if (prev) return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src, ms: Date.now() - t0, model: model || process.env.CARD_MODEL || process.env.GEMINI_MODEL || 'gemini-3.8-flash', usage: out.usage, raw: card.found ? undefined : String(out.text).slice(0, 400) });
   res.setHeader('cache-control', 'public, max-age=0, s-maxage=2592000');
   res.setHeader('cdn-cache-control', 'max-age=2592000');
   return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src });
