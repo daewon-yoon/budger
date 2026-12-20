@@ -110,6 +110,50 @@ async function take(anon) {
   mem.set(k, u + 1); mem.set(t, a + 1); return 'ok';
 }
 
+/* op=rows: 캡처의 줄 조각(가게 이름 칸 + 왼쪽 업종 아이콘, 카드 번호 줄은 폰에서 지워서 옴)을 내 GPU 서버에서만 읽는다.
+   - 글자: LOCAL_OCR_URL(+LOCAL_OCR_MODEL, 기본 PaddleOCR-VL) → 'OCR:'
+   - 이름·아이콘: LOCAL_VLM_URL(+LOCAL_VLM_MODEL) → JSON. 키는 LOCAL_AI_KEY. (LOCAL_AI_URL은 건드리지 않음: 분류·질문은 계속 Gemini — 작은 모델은 가게 업종 지식이 약함)
+   - GPU 서버가 없거나 꺼져 있으면 {fallback:'off'} → 폰에서 읽은 그대로 쓴다. 외부 AI(Gemini·fal)로는 보내지 않는다(이미지는 밖으로 안 나감).
+   - 상한 차감 없음(내 서버라 무료). 서버는 아무것도 저장하지 않는다. 2026-12-20 비교: private/vlm-eval */
+const ROW_P = '카드 이용내역 화면의 한 줄이야. JSON 한 개만 답해.\n{"merchant":"맨 윗줄 왼쪽 굵은 글씨의 가게 이름. 글자 그대로 옮기고 고치거나 추측하지 말 것","icon":"왼쪽 둥근 아이콘이 뜻하는 업종: 식당|카페|편의점|마트|주차·교통|주유|여행·숙박|쇼핑|온라인|병원|배달|없음 중 하나 (아이콘이 없거나 가려졌거나 ··· 이면 없음)"}';
+async function oai(url, key, model, img, prompt, max, ms) {
+  if (!url) return null;
+  try {
+    const r = await fetch(`${url.replace(/\/$/, '')}/chat/completions`, {
+      method: 'POST', signal: AbortSignal.timeout(ms),
+      headers: { 'content-type': 'application/json', ...(key ? { authorization: `Bearer ${key}` } : {}) },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: [{ type: 'image_url', image_url: { url: img } }, { type: 'text', text: prompt }] }], max_tokens: max, temperature: 0 }),
+    });
+    if (!r.ok) return null;
+    const j = await r.json().catch(() => ({})); return j.choices?.[0]?.message?.content ?? null;
+  } catch { return null; }
+}
+const OCR_URL = () => process.env.LOCAL_OCR_URL || '', VLM_URL = () => process.env.LOCAL_VLM_URL || '';
+async function rowsOp(b, res) {
+  if (!OCR_URL() && !VLM_URL()) return res.status(200).json({ fallback: 'off' });
+  const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 40).map((x) => ({ name: String(x?.name || ''), full: String(x?.full || '') }))
+    .filter((x) => /^data:image\/(jpeg|png|webp);base64,/.test(x.name) && x.name.length < 300000 && (!x.full || (/^data:image\//.test(x.full) && x.full.length < 300000)));
+  if (!rows.length) return res.status(200).json({ rows: [] });
+  const key = process.env.LOCAL_AI_KEY || '';
+  const ocrM = process.env.LOCAL_OCR_MODEL || 'paddleocr-vl', vlmM = process.env.LOCAL_VLM_MODEL || 'budger-vlm';
+  // 먼저 한 줄로 서버가 살아 있는지 (꺼져 있으면 4초 안에 포기)
+  const one = async (x, ms) => {
+    const [o, v] = await Promise.all([
+      oai(OCR_URL(), key, ocrM, x.name, 'OCR:', 60, ms),
+      oai(VLM_URL(), key, vlmM, x.full || x.name, ROW_P, 120, ms),
+    ]);
+    const oj = o == null ? null : String(o).split('\n').map((t) => t.trim()).filter(Boolean)[0] || '';
+    let vj = null; if (v != null) { const m = String(v).match(/\{[\s\S]*\}/); try { vj = JSON.parse(m ? m[0] : 'null'); } catch { vj = null; } }
+    return { ocr: oj == null ? null : oj.slice(0, 60), vlm: vj && typeof vj.merchant === 'string' ? vj.merchant.slice(0, 60) : null, icon: vj && typeof vj.icon === 'string' ? vj.icon.slice(0, 10) : '' };
+  };
+  const ms = +process.env.LOCAL_ROWS_MS || 8000; // GPU면 줄 하나 1초 안팎
+  const first = await one(rows[0], ms);
+  if (first.ocr == null && first.vlm == null) return res.status(200).json({ fallback: 'down' });
+  const out = [first];
+  for (let i = 1; i < rows.length; i += 8) out.push(...await Promise.all(rows.slice(i, i + 8).map((x) => one(x, ms * 2))));
+  return res.status(200).json({ rows: out });
+}
+
 const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https://budger-eta.vercel.app,https://mybudger.vercel.app').split(',');
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
@@ -118,6 +162,7 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
+  if (b?.op === 'rows') return rowsOp(b, res);
   if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && ['cat', 'vision', 'drinks', 'cardid'].includes(b?.op))) return res.status(200).json({ fallback: 'off' });
   const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (['cat', 'vision', 'drinks', 'cardid'].includes(b?.op)) return special(b, anon0, res);

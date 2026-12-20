@@ -36,7 +36,7 @@
         if (side && ov > 0.5 * Math.min(h, r.y1 - r.y0)) { r.parts.push(l); r.y0 = Math.min(r.y0, l.y0); r.y1 = Math.max(r.y1, l.y1); continue; } }
       rows.push({ parts: [l], y0: l.y0, y1: l.y1 });
     }
-    return rows.map((r) => { r.parts.sort((a, b) => a.x0 - b.x0); return { text: r.parts.map((p) => p.text).join('  '), x0: r.parts[0].x0, x1: r.parts[r.parts.length - 1].x1, y0: r.y0, y1: r.y1 }; });
+    return rows.map((r) => { r.parts.sort((a, b) => a.x0 - b.x0); return { text: r.parts.map((p) => p.text).join('  '), x0: r.parts[0].x0, x1: r.parts[r.parts.length - 1].x1, xa: r.parts.length > 1 ? r.parts[r.parts.length - 1].x0 : 0, y0: r.y0, y1: r.y1 }; });
   }
 
   const lead = (s) => s.replace(/^[^0-9A-Za-z가-힣(（\-−+]+/, '');
@@ -164,7 +164,7 @@
         if (a.fx && it && !it.metaSeen && letters(left) <= 4 && !it.fx) { it.merchant += join(left.trim()); it.fx = a.fx; continue; }
         close();
         const neg = (a.amt != null ? a.amt : a.fx.amt) < 0;
-        it = { date: cur, dateGuess: !cur, time: '', t: neg ? 'refund' : 'spend', amt: a.amt != null ? Math.abs(a.amt) : null, merchant: left, fx: a.fx ? { ...a.fx, amt: Math.abs(a.fx.amt) } : null, ...(boxed ? { y: r.y0, y1: r.y1 } : {}) }; // y: 카드 그림(썸네일)을 찾을 자리
+        it = { date: cur, dateGuess: !cur, time: '', t: neg ? 'refund' : 'spend', amt: a.amt != null ? Math.abs(a.amt) : null, merchant: left, fx: a.fx ? { ...a.fx, amt: Math.abs(a.fx.amt) } : null, ...(boxed ? { y: r.y0, y1: r.y1, x0: r.x0, xa: r.xa || 0 } : {}) }; // y: 카드 그림(썸네일)을 찾을 자리, x0·xa: 가게 이름 칸(줄 조각 읽기)
         if (/취소/.test(left)) it.canceled = true;
         continue;
       }
@@ -211,6 +211,39 @@
     const amts = (s.match(/\d{1,3}(?:,\d{3})+\s*원/g) || []).length;
     return amts >= 3 && /이용\s?내역|이용\s?금액|매출전표|일시불|본인\s?\d/.test(s);
   }
-  const api = { parse, looksList, cleanName, rowsOf };
+  /* 가게 이름 맞춰 보기 (12-20 사용자: 글자 인식과 VLM을 나눠 서로 검증·보완)
+     후보: phone(폰 글자 인식), ocr(GPU 서버 PaddleOCR-VL), vlm(GPU 서버 Qwen), dict(내가 확인·고친 가게 이름들)
+     - 둘 이상이 같으면 그 이름(확실). 줄바꿈으로 잘린 이름은 긴 쪽(앞부분이 같고 6자↑)
+     - 아니면 내 사전에 아주 비슷한(4자↑는 0.75↑) 이름이 있으면 그 이름(확실)
+     - 그래도 다르면 서버 글자 인식 > VLM > 폰 순으로 고르고 '확인'(사람이 한 번 봄)
+     2026-12-20 캡처 5장 50줄: 같을 때 틀린 적 0, 자동 42 / 물어볼 것 8 */
+  const nkey = (s) => norm(s).replace(/\((주|유|재|사)\)|주식회사|㈜|\(해외\)/g, '').replace(/[\s·…⋯.,'"_\-]/g, '').toLowerCase();
+  function ratio(a, b) {
+    if (!a || !b) return 0; const m = a.length, n = b.length; const d = Array.from({ length: m + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= n; j++) d[0][j] = j;
+    for (let i = 1; i <= m; i++) for (let j = 1; j <= n; j++) d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    return 1 - d[m][n] / Math.max(m, n);
+  }
+  const junk = (s) => !s || /[ㄱ-ㅎㅏ-ㅣ]|[^\w\s()*&_\-.,'·가-힣]/.test(s);
+  function vote(c, dict) {
+    const cut = (v) => String(v || '').replace(/\s*[●•]?\s*pay\s*$/i, '').replace(/(\s+[\d,.]+)+\s*$/, '').replace(/^[_\-~=.\s]+/, '').trim(); // 끝에 붙은 금액 조각·앞 부스러기
+    const cand = [['ocr', c.ocr], ['vlm', c.vlm], ['phone', c.phone]].map(([k, v]) => [k, cut(v)]).filter(([, v]) => v && nkey(v).length >= 2);
+    if (!cand.length) return { name: c.phone || '', sure: false, by: 'none' };
+    // 줄바꿈된 이름: 서버는 첫 줄만 보니, 폰이 다음 줄까지 이어 읽은 게 더 길고 앞부분이 같으면 폰 쪽('… S'+'UB' 같은 꼬리)
+    const ph = cand.find(([k]) => k === 'phone');
+    const ext = (v) => (ph && !junk(ph[1]) && nkey(v).length >= 6 && nkey(ph[1]).startsWith(nkey(v)) && /^[a-z가-힣]{1,6}$/.test(nkey(ph[1]).slice(nkey(v).length)) ? ph[1] : v);
+    for (let i = 0; i < cand.length; i++) for (let j = i + 1; j < cand.length; j++) {
+      const a = nkey(cand[i][1]), b = nkey(cand[j][1]);
+      if (a === b) return { name: ext(junk(cand[i][1]) ? cand[j][1] : cand[i][1]), sure: true, by: `${cand[i][0]}=${cand[j][0]}` };
+      const [s2, l2] = a.length <= b.length ? [cand[i], cand[j]] : [cand[j], cand[i]];
+      if (nkey(s2[1]).length >= 6 && nkey(l2[1]).startsWith(nkey(s2[1])) && !junk(l2[1])) return { name: l2[1], sure: true, by: `${s2[0]}<${l2[0]}` };
+    }
+    let best = null, bs = 0;
+    for (const d of dict || []) { const dk = nkey(d); for (const [, v] of cand) { const r = ratio(nkey(v), dk); if (r >= (dk.length >= 4 ? 0.75 : 0.99) && r > bs) { bs = r; best = d; } } }
+    if (best) return { name: best, sure: true, by: 'dict' };
+    const pick = cand.find(([k, v]) => k === 'ocr' && !junk(v)) || cand.find(([k]) => k === 'vlm') || cand[0];
+    return { name: pick[1], sure: false, by: pick[0] };
+  }
+  const api = { parse, looksList, cleanName, rowsOf, vote };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GGBShot = api;
 })(typeof window !== 'undefined' ? window : globalThis);
