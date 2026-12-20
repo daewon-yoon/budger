@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Budger</string>
+    <string name="widget_desc">남은 돈 · 오늘 · 최근 기록 · 곧 나갈 돈을 한 장에</string>
 </resources>

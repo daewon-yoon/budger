@@ -81,6 +81,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- 홈 화면 위젯: 장부 한 장 (숫자는 웹앱이 이 폰 안에서만 건넴) -->
+        <receiver android:name=".BudgerWidget" android:exported="false" android:label="Budger 장부">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_info" />
+        </receiver>
         <receiver android:name=".Exp$GeoIn" android:exported="false" />
         <receiver android:name=".Shop$In" android:exported="false" />
         <service android:name=".Shop$Watch" android:exported="false" android:foregroundServiceType="specialUse">

@@ -431,6 +431,7 @@ window.addEventListener('message', (e) => {
   render();
 });
 function render() {
+  widgetSoon();
   if (landingOn()) return renderLanding();
   if (!S.onboarded) return renderOnboard();
   if (S.pin && !sessionStorage.getItem('ggb.unlocked')) return lockScreen();
@@ -1584,6 +1585,51 @@ function nextTax() {
   else { const on = [`${y}-01-15`, `${y + 1}-01-15`].find((d) => d >= T); x = { on, t: '연말정산 간소화 · 미리보기' }; const e = taxEst(); if (e && e.deduction > 0) x.amt = '공제액 ' + wonMs(e.deduction); }
   return x && diffDays(T, x.on) <= 90 ? x : null;
 }
+/* ───── 홈 화면 위젯 (안드로이드 앱만): 장부 첫 화면을 한 장에 빽빽하게. 폰 안에서만 건넴(BudgerNative.widget), 서버로 안 감.
+   기록 상태 · 남은 돈(또는 쓴 돈) · 진행 막대 · 오늘/이번 주/지난달 이맘때 · 날짜별 막대 · 최근 기록 · 곧 나갈 돈 · 많이 쓴 곳 */
+function widgetData() {
+  if (S.pin) return { v: 1, at: Date.now(), locked: true };
+  const T = today(), ym = ymOf(T), p = monthPlan(T), cc = completeness(), lq = extraAsks().length, tx = myTx();
+  const [y, m] = ym.split('-').map(Number), n = new Date(y, m, 0).getDate(), dn = +T.slice(8);
+  const days = Array(n).fill(0), fut = Array(n).fill(0);
+  for (const t of inMonth(tx, ym)) if (t.date <= T) days[+t.date.slice(8) - 1] += spendVal(t);
+  for (const [d, f] of Object.entries(futureByDay(ym))) fut[+d.slice(8) - 1] = f.v;
+  const mon = addDays(T, -((parseD(T).getDay() + 6) % 7));
+  const week = tx.filter((t) => t.date >= mon && t.date <= T).reduce((a, t) => a + spendVal(t), 0);
+  const lmYm = ymShift(ym, -1), lmDay = `${lmYm}-${pad(dn)}`;
+  const lastSame = inMonth(tx, lmYm).filter((t) => t.date <= lmDay).reduce((a, t) => a + spendVal(t), 0);
+  const byCat = {}; for (const t of inMonth(tx, ym)) { const v = spendVal(t); if (v > 0 && t.date <= T) { const k = t.hidden ? '비공개' : cat(t.cat).name.split('·')[0]; byCat[k] = (byCat[k] || 0) + v; } }
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([k, v]) => ({ n: k, v }));
+  const recent = tx.filter((t) => t.date <= T && (SPENDS.has(t.t) || t.t === 'in' || t.t === 'refund')).sort(sortTx).slice(0, 4).map((t) => ({
+    d: t.date === T ? (t.time || '오늘') : t.date === addDays(T, -1) ? '어제' : md(t.date),
+    m: t.hidden ? '비공개' : (t.merchant || cat(t.cat).name), a: SPENDS.has(t.t) ? -t.amt : t.amt }));
+  const until = addDays(T, 14), up = [];
+  for (const r of (S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in')) { const d = GGBCore.occurrenceAfter(r.rule, r.last); if (d > T && d <= until) up.push({ d, n: r.tpl.merchant || '고정 지출', a: r.tpl.amt }); }
+  for (const L of (S.loans || []).filter((l) => !l.done && l.bal > 0)) { const d = loanNext(L); if (d > T && d <= until) up.push({ d, n: L.name, a: loanRow(L).pay }); }
+  for (const t of tx.filter((t) => t.date > T && t.date <= until && SPENDS.has(t.t))) up.push({ d: t.date, n: t.merchant || '예정', a: t.amt });
+  up.sort((a, b) => a.d.localeCompare(b.d));
+  const nx = nextTax();
+  const next = up.slice(0, 3).map((x) => ({ d: md(x.d), dd: diffDays(T, x.d), n: x.n, a: x.a }));
+  const todo = cc.missing ? cc.missing + lq : lq;
+  const auto = tx.filter((t) => t.date === T && t.src !== 'manual' && t.source !== 'manual').length;
+  const left = p.free - p.todayS;
+  return {
+    v: 1, at: Date.now(), today: T, ym, mo: m, about: !!cc.missing,
+    st: cc.missing ? { k: 'todo', n: todo, t: (cc.items[0] && cc.items[0].text) || '' } : lq ? { k: 'ask', n: lq } : { k: 'ok', auto },
+    cap: p.M ? `${m}월 남은 돈` : `${m}월 쓴 돈`, big: Math.round(p.M ? left : p.spent), over: !!(p.M && left < 0), base: !!p.base,
+    M: Math.round(p.M || 0), spent: Math.round(p.spent), futureFix: Math.round(p.futureFix), daysLeft: p.daysLeft, daysIn: p.daysIn,
+    todayS: Math.round(p.todayS), week: Math.round(week), lastSame: Math.round(lastSame), first: (parseD(`${ym}-01`).getDay() + 6) % 7,
+    days: days.map(Math.round), fut: fut.map(Math.round), cats, recent, next,
+    tax: nx ? { d: md(nx.on), dd: diffDays(T, nx.on), t: nx.t } : null,
+  };
+}
+let widgetT = 0, widgetSig = '';
+function widgetPush() {
+  const B = window.BudgerNative; if (!B || typeof B.widget !== 'function' || !S.onboarded) return;
+  try { const d = widgetData(), sig = JSON.stringify({ ...d, at: 0 }); if (sig === widgetSig) return; widgetSig = sig; B.widget(JSON.stringify(d)); } catch (e) {}
+}
+function widgetSoon() { if (!window.BudgerNative || typeof window.BudgerNative.widget !== 'function') return; clearTimeout(widgetT); widgetT = setTimeout(widgetPush, 1200); }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(widgetT); widgetPush(); } });
 // 장부에서 바로: 내가 마지막으로 쓴 직접 채우기(캡처·붙여넣기·파일) 버튼 하나. 설정까지 안 가도 되게(사용자 12-20)
 const LASTIN = { shot: { ic: 'camera', t: '캡처로 채우기' }, paste: { ic: 'copy', t: '붙여넣어 채우기' }, import: { ic: 'share', t: '내역 파일로 채우기' } };
 function bookStatus(cc) {
@@ -2482,7 +2528,8 @@ function payWifi() {
   PY.place = id; PY.cands = []; PY.guessed = true; PY.guess = { ...PY.guess, why: `와이파이로 봤어요 · ${GGBAdvisor.placeOf(id).label}` }; payHead(); payRender();
 }
 window.__budgerLoc = () => payWifi();
-window.__budgerOpen = (w) => { if (w === 'pay' && S.onboarded) { closeSheet(); sheetPay(); } };
+// 앱 아이콘·위젯에서 바로: pay(버저 결제 추천) · add(적기) · todo(확인할 거)
+window.__budgerOpen = (w) => { if (!S.onboarded || (S.pin && !sessionStorage.getItem('ggb.unlocked'))) return; if (w === 'pay') { closeSheet(); sheetPay(); } else if (w === 'add') { closeSheet(); sheetTx(null, {}); } else if (w === 'todo') { closeSheet(); UI.tab = 'book'; render(); sheetDeck(); } else if (w === 'srch') { closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = ''; render(); } };
 /* 자이로: 시트를 연 채 폰을 세워 들면(앞뒤 기울기 55° 넘게 0.5초) 비추기 버튼을 키운다. 카메라는 누를 때만 열림 */
 function paySense() {
   if (!('DeviceOrientationEvent' in window) || typeof DeviceOrientationEvent.requestPermission === 'function') return; // 아이폰은 권한 팝업이 따로라 생략
@@ -5451,7 +5498,7 @@ load();
 /* 둘러보기 주소: ?try=1 (처음이면 예시 데이터로 바로 시작) &tab=fin|us &act=paste|shot|pay|badger|auto — 시뮬레이터 점검·미리보기용 */
 { const q = new URL(location.href).searchParams;
   if (q.get('try') === '1' && !S.onboarded) { S.me.name = '버저'; S.me.mode = q.get('mode') === 'solo' ? 'solo' : 'couple'; S.onboarded = true; S.welcomed = true; makeSample(); localStorage.setItem('ggb.web', '1'); save(false); }
-  if (q.get('open') === 'pay' && S.onboarded) setTimeout(() => sheetPay(), 900);
+  if (['pay', 'add', 'todo', 'srch'].includes(q.get('open')) && S.onboarded) setTimeout(() => window.__budgerOpen(q.get('open')), 900);
   if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (q.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('day'))) setTimeout(() => sheetDay(q.get('day')), 900); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust', 'todo', 'srch'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
 materialize();
 materializeLoans();

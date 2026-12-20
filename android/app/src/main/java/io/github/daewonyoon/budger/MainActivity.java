@@ -225,14 +225,21 @@ public class MainActivity extends Activity {
             CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT); String t = cs == null ? null : cs.toString();
             if (!TextUtils.isEmpty(t)) return HOME + "?src=share&text=" + Uri.encode(t);
         }
-        if (i != null && "pay".equals(i.getStringExtra("open"))) return HOME + "?open=pay";
+        String o = openOf(i);
+        if (o != null) return HOME + "?open=" + o;
         return HOME;
+    }
+
+    /** 위젯·바로가기에서 바로 열 화면: pay(버저 결제 추천) · add(적기) · todo(확인할 거) · srch(전체 기록) */
+    private static String openOf(Intent i) {
+        String o = i == null ? null : i.getStringExtra("open");
+        return o != null && o.matches("pay|add|todo|srch") ? o : null;
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (isShare(i)) web.loadUrl(startUrl(i));
-        else if (i != null && "pay".equals(i.getStringExtra("open"))) web.evaluateJavascript("window.__budgerOpen && window.__budgerOpen('pay')", null);
+        else if (openOf(i) != null) web.evaluateJavascript("window.__budgerOpen && window.__budgerOpen('" + openOf(i) + "')", null);
     }
 
     @Override protected void onResume() { super.onResume(); live = new WeakReference<>(this); notifyWeb(); }
@@ -267,6 +274,8 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        /** 홈 화면 위젯에 보일 요약(이 폰 안에만 저장) */
+        @JavascriptInterface public void widget(String json) { if (ours()) BudgerWidget.save(MainActivity.this, json); }
         @JavascriptInterface public String drain() { return ours() ? Inbox.drain(MainActivity.this) : "[]"; }
         @JavascriptInterface public String perms() {
             if (!ours()) return "{}";
