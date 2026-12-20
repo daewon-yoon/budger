@@ -48,6 +48,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- 구글 로그인에서 돌아오기 (바깥 브라우저 → budger://auth?code=…) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="budger" android:host="auth" />
+            </intent-filter>
             <!-- 문자 길게 눌러 공유 → Budger -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

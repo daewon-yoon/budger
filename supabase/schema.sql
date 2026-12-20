@@ -188,3 +188,5 @@ create or replace function ggb_drop_take(p_code text) returns setof ggb_drops la
 $$;
 revoke all on function ggb_drop_key_set(text, jsonb), ggb_drop_key_get(text), ggb_drop_put(text, text, text, text), ggb_drop_take(text) from public;
 grant execute on function ggb_drop_key_set(text, jsonb), ggb_drop_key_get(text), ggb_drop_put(text, text, text, text), ggb_drop_take(text) to anon;
+
+-- 구글 로그인·이어 쓰기 백업: supabase/google-login.sql 참고(같은 내용을 따로 실행)
