@@ -439,6 +439,14 @@
       "https://www.jobplanet.co.kr/contents/news-7953",
       "https://www.bizforms.co.kr/guide/list/payslip/payslip003.asp",
       "https://www.bizforms.co.kr/smartblock/jul2026_npscap.asp"
-    ]
+    ],
+    "otherIncomeHealth": {
+      "threshold": 20000000,
+      "rate": 0.0719,
+      "longTermCareOfHealth": 0.1314,
+      "bizIncomeWeight": 1.0,
+      "billedFrom": "11월(전년도 소득 기준)",
+      "note": "직장가입자 보수 외 소득(사업·이자·배당 등)이 연 2,000만 원 넘으면 넘는 몫에 소득월액 보험료. 추정"
+    }
   }
 }
