@@ -11,5 +11,8 @@ adb shell cmd notification allow_listener $PKG/$PKG.NotiListener
 adb shell settings put global window_animation_scale 0; adb shell settings put global transition_animation_scale 0
 mkdir -p out; mv out_ver.txt out/ 2>/dev/null
 node tests/emu/run.js; echo "exit $?" > out/exit.txt
+# 홈 화면 위젯: 디버그 빌드의 WidgetShot이 실제 위젯 그리기를 예시 숫자로 세 크기에 그림 → out/widget.png
+adb shell am start -W -n $PKG/.WidgetShot && sleep 3 && adb exec-out screencap -p > out/widget.png || true
+W=$(adb shell wm size | grep -o "[0-9]*x[0-9]*" | tail -1); X=${W%x*}; Y=${W#*x}; adb shell input swipe $((X/2)) $((Y*85/100)) $((X/2)) $((Y*15/100)) 400 && sleep 2 && adb exec-out screencap -p > out/widget2.png || true
 adb logcat -d -t 400 | grep -iE "budger|chromium|AndroidRuntime" > out/logcat.txt || true
 exit 0

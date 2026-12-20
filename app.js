@@ -445,6 +445,7 @@ window.addEventListener('message', (e) => {
   render();
 });
 function render() {
+  widgetSoon();
   try { owedSweep(); } catch (e) { console.warn('owedSweep', e); }
   if (landingOn()) return renderLanding();
   if (!S.onboarded) return renderOnboard();
@@ -1598,6 +1599,61 @@ function nextTax() {
   else { const on = [`${y}-01-15`, `${y + 1}-01-15`].find((d) => d >= T); x = { on, t: '연말정산 간소화 · 미리보기' }; const e = taxEst(); if (e && e.deduction > 0) x.amt = '공제액 ' + wonMs(e.deduction); }
   return x && diffDays(T, x.on) <= 90 ? x : null;
 }
+/* ───── 홈 화면 위젯 (안드로이드 앱만, 사용자 12-20: "쓴 돈·내역은 앱에서, 위젯은 빨리 적기·분류·뭘로 결제") ─────
+   1) 뭘로 결제: 지금 시간대에 보통 가는 곳의 답 + 8곳 표(곳마다 가장 나은 카드)
+   2) 분류할 거: '어딘지 모름' 기록 하나씩, 칩을 누르면 위젯에서 바로 분류(앱을 열 때 반영)
+   3) 빨리 적기: 손으로 자주 적던 가게·금액을 한 번에(되돌리기 있음)
+   숫자는 BudgerNative.widget으로 이 폰 안에만 건넴. 위젯에서 누른 답은 BudgerNative.widgetTake로 받아 반영 */
+function widgetData() {
+  if (S.pin) return { v: 2, at: Date.now(), locked: true };
+  const T = today(), tx = myTx(), AD = window.GGBAdvisor;
+  // 1. 뭘로 결제: 곳마다 금액 없이(보통 쓰는 금액으로) 계산한 답
+  const hasCards = myCards().some((c) => c.card) || liveAccs().some((a) => a.kind === 'local');
+  const pay = [];
+  if (AD && hasCards) for (const P of ['conv', 'cafe', 'food', 'groc', 'shop', 'deliv', 'fuel', 'health']) {
+    try {
+      const r = AD.advise(payInput(P, 0)), b = r.best; if (!r.place) continue;
+      const name = b ? ((b.card && (b.card.name || acc(b.card.accId)?.name)) || (b.local && b.local.name) || b.head || '') : '';
+      pay.push({ p: P, l: r.place.label, n: name || '아무 카드나', s: b ? Math.round(b.save || 0) : 0, w: b && b.why ? String(b.why.find((w) => !/^실적 /.test(w)) || b.why[0] || '') : '' });
+    } catch (e) {}
+  }
+  // 시간대별 '보통 가는 곳'(위젯이 지금 시각에 맞춰 고름)
+  const hours = []; for (let h = 0; h < 24; h++) { const d = new Date(); d.setHours(h, 30, 0, 0); const g = payGuess(d); hours.push(g.top[0] ? (g.sure ? g.top[0].id : '~' + g.top[0].id) : ''); }
+  // 2. 분류할 거: 어딘지 모르는 쓴 기록, 최근 것부터 10건
+  const unk = S.txs.filter((t) => !t.deleted && (t.status === 'confirmed' || t.status === 'inbox') && SPENDS.has(t.t) && ['unk', 'etc', ''].includes(catAlive(t.cat || '')) && !t.hidden)
+    .sort(sortTx).slice(0, 10).map((t) => ({ id: t.id, m: t.merchant || (t.pg ? t.pg : '가게 모름'), a: t.amt, d: t.date === T ? (t.time || '오늘') : md(t.date) }));
+  const qc = quickCats('out').filter((c) => !['unk', 'etc'].includes(c.id)).slice(0, 4).map((c) => ({ id: c.id, n: c.name.split('·')[0] }));
+  // 3. 빨리 적기: 손으로 적은 기록 중 자주 간 가게(60일), 보통 금액·카테고리·계좌
+  const from = addDays(T, -60), by = {};
+  for (const t of tx) { if (t.date < from || t.t !== 'spend' || !(t.src === 'manual' || t.source === 'manual' || t.src === 'badger') || !t.merchant) continue; const k = t.merchant; (by[k] ||= { m: k, n: 0, amts: [], cat: t.cat, acc: t.acc }).n++; by[k].amts.push(t.amt); by[k].cat = t.cat; by[k].acc = t.acc; }
+  const quick = Object.values(by).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n).slice(0, 3).map((x) => { const s = [...x.amts].sort((a, b) => a - b); return { m: x.m, a: s[Math.floor(s.length / 2)], c: x.cat || '', acc: x.acc || '' }; });
+  const cc = completeness(), todo = (cc.missing || 0) + extraAsks().length;
+  return { v: 2, at: Date.now(), today: T, todo, hasCards, pay, hours, unk, unkN: S.txs.filter((t) => !t.deleted && (t.status === 'confirmed' || t.status === 'inbox') && SPENDS.has(t.t) && ['unk', 'etc', ''].includes(catAlive(t.cat || '')) && !t.hidden).length, qc, quick };
+}
+let widgetT = 0, widgetSig = '';
+function widgetPush() {
+  const B = window.BudgerNative; if (!B || typeof B.widget !== 'function' || !S.onboarded) return;
+  try { const d = widgetData(), sig = JSON.stringify({ ...d, at: 0 }); if (sig === widgetSig) return; widgetSig = sig; B.widget(JSON.stringify(d)); } catch (e) {}
+}
+function widgetSoon() { if (!window.BudgerNative || typeof window.BudgerNative.widget !== 'function') return; clearTimeout(widgetT); widgetT = setTimeout(widgetPush, 1200); }
+// 위젯에서 누른 것 받아 오기: 분류 답 · 빨리 적기 · 되돌리기
+function widgetTake() {
+  const B = window.BudgerNative; if (!B || typeof B.widgetTake !== 'function' || !S.onboarded) return;
+  let j = {}; try { j = JSON.parse(B.widgetTake() || '{}'); } catch { return; }
+  let nc = 0, na = 0;
+  for (const a of j.cats || []) { const t = S.txs.find((x) => x.id === a.id && !x.deleted); if (!t || !a.cat || !S.cats.some((c) => c.id === a.cat)) continue; t.cat = a.cat; t.updated = Date.now(); learnCat(t); nc++; }
+  for (const a of j.adds || []) {
+    if (!a.id || S.txs.some((x) => x.id === a.id) || !(a.amt > 0)) continue;
+    const d = new Date(a.at || Date.now()), ac = acc(a.acc) ? a.acc : (S.lastAcc && acc(S.lastAcc) ? S.lastAcc : liveAccs()[0]?.id || '');
+    S.txs.push({ id: a.id, t: 'spend', amt: Math.round(a.amt), date: ymd(d), time: `${pad(d.getHours())}:${pad(d.getMinutes())}`, merchant: a.m || '', cat: a.cat && S.cats.some((c) => c.id === a.cat) ? a.cat : guessCat(a.m || '', 'spend'), acc: ac, to: '', memo: '', forUs: acc(ac)?.owner === 'us', share: null, src: 'manual', source: 'widget', status: 'confirmed', bonus: 0, created: a.at || Date.now(), updated: Date.now() });
+    na++;
+  }
+  for (const id of j.undos || []) { const t = S.txs.find((x) => x.id === id && x.source === 'widget'); if (t) { t.deleted = true; t.updated = Date.now(); na--; } }
+  if (nc || (j.adds || []).length || (j.undos || []).length) { save(); render(); if (nc || na > 0) toast([na > 0 ? `위젯에서 ${na}건 적었어요` : '', nc ? `${nc}건 분류했어요` : ''].filter(Boolean).join(' · ')); }
+}
+window.addEventListener('budger-native', () => { try { widgetTake(); } catch (e) {} });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { widgetTake(); } catch (e) {} } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(widgetT); widgetPush(); } });
 // 장부에서 바로: 내가 마지막으로 쓴 직접 채우기(캡처·붙여넣기·파일) 버튼 하나. 설정까지 안 가도 되게(사용자 12-20)
 const LASTIN = { shot: { ic: 'camera', t: '캡처로 채우기' }, paste: { ic: 'copy', t: '붙여넣어 채우기' }, import: { ic: 'share', t: '내역 파일로 채우기' } };
 function bookStatus(cc) {
@@ -2498,7 +2554,8 @@ function payWifi() {
   PY.place = id; PY.cands = []; PY.guessed = true; PY.guess = { ...PY.guess, why: `와이파이로 봤어요 · ${GGBAdvisor.placeOf(id).label}` }; payHead(); payRender();
 }
 window.__budgerLoc = () => payWifi();
-window.__budgerOpen = (w) => { if (w === 'pay' && S.onboarded) { closeSheet(); sheetPay(); } };
+// 앱 아이콘·위젯에서 바로: pay(버저 결제 추천) · add(적기) · todo(확인할 거)
+window.__budgerOpen = (w) => { if (!S.onboarded || (S.pin && !sessionStorage.getItem('ggb.unlocked'))) return; try { widgetTake(); } catch {} w = String(w || ''); const [w0, arg] = w.split('.'); if (w0 === 'pay' && arg && GGBAdvisor.placeOf(arg)) { closeSheet(); sheetPay({ place: arg }); return; } if (w0 === 'tx' && arg) { const t = S.txs.find((x) => x.id === arg && !x.deleted); closeSheet(); if (t) sheetTx(t); return; } if (w === 'pay') { closeSheet(); sheetPay(); } else if (w === 'add') { closeSheet(); sheetTx(null, {}); } else if (w === 'todo') { closeSheet(); UI.tab = 'book'; render(); sheetDeck(); } else if (w === 'srch') { closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = ''; render(); } };
 /* 자이로: 시트를 연 채 폰을 세워 들면(앞뒤 기울기 55° 넘게 0.5초) 비추기 버튼을 키운다. 카메라는 누를 때만 열림 */
 function paySense() {
   if (!('DeviceOrientationEvent' in window) || typeof DeviceOrientationEvent.requestPermission === 'function') return; // 아이폰은 권한 팝업이 따로라 생략
@@ -5905,7 +5962,7 @@ load();
 /* 둘러보기 주소: ?try=1 (처음이면 예시 데이터로 바로 시작) &tab=fin|us &act=paste|shot|pay|badger|auto — 시뮬레이터 점검·미리보기용 */
 { const q = new URL(location.href).searchParams;
   if (q.get('try') === '1' && !S.onboarded) { S.me.name = '버저'; S.me.mode = q.get('mode') === 'solo' ? 'solo' : 'couple'; S.onboarded = true; S.welcomed = true; makeSample(); localStorage.setItem('ggb.web', '1'); save(false); }
-  if (q.get('open') === 'pay' && S.onboarded) setTimeout(() => sheetPay(), 900);
+  if (/^(pay|add|todo|srch)$|^(pay|tx)\.[\w-]+$/.test(q.get('open') || '') && S.onboarded) setTimeout(() => window.__budgerOpen(q.get('open')), 900);
   if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (q.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('day'))) setTimeout(() => sheetDay(q.get('day')), 900); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust', 'todo', 'srch'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
 materialize();
 materializeLoans();
