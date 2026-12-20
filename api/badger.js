@@ -292,6 +292,20 @@ function cleanCard(o) {
     tiers: tiers.length ? tiers : null, excludes: (Array.isArray(o.excludes) ? o.excludes : []).filter((x) => OK_EXCL.includes(x)), b, events,
   };
 }
+/* 미리 만든 카드 DB(scripts/carddb.js가 매달 만든다): 있으면 검색 없이 바로 돌려준다. 없으면 아래 검색으로 */
+let CARDDB = null;
+try { CARDDB = require('./_carddb.json'); } catch { CARDDB = null; }
+const cardNorm = (s) => String(s || '').toLowerCase().replace(/\((visa|master|마스터|아멕스|amex|kb ?pay|global|play|스카이패스)[^)]*\)/g, '').replace(/[\s·™®&+()]/g, '').replace(/(신한|삼성|현대|kb국민|국민|롯데|하나|우리|nh농협|농협|bc|비씨|ibk|기업|카카오뱅크|토스뱅크|케이뱅크)?(카드)?/, '').replace(/(.{2,}?)((체크)?카드|체크)$/, '$1');
+const issuerNorm = (s) => String(s || '').replace(/\s/g, '').replace(/^KB/i, 'KB국민').replace(/카드$/, '').replace(/국민국민/, '국민');
+function dbFind(issuer, name) {
+  if (!CARDDB || !Array.isArray(CARDDB.cards)) return null;
+  const n = cardNorm(name), is = issuerNorm(issuer); if (n.length < 2) return null;
+  const pool = CARDDB.cards.filter((c) => !is || issuerNorm(c.issuer).includes(is) || is.includes(issuerNorm(c.issuer)));
+  const exact = pool.filter((c) => [c.name, ...(c.alias || [])].some((x) => cardNorm(x) === n));
+  if (exact.length === 1) return exact[0];
+  const near = pool.filter((c) => [c.name, ...(c.alias || [])].some((x) => { const k = cardNorm(x); return (k.includes(n) || n.includes(k)) && Math.min(k.length, n.length) / Math.max(k.length, n.length) >= 0.6; }));
+  return near.length === 1 ? near[0] : null;
+}
 async function cardInfo(req, res) {
   const q = req.query && Object.keys(req.query).length ? req.query : Object.fromEntries(new URL(req.url, 'http://x').searchParams);
   const issuer = txt(q.issuer, 20), name = txt(q.name, 40), m = /^\d{4}-\d{2}$/.test(q.m) ? q.m : day().slice(0, 7);
@@ -300,6 +314,12 @@ async function cardInfo(req, res) {
   const anon = String(req.headers['x-anon'] || (prev ? q.anon : '') || '').replace(/[^\w-]/g, '').slice(0, 64);
   const model = prev && /^gemini-[\w.-]{3,40}$/.test(q.model || '') ? q.model : null;
   if (name.length < 2 || !anon) return res.status(400).json({ error: 'bad request' });
+  const hit = dbFind(issuer, name);
+  if (hit && CARDDB.m >= m && !q.fresh) { // DB가 이번 달 것이면 검색·상한 차감 없이
+    const { alias, src, note, perks, owner, until, ...card } = hit;
+    res.setHeader('cache-control', 'public, max-age=0, s-maxage=86400');
+    return res.status(200).json({ m, q: { issuer, name }, found: true, ...card, note: note || '', perks: perks || [], src: (src || []).map((t) => ({ t, u: 'https://' + t })), db: CARDDB.m });
+  }
   if (!process.env.GEMINI_API_KEY) return res.status(200).json({ fallback: 'off' });
   const g = await take(anon).catch(() => 'total');
   if (g !== 'ok') return res.status(200).json({ fallback: 'cap', scope: g === 'user' ? 'user' : 'total' });
@@ -319,3 +339,4 @@ async function cardInfo(req, res) {
   return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src });
 }
 module.exports._cleanCard = cleanCard;
+module.exports._card = { FIND_SYS, CARDINFO_SYS, cleanCard, jsonObj, dbFind, CATS };

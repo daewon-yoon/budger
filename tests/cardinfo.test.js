@@ -46,3 +46,19 @@ console.log('cardinfo 측정 실수 ok');
 const o3 = clean({ found: true, b: [{ cats: ['trans'], rate: 1, perTxCap: 60, label: '주유 리터당 60원' }, { cats: ['trans'], fixed: 60, label: '주말 주유 리터당 60원' }] });
 assert.deepStrictEqual(o3.b.map((r) => [r.rate, r.perTxCap]), [[0.035, undefined], [0.035, undefined]]);
 console.log('cardinfo 리터당 ok');
+// 미리 만든 카드 DB(api/_carddb.json): 이름 찾기와 할인 계산이 모든 카드에서 돈다
+const { dbFind } = require('../api/badger.js')._card;
+const DB = require('../api/_carddb.json');
+assert.ok(DB.m && DB.cards.length > 0);
+assert.strictEqual(dbFind('삼성카드', 'taptap O').name, '삼성카드 taptap O');
+assert.strictEqual(dbFind('토스뱅크', '체크카드').name, '토스뱅크 체크카드');
+assert.strictEqual(dbFind('현대카드', 'ZERO Edition3(포인트형)'), null); // 할인형과 헷갈리지 않기
+assert.strictEqual(dbFind('하나카드', '원더카드'), null); // FREE·LIVING 중 모르면 검색으로
+for (const card of DB.cards) {
+  const prep = CC.prep ? CC.prep({ ...card, id: 'db' }) : { ...card, id: 'db' };
+  for (const tx of [{ amt: 10000, cat: 'cafe', mer: '스타벅스' }, { amt: 30000, cat: 'groc', mer: '이마트' }, { amt: 50000, cat: 'shop', mer: '쿠팡', online: true }, { amt: 20000, cat: 'food', mer: 'X', fx: { cur: 'USD' } }]) {
+    const r = CC.discount(prep, tx, { prevSpent: 600000 });
+    assert.ok(r && Number.isFinite(r.disc) && r.disc >= 0 && r.disc <= tx.amt, card.name);
+  }
+}
+console.log(`cardinfo DB ${DB.m} ${DB.cards.length}장 ok`);
