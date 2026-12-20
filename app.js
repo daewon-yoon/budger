@@ -237,6 +237,18 @@ function load() {
     for (const t of S.txs || []) if (!t.deleted && !t.partner && (t.src === 'import' || t.source === 'import') && !t.askName && (t.updated || 0) - (t.created || 0) < 60000 && acc(t.acc)?.kind === 'card' && nameDoubt(t.merchant, 'x')) { t.askName = true; t.nameRaw = t.merchant; t.nameIss = ''; t.status = 'inbox'; }
     S.nameFixV = 1;
   }
+  // v115(12-20 사용자 "PIE도 그대로 있고"): v106 때 한 번 훑은 건 가져온 뒤 한 번이라도 바뀐 기록(주머니 나누기 등)을 건너뛰었다.
+  // 실제로 확인된 오독(삼성 캡처 '민팃(주)' → PIE)은 묻지 않고 고치고, 그 밖의 의심 이름은 손으로 적지 않은 카드 기록이면 다시 묻는다
+  if ((S.nameFixV || 0) < 2) {
+    for (const t of S.txs || []) {
+      if (t.deleted || t.partner || t.src === 'manual' || t.source === 'manual' || !t.merchant) continue;
+      const c = String(t.merchant).replace(/\s|\(.*?\)|[().&'-]/g, '').toUpperCase(), fix = KNOWN_MISREAD[c];
+      if (fix && String(t.merchant).replace(/\s/g, '') === c) { const k = merKey(t.merchant); delete S.mmap[k]; delete t.askName; delete t.nameImg; t.merchant = fix; t.cat = guessCat(fix, t.t); if (t.status === 'inbox' && t.nameRaw) t.status = 'confirmed'; t.updated = Date.now(); (S.nameFix ||= {})[':' + c] = fix; }
+      else if (!t.askName && t.status === 'confirmed' && acc(t.acc)?.kind === 'card' && nameDoubt(t.merchant, 'x')) { t.askName = true; t.nameRaw = t.merchant; t.nameIss = ''; t.status = 'inbox'; }
+    }
+    for (const [c, fix] of Object.entries(KNOWN_MISREAD)) { (S.nameFix ||= {})[':' + c] ||= fix; if (S.nameOk) delete S.nameOk[c]; }
+    S.nameFixV = 2;
+  }
 }
 /* 외화 결제: 원화는 카드 청구 때 정해져서 기준 환율로 '약' 금액. 환율은 하루 한 번 받아 둔다(ECB 기준, 개인 정보 안 보냄) */
 const fxMemo = (fx) => `${fx.cur} ${fx.amt.toLocaleString('en-US', { maximumFractionDigits: 2 })} · ${fx.settled ? '원화 확정' : `약 ${Math.round(fx.rate * 100) / 100}원 기준(청구 때 확정)`}`;
@@ -2873,6 +2885,7 @@ function iconLearn(sig, iss, cat) {
 }
 /* 한글 가게 이름이 글자 인식에서 영문 몇 글자로 깨지는 경우(예: 'OO(주)' → 'PIE'): 한국 카드사 화면인데 이름이 라틴 2~5자뿐이고
    아는 가게·브랜드가 아니면 '의심'. 그 줄 이름 부분을 작게 잘라 두고, 확인할 거에서 캡처 그대로 보여 주며 한 번 묻는다 */
+const KNOWN_MISREAD = { PIE: '민팃' }; // 사용자 폰에서 실제로 확인된 캡처 오독만 넣는다(짐작으로 늘리지 말 것)
 const nameDoubt = (m, iss) => { const c = String(m || '').replace(/\s|\(.*?\)|[().&'-]/g, ''); return !!iss && /^[A-Z]{2,5}$/.test(c) && !GGBCatSure(m) && !S.nameOk?.[c.toUpperCase()]; };
 async function shotThumbs(file, sp) {
   try {

@@ -47,7 +47,7 @@ module.exports = async function basic(page, shot, step, sleep) {
   // 6 설정
   await click('.prof'); await sleep(1200); await shot('b4-settings');
   const set = await ev(() => document.querySelector('main')?.innerText || '');
-  step('설정 열림(내 데이터 지키기·예산)', /설정/.test(set) && /데이터/.test(set) && /예산/.test(set), set.replace(/\s+/g, ' ').slice(0, 200));
+  step('설정 열림(돈 계획·사생활과 데이터·예산)', /돈 계획/.test(set) && /데이터/.test(set) && /예산/.test(set), set.replace(/\s+/g, ' ').slice(0, 200));
   await act('trust'); await sleep(900); await shot('b5-trust');
   const trust = await ev(() => document.querySelector('#sheet.on')?.innerText.replace(/\s+/g, ' ').slice(0, 200) || '');
   step('내 데이터 지키기 열림', /문제 보내기|지우기|AI/.test(trust), trust);
