@@ -164,7 +164,7 @@
         if (a.fx && it && !it.metaSeen && letters(left) <= 4 && !it.fx) { it.merchant += join(left.trim()); it.fx = a.fx; continue; }
         close();
         const neg = (a.amt != null ? a.amt : a.fx.amt) < 0;
-        it = { date: cur, dateGuess: !cur, time: '', t: neg ? 'refund' : 'spend', amt: a.amt != null ? Math.abs(a.amt) : null, merchant: left, fx: a.fx ? { ...a.fx, amt: Math.abs(a.fx.amt) } : null };
+        it = { date: cur, dateGuess: !cur, time: '', t: neg ? 'refund' : 'spend', amt: a.amt != null ? Math.abs(a.amt) : null, merchant: left, fx: a.fx ? { ...a.fx, amt: Math.abs(a.fx.amt) } : null, ...(boxed ? { y: r.y0, y1: r.y1 } : {}) }; // y: 카드 그림(썸네일)을 찾을 자리
         if (/취소/.test(left)) it.canceled = true;
         continue;
       }

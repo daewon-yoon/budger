@@ -204,7 +204,23 @@ public class MainActivity extends Activity {
         try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); } catch (Exception ignored) {}
     }
 
+    /** 다른 앱(갤러리·카드 앱)에서 캡처를 공유로 보내면: 이 폰 안에 받아 두고 웹이 하나씩 읽어 간다(밖으로 안 보냄) */
+    private static final java.util.ArrayList<Uri> shared = new java.util.ArrayList<>();
+    private boolean takeImages(Intent i) {
+        if (i == null || i.getType() == null || !i.getType().startsWith("image/")) return false;
+        java.util.ArrayList<Uri> got = new java.util.ArrayList<>();
+        try {
+            if (Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())) { java.util.ArrayList<Uri> l = i.getParcelableArrayListExtra(Intent.EXTRA_STREAM); if (l != null) got.addAll(l); }
+            else if (Intent.ACTION_SEND.equals(i.getAction())) { Uri u = i.getParcelableExtra(Intent.EXTRA_STREAM); if (u != null) got.add(u); }
+        } catch (Exception ignored) {}
+        if (got.isEmpty()) return false;
+        synchronized (shared) { shared.clear(); for (Uri u : got) if (shared.size() < 20) shared.add(u); }
+        return true;
+    }
+    private static boolean isShare(Intent i) { return i != null && (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())); }
+
     private String startUrl(Intent i) {
+        if (isShare(i) && takeImages(i)) return HOME + "?src=shareimg&n=" + shared.size();
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
             CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT); String t = cs == null ? null : cs.toString();
             if (!TextUtils.isEmpty(t)) return HOME + "?src=share&text=" + Uri.encode(t);
@@ -215,7 +231,7 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (i != null && Intent.ACTION_SEND.equals(i.getAction())) web.loadUrl(startUrl(i));
+        if (isShare(i)) web.loadUrl(startUrl(i));
         else if (i != null && "pay".equals(i.getStringExtra("open"))) web.evaluateJavascript("window.__budgerOpen && window.__budgerOpen('pay')", null);
     }
 
@@ -295,6 +311,19 @@ public class MainActivity extends Activity {
                     .addOnFailureListener(e -> { ocrDone(sid, null); rec.close(); });
             } catch (Throwable e) { ocrDone(sid, null); }
         }
+        @JavascriptInterface public int sharedCount() { if (!ours()) return 0; synchronized (shared) { return shared.size(); } }
+        /** k번째 공유 캡처를 base64로(한 번 읽으면 목록에서 뺄 수 있게 clearShared) */
+        @JavascriptInterface public String sharedImage(int k) {
+            if (!ours()) return "";
+            Uri u; synchronized (shared) { if (k < 0 || k >= shared.size()) return ""; u = shared.get(k); }
+            try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+                if (in == null) return "";
+                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[65536]; int n; long tot = 0;
+                while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); tot += n; if (tot > 15_000_000) return ""; }
+                return android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
+        @JavascriptInterface public void clearShared() { if (ours()) synchronized (shared) { shared.clear(); } }
         /** 내보내기: 웹뷰는 blob 내려받기를 못 하니, 앱 임시 폴더에 쓰고 폰의 '공유'로 넘긴다 (파일·드라이브·메일에 저장) */
         @JavascriptInterface public void saveFile(String name, String mime, String body) {
             if (!ours()) return;
