@@ -115,7 +115,9 @@ module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('vary', 'origin'); }
   if (req.method === 'OPTIONS') { res.setHeader('access-control-allow-headers', 'content-type, x-anon'); return res.status(204).end(); }
-  if (req.method === 'GET' && (req.query?.op || new URL(req.url, 'http://x').searchParams.get('op')) === 'cardinfo') return cardInfo(req, res);
+  const gop = req.method === 'GET' && (req.query?.op || new URL(req.url, 'http://x').searchParams.get('op'));
+  if (gop === 'cardinfo') return cardInfo(req, res);
+  if (gop === 'cardlist') return cardList(req, res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
@@ -305,6 +307,12 @@ function dbFind(issuer, name) {
   if (exact.length === 1) return exact[0];
   const near = pool.filter((c) => [c.name, ...(c.alias || [])].some((x) => { const k = cardNorm(x); return (k.includes(n) || n.includes(k)) && Math.min(k.length, n.length) / Math.max(k.length, n.length) >= 0.6; }));
   return near.length === 1 ? near[0] : null;
+}
+/* GET ?op=cardlist: 카드 고르기 목록(카드사·이름·종류만). 앱이 이름 칸 아래 후보로 보여 준다. 개인정보 없음, 하루 캐시 */
+function cardList(req, res) {
+  const cards = (CARDDB?.cards || []).map((c) => ({ i: c.issuer, n: c.name, k: c.kind === 'check' ? 'c' : 'r', ...(c.alias?.length ? { a: c.alias } : {}) }));
+  res.setHeader('cache-control', 'public, max-age=3600, s-maxage=86400');
+  return res.status(200).json({ m: CARDDB?.m || null, cards });
 }
 async function cardInfo(req, res) {
   const q = req.query && Object.keys(req.query).length ? req.query : Object.fromEntries(new URL(req.url, 'http://x').searchParams);
