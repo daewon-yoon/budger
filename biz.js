@@ -78,12 +78,32 @@
     let proof = '';
     if (kind !== '개인') {
       const card = a && (a.kind === 'card' || a.kind === 'bank' || a.kind === 'local');
-      if (card) proof = '카드 증빙'; else if (t.receipt) proof = '현금영수증'; else if (t.amt > over && account !== '경조사비') proof = '증빙 부족'; else proof = '영수증 보관';
+      const big = t.amt > over && account !== '경조사비';
+      if (card) proof = '카드 증빙'; else if (t.receipt) proof = '현금영수증'; else if (t.proofKind) proof = t.proofKind; // 세금계산서·계산서
+      else if (t.proof === 'photo') { proof = big ? '영수증 사진 · 적격증빙 아님' : '영수증 사진'; if (big) check = true; }
+      else if (big) proof = '증빙 부족'; else proof = '영수증 보관';
     }
     if (kind === '개인') return personal(account);
     const parts = [kind, account, proof || '', extra, check ? '확인 필요' : ''].filter(Boolean);
     return { kind, account, proof, check, short: proof === '증빙 부족', line: parts.join(' · ') };
   }
-  const api = { YEAR, AS_OF, DISCLAIMER, SIMPLE_RATE, estimate, schedule, incomeTax, vatPeriod, classifyExpense };
+  /* 증빙 모으기: 올해 사업 경비를 증빙 상태로 묶음. need = 3만 원 넘는데 적격증빙 없음 */
+  function proofList(txs, accOf, R = {}, year) {
+    const out = { need: [], weak: [], ok: [], sum: 0 };
+    for (const t of txs) {
+      if (t.deleted || !t.date || (year && t.date.slice(0, 4) !== String(year))) continue;
+      const m = classifyExpense(t, accOf(t.acc), R, {}); if (!m || m.kind === '개인') continue;
+      out.sum += t.amt; const row = { t, m };
+      if (m.proof === '증빙 부족') out.need.push(row); else if (m.check || /적격증빙 아님|영수증 보관/.test(m.proof)) out.weak.push(row); else out.ok.push(row);
+    }
+    const by = (a, b) => (a.t.date < b.t.date ? 1 : -1); out.need.sort(by); out.weak.sort(by); out.ok.sort(by);
+    return out;
+  }
+  function proofCsv(rows, accOf) {
+    const q = (v) => `"${String(v == null ? '' : v).replace(/"/g, '""')}"`;
+    const head = ['날짜', '가게', '금액', '결제수단', '구분', '계정', '증빙', '메모'];
+    return '\ufeff' + [head, ...rows.map(({ t, m }) => [t.date, t.merchant || '', t.amt, (accOf(t.acc) || {}).name || '', m.kind, m.account, m.proof || '', t.memo || ''])].map((r) => r.map(q).join(',')).join('\r\n');
+  }
+  const api = { YEAR, AS_OF, DISCLAIMER, SIMPLE_RATE, estimate, schedule, incomeTax, vatPeriod, classifyExpense, proofList, proofCsv };
   if (typeof module !== 'undefined') module.exports = api; else root.GGBBiz = api;
 })(typeof window !== 'undefined' ? window : globalThis);
