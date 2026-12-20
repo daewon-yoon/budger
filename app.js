@@ -1371,7 +1371,7 @@ function bookList(p) {
   const T = today(), mo = +UI.ym.slice(5);
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
-  return `<div class="blist-h"><button class="bk" data-act="srch" aria-label="달력으로">${ic('left', 's')}</button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>
+  return `<div class="blist-h"><button class="bk" data-act="srch" aria-label="달력으로">${ic('left', 's')}</button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>${S.pullBack ? '' : '<p class="pullback">맨 위에서 한 번 더 당기면 달력으로 돌아가요</p>'}
     ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : `<div class="mnav"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${UI.ym.slice(0, 4) == T.slice(0, 4) ? '' : UI.ym.slice(0, 4) + '년 '}${mo}월 전체</b><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>`}
     <div class="tl">${tl}</div><div class="bbar-sp"></div>`;
 }
@@ -4830,10 +4830,10 @@ render();
 handleIncoming();
 syncNow(false);
 loadChangelog();
-/* 장부 맨 위에서 당기면 찾기 창 (iOS 메일처럼). 놓으면 머물고, 스크롤하면 숨음 */
+/* 장부 맨 위에서 당기면 전체 기록·찾기 보기, 거기서 맨 위에서 한 번 더 당기면 달력으로 돌아옴 (사용자 12-20) */
 const PULL = { y0: null, dy: 0 };
 document.addEventListener('touchstart', (e) => {
-  if (UI.tab !== 'book' || UI.cal || UI.srch || scrollY > 0 || $('#sheet.on') || !e.target.closest('main')) { PULL.y0 = null; return; }
+  if (UI.tab !== 'book' || UI.cal || scrollY > 0 || $('#sheet.on') || !e.target.closest('main') || e.target.closest('input,textarea')) { PULL.y0 = null; return; }
   PULL.y0 = e.touches[0].clientY; PULL.dy = 0;
 }, { passive: true });
 document.addEventListener('touchmove', (e) => {
@@ -4845,7 +4845,7 @@ document.addEventListener('touchend', () => {
   if (PULL.y0 == null) return; const m = $('main'); PULL.y0 = null;
   const open = PULL.dy * 0.45 >= 44; PULL.dy = 0;
   if (m) { m.style.transition = 'transform .32s cubic-bezier(.23,1,.32,1)'; m.style.transform = ''; }
-  if (open) { UI.srch = true; UI.pulled = true; render(); }
+  if (open) { if (UI.srch) { UI.srch = false; UI.q = ''; if (!S.pullBack) { S.pullBack = true; save(false); } } else { UI.srch = true; UI.pulled = true; } render(); }
 });
 function pullHint() {
   if (S.pullHint || UI.tab !== 'book' || UI.cal || !myTx().length || RM()) return;
