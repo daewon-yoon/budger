@@ -113,8 +113,8 @@ async function take(anon) {
 /* op=rows: 캡처의 줄 조각(가게 이름 칸 + 왼쪽 업종 아이콘, 카드 번호 줄은 폰에서 지워서 옴)을 내 GPU 서버에서만 읽는다.
    - 글자: LOCAL_OCR_URL(+LOCAL_OCR_MODEL, 기본 PaddleOCR-VL) → 'OCR:'
    - 이름·아이콘: LOCAL_VLM_URL(+LOCAL_VLM_MODEL) → JSON. 키는 LOCAL_AI_KEY. (LOCAL_AI_URL은 건드리지 않음: 분류·질문은 계속 Gemini — 작은 모델은 가게 업종 지식이 약함)
-   - GPU 서버가 없거나 꺼져 있으면 {fallback:'off'} → 폰에서 읽은 그대로 쓴다. 외부 AI(Gemini·fal)로는 보내지 않는다(이미지는 밖으로 안 나감).
-   - 상한 차감 없음(내 서버라 무료). 서버는 아무것도 저장하지 않는다. 2026-12-20 비교: private/vlm-eval */
+   - GPU 서버 env가 없으면 Gemini 3.8 Flash로(캡처 전체를 보내는 op=vision과 같은 범위, 줄 조각만·카드 번호 줄은 지움, 상한 1 차감).
+   - GPU 서버를 쓸 때는 상한 차감 없음(내 서버라 무료), 외부 AI로 보내지 않음. 서버는 아무것도 저장하지 않는다. 2026-12-20 비교: private/vlm-eval */
 const ROW_P = '카드 이용내역 화면의 한 줄이야. JSON 한 개만 답해.\n{"merchant":"맨 윗줄 왼쪽 굵은 글씨의 가게 이름. 글자 그대로 옮기고 고치거나 추측하지 말 것","icon":"왼쪽 둥근 아이콘이 뜻하는 업종: 식당|카페|편의점|마트|주차·교통|주유|여행·숙박|쇼핑|온라인|병원|배달|없음 중 하나 (아이콘이 없거나 가려졌거나 ··· 이면 없음)"}';
 async function oai(url, key, model, img, prompt, max, ms) {
   if (!url) return null;
@@ -129,11 +129,34 @@ async function oai(url, key, model, img, prompt, max, ms) {
   } catch { return null; }
 }
 const OCR_URL = () => process.env.LOCAL_OCR_URL || '', VLM_URL = () => process.env.LOCAL_VLM_URL || '';
+/* GPU 서버가 없으면 Gemini(GEMINI_ROWS_MODEL, 기본 gemini-3.8-flash) 한 번에 줄 여러 개. 2026-12-21 측정: 3.8이 이름 5/5·없는 아이콘 지어내지 않음(3.6·Flash-Lite는 더 빠르지만 오독·아이콘 짐작) → 사용자 결정 "3.8 flash로" */
+const ROWS_P = '카드 이용내역 화면에서 잘라 온 줄 그림들이야. 그림 순서대로 번호(i, 0부터)를 붙여 JSON 배열 하나만 답해.\n[{"i":0,"merchant":"맨 윗줄 왼쪽 굵은 글씨의 가게 이름. 글자 그대로 옮기고 고치거나 추측하지 말 것","icon":"왼쪽 둥근 아이콘이 뜻하는 업종: 식당|카페|편의점|마트|주차·교통|주유|여행·숙박|쇼핑|온라인|병원|배달|없음 중 하나 (아이콘이 없거나 가려졌거나 뜻을 모르겠으면 없음. 가게 이름으로 짐작하지 말 것)"}]';
+async function geminiRows(rows, anon, res) {
+  const g = await take(anon || 'rows').catch(() => 'total');
+  if (g !== 'ok') return res.status(200).json({ fallback: 'cap', scope: g === 'user' ? 'user' : 'total' });
+  const parts = [];
+  rows.forEach((x, i) => { const m = (x.full || x.name).match(/^data:(image\/[a-z]+);base64,(.+)$/); if (m) parts.push({ text: `#${i}` }, { inline_data: { mime_type: m[1], data: m[2] } }); });
+  parts.push({ text: ROWS_P });
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_ROWS_MODEL || 'gemini-3.8-flash'}:generateContent`, {
+      method: 'POST', signal: AbortSignal.timeout(40000), headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+      body: JSON.stringify({ contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: 4000, temperature: 0, thinkingConfig: { thinkingLevel: 'low' } } }),
+    });
+    const j = await r.json().catch(() => ({}));
+    const a = r.ok ? jsonArr((j.candidates?.[0]?.content?.parts || []).map((x) => x.text || '').join('')) : null;
+    if (!a) return res.status(200).json({ fallback: 'down' });
+    const out = rows.map(() => ({ ocr: null, vlm: null, icon: '' }));
+    for (const v of a) { const i = +v?.i; if (Number.isInteger(i) && out[i]) out[i] = { ocr: null, vlm: typeof v.merchant === 'string' ? v.merchant.slice(0, 60) : null, icon: typeof v.icon === 'string' ? v.icon.slice(0, 10) : '' }; }
+    return res.status(200).json({ rows: out, by: 'gemini' });
+  } catch { return res.status(200).json({ fallback: 'down' }); }
+}
 async function rowsOp(b, res) {
-  if (!OCR_URL() && !VLM_URL()) return res.status(200).json({ fallback: 'off' });
+  const gem = !OCR_URL() && !VLM_URL();
+  if (gem && !process.env.GEMINI_API_KEY) return res.status(200).json({ fallback: 'off' });
   const rows = (Array.isArray(b.rows) ? b.rows : []).slice(0, 40).map((x) => ({ name: String(x?.name || ''), full: String(x?.full || '') }))
     .filter((x) => /^data:image\/(jpeg|png|webp);base64,/.test(x.name) && x.name.length < 300000 && (!x.full || (/^data:image\//.test(x.full) && x.full.length < 300000)));
   if (!rows.length) return res.status(200).json({ rows: [] });
+  if (gem) return geminiRows(rows.slice(0, 20), String(b.anon || '').replace(/[^\w-]/g, '').slice(0, 64), res);
   const key = process.env.LOCAL_AI_KEY || '';
   const ocrM = process.env.LOCAL_OCR_MODEL || 'paddleocr-vl', vlmM = process.env.LOCAL_VLM_MODEL || 'budger-vlm';
   // 먼저 한 줄로 서버가 살아 있는지 (꺼져 있으면 4초 안에 포기)
