@@ -279,6 +279,7 @@ function save(doSync = true) {
   if (doSync) { clearTimeout(saveT); saveT = setTimeout(() => syncNow(false), 1500); }
   aiCatSoon();
   try { vnSoon(); } catch {} // 부팅 중(아직 정의 전)엔 건너뜀
+  try { vaultSoon(); } catch {}
 }
 
 /* 조회 헬퍼 */
@@ -418,6 +419,7 @@ function landingOn() {
   if (UI.noLanding) return false;
   const q = new URL(location.href).searchParams.has('get');
   if (q) return true;
+  if (new URL(location.href).searchParams.get('auth') === '1') return false;
   return !S.onboarded && !isStandalone() && !localStorage.getItem('ggb.web') && !new URL(location.href).searchParams.has('join');
 }
 function renderLanding() {
@@ -2068,11 +2070,12 @@ function setSubHTML(k) {
       ${setRow('pin', 'lock', '앱 잠금', S.pin ? '켜짐 · 숫자 4자리' : '꺼짐')}
     </div>
     <h2>꺼내고 옮기기</h2><div class="list">
-      ${setRow('backup', 'copy', '백업과 복원', '새 폰으로 옮길 때 · 모든 기록을 텍스트로')}
+      ${setRow('account', 'user', '구글 계정 · 새 폰 이어 쓰기', acctLine())}
+      ${setRow('backup', 'copy', '백업과 복원', '로그인 없이 옮길 때 · 모든 기록을 텍스트로')}
       ${setRow('csv', 'share', 'CSV로 내보내기', '엑셀·구글 시트에서 열려요', false)}
       ${S.sample ? setRow('clear-sample', 'trash', '예시 데이터 지우고 시작하기', '둘러보기용 내역을 모두 지워요', false) : ''}
     </div>
-    <p class="small muted" style="margin:14px 2px 0">기록은 이 폰에 저장돼요. '나만' 기록과 몸 리듬은 폰 밖으로 나가지 않아요.</p>`;
+    <p class="small muted" style="margin:14px 2px 0">기록은 이 폰에 저장돼요. ${vst().on && authOk() ? "이어 쓰기 백업은 이 폰에서 잠근 암호문으로만 올라가요. 몸 리듬은 폰 밖으로 나가지 않아요." : "'나만' 기록과 몸 리듬은 폰 밖으로 나가지 않아요."}</p>`;
   if (k === 'apps') return `<div class="list">
       ${isStandalone() ? '' : setRow('install', 'phone', '홈 화면에 앱으로 설치', '아이콘 눌러 바로 열기')}
       ${setRow('vn:open', 'link', 'VinUS 연결', vnOn() ? '연결됨 · 술 산 건 셀러로, VinUS 구매는 장부로' : '와인·위스키 산 걸 VinUS 셀러로')}
@@ -2102,6 +2105,7 @@ function viewSet() {
     ${setRow('cats', 'tag', '카테고리', '이름 바꾸기·새로 만들기·숨기기')}
   </div>
   <h2>더 보기</h2><div class="list">
+    ${setRow('account', 'user', '구글 계정', acctLine())}
     ${couple() ? subRow('us', 'us', `연결 · 보여 줄 범위 · 정산 ${S.settle.ratio}:${100 - S.settle.ratio}`) : ''}
     ${subRow('fill', 'camera', fillOn.length ? '문자·캡처·파일 · ' + fillOn.join(' · ') : '문자·알림, 캡처, 파일, 계좌 연결')}
     ${subRow('buzz', 'msg', S.notify.on ? '결제 직후 알림 켜짐 · 장바구니 · 총급여' : '결제 직후 알림 · 장바구니 · 총급여')}
@@ -2125,8 +2129,10 @@ function renderOnboard() {
       <div class="ob-tile" aria-hidden="true"><span class="hole">${BZ_TILE}</span></div>
       <div class="row" style="gap:10px;margin-top:6px"><b style="font:800 22px var(--num);letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
       <div style="margin-top:auto;display:grid;gap:10px">
-        <button class="btn primary block" data-ob="start">시작하기</button>
+        <button class="btn primary block" data-act="google-in">구글로 시작하기</button>
+        <button class="btn block" data-ob="start">로그인 없이 시작하기</button>
         <button class="btn block" data-ob="sample">예시 데이터로 둘러보기</button>
+        <p class="small muted" style="text-align:center;margin:2px 0 0">폰을 바꿨다면 구글로 시작하면 기록을 이어 와요</p>
       </div></div>`;
   } else {
     root.innerHTML = `<div class="ob">
@@ -3379,6 +3385,108 @@ function sheetDevices() {
     ${S.hh ? `<div class="li"><span class="t">공유 연결${couple() ? ` · ${esc(pName())}님` : ''}<small>공유하기로 한 것만 암호문으로 오가요</small></span></div>` : ''}</div>
     ${S.hh ? `<p class="muted">연결을 끊으면 이 폰의 공유 키를 지워요. 다시 잇려면 새 초대 링크가 필요해요. 이 폰의 기록은 그대로예요.</p><button class="btn block" data-act="unlink">이 폰에서 연결 끊기</button>` : `<p class="muted">아직 다른 기기와 연결하지 않았어요.</p>`}`);
 }
+/* ───── 구글 로그인 · 새 폰 이어 쓰기 (auth.js) ─────
+   열쇠는 내 구글 드라이브 앱 전용 폴더, 잠긴 백업은 Budger 서버. 둘 다 있어야 열린다.
+   백업에서 빼는 것: 몸 리듬·가족·앱 잠금·문제 보내기 로그(원래 '이 폰에만') */
+const VAULT_SKIP = ['cycle', 'family', 'pin', 'diag'];
+const devId = () => { let d = localStorage.getItem('ggb.dev'); if (!d) { d = uid(); localStorage.setItem('ggb.dev', d); } return d; };
+const vst = () => { try { return JSON.parse(localStorage.getItem('ggb.vault') || '{}') || {}; } catch { return {}; } };
+const vset = (p) => localStorage.setItem('ggb.vault', JSON.stringify({ ...vst(), ...p }));
+const authOk = () => !!window.GGBAuth && GGBAuth.signedIn();
+function vaultBody() { const o = {}; for (const k of Object.keys(S)) if (!VAULT_SKIP.includes(k) && !k.startsWith('_')) o[k] = S[k]; return o; }
+let vaultT = 0, vaultBusy = false;
+function vaultSoon() { const v = vst(); if (!v.on || !v.key || v.other || S.sample || !authOk()) return; clearTimeout(vaultT); vaultT = setTimeout(() => vaultNow(false), Date.now() - (v.last || 0) > 5 * 60e3 ? 20e3 : 5 * 60e3); }
+async function vaultNow(manual, force) {
+  const v = vst(); if (vaultBusy || !v.key || !authOk() || S.sample) return false;
+  vaultBusy = true;
+  try {
+    const r = await GGBAuth.vaultPut(v.key, devId(), vaultBody(), force);
+    if (r === 'other') { vset({ other: true }); if (manual) sheetAccount(); return false; }
+    vset({ last: Date.now(), other: false }); if (manual) { toast('백업했어요'); if ($('#sheet.on')) sheetAccount(); }
+    return true;
+  } catch (e) { if (manual) toast(e.message || '백업하지 못했어요'); return false; } finally { vaultBusy = false; }
+}
+function vaultRestore(st) {
+  const keep = {}; for (const k of VAULT_SKIP) if (S[k] !== undefined) keep[k] = S[k];
+  S = { ...st, ...keep }; S.onboarded = true; S.welcomed = true; load2(); save(false);
+  localStorage.setItem('ggb.web', '1'); UI.noLanding = true;
+}
+async function googleStart(why) {
+  if (!GGBAuth.ready()) await Promise.race([CFG_READY, new Promise((r) => setTimeout(r, 4000))]);
+  const nat = window.BudgerNative; if (/BudgerApp\//.test(navigator.userAgent) && !(nat && typeof nat.authScheme === 'function')) { toast('구글 로그인은 새 앱에서 돼요. 앱을 업데이트해 주세요'); return; }
+  try { await GGBAuth.start({ why }); } catch (e) { toast(e.message || '지금은 로그인할 수 없어요'); }
+}
+/* 구글에서 돌아왔을 때 (?auth=1&code=… 또는 안드로이드 앱 budger://auth) */
+async function authReturn() {
+  const u = new URL(location.href); if (u.searchParams.get('auth') !== '1') return;
+  const code = u.searchParams.get('code'), err = u.searchParams.get('error_description') || u.searchParams.get('error');
+  history.replaceState(null, '', u.pathname); UI.noLanding = true;
+  if (!code) { toast(err ? '로그인하지 못했어요: ' + String(err).slice(0, 60) : '로그인을 마치지 못했어요'); return; }
+  await Promise.race([CFG_READY, new Promise((r) => setTimeout(r, 4000))]);
+  let res; try { res = await GGBAuth.finish(code); } catch (e) { toast(e.message || '로그인하지 못했어요'); return; }
+  const g = res.user || {};
+  let key = null, keyErr = '';
+  try { key = await GGBAuth.driveKey(res.providerToken); } catch (e) { keyErr = e.message; }
+  vset({ key: key || '', on: false, other: false, last: 0, email: g.email });
+  let meta = null; if (key) { try { meta = await GGBAuth.vaultMeta(); } catch {} }
+  if (!S.me.name && g.given) { S.me.name = g.given.slice(0, 12); S.me.updated = Date.now(); }
+  if (!S.onboarded && !meta) { S.me.mode = 'solo'; S.me.updated = Date.now(); S.onboarded = true; localStorage.setItem('ggb.web', '1'); UI.noLanding = true; }
+  save(false); render();
+  sheetAccountHello(meta, keyErr || (!key ? 'nodrive' : ''));
+}
+function sheetAccountHello(meta, why) {
+  const g = GGBAuth.user() || {};
+  const mine = myTx().length;
+  const when = meta?.updated ? new Date(meta.updated).toLocaleString('ko-KR', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  if (meta && !why) {
+    openSheet(`<h3 id="sheetTitle" class="bigtitle">이어 쓸 기록이<br>있어요</h3>
+      <p class="muted">${esc(g.email || '')}로 ${when}에 백업한 기록이에요.${mine ? ` 이 폰에 있는 기록 ${mine}건은 백업으로 바뀌어요.` : ''}</p>
+      <div style="display:grid;gap:10px;margin-top:18px"><button class="btn primary block" data-act="vault-restore">이어 쓰기</button>
+      ${mine ? `<button class="btn block" data-act="vault-mine">이 폰 기록으로 계속하기</button>` : `<button class="btn block" data-act="vault-fresh">새로 시작하기</button>`}</div>
+      <p class="small muted" style="margin-top:14px">이어 쓰면 이 폰이 백업을 맡아요. 예전 폰은 백업을 멈춰요.</p>`);
+    return;
+  }
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">${esc(g.given || '')}${g.given ? '님, ' : ''}로그인했어요</h3>
+    ${why ? `<p class="muted">${why === 'nodrive' ? '구글 드라이브를 허락하지 않아서 백업은 꺼 둘게요. 백업을 쓰려면 다시 로그인하면서 드라이브에 체크해 주세요.' : esc(why)}</p>`
+    : `<p class="muted">폰을 바꿔도 같은 구글 계정으로 로그인하면 기록이 그대로 와요.</p>
+    <ul class="small muted" style="padding-left:18px;line-height:1.7"><li>기록은 이 폰에서 잠근 뒤에 올려요. 서버는 내용을 못 읽어요.</li><li>여는 열쇠는 내 구글 드라이브의 Budger 전용 숨은 칸에만 있어요.</li><li>몸 리듬·가족·앱 잠금은 올리지 않아요.</li></ul>
+    <div style="display:grid;gap:10px;margin-top:16px"><button class="btn primary block" data-act="vault-on">이어 쓰기 백업 켜기</button><button class="btn block" data-act="sheet-close">나중에</button></div>`}`);
+}
+function acctLine() { if (!authOk()) return '로그인 안 함 · 폰을 바꿔도 이어 쓰려면'; const v = vst(), e = (GGBAuth.user() || {}).email || '로그인됨'; return e + (v.other ? ' · 다른 폰이 백업 중' : v.on ? ' · 백업 켜짐' : ' · 백업 꺼짐'); }
+function sheetAccount() {
+  if (!authOk()) {
+    openSheet(`<h3 id="sheetTitle">구글 계정</h3>
+      <p class="muted">로그인하면 폰을 바꿔도 같은 계정으로 기록을 그대로 이어 써요. 로그인 안 해도 Budger는 전부 쓸 수 있어요.</p>
+      <button class="btn primary block" data-act="google-in" style="margin-top:14px">${ic('user', 's')}구글로 로그인</button>`);
+    return;
+  }
+  const g = GGBAuth.user() || {}, v = vst();
+  const last = v.last ? new Date(v.last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '아직';
+  openSheet(`<h3 id="sheetTitle">구글 계정</h3>
+    <div class="list"><div class="li"><span class="t">${esc(g.name || g.given || '로그인됨')}<small>${esc(g.email || '')}</small></span></div>
+    ${v.key ? `<div class="li"><span class="t">새 폰 이어 쓰기 백업<small>${v.other ? '다른 폰이 이어 쓰는 중이라 이 폰은 멈췄어요' : v.on ? `켜짐 · 마지막 ${last}` : '꺼짐'}</small></span><button class="switch" role="switch" data-act="vault-toggle" aria-checked="${!!v.on && !v.other}" aria-label="이어 쓰기 백업"></button></div>` : `<div class="li"><span class="t">백업 꺼짐<small>구글 드라이브를 허락하지 않았어요 · 다시 로그인하면 켤 수 있어요</small></span></div>`}</div>
+    ${v.other ? `<p class="muted">새 폰에서 이 계정으로 이어 쓰고 있어요. 이 폰을 계속 쓸 거면 이 폰 기록으로 백업을 바꿀 수 있어요.</p><button class="btn block" data-act="vault-take">이 폰 기록으로 백업 바꾸기</button>` : v.on ? `<button class="btn block" data-act="vault-now">지금 백업</button>` : ''}
+    <div class="list" style="margin-top:18px">
+      ${v.key ? `<button class="li" data-act="vault-del"><span class="t">서버 백업 지우기<small>이 폰 기록은 그대로예요</small></span></button>` : ''}
+      <button class="li" data-act="google-out"><span class="t">로그아웃<small>이 폰 기록은 그대로, 백업만 멈춰요</small></span></button>
+    </div>
+    <p class="small muted">서버에는 잠긴 암호문만 있어요. 여는 열쇠는 ${esc(g.email || '내 구글')} 드라이브의 Budger 전용 숨은 칸에 있어요.</p>`);
+}
+async function accountAct(a) {
+  if (a === 'google-in') return googleStart('set');
+  if (a === 'vault-on') { vset({ on: true, other: false }); closeSheet(); const ok = await vaultNow(false, false); toast(ok ? '이어 쓰기 백업을 켰어요' : vst().other ? '다른 폰이 이어 쓰는 중이에요' : '켰어요. 연결되면 올릴게요'); render(); return; }
+  if (a === 'vault-toggle') { const v = vst(); if (v.other) return; vset({ on: !v.on }); if (!v.on) vaultNow(false); sheetAccount(); return; }
+  if (a === 'vault-now') return vaultNow(true);
+  if (a === 'vault-take') { if (!confirm('서버 백업을 이 폰 기록으로 바꿀까요? 다른 폰에서 쓴 기록은 백업에서 빠져요.')) return; vset({ on: true, other: false }); return vaultNow(true, true); }
+  if (a === 'vault-restore') {
+    const v = vst(); try { const r = await GGBAuth.vaultGet(v.key); if (!r) { toast('백업이 비어 있어요'); return; } vaultRestore(r.state); vset({ on: true, other: false }); await vaultNow(false, true); closeSheet(); render(); toast('기록을 이어 왔어요'); }
+    catch { toast('백업을 열지 못했어요. 같은 구글 계정인지 확인해 주세요'); } return;
+  }
+  if (a === 'vault-mine') { vset({ on: true, other: false }); closeSheet(); await vaultNow(false, true); toast('이 폰 기록으로 백업했어요'); return; }
+  if (a === 'vault-fresh') { if (!S.onboarded) { S.me.mode = 'solo'; S.onboarded = true; localStorage.setItem('ggb.web', '1'); UI.noLanding = true; save(false); } vset({ on: true, other: false }); closeSheet(); render(); await vaultNow(false, true); return; }
+  if (a === 'vault-del') { if (!confirm('서버에 있는 백업을 지울까요? 이 폰 기록은 그대로예요.')) return; try { await GGBAuth.vaultDel(); vset({ on: false, last: 0 }); toast('서버 백업을 지웠어요'); sheetAccount(); } catch { toast('서버에 닿지 않아요'); } return; }
+  if (a === 'google-out') { if (!confirm('로그아웃할까요? 이 폰 기록은 그대로예요.')) return; await GGBAuth.signOut(); localStorage.removeItem('ggb.vault'); closeSheet(); render(); toast('로그아웃했어요'); }
+}
 function sheetWipe(step) {
   openSheet(`<h3 id="sheetTitle" class="bigtitle">전부 지우기</h3>
     <p>이 폰의 기록 전부${S.hh ? '와 서버에 있는 내 암호문' : ''}을 지워요. 되돌릴 수 없어요.</p>
@@ -3392,6 +3500,7 @@ async function wipeAll() {
     try { await GGBSync.rpc('ggb_wipe', { p_hh: S.hh?.hh || null, p_author: S.me.id, p_anon: f.anon }); }
     catch { toast('서버에 닿지 않아 지우지 못했어요. 연결된 뒤 다시 해 주세요'); return; }
   }
+  if (authOk()) { try { await GGBAuth.vaultDel(); } catch {} await GGBAuth.signOut(); localStorage.removeItem('ggb.vault'); }
   localStorage.removeItem('ggb.v1'); sessionStorage.clear();
   location.replace(location.pathname);
 }
@@ -4752,6 +4861,9 @@ document.addEventListener('click', async (e) => {
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
     case 'ailog': sheetAiLog(); break;
     case 'devices': sheetDevices(); break;
+    case 'account': sheetAccount(); break;
+    case 'sheet-close': closeSheet(); break;
+    case 'google-in': case 'google-out': case 'vault-on': case 'vault-toggle': case 'vault-now': case 'vault-take': case 'vault-restore': case 'vault-mine': case 'vault-fresh': case 'vault-del': accountAct(act); break;
     case 'unlink': if (confirm('이 폰에서 공유 연결을 끊을까요? 기록은 그대로 남아요.')) { S.hh = null; S.sync = { pushed: 0, cursor: 0, last: 0 }; save(false); closeSheet(); render(); toast('연결을 끊고 이 폰의 공유 키를 지웠어요'); } break;
     case 'wipe': sheetWipe(false); break;
     case 'wipe-go': sheetWipe(true); break;
@@ -5459,6 +5571,7 @@ try { taxMoment(); } catch {}
 render();
 if (S.usFixN > 0 && !S.usFixShown) { S.usFixShown = 1; save(false); setTimeout(() => toast(`자동으로 '우리'가 됐던 기록 ${S.usFixN}건을 내 기록으로 돌렸어요`), 1400); }
 handleIncoming();
+authReturn();
 takeSharedShots();
 syncNow(false);
 loadChangelog();
