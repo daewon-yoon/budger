@@ -1031,6 +1031,39 @@ body:has(.dock4) .bztile .hole .bsvg,.bztile .hole .bsvg{left:0;top:0;width:100%
 body:has(.dock4) .bztile{transition:none}
 #app[data-tab] .bbar-sp{height:calc(118px + var(--safe-b))}
 .ann em{font-style:normal}.ann .narrow{display:none}@media (max-width:380px){.ann .wide{display:none}.ann .narrow{display:inline}}
+
+/* 버저 버튼 v97: 답 먼저 */
+.paysheet.py1,.paysheet.py0{min-height:420px}
+.py-ctx{display:flex;align-items:center;gap:8px;margin:0 2px 6px;font:600 12.5px var(--font);color:var(--ink3)}
+.py-chg{margin-left:auto;height:28px;padding:0 12px;border-radius:14px;border:0;background:var(--s2,#1c1c1f);color:var(--ink);font:700 12.5px var(--font)}
+.py-q{margin:8px 0 6px;font:800 26px/1.25 var(--font);letter-spacing:-.02em}
+.py-chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}
+.py-chips button{height:38px;padding:0 16px;border-radius:19px;border:0;background:var(--s2,#1c1c1f);color:var(--ink2);font:700 14px var(--font)}
+.py-chips button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.py-ans{margin-top:18px;display:flex;flex-direction:column;gap:10px}
+.py-if{margin:0;font:600 13px var(--font);color:var(--ink3)}
+.py-best{display:flex;align-items:center;gap:14px}
+.py-best .fx-art{width:56px;height:36px;border-radius:7px}
+.py-name{font:800 30px/1.15 var(--font);letter-spacing:-.02em;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.py-save{font:800 24px/1 var(--num);letter-spacing:-.02em}
+.py-why{margin:0;font:600 13.5px/1.45 var(--font);color:var(--ink2)}
+.py-loc{display:flex;align-items:center;gap:10px;padding:12px 2px;border-top:1px solid var(--line);font:600 13.5px var(--font);color:var(--ink2)}
+.py-loc small{color:var(--ink3)}
+.py-amtin{display:flex;align-items:center;gap:8px;width:100%;height:50px;margin-top:16px;padding:0 16px;border-radius:16px;border:0;box-shadow:inset 0 0 0 1px var(--line);background:none;color:var(--ink3);font:600 14px var(--font)}
+#pyKeys .pay-amt{margin:16px 0 0}
+.py-foot{margin-top:auto;padding-top:18px;display:grid;gap:8px}
+.py-seen{display:grid;gap:10px;margin:18px 0}
+.py-seen>div{display:flex;align-items:center;gap:12px;font:700 15px var(--font)}
+.py-seen .num{color:var(--ink2)}
+.paygo .py-q{margin:4px 0 0}
+.paygo .py-foot{width:100%}
+.py-in{display:flex;gap:8px;margin-top:16px}
+.py-in .py-amtin{margin-top:0;flex:1}
+.py-cam{display:grid;place-items:center;align-content:center;gap:2px;width:64px;height:50px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--line);color:var(--ink2);cursor:pointer;transition:transform .35s cubic-bezier(.34,1.56,.64,1),background .2s}
+.py-cam small{font:700 10.5px var(--font)}
+.py-cam.raise{background:var(--ink);color:var(--bg);transform:scale(1.08);box-shadow:none}
+.py-raise{margin:8px 2px 0;font:600 12.5px var(--font);color:var(--ink2)}
+.py-wifi{display:inline-flex;align-items:center;gap:6px;height:30px;margin:4px 0 0;padding:0 12px;border-radius:15px;border:0;background:var(--s2,#1c1c1f);color:var(--ink2);font:700 12px var(--font)}
 </style>
 </head>
 <body>

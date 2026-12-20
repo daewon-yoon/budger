@@ -177,6 +177,7 @@ public class MainActivity extends Activity {
         if (code == 10) { if (smsOn()) backfillSms(); return; }
         if (code == 21) { if (Exp.has(this, android.Manifest.permission.ACCESS_FINE_LOCATION) && android.os.Build.VERSION.SDK_INT >= 29 && !Exp.has(this, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 22); return; }
         if (code == 22) return;
+        if (code == 23) { web.evaluateJavascript("window.__budgerLoc && window.__budgerLoc()", null); return; }
         if (code == 8 && geoCb != null) {
             boolean ok = res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED;
             geoCb.invoke(geoOrigin, ok, false);
@@ -325,6 +326,27 @@ public class MainActivity extends Activity {
                 if (!Exp.has(MainActivity.this, android.Manifest.permission.ACCESS_FINE_LOCATION)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 21);
                 else if (android.os.Build.VERSION.SDK_INT >= 29 && !Exp.has(MainActivity.this, android.Manifest.permission.ACCESS_BACKGROUND_LOCATION)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 22);
             });
+        }
+        /** 버저 버튼 장소 짐작: 지금 보이는 와이파이에서 매장 종류만(편의점·카페…). 실험 스위치와 무관, 위치 권한 있을 때만 */
+        @JavascriptInterface public String wifiPlace() { return ours() ? Exp.wifi(MainActivity.this, false) : "{}"; }
+        @JavascriptInterface public void askFineLoc() {
+            if (!ours()) return;
+            runOnUiThread(() -> { if (!Exp.has(MainActivity.this, android.Manifest.permission.ACCESS_FINE_LOCATION)) requestPermissions(new String[]{android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION}, 23); });
+        }
+        /** 버저 버튼 '낼게요': 고른 결제 앱 열기(목록에 있는 결제 앱만) */
+        @JavascriptInterface public boolean openPay(String pkg) {
+            if (!ours() || pkg == null) return false;
+            boolean okPkg = false; for (String[] p : Exp.PAY) if (p[0].equals(pkg)) okPkg = true;
+            if (!okPkg) return false;
+            Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(i); return true; } catch (Exception e) { return false; }
+        }
+        @JavascriptInterface public String payApps() {
+            org.json.JSONArray a = new org.json.JSONArray();
+            for (String[] p : Exp.PAY) if (getPackageManager().getLaunchIntentForPackage(p[0]) != null) a.put(p[0]);
+            return a.toString();
         }
         @JavascriptInterface public void openNotiSettings() {
             if (!ours()) return;

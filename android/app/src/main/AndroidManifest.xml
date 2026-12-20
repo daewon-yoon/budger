@@ -15,6 +15,16 @@
 
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
+        <package android:name="com.samsung.android.spay" />
+        <package android:name="com.samsung.android.spaylite" />
+        <package android:name="com.kakaopay.app" />
+        <package android:name="com.kakao.talk" />
+        <package android:name="com.naverfin.payapp" />
+        <package android:name="com.nhn.android.search" />
+        <package android:name="viva.republica.toss" />
+        <package android:name="com.ssg.serviceapp.android.egiftcertificate" />
+        <package android:name="com.lottemembers.android" />
+        <package android:name="kvp.jjy.MispAndroid320" />
     </queries>
 
     <application

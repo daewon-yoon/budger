@@ -551,7 +551,8 @@ function payPeekShow() {
   ap.shown = true; save(false);
   let el = $('#payPeek'); if (el) el.remove();
   el = document.createElement('button'); el.id = 'payPeek'; el.className = 'paypeek'; el.setAttribute('role', 'status');
-  el.innerHTML = `<span class="pp-hd" aria-hidden="true">${BZ_TILE}</span><span class="pp-l"><small>결제 직후</small><b>${esc(ap.name)}였으면</b></span><span class="pp-r"><em class="num">+${ap.more.toLocaleString('ko-KR')}</em><i>더 아꼈어요</i></span>`;
+  el.innerHTML = ap.kind === 'saved' ? `<span class="pp-hd" aria-hidden="true">${BZ_TILE}</span><span class="pp-l"><small>추천대로 냈어요</small><b>${esc(ap.name)}</b></span><span class="pp-r"><em class="num">${ap.more.toLocaleString('ko-KR')}</em><i>원 아꼈어요</i></span>`
+    : `<span class="pp-hd" aria-hidden="true">${BZ_TILE}</span><span class="pp-l"><small>결제 직후</small><b>${esc(ap.name)}였으면</b></span><span class="pp-r"><em class="num">+${ap.more.toLocaleString('ko-KR')}</em><i>더 아꼈어요</i></span>`;
   const r = $('#bzTile')?.getBoundingClientRect(); el.style.bottom = (r ? innerHeight - r.top + 10 : 110) + 'px';
   document.body.appendChild(el);
   const hide = () => { if (!el.isConnected) return; if (RM()) { el.remove(); return; } el.animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(16px)', opacity: 0 }], { duration: 260, easing: 'ease-in' }).onfinish = () => el.remove(); };
@@ -2090,21 +2091,98 @@ function payInput(place, amt) {
   const e = taxEst();
   return { today: T, time: nowHM(), daysLeft: last - Number(T.slice(8)), place, amt, merchant: (PY && PY.merchant) || '', cards, locals, coupons: (S.coupons || []).filter((k) => !k.used), wallets: S.wallets || [], taxOver: !!(e && e.over), typical: (PY && PY.guess && PY.guess.typical[place]) || 0, placeGuessed: !!(PY && PY.guessed) };
 }
+/* 버저 버튼 = 결제 직전의 답 (12-19 개선안). 누르면 짐작한 장소로 답부터, 금액은 선택, 버튼 하나에 일 하나.
+   묻기는 장부 찾기, 적기는 하루 영수증·확인할 거, 확인은 장부 맨 위에서 — 여기엔 안 둔다 */
+const PAY_PKG = [['com.samsung.android.spay', '삼성 월렛', /삼성\s?(월렛|페이)|samsung\s?(wallet|pay)/i], ['com.naverfin.payapp', '네이버페이', /네이버\s?페이/], ['com.kakaopay.app', '카카오페이', /카카오\s?페이/], ['viva.republica.toss', '토스', /토스/], ['com.lottemembers.android', '엘페이', /엘페이|L\.?pay/i]];
+function payWallet() {
+  const B = window.BudgerNative; if (!B || typeof B.openPay !== 'function') return null;
+  let have = []; try { have = JSON.parse(B.payApps() || '[]'); } catch {}
+  const from = addDays(today(), -60), cnt = {};
+  for (const t of myTx()) { if (t.date < from || !t.raw) continue; const h = String(t.raw).split('\n')[0]; for (const [pkg, , re] of PAY_PKG) if (re.test(h)) cnt[pkg] = (cnt[pkg] || 0) + 1; }
+  const best = Object.entries(cnt).filter(([k]) => have.includes(k)).sort((x, y) => y[1] - x[1])[0];
+  const pkg = best ? best[0] : have.length === 1 ? have[0] : PAY_PKG.find(([k]) => have.includes(k))?.[0];
+  const w = PAY_PKG.find(([k]) => k === pkg); return w ? { pkg, name: w[1] } : null;
+}
 function sheetPay(pre) {
-  const g = payGuess();
-  PY = { amt: '', place: '', guess: g, guessed: false }; // 장소는 골라도 되고 안 골라도 됨 (금액만으로 답)
-  if (pre) { PY.amt = String(pre.amt || ''); if (pre.place) { PY.place = pre.place; PY.guessed = false; } }
-  const n = completeness().missing;
-  openSheet(`<div class="paysheet">
-    <div class="pay-top"><button class="pt" data-act="badger">${ic('msg', 's')}묻기</button><button class="pt" data-act="feed">${ic('plus', 's')}적기</button><button class="pt" data-act="shot">${ic('camera', 's')}캡처</button>${n ? `<button class="pt on" data-act="todo">확인 <b class="num">${n}</b></button>` : ''}</div>
-    <p class="pay-amt" id="payAmt" aria-live="polite"><span class="num">${PY.amt ? Number(PY.amt).toLocaleString('ko-KR') : '0'}</span><small>원</small></p>
-    ${PY.guessed && g.why ? `<p class="pay-guess" id="payGuess">${esc(g.why)}</p>` : ''}
-    <div class="near-row"><button class="nchip nearb" data-act="pay-near">${ic('near', 's')}근처 가게</button><div id="nearOut" class="near-out"></div></div>
-    <div class="places" role="group" aria-label="어디서">${GGBAdvisor.PLACES.map((p) => `<button data-pplace="${p.id}" aria-pressed="${p.id === PY.place}">${pic(p.id)}<small>${p.label}</small></button>`).join('')}</div>
-    <div id="payAns" class="pay-ans" aria-live="polite"></div>
-    <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k) => `<button data-pkey="${k}" aria-label="${k === 'del' ? '지우기' : k}">${k === 'del' ? ic('left') : k}</button>`).join('')}</div>
+  const g = payGuess(), cs = myCards().filter((c) => c.card);
+  PY = { amt: pre?.amt ? String(pre.amt) : '', place: '', guess: g, guessed: false, keys: !!pre?.amt, cands: [] };
+  // 0 카드를 모를 때: 최근 기록에서 본 카드를 보여 주고 맞추기로
+  if (!cs.length && !liveAccs().some((a) => a.kind === 'local')) {
+    const seen = myCards().filter((c) => !c.card && c.cnt).sort((x, y) => (y.cnt || 0) - (x.cnt || 0)).slice(0, 3);
+    openSheet(`<div class="paysheet py0"><p class="py-ctx">아직 내 카드를 몰라요</p>
+      <p class="py-q">${seen.length ? '최근 알림에서<br>이 카드들을 봤어요' : '카드를 알려 주면<br>여기서 골라 드려요'}</p>
+      ${seen.length ? `<div class="py-seen">${seen.map((c) => `<div>${cardArt(null)}<b class="grow">${esc(c.a.name)}</b><span class="num">${c.cnt}건</span></div>`).join('')}</div>` : ''}
+      <div class="py-foot"><button class="btn primary block" data-act="card-shot">카드 앞면 사진으로 맞추기</button><p class="small muted center">번호는 안 받아요 · 상품 이름만</p></div></div>`);
+    return;
+  }
+  if (pre?.place) PY.place = pre.place;
+  else if (g.sure) { PY.place = g.top[0].id; PY.guessed = true; }
+  else { PY.cands = (g.top.length ? g.top.map((x) => x.id) : ['conv', 'cafe', 'food']).slice(0, 3); PY.place = PY.cands[0]; }
+  openSheet(`<div class="paysheet py1">
+    <div id="pyHead"></div>
+    <div id="payAns" class="py-ans" aria-live="polite"></div>
+    <div id="pyKeys"></div>
+    <div class="py-foot" id="pyGo"></div>
   </div>`);
-  payRender();
+  payHead(); payRender(); payWifi(); paySense();
+}
+/* 와이파이로 장소: 직접 받는 앱에서 위치 권한이 있을 때만. 매장 종류만 폰 안에서 쓰고 저장·전송 안 함 */
+const WIFI_PLACE = { 편의점: 'conv', 카페: 'cafe', 베이커리: 'cafe', 디저트: 'cafe', 패스트푸드: 'food', 마트: 'groc' };
+function payWifi() {
+  const B = window.BudgerNative; if (!PY || !B || typeof B.wifiPlace !== 'function' || apkSrc() === 'play') return;
+  let j = {}; try { j = JSON.parse(B.wifiPlace() || '{}'); } catch {}
+  if (j.err === 'fine-off') { if (!S.wifiAsk) { const h = $('#pyHead'); h && h.insertAdjacentHTML('beforeend', `<button class="py-wifi" data-act="pay-wifi-on">${ic('near', 's')}와이파이로 가게 알아보기</button>`); } return; }
+  const id = (j.kinds || []).map((k) => WIFI_PLACE[k]).find(Boolean); if (!id) return;
+  PY.place = id; PY.cands = []; PY.guessed = true; PY.guess = { ...PY.guess, why: `와이파이로 봤어요 · ${GGBAdvisor.placeOf(id).label}` }; payHead(); payRender();
+}
+window.__budgerLoc = () => payWifi();
+/* 자이로: 시트를 연 채 폰을 세워 들면(앞뒤 기울기 55° 넘게 0.5초) 비추기 버튼을 키운다. 카메라는 누를 때만 열림 */
+function paySense() {
+  if (!('DeviceOrientationEvent' in window) || typeof DeviceOrientationEvent.requestPermission === 'function') return; // 아이폰은 권한 팝업이 따로라 생략
+  let up = 0;
+  const on = (e) => {
+    const cam = $('#pyCam'); if (!cam || !$('#sheet.on .py1')) { removeEventListener('deviceorientation', on); return; }
+    if (e.beta == null) return;
+    if (Math.abs(e.beta) > 55) { if (!up) up = Date.now(); if (Date.now() - up > 500 && !cam.classList.contains('raise')) { cam.classList.add('raise'); const r = $('#pyRaise'); if (r) r.hidden = false; if (navigator.vibrate) navigator.vibrate(12); } }
+    else up = 0;
+  };
+  addEventListener('deviceorientation', on);
+}
+/* 비추기: 찍은 사진을 폰 안에서 읽어(안드로이드 앱은 ML Kit, 웹은 tesseract) 금액·가게 종류·화면에 보인 할인만 뽑는다. 사진은 저장 안 함 */
+const SHOP_RE = [[/GS25|CU\b|세븐일레븐|7-?ELEVEN|이마트24|emart24|편의점/i, 'conv'], [/스타벅스|STARBUCKS|이디야|메가.?커피|컴포즈|빽다방|투썸|커피|카페|CAFE/i, 'cafe'], [/이마트|홈플러스|롯데마트|마트/i, 'groc'], [/주유|오일|에너지/i, 'fuel'], [/약국|병원|의원/i, 'health']];
+async function payShot(file) {
+  if (!file || !PY) return;
+  const ctx = $('#pyHead .py-ctx') || $('#pyHead'); const note = document.createElement('p'); note.className = 'py-ctx'; note.textContent = '읽는 중…'; ctx.after(note);
+  let lines = [], eng = '';
+  try { const r = await localOcr(file); eng = r.engine; lines = (r.lines || []).map((l) => l.text || l.t || '').filter(Boolean); } catch {}
+  const txt = lines.join('\n');
+  const nums = [];
+  for (const l of lines) for (const m of l.matchAll(/(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원?/g)) { const n = +m[1].replace(/,/g, ''); if (n >= 100 && n <= 5e6 && !/\d{2}[:\/.-]\d{2}/.test(m[0])) nums.push({ n, w: /합계|결제|총|받을|청구|금액|TOTAL/i.test(l) ? 2 : /,/.test(m[1]) || /원/.test(m[0]) ? 1 : 0 }); }
+  nums.sort((a, b) => b.w - a.w || b.n - a.n);
+  const amt = nums[0]?.n || 0, shop = SHOP_RE.find(([re]) => re.test(txt));
+  const disc = lines.filter((l) => /할인|적립|캐시백|청구할인|%/.test(l)).slice(0, 3);
+  note.remove();
+  if (!amt) { toast('금액을 못 읽었어요. 숫자판으로 넣어 주세요'); return; }
+  PY.amt = String(amt); PY.keys = true; if (shop) { PY.place = shop[1]; PY.cands = []; PY.guessed = true; }
+  PY.guess = { ...PY.guess, why: `비춰서 읽었어요 · ${shop ? GGBAdvisor.placeOf(shop[1]).label + ' · ' : ''}${amt.toLocaleString('ko-KR')}원${eng === 'mlkit' ? '' : ' · 맞는지 봐 주세요'}` };
+  PY.shotDisc = disc;
+  payHead(); payRender();
+}
+function payHead() {
+  const h = $('#pyHead'); if (!h || !PY) return;
+  const P = GGBAdvisor.placeOf(PY.place);
+  if (PY.cands.length) {
+    h.innerHTML = `<p class="py-q">어디서 내요?</p><p class="py-ctx">${PY.shotDisc ? esc(PY.guess.why) : PY.guess.top.length ? '이 시간대에 여러 곳이 섞여 있어요' : '아직 이 시간대 기록이 적어요'}</p>
+      <div class="py-chips" role="group" aria-label="어디서">${PY.cands.map((id) => `<button data-pplace="${id}" aria-pressed="${id === PY.place}">${esc(GGBAdvisor.placeOf(id).label)}</button>`).join('')}${PY.cands.length < GGBAdvisor.PLACES.length ? '<button data-act="pay-other" aria-pressed="false">다른 곳</button>' : ''}</div>`;
+  } else {
+    h.innerHTML = `<p class="py-ctx">${esc(PY.guessed && PY.guess.why ? PY.guess.why : (P ? P.label : '여기'))} · ${nowHM()}<button class="py-chg" data-act="pay-other">바꾸기</button></p>`;
+  }
+  const k = $('#pyKeys');
+  if (k) k.innerHTML = PY.keys ? `<p class="pay-amt" id="payAmt" aria-live="polite"><span class="num">${PY.amt ? Number(PY.amt).toLocaleString('ko-KR') : '0'}</span><small>원</small></p>
+      <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k2) => `<button data-pkey="${k2}" aria-label="${k2 === 'del' ? '지우기' : k2}">${k2 === 'del' ? ic('left') : k2}</button>`).join('')}</div>`
+    : `<div class="py-in"><button class="py-amtin" data-act="pay-keys">${ic('plus', 's')}금액 넣으면 얼마 아끼는지</button><label class="py-cam" id="pyCam" aria-label="비추기: 계산대 화면·가격표를 찍어 금액 읽기"><input type="file" id="pyShot" accept="image/*" capture="environment" hidden>${ic('camera')}<small>비추기</small></label></div>
+      <p class="py-raise" id="pyRaise" hidden>폰을 든 김에 계산대 화면을 비춰 보세요</p>`;
+  const f = $('#pyShot'); if (f) watchPick(f, (files) => payShot(files[0]));
 }
 function payKey(k) {
   if (!PY) return;
@@ -2112,46 +2190,65 @@ function payKey(k) {
   const el = $('#payAmt .num'); if (el) el.textContent = PY.amt ? Number(PY.amt).toLocaleString('ko-KR') : '0';
   payRender();
 }
-const SURE = { 3: ['●●●', '확실'], 2: ['●●○', '거의'], 1: ['●○○', '확인해 보세요'] };
 function payRender() {
   const box = $('#payAns'); if (!box || !PY) return;
-  const cs = myCards().filter((c) => c.card);
-  if (!cs.length && !liveAccs().some((a) => a.kind === 'local')) {
-    box.innerHTML = `<button class="pay-card idle" data-act="card-shot"><b>카드를 알려 주면 골라 드려요</b><small>카드 앞면 사진 한 장 · 번호는 안 받아요</small></button>`; return;
-  }
-  if (!PY.place && !PY.amt) { box.innerHTML = `<div class="pay-card idle"><b>얼마 내요?</b><small>금액만 눌러도 골라 드려요 · 어디서인지 고르면 더 정확해요</small></div>`; return; }
+  const cs = myCards().filter((c) => c.card), go = $('#pyGo');
   const r = GGBAdvisor.advise(payInput(PY.place || '', Number(PY.amt) || 0));
   PY.res = r;
-  const b = r.best; if (!b) { box.innerHTML = `<div class="pay-card idle"><b>여기선 아낄 방법을 못 찾았어요</b></div>`; return; }
-  const [dots, sl] = SURE[r.sure] || SURE[2];
-  const art = (accId) => { const x = cs.find((y) => y.accId === accId); return x ? cardArt(x.card) : `<span class="fx-art loc" aria-hidden="true"></span>`; };
-  const steps = b.steps.length > 1 ? `<ol class="pay-steps">${b.steps.map((s) => `<li>${esc(s.line)}</li>`).join('')}</ol>` : '';
-  const c = b.card;
-  const bar = c && c.prev > 0 ? (() => { const done = c.spent + (c.counted || 0), a = Math.min(1, c.spent / c.prev), w = Math.min(1 - a, (c.counted || 0) / c.prev); const m1 = (n) => String(Math.round(n / 1e4)); return `<span class="pay-bar" aria-hidden="true"><i style="width:${a * 100}%"></i><i class="new" style="left:${a * 100}%;width:${w * 100}%"></i></span><span class="pay-meta"><span>실적 ${m1(done)}/${m1(c.prev)}만</span><span>${done >= c.prev ? ic('check', 's') : `${manOf(c.prev - done)} 남음`}</span></span>`; })() : '';
-  const why = (PY.place ? b.why.filter((w) => !/^실적 /.test(w)) : [...b.why.filter((w) => /^실적 /.test(w)), ...b.why]).slice(0, 1);
-  const alt = r.alt && r.alt.head ? `<div class="pay-alt">${r.alt.card ? art(r.alt.card.accId) : `<span class="fx-art loc" aria-hidden="true"></span>`}<span class="grow">${esc(r.alt.head)}</span><b class="num">${r.alt.save ? '−' + r.alt.save.toLocaleString('ko-KR') : '0'}</b></div>` : '';
-  const foot = [c && c.asOf ? `${c.asOf.slice(0, 7)} 공개 자료 기준` : '', ...b.tags].filter(Boolean);
-  box.innerHTML = `<button class="pay-card" data-act="pay-go">
-      <span class="sure s${r.sure}"><i>${dots}</i>${sl}</span>
-      <span class="pay-head">${c ? art(c.accId) : `<span class="fx-art loc" aria-hidden="true"></span>`}<b class="grow">${esc(b.head)}</b><b class="num save">${b.save ? '−' + b.save.toLocaleString('ko-KR') : '0'}</b></span>
-      ${steps}${bar}
-      ${why.length ? `<span class="pay-why">${why.map(esc).join(' · ')}</span>` : ''}
-      ${r.guessedAmt ? `<span class="pay-why">${manOf(r.amt)}쯤 쓴다고 보고 계산했어요</span>` : ''}
-    </button>${alt}${r.excluded.length ? `<p class="pay-foot">${esc(r.notes[0])}</p>` : ''}<p class="pay-foot">${esc(foot.join(' · '))}${c && c.src ? ` · <a href="${esc(c.src)}" target="_blank" rel="noopener">원본</a>` : ''}</p>`;
+  const b = r.best;
+  if (!b) { box.innerHTML = `<p class="py-if">${esc(r.place?.label || '여기')}이면</p><p class="py-name">아낄 방법이 없어요</p><p class="py-why">아무 카드나 괜찮아요</p>`; if (go) go.innerHTML = `<button class="btn primary block" data-act="pay-done">알겠어요</button>`; return; }
+  const c = b.card, art = c ? cardArt(cs.find((y) => y.accId === c.accId)?.card) : `<span class="fx-art loc" aria-hidden="true"></span>`;
+  const name = c ? c.name : (b.local && b.local.name) || b.head;
+  const save = b.save ? `<b class="num py-save">−${b.save.toLocaleString('ko-KR')}</b>` : '';
+  const bar = PY.amt && c && c.prev > 0 ? (() => { const done = c.spent + (c.counted || 0), a2 = Math.min(1, c.spent / c.prev), w = Math.min(1 - a2, (c.counted || 0) / c.prev); const m1 = (n) => String(Math.round(n / 1e4)); return `<span class="pay-bar" aria-hidden="true"><i style="width:${a2 * 100}%"></i><i class="new" style="left:${a2 * 100}%;width:${w * 100}%"></i></span><span class="pay-meta"><span>실적 ${m1(done)} / ${m1(c.prev)}만</span><span>${done >= c.prev ? `${ic('check', 's')} 채웠어요` : `${manOf(c.prev - done)} 남음`}</span></span>`; })() : '';
+  const why = [...b.why.filter((w) => !/^실적 /.test(w)), ...b.why.filter((w) => /^실적 /.test(w))].slice(0, 1);
+  const steps = b.steps.length > 1 ? `<ol class="pay-steps">${b.steps.map((s2) => `<li>${esc(s2.line)}</li>`).join('')}</ol>` : '';
+  // 대안은 이름과 금액이 다 있을 때만
+  const alt = r.alt && r.alt.head && r.alt.save > 0 ? `<div class="pay-alt">${r.alt.card ? cardArt(cs.find((y) => y.accId === r.alt.card.accId)?.card) : `<span class="fx-art loc" aria-hidden="true"></span>`}<span class="grow">${esc(r.alt.head)}</span><b class="num">−${r.alt.save.toLocaleString('ko-KR')}</b></div>` : '';
+  const loc = !b.local ? liveAccs().find((a) => a.kind === 'local' && !(couple() && a.owner === 'us')) : null;
+  const locLine = loc ? `<div class="py-loc">${ic('coin', 's')}<span class="grow">${esc(loc.name)}</span><small>${r.place && r.place.local === false ? '이 가게 안 돼요' : '여기선 카드가 나아요'}</small></div>` : '';
+  const foot = [c && c.asOf ? `${c.asOf.slice(0, 7)} 공개 자료 기준` : '', r.guessedAmt && !PY.amt ? `${manOf(r.amt)}쯤 쓴다고 보고 계산했어요` : '', ...b.tags].filter(Boolean);
+  box.innerHTML = `<p class="py-if">${esc(r.place?.label || '여기')}이면</p>
+    <div class="py-best">${art}<b class="py-name">${esc(name)}</b>${save}</div>
+    ${why.length ? `<p class="py-why">${esc(why[0])}</p>` : ''}${steps}${bar}${alt}${locLine}
+    ${PY.shotDisc && PY.shotDisc.length ? `<p class="pay-foot">화면에 보인 할인 · ${PY.shotDisc.map(esc).join(' · ')}</p>` : ''}
+    ${r.excluded.length ? `<p class="pay-foot">${esc(r.notes[0])}</p>` : ''}<p class="pay-foot">${esc(foot.join(' · '))}${c && c.src ? ` · <a href="${esc(c.src)}" target="_blank" rel="noopener">원본</a>` : ''}</p>`;
+  if (go) go.innerHTML = `<button class="btn primary block" data-act="pay-go">${esc(name)}${/[가-힣]$/.test(name) && (name.charCodeAt(name.length - 1) - 0xac00) % 28 && (name.charCodeAt(name.length - 1) - 0xac00) % 28 !== 8 ? '으로' : '로'} 낼게요</button>`;
 }
 function payGo() {
   const r = PY && PY.res, b = r && r.best; if (!b) return;
-  S.lastAdvice = { at: Date.now(), spot: (PY && PY.spot) || '', merchant: (PY && PY.merchant) || '', amt: r.amt, place: r.place.id, accId: (b.card && b.card.accId) || (b.local && b.local.accId) || '', save: b.save }; save(false);
+  const accId = (b.card && b.card.accId) || (b.local && b.local.accId) || '';
+  const name = b.card ? b.card.name : (b.local && b.local.name) || b.head;
+  S.lastAdvice = { at: Date.now(), spot: (PY && PY.spot) || '', merchant: (PY && PY.merchant) || '', amt: r.amt, place: r.place.id, accId, save: b.save };
+  // 기다리는 결제: 알림이 오면 맞춰 두고, 10분 안 오면 확인할 거 "현금이었나요?"
+  S.payWait = { at: Date.now(), date: today(), time: nowHM(), amt: Number(PY.amt) || 0, place: r.place.id, accId, name, save: Number(PY.amt) ? b.save : 0 };
+  save(false);
+  const w = payWallet();
   const c = b.card ? myCards().find((x) => x.accId === b.card.accId) : null;
   openSheet(`<div class="paygo">
-    <p class="muted">${r.amt.toLocaleString("ko-KR")}원 · ${esc(r.place.label)}</p>
-    <div class="paygo-art">${c ? cardArt(c.card) : `<span class="fx-art loc" aria-hidden="true"></span>`}<b>${esc(b.head)}</b></div>
-    ${b.steps.length > 1 ? `<ol class="pay-steps big">${b.steps.map((s) => `<li>${esc(s.line)}</li>`).join('')}</ol>` : ''}
-    <p class="paygo-save">${b.save ? `<span class="num">${b.save.toLocaleString('ko-KR')}</span><small>원 아껴요</small>` : '<small>이번엔 할인이 없어요</small>'}</p>
-    <p class="small muted">결제 알림이 오면 기록은 버저가 알아서 해요.</p>
-    <button class="btn primary block" data-act="pay-done">알겠어요</button>
+    <div class="paygo-art">${c ? cardArt(c.card) : `<span class="fx-art loc" aria-hidden="true"></span>`}</div>
+    <p class="py-q">${esc(name)} 꺼내세요</p>
+    ${b.steps.length > 1 ? `<ol class="pay-steps big">${b.steps.map((s2) => `<li>${esc(s2.line)}</li>`).join('')}</ol>` : ''}
+    <p class="muted">결제 알림이 오면 버저가 맞춰 둘게요</p>
+    <div class="py-foot">${w ? `<button class="btn primary block" data-act="pay-wallet" data-pkg="${esc(w.pkg)}">${esc(w.name)} 열기</button>` : ''}<button class="btn ${w ? 'ghost' : 'primary'} block" data-act="pay-done">닫기</button></div>
   </div>`);
   bzPlay('bounce');
+}
+// 기다리는 결제 풀기: 그 뒤로 자동으로 들어온 지출이 있으면 끝 (맞으면 '아꼈어요' 한 줄)
+function payWaitMatch(txs) {
+  const W = S.payWait; if (!W) return null;
+  const t = (txs || []).find((x) => SPENDS.has(x.t) && x.src !== 'manual' && x.source !== 'manual' && (x.created || 0) >= W.at - 60e3);
+  if (!t) return null;
+  S.payWait = null; save(false);
+  return { t, same: !!W.accId && t.acc === W.accId, W };
+}
+function cashAsk() {
+  const W = S.payWait; if (!W) return false;
+  if (Date.now() - W.at > 2 * 864e5) { S.payWait = null; save(false); return false; }
+  if (Date.now() - W.at < 10 * 60e3) return false;
+  // 그 사이 앱이 닫혀 있어 못 맞춘 경우: 이미 들어온 기록으로 한 번 더 맞춰 봄
+  if (payWaitMatch(myTx())) return false;
+  return true;
 }
 // 결제 뒤 비교: 오늘 카드 결제가 새로 들어오면 (차이 500원 이상, 하루 1번)
 /* 근처 가게: 위치 한 번(약 100m로 반올림) → /api/place(카카오 로컬) → 2~3곳. 이 자리에서 실제로 결제한 가게를 기억해 맨 앞에 */
@@ -2180,7 +2277,9 @@ function placeLearn(txs) {
 }
 function payAfter(txs) {
   placeLearn(txs);
+  const m = payWaitMatch(txs);
   if (!window.GGBAdvisor || S.afterPayDay === today()) return '';
+  if (m && m.same && m.W.save > 0) { S.afterPayDay = today(); S.afterPay = { day: today(), kind: 'saved', name: m.W.name, more: m.W.save, txId: m.t.id }; save(false); setTimeout(payPeekShow, 700); return `${m.W.name}로 ${m.W.save.toLocaleString('ko-KR')}원 아꼈어요`; }
   const cs = payInput('food', 0).cards;
   for (const t of txs || []) {
     if (t.t !== 'spend' || t.date !== today() || t.src === 'manual') continue;
@@ -2865,7 +2964,7 @@ function sheetTx(t, opts = {}) {
   const ty = opts.t || 'spend';
   const lastAcc = ty === 'spend' && S.lastAcc && acc(S.lastAcc) ? S.lastAcc
     : (S.accs.find((a) => a.kind === (ty === 'spend' ? 'card' : 'bank') && a.owner === 'me') || S.accs[0])?.id;
-  F = t ? { ...t } : { id: uid(), t: opts.t || 'spend', amt: 0, date: opts.date || today(), time: nowHM(), cat: '', acc: opts.acc || lastAcc, to: '', merchant: '', memo: '', forUs: acc(lastAcc)?.owner === 'us', share: null, src: 'manual', bonus: 0 };
+  F = t ? { ...t } : { id: uid(), t: opts.t || 'spend', amt: opts.amt || 0, date: opts.date || today(), time: nowHM(), cat: opts.cat || '', acc: opts.acc || lastAcc, to: '', merchant: '', memo: '', forUs: acc(lastAcc)?.owner === 'us', share: null, src: 'manual', bonus: 0 };
   if (F.t === 'charge') { F.to = F.to || S.accs.find((a) => a.kind === 'local')?.id || ''; F.acc = F.acc && acc(F.acc)?.kind !== 'local' ? F.acc : S.accs.find((a) => a.kind === 'bank')?.id; }
   F._new = isNew;
   F._shareTouched = !!t;
@@ -3050,7 +3149,7 @@ function inviteAsk() {
   if (S.talkDay === today()) return S.talkWhat === 'invite';
   S.talkDay = today(); S.talkWhat = 'invite'; save(false); return true;
 }
-function extraAsks() { return [...(apkStale() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : [])]; }
+function extraAsks() { return [...(cashAsk() ? [{ kind: 'cashq' }] : []), ...(apkStale() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : [])]; }
 function deckCard(it) {
   const SRC = { noti: '결제 알림', sms: '문자', share: '공유', paste: '붙여넣기', shot: '캡처', file: '내역 파일', shortcut: '단축어', codef: '카드사', recurring: '고정 지출' };
   if (it.kind === 'inbox') {
@@ -3060,6 +3159,7 @@ function deckCard(it) {
     return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + t.amt.toLocaleString('ko-KR'), name: t.merchant || TYPE[t.t]?.l || '기록', sub: [acc(t.acc)?.name || '', cat(t.cat).name, `${md(t.date)}${t.time ? ' ' + t.time : ''}`, SRC[t.source] || '자동'].filter(Boolean).join(' · '), why, yes: dup ? '둘 다 맞아요' : '맞아요', no: dup ? '하나는 중복' : '아니에요', edit: t.id };
   }
   if (it.kind === 'apk') { const v = apkVer(), L = S.apkLatest?.n || 0, play = apkSrc() !== 'other'; return { amt: L ? L + '번' : '새 버전', name: play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요', sub: `${v < 14 ? '예전 빌드' : `지금 ${v}번 빌드`}${L ? ` · 최신 ${L}번` : ''}`, why: '사진 올리기·결제 알림 인식이 고쳐졌어요.', yes: '받는 법', no: '나중에' }; }
+  if (it.kind === 'cashq') { const W = S.payWait; if (!W) return null; const P = GGBAdvisor.placeOf(W.place); return { amt: W.amt ? W.amt.toLocaleString('ko-KR') : '얼마?', name: `${P ? P.label : '그 가게'}, 현금이었나요?`, sub: `${W.date === today() ? '' : md(W.date) + ' '}${W.time}에 물어본 결제, 알림이 없어요`, why: '', yes: '현금이었어요', no: '안 샀어요' }; }
   if (it.kind === 'diag') { const n = (S.diag?.fails || []).length + (S.diag?.errs || []).length; return { amt: n + '건', name: '못 읽거나 멈춘 게 있었어요', sub: '고칠 수 있게 개발자에게 보낼까요?', why: '번호·카드 끝자리·이름은 가리고 잠가서 보내요. 나만·건강·짝꿍 기록은 안 보내요. 설정에서 언제든 꺼요.', yes: '보낼게요', no: '안 보낼래요' }; }
   if (it.kind === 'invite') return { amt: '둘이', name: '짝꿍도 부를까요?', sub: '링크 하나면 돼요', why: '연결해도 내 기록은 고르기 전까지 나만 봐요.', yes: '부를래요', no: '아니에요' };
   if (it.kind === 'loanq') return { amt: it.g.amt.toLocaleString('ko-KR'), name: `${it.g.merchant} · 매달 ${it.g.day}일쯤`, sub: '석 달째 같은 금액이 나가요', why: '대출 갚는 중이에요? 적금·월세·보험일 수도 있어서 답하기 전엔 빚에 넣지 않아요.', yes: '대출이에요', no: '아니에요' };
@@ -3089,6 +3189,10 @@ function deckAct(yes) {
   } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
   else if (it.kind === 'apk') { if (yes) { closeSheet(); sheetApkUpdate(); return; } }
+  else if (it.kind === 'cashq') { const W = S.payWait; S.payWait = null; save(false);
+    if (yes && W) { const cash = liveAccs().find((a) => a.kind === 'cash' && a.owner !== 'us'), P = GGBAdvisor.placeOf(W.place);
+      if (W.amt && cash) { S.txs.push({ id: uid(), t: 'spend', amt: W.amt, date: W.date, time: W.time, cat: P ? P.cat : '', acc: cash.id, to: '', merchant: '', memo: '', share: null, src: 'manual', source: 'manual', bonus: 0, created: Date.now(), updated: Date.now(), status: 'confirmed' }); save(); }
+      else { closeSheet(); sheetTx(null, { date: W.date, amt: W.amt, cat: P ? P.cat : '', acc: cash?.id }); return; } } }
   else if (it.kind === 'diag') { S.diagAsked = true; if (yes) { S.diag ||= {}; S.diag.on = true; diagSend(true); } save(false); }
   else if (it.kind === 'invite') { S.inviteAsked = true; save(false); if (yes) { closeSheet(); if (S.me.mode === 'solo') { S.me.mode = 'couple'; S.me.updated = Date.now(); save(); render(); } sheetConnect(); return; } }
   else if (it.kind === 'loanq') { (S.loanAsked ||= []).push(it.g.key); save(false); if (yes) { closeSheet(); sheetLoan(null, { name: it.g.merchant, kind: 'credit', day: it.g.day, acc: it.g.acc || '' }); return; } }
@@ -3936,7 +4040,7 @@ document.addEventListener('click', async (e) => {
   if (d.taxcheck) { e.stopPropagation(); e.preventDefault(); const t = S.txs.find((x) => x.id === d.taxcheck); if (t) { const m = GGBBiz.classifyExpense(t, acc(t.acc), GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); const txt = `${t.date} ${t.merchant || ''} ${won(t.amt)} · ${acc(t.acc)?.name || ''}\n메모: ${m ? m.line : ''}\n확인할 것: 이 지출의 사업 관련 비율과 증빙\n(${GGBTax.RULES.year}년 귀속 규칙 기준 일반 정보)`; navigator.clipboard?.writeText(txt).then(() => toast('요약을 복사했어요'), () => toast('복사하지 못했어요')); } return; }
   if (d.dropok != null) { const x = (UI.drops || [])[+d.dropok]; if (!x) return; const n = ingestTexts([{ text: x.text, at: x.at, maybe: true }], 'android', '알림'); el.disabled = true; el.textContent = n ? '넣었어요' : '못 읽었어요'; return; }
   if (d.pnear != null) { const n = (PY && PY.near || [])[+d.pnear]; if (!n) return; const on = PY.merchant !== n.name; PY.merchant = on ? n.name : ''; PY.place = on ? n.place : ''; $$('[data-pnear]').forEach((b) => b.setAttribute('aria-pressed', String(on && b === el))); $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pplace === PY.place))); payRender(); return; }
-  if (d.pplace) { PY.place = PY.place === d.pplace ? '' : d.pplace; PY.merchant = ''; $$('[data-pnear]').forEach((b) => b.setAttribute('aria-pressed', 'false')); PY.guessed = false; const gh = $('#payGuess'); if (gh) gh.hidden = true; $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pplace === PY.place))); payRender(); return; }
+  if (d.pplace) { PY.place = d.pplace; PY.merchant = ''; $$('[data-pnear]').forEach((b) => b.setAttribute('aria-pressed', 'false')); PY.guessed = false; const gh = $('#payGuess'); if (gh) gh.hidden = true; $$('[data-pplace]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.pplace === PY.place))); payRender(); return; }
   if (d.lkkind) { LK.kind = d.lkkind; LK.org = LINK_ORGS[d.lkkind][0][0]; sheetLink(); return; }
   if (d.lkorg) { LK.org = d.lkorg; $$('[data-lkorg]').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
 
@@ -4020,6 +4124,10 @@ document.addEventListener('click', async (e) => {
     case 'feed': sheetFeed(); break;
     case 'pay': sheetPay(); break;
     case 'pay-go': payGo(); break;
+    case 'pay-wifi-on': S.wifiAsk = true; save(false); el.remove(); try { window.BudgerNative.askFineLoc(); } catch {} break;
+    case 'pay-keys': if (PY) { PY.keys = true; payHead(); } break;
+    case 'pay-other': if (PY) { const all = GGBAdvisor.PLACES.map((x) => x.id); PY.cands = PY.cands.length ? all : [...new Set([PY.place, ...PY.guess.top.map((x) => x.id), 'conv', 'cafe', 'food'])].filter(Boolean).slice(0, 3); PY.guessed = false; payHead(); payRender(); } break;
+    case 'pay-wallet': { const B = window.BudgerNative; const ok = B && typeof B.openPay === 'function' && B.openPay(el.dataset.pkg || ''); closeSheet(); if (!ok) toast('결제 앱을 못 열었어요'); break; }
     case 'pay-done': closeSheet(); break;
     case 'pay-near': payNear(); break;
     case 'feed-go': feedGo(); break;

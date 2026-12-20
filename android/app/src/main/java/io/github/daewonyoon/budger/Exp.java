@@ -115,11 +115,13 @@ final class Exp {
     }
 
     /** (3) 와이파이: 지금 보이는 이름에서 매장 종류만 뽑는다. 이름 원문은 저장 안 함 */
-    static String wifi(Context c) {
+    static String wifi(Context c) { return wifi(c, true); }
+    /** 버저 버튼 장소 짐작용: 같은 스캔이지만 실험 기록에 안 남김. 이름 원문은 폰 밖으로 안 나감 */
+    static String wifi(Context c, boolean keep) {
         JSONObject o = new JSONObject();
         try {
             o.put("k", "wifi");
-            if (!has(c, android.Manifest.permission.ACCESS_FINE_LOCATION)) { o.put("err", "fine-off"); log(c, o); return o.toString(); }
+            if (!has(c, android.Manifest.permission.ACCESS_FINE_LOCATION)) { o.put("err", "fine-off"); if (keep) log(c, o); return o.toString(); }
             WifiManager wm = (WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
             boolean started = false; try { started = wm.startScan(); } catch (Throwable ignored) {}
             List<ScanResult> rs = wm.getScanResults();
@@ -134,7 +136,7 @@ final class Exp {
             o.put("n", rs.size()); o.put("kinds", kinds); o.put("fresh", started);
             if (newest > 0) o.put("ageMs", (android.os.SystemClock.elapsedRealtimeNanos() / 1000 - newest) / 1000);
         } catch (Throwable t) { try { o.put("err", t.getClass().getSimpleName()); } catch (Exception ignored) {} }
-        log(c, o); return o.toString();
+        if (keep) log(c, o); return o.toString();
     }
 
     static String state(Context c) {
