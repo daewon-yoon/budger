@@ -328,6 +328,7 @@ public class MainActivity extends Activity {
             });
         }
         /** 버저 버튼 장소 짐작: 지금 보이는 와이파이에서 매장 종류만(편의점·카페…). 실험 스위치와 무관, 위치 권한 있을 때만 */
+        @JavascriptInterface public String wifiNow() { return ours() ? Exp.wifiHashes(MainActivity.this) : "[]"; }
         @JavascriptInterface public String wifiPlace() { return ours() ? Exp.wifi(MainActivity.this, false) : "{}"; }
         @JavascriptInterface public void askFineLoc() {
             if (!ours()) return;

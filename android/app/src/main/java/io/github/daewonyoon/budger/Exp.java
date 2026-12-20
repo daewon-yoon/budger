@@ -116,6 +116,28 @@ final class Exp {
 
     /** (3) 와이파이: 지금 보이는 이름에서 매장 종류만 뽑는다. 이름 원문은 저장 안 함 */
     static String wifi(Context c) { return wifi(c, true); }
+    /** 지금 보이는 와이파이 공유기(BSSID)를 이 폰만의 소금으로 해시해 신호 센 12개까지, 세기와 함께. 원문 이름·주소는 안 남김 */
+    static String wifiHashes(Context c) {
+        try {
+            if (!has(c, android.Manifest.permission.ACCESS_FINE_LOCATION)) return "[]";
+            SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
+            String salt = sp.getString("salt", null);
+            if (salt == null) { salt = java.util.UUID.randomUUID().toString(); sp.edit().putString("salt", salt).apply(); }
+            WifiManager wm = (WifiManager) c.getApplicationContext().getSystemService(Context.WIFI_SERVICE);
+            List<ScanResult> rs = new java.util.ArrayList<>(wm.getScanResults());
+            rs.sort((x, y) -> y.level - x.level);
+            long nowUs = android.os.SystemClock.elapsedRealtimeNanos() / 1000;
+            JSONArray a = new JSONArray(); java.security.MessageDigest md = java.security.MessageDigest.getInstance("SHA-256");
+            for (ScanResult r : rs) {
+                if (a.length() >= 12) break;
+                if (r.BSSID == null || nowUs - r.timestamp > 5 * 60_000_000L) continue; // 5분 넘은 스캔은 안 씀
+                byte[] h = md.digest((salt + r.BSSID.toLowerCase()).getBytes("UTF-8"));
+                StringBuilder sb = new StringBuilder(); for (int i = 0; i < 6; i++) sb.append(String.format("%02x", h[i]));
+                a.put(new JSONArray().put(sb.toString()).put(r.level)); // [해시, 신호 세기 dBm] — 지문 = 여러 공유기와 세기의 조합
+            }
+            return a.toString();
+        } catch (Throwable t) { return "[]"; }
+    }
     /** 버저 버튼 장소 짐작용: 같은 스캔이지만 실험 기록에 안 남김. 이름 원문은 폰 밖으로 안 나감 */
     static String wifi(Context c, boolean keep) {
         JSONObject o = new JSONObject();

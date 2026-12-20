@@ -2130,6 +2130,8 @@ function sheetPay(pre) {
 const WIFI_PLACE = { 편의점: 'conv', 카페: 'cafe', 베이커리: 'cafe', 디저트: 'cafe', 패스트푸드: 'food', 마트: 'groc' };
 function payWifi() {
   const B = window.BudgerNative; if (!PY || !B || typeof B.wifiPlace !== 'function' || apkSrc() === 'play') return;
+  const wg = wifiGuess();
+  if (wg && wg.place) { PY.place = wg.place; PY.merchant = wg.merchant; PY.cands = []; PY.guessed = true; PY.guess = { ...PY.guess, why: `${wg.merchant} · 지난번 여기서 결제했어요` }; payHead(); payRender(); return; }
   let j = {}; try { j = JSON.parse(B.wifiPlace() || '{}'); } catch {}
   if (j.err === 'fine-off') { if (!S.wifiAsk) { const h = $('#pyHead'); h && h.insertAdjacentHTML('beforeend', `<button class="py-wifi" data-act="pay-wifi-on">${ic('near', 's')}와이파이로 가게 알아보기</button>`); } return; }
   const id = (j.kinds || []).map((k) => WIFI_PLACE[k]).find(Boolean); if (!id) return;
@@ -4378,7 +4380,38 @@ const NATIVE = () => window.BudgerNative && typeof window.BudgerNative.drain ===
 function nativeDrain() {
   if (!NATIVE() || !S.onboarded) return;
   let items = []; try { items = JSON.parse(window.BudgerNative.drain() || '[]'); } catch (e) { return; }
+  wifiLearn(items);
   ingestTexts(items.filter((x) => x && x.text).map((x) => ({ text: x.text, at: x.at, maybe: x.src === 'noti-maybe' })), 'android', '결제 알림');
+}
+/* 와이파이 지문 ↔ 가게 학습: 결제 알림이 온 순간 보이던 공유기 여러 개와 신호 세기 조합(폰이 가린 해시)을 그 가게와 짝지어 이 폰에만 쌓는다.
+   버저를 누를 때 지금 지문과 세기까지 비슷한 가게를 짐작. 동기화·문제 보내기·AI 어디로도 안 감 */
+const wfW = (l) => Math.max(0, Math.min(1, (l + 95) / 50)); // -95dBm → 0, -45dBm → 1
+function wfSim(A, B) { // 세기 가중 유사도 0~1: 겹친 공유기의 세기가 비슷할수록, 안 겹친 센 공유기가 적을수록 높음
+  let num = 0, den = 0; const ks = new Set([...Object.keys(A), ...Object.keys(B)]);
+  for (const k of ks) { const a = A[k], b = B[k];
+    if (a != null && b != null) { const w = Math.max(wfW(a), wfW(b)); num += Math.min(wfW(a), wfW(b)) * Math.max(0, 1 - Math.abs(a - b) / 30); den += w; }
+    else den += wfW(a != null ? a : b); }
+  return den ? num / den : 0;
+}
+const wfMap = (arr) => Object.fromEntries((arr || []).filter((x) => Array.isArray(x) && x[0]).map((x) => [x[0], +x[1] || -90]));
+function wifiLearn(items) {
+  for (const x of items || []) {
+    if (!x || !Array.isArray(x.wf) || x.wf.length < 1 || !x.text) continue;
+    let p = []; try { p = SmsParser.parseMessages(x.text, new Date(x.at || Date.now()), { push: true }); } catch {}
+    const mer = cleanMerchant((p[0] && p[0].merchant) || '').trim(); if (!mer || p[0].t !== 'spend') continue;
+    (S.wifiFp ||= []).push({ m: mer, fp: wfMap(x.wf), at: x.at || Date.now() });
+  }
+  if (S.wifiFp && S.wifiFp.length > 300) S.wifiFp = S.wifiFp.slice(-300);
+}
+function wifiGuess() {
+  const B = window.BudgerNative; if (!S.wifiFp?.length || !B || typeof B.wifiNow !== 'function') return null;
+  let now = {}; try { now = wfMap(JSON.parse(B.wifiNow() || '[]')); } catch {}
+  if (!Object.keys(now).length) return null;
+  const by = {}; for (const f of S.wifiFp) { const v = wfSim(f.fp, now); if (v > (by[f.m] || 0)) by[f.m] = v; }
+  const r = Object.entries(by).sort((a, b) => b[1] - a[1]); const [best, second] = r;
+  if (!best || best[1] < 0.35 || (second && best[1] - second[1] < 0.1)) return null;
+  const t = myTx().filter((x) => x.merchant && cleanMerchant(x.merchant).trim() === best[0]).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
+  return { merchant: best[0], place: t ? PLACE_OF_TX(t) : null, sim: best[1] };
 }
 function ingestTexts(texts, src, label) {
   if (!texts.length) return 0;

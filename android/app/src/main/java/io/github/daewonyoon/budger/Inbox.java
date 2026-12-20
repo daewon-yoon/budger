@@ -11,9 +11,11 @@ final class Inbox {
     private static final String P = "budger_inbox", K = "items";
     private Inbox() {}
 
-    static void add(Context c, String text, String src) { add(c, text, src, System.currentTimeMillis()); }
+    static void add(Context c, String text, String src) { add(c, text, src, System.currentTimeMillis(), null); }
+    static void add(Context c, String text, String src, long at) { add(c, text, src, at, null); }
 
-    static synchronized void add(Context c, String text, String src, long at) {
+    /** wf: 결제 순간 보이던 와이파이(기기별 소금으로 가린 해시, 이름·주소 원문 아님) — 폰 안 장소 학습용 */
+    static synchronized void add(Context c, String text, String src, long at, String wf) {
         if (src.startsWith("noti") ? text == null : !Fin.isMoney(text)) return;
         SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
         try {
@@ -26,6 +28,7 @@ final class Inbox {
             }
             JSONObject o = new JSONObject();
             o.put("text", text); o.put("src", src); o.put("at", now);
+            if (wf != null && wf.length() > 2) o.put("wf", new JSONArray(wf));
             a.put(o);
             while (a.length() > 1000) a.remove(0);
             sp.edit().putString(K, a.toString()).apply();
