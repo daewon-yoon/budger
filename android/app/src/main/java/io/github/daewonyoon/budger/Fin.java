@@ -10,9 +10,9 @@ final class Fin {
     private Fin() {}
 
     // 금액: 12,000원 / 12000원 / 1.2만원
-    private static final Pattern AMT = Pattern.compile("[0-9][0-9,]*\\s*원|[0-9.]+\\s*만\\s*원|[₩￦]\\s?[0-9][0-9,]*|(?:USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR)\\s?\\$?\\s?[0-9][0-9,]*(?:\\.[0-9]+)?|[0-9][0-9,]*(?:\\.[0-9]+)?\\s?(?:USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR)(?![A-Z])"); // 해외 승인은 외화만 옴
+    private static final Pattern AMT = Pattern.compile("[0-9][0-9,]*\\s*원|[0-9.]+\\s*만\\s*원|[₩￦]\\s?[0-9][0-9,]*|(?:USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR)\\s?\\$?\\s?[0-9][0-9,]*(?:\\.[0-9]+)?|[0-9][0-9,]*(?:\\.[0-9]+)?\\s?(?:USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR)(?![A-Z])|[¥￥€£]\\s?[0-9][0-9,]*|[0-9][0-9,]*(?:\\.[0-9]+)?\\s?(?:円|엔|달러|유로)"); // 해외 승인은 외화만 옴 (¥·円도)
     // 돈이 움직였다는 말
-    private static final Pattern MOVE = Pattern.compile("승인|결제|취소|입금|출금|이체|송금|충전|사용|일시불|할부|체크|자동이체|납부|환불|보냈|받았");
+    private static final Pattern MOVE = Pattern.compile("승인|결제|취소|입금|출금|이체|송금|충전|환전|수수료|사용|일시불|할부|체크|자동이체|납부|환불|보냈|받았");
     // 카드사·은행·간편결제·지역화폐 이름
     private static final Pattern ORG = Pattern.compile(
         "신한|KB|국민|삼성|현대|롯데|하나|우리|BC|비씨|NH|농협|IBK|기업|씨티|SC|제일|카카오|토스|케이뱅크|새마을|신협|우체국|수협|부산|대구|경남|광주|전북|제주|"

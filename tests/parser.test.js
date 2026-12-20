@@ -23,6 +23,10 @@ const multi = parseMessages(cases.slice(0, 3).map(c => c[0]).join('\n'), now);
 if (multi.length !== 3) { fail++; console.log('FAIL multi split', multi.length); }
 const blank = parseMessages('스타벅스 4,500원 결제\n\n[KB]12/09 입금 300,000 엄마', now);
 if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length); }
+// 카드 문자([Web발신]) 사이에 머리표 없는 은행 문자가 붙어 와도 하나씩 (12-20 가짜 데이터 테스트)
+{ const mix = parseMessages('[Web발신]\n신한카드(1234)승인 홍*동 12,300원(일시불)12/18 13:20 스타벅스강남 누적1,234,000원\n우리 12/01 09:00\n110-***-123456\n출금 650,000\n월세 홍길동\n잔액 1,234,000\n[Web발신]\nKB국민카드1234승인\n홍*동\n17,000원 일시불\n12/17 19:02\n넷플릭스\n누적123,456원\nKB국민 12/25 09:10 123456**789 입금 3,500,000 급여 잔액4,000,000\n하나 12/10 10:00 출금 420,000 현대캐피탈 잔액 2,000,000', now);
+  const got = mix.map((r) => `${r.t}:${r.amt}:${r.issuer}`).join(' ');
+  if (got !== 'spend:12300:신한 out:650000:우리 spend:17000:KB국민 in:3500000:KB국민 out:420000:하나') { fail++; console.log('FAIL mixed paste', got); } }
 // 앱 푸시 알림 (안드로이드가 "[앱 이름]" 줄을 붙여 줌): 카드사 앱·지갑 앱
 { const at = new Date(2026, 11, 12, 14, 45, 40);
   const h = parseMessages('[하나Pay]\n(결제) 30,000원\n포옹남홍대 / 신용(일시불,7*3*) / 12.12 14:45 / 누적이용금액 801,410원', at, { push: true })[0];
@@ -55,5 +59,23 @@ if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length);
     if (!r || !r.fx || r.fx.cur !== cur || r.fx.amt !== a || r.amt !== want || r.confidence > 0.6 || (mer && r.merchant !== mer)) { fail++; console.log('FAIL fx', cur, JSON.stringify(r)); } }
   const k = parseMessages('[Web발신]\n삼성1111승인 홍*동\n12,000원 일시불\n12/08 18:41 GS25', now)[0];
   if (!k || k.fx || k.amt !== 12000) { fail++; console.log('FAIL krw not fx', JSON.stringify(k)); } }
+// 해외 일반 규칙(문구는 가상, 카드사별 규칙이 아니라 어느 문구든 통하는 것만 본다)
+{ const at = new Date(2026, 11, 15, 12, 0); const one = (x) => parseMessages(x, at, { push: true })[0];
+  const C = [
+    // 기호·말로 쓴 엔화
+    ['[Web발신]\n신한카드 승인 홍*동 ¥1,280 12/15 10:12 LAWSON', (r) => r.fx && r.fx.cur === 'JPY' && r.fx.amt === 1280 && r.merchant === 'LAWSON'],
+    ['[Web발신]\n삼성카드 승인 1,280円 12/15 11:00 FAMILYMART', (r) => r.fx && r.fx.cur === 'JPY' && r.merchant === 'FAMILYMART'],
+    // 외화 금액이 가게 이름으로 새지 않음 (· 로 이은 한 줄)
+    ['[페이앱]\n외화 결제\nJPY 1,280 결제 · SAMPLE MART · 잔액 JPY 9,404', (r) => r.t === 'spend' && r.merchant === 'SAMPLE MART' && r.fx.amt === 1280],
+    ['[페이앱]\n(해외결제) USD 12.50\nSAMPLE CAFE\n체크(1*2*)\n12.15 10:12', (r) => r.merchant === 'SAMPLE CAFE' && r.cardType === 'check'],
+    // 충전·환전은 쓴 돈이 아님
+    ['[페이앱]\n지갑 충전 완료\n100,000원 → JPY 10,684 충전했어요', (r) => r.t === 'xfer' && r.amt === 100000],
+    ['[페이앱]\n환전 완료\nUSD 70.00 (100,000원)', (r) => r.t === 'xfer'],
+    ['GS칼텍스 충전소 55,000원 승인 신한카드 12/15 10:00', (r) => r.t === 'spend'],
+    // 원화 확정 안내 = 원래 외화 기록 고치기
+    ['[카드앱]\n해외이용 원화 확정\nSAMPLE RAMEN JPY 2,360 → 22,210원 (수수료 포함) 청구 예정', (r) => r.fxSettle && r.fxSettle.cur === 'JPY' && r.fxSettle.amt === 2360 && r.amt === 22210 && r.merchant === 'SAMPLE RAMEN'],
+  ];
+  for (const [x, ok] of C) { const r = one(x); if (!r || !ok(r)) { fail++; console.log('FAIL overseas', x.split('\n')[1], JSON.stringify(r)); } }
+}
 console.log(fail ? `${fail} failed` : 'all passed', cases.length + 2);
 process.exit(fail ? 1 : 0);

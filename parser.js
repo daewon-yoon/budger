@@ -26,6 +26,9 @@
      FX는 1단위당 원(앱이 하루 한 번 최신 환율로 바꿔 넣음). */
   const CUR = 'USD|EUR|JPY|CNY|GBP|SGD|HKD|AUD|CAD|THB|VND|TWD|PHP|CHF|NZD|MYR|IDR';
   const FX = { USD: 1400, EUR: 1550, JPY: 9.3, CNY: 195, GBP: 1800, SGD: 1050, HKD: 180, AUD: 920, CAD: 1000, THB: 41, VND: 0.055, TWD: 43, PHP: 24, CHF: 1650, NZD: 820, MYR: 320, IDR: 0.086 };
+  const SYM = { '¥': 'JPY', '￥': 'JPY', '円': 'JPY', '엔': 'JPY', '€': 'EUR', '£': 'GBP', '元': 'CNY', '위안': 'CNY', '달러': 'USD', '유로': 'EUR', '파운드': 'GBP', '바트': 'THB' };
+  // 외화 금액이 들어 있는 조각(가게 이름으로 읽지 않음)
+  const FXAMT = new RegExp(`(?:^|[^A-Z])(?:${CUR})\\s?\\$?\\s?\\d|\\d[\\d,.]*\\s?(?:${CUR}|円|엔|元)(?![A-Z가-힣])|[¥￥€£$]\\s?\\d`);
   function findFx(s) {
     let m = s.match(new RegExp(`(?:^|[^A-Z])(${CUR})\\s?\\$?\\s?(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d/:])`)) || null;
     let cur, v;
@@ -33,26 +36,46 @@
       m = s.match(new RegExp(`(\\d[\\d,]*(?:\\.\\d+)?)\\s?(${CUR})(?![A-Z])`)); if (m) { cur = m[2]; v = m[1]; }
       else { m = s.match(/(?:US)?\$\s?(\d[\d,]*(?:\.\d+)?)/); if (m) { cur = 'USD'; v = m[1]; } }
     }
+    if (!cur) { // 기호·말로 쓴 외화: ¥1,280 / 1,280円 / 1,280엔 / €12 / £3 / 12달러
+      m = s.match(/([¥￥€£])\s?(\d[\d,]*(?:\.\d+)?)/);
+      if (m) { cur = SYM[m[1]]; v = m[2]; }
+      else { m = s.match(/(\d[\d,]*(?:\.\d+)?)\s?(円|엔|元|위안|달러|유로|파운드|바트)(?![가-힣])/); if (m) { cur = SYM[m[2]]; v = m[1]; } }
+    }
     if (!cur) return null;
     const amt = parseFloat(String(v).replace(/,/g, '')); if (!(amt > 0)) return null;
     const rate = FX[cur] || 0;
     return { cur, amt, rate, krw: rate ? Math.round(amt * rate) : 0 };
   }
 
+  // 한 줄이 새 문자의 시작처럼 보이나: [Web발신]·[KB]·[토스] 같은 머리표, 또는 카드사·은행 이름으로 시작(뒤에 카드/은행/체크/숫자/괄호/공백)
+  const ISS_HEAD = new RegExp('^(?:\\[[^\\]\\n]{1,12}\\]|(?:' + ISSUERS.map(([k]) => k.replace(/[[\]]/g, '\\$&')).filter((k) => k.length >= 2).join('|') + ')(?=카드|은행|뱅크|체크|페이|Pay|[\\s(\\d\\[]|$))', 'i');
+  const HAS_AMT = /\d[\d,]*\s*원|[₩￦]\s?\d|(?:입금|출금|지급|이체)\s*[\d,]{3,}/;
   function split(text) {
     const t = String(text || '').replace(/\r/g, '').trim();
     if (!t) return [];
-    let parts;
-    if (/\[(web|국외|국제)발신\]/i.test(t) && (t.match(/\[(web|국외|국제)발신\]/gi) || []).length > 1) {
-      parts = t.split(/(?=\[(?:web|국외|국제)발신\])/i);
-    } else {
-      parts = t.split(/\n\s*\n+/);
+    // 빈 줄로 먼저 나누고, 그 안에서도 [Web발신]·카드사/은행 머리 줄마다 새 문자로(머리 없이 붙어 온 은행 문자가 앞 카드 문자에 먹히지 않게)
+    const out = [];
+    for (const blk of t.split(/\n\s*\n+/)) {
+      let cur = [];
+      const flush = () => { if (cur.length) out.push(cur.join('\n')); cur = []; };
+      for (const ln of blk.split('\n')) {
+        const l = ln.trim(); if (!l) continue;
+        const marker = /^\[(?:web|국외|국제)발신\]/i.test(l);
+        const curTxt = cur.join('\n'), curHasAmt = HAS_AMT.test(curTxt), onlyMarker = cur.length === 1 && /^\[(?:web|국외|국제)발신\]$/i.test(cur[0].trim());
+        if (cur.length && (marker || (ISS_HEAD.test(l) && curHasAmt && !onlyMarker && !/^(누적|잔액|잔고)/.test(l)))) flush();
+        cur.push(ln);
+      }
+      flush();
     }
-    return parts.map((p) => p.trim()).filter((p) => p.length > 3);
+    return out.map((p) => p.trim()).filter((p) => p.length > 3);
   }
 
   function findIssuer(s) {
     const head = s.slice(0, 80);
+    // 머리에서 가장 앞에 나온 이름 (같은 자리면 목록 순서 = 더 구체적인 것). '하나 … 현대캐피탈'이 현대로 잡히지 않게
+    let best = null;
+    for (const [k, name, local] of ISSUERS) { const i = head.indexOf(k); if (i >= 0 && (!best || i < best.i)) best = { i, name, local: !!local }; }
+    if (best) return { name: best.name, local: best.local };
     for (const [k, name, local] of ISSUERS) {
       if (head.includes(k)) return { name, local: !!local };
     }
@@ -65,6 +88,8 @@
   function detectType(s, issuer) {
     if (/(승인\s*취소|취소\s*승인|결제\s*취소|취소되었|매출\s*취소|\b취소\b)/.test(s)) return 'refund';
     if (issuer.local && /(충전|적립)/.test(s) && !/결제/.test(s)) return 'charge';
+    // 페이·외화 지갑 충전, 환전 = 내 돈을 내 지갑으로 옮긴 것(쓴 돈 아님). '충전소' 같은 가게 이름은 제외
+    if ((/환전\s*(?:완료|했|되었|됐|신청|금액)|충전\s*(?:완료|했|되었|됐|금액)|자동\s*충전/.test(s)) && !/승인|가맹점|충전소/.test(s)) return 'xfer';
     if ((/(입금|받았어요|받으셨|들어왔|환급|급여|월급)/.test(s) || /님이[^\n]{0,20}보냈/.test(s)) && !/입금\s*하셨/.test(s) && !(/출금(?!\s*가능)|(?:에게|께)[^\n]{0,20}(?:보냈|이체)|보내셨/.test(s) && !/입금/.test(s))) return 'in';
     if (/(출금|이체|송금|보냈어요|보내셨|자동납부|자동이체|인출|ATM)/i.test(s)) return 'out';
     if (/(승인|결제|사용|일시불|할부|체크)/.test(s)) return 'spend';
@@ -119,9 +144,15 @@
     for (const l of s.split(/\n/)) {
       if (!/\s[/|·]\s/.test(l)) continue;
       for (const seg of l.split(/\s*[/|·]\s*/).map((x) => x.trim())) {
-        if (!seg || /[\d,]+\s*원|누적|잔액|한도|^\(?(신용|체크|일시불|할부|승인|결제)|\d+\*|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}/.test(seg)) continue;
+        if (!seg || FXAMT.test(seg) || GENERIC.test(cleanLine(seg)) || /[\d,]+\s*원|누적|잔액|한도|^\(?(신용|체크|일시불|할부|승인|결제)|\d+\*|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}/.test(seg)) continue;
         if (/[가-힣A-Za-z]/.test(seg) && seg.length <= 30) return cleanLine(seg);
       }
+    }
+    // 해외: 'ICHIRAN SHIBUYA JPY 2,360 …' 처럼 외화 금액 바로 앞 글 = 가게
+    for (const l of s.split(/\n/)) {
+      const i = l.search(FXAMT); if (i <= 0) continue;
+      const v = cleanLine(l.slice(0, i).replace(/[^A-Za-z가-힣0-9&'.\-\s()]+$/, '').replace(/^\([^)]*\)\s*/, ''));
+      if (/[A-Za-z가-힣]{2,}/.test(v) && !GENERIC.test(v) && !/^(해외|외화|승인|결제|이용|사용)/.test(v) && !/카드|은행|뱅크|승인|\*|\d{1,2}[/.]\d{1,2}/.test(v) && !NOISE.test(v) && !MASKED.test(v) && v.length <= 30) return v;
     }
     // 지역화폐/간편결제: "가맹점: OO", "(가맹점 OO)", "OO에서 결제"
     let m = s.match(/가맹점\s*[:명]?\s*([^\n,)]+)/);
@@ -143,9 +174,11 @@
     const isJunk = (l) => NOISE.test(l) || /누적|잔액|잔고|한도|포인트|적립|문의|고객센터|www\.|http/.test(l) || MASKED.test(l);
     // 시간 뒤 같은 줄 텍스트
     for (const l of lines) {
-      const tm = l.match(/\d{1,2}:\d{2}\s+(.+)$/);
-      if (tm) {
-        let rest = /^(입금|출금)/.test(tm[1].trim()) ? tm[1].replace(/(입금|출금|잔액|누적|잔고)\s*[\d,]+\s*원/g, ' ').replace(/[\d,]+\s*원/g, ' ').replace(/\s+/g, ' ').trim() : tm[1].replace(/(누적|잔액).*$/, '').replace(/[\d,]+\s*원.*$/, '').trim();
+      const tm0 = l.match(/\d{1,2}:\d{2}\s+(.+)$/);
+      // 계좌번호(123456**789, 110-***-123) 빼고 본다
+      const tm = tm0 && [tm0[0], tm0[1].replace(/\S*\d\*+\d*\S*|\d{2,}-\*+-?\d*/g, ' ').replace(/\s+/g, ' ').trim()];
+      if (tm && tm[1]) {
+        let rest = /^(입금|출금)/.test(tm[1].trim()) ? tm[1].replace(/(입금|출금|잔액|누적|잔고)\s*[\d,]+\s*원?/g, ' ').replace(/[\d,]+\s*원/g, ' ').replace(/\s+/g, ' ').trim() : tm[1].replace(/(누적|잔액).*$/, '').replace(/[\d,]+\s*원.*$/, '').trim();
         rest = rest.replace(/^(일시불|체크|승인|결제)\s*/, '');
         if (!rest) rest = tm[1].replace(/^(?:\s*(?:일시불|체크|승인|결제|할부\s*\d+\s*개월))*\s*[\d,]+\s*원\s*/, '').replace(/(누적|잔액).*$/, '').trim();
         if (rest && !MASKED.test(rest) && !/^[\d,\s]+$/.test(rest) && !/^(입금|출금)/.test(rest)) return rest;
@@ -179,7 +212,7 @@
     }
     // 마지막 수단: 금액 다음에 나오는 짧은 텍스트
     for (const l of lines) {
-      if (isJunk(l) || (issuerName && l.includes(issuerName)) || /[\d,]+\s*원/.test(l) || /\d{1,2}[/.]\d{1,2}/.test(l) || /\d{2,}\*+/.test(l)) continue;
+      if (isJunk(l) || FXAMT.test(l) || GENERIC.test(l) || (issuerName && l.includes(issuerName)) || /[\d,]+\s*원/.test(l) || /\d{1,2}[/.]\d{1,2}/.test(l) || /\d{2,}\*+/.test(l)) continue;
       if (/^(승인|입금|출금|이체|일시불|체크카드|신용카드|결제)$/.test(l)) continue;
       if (l.length >= 2 && l.length <= 24) return l;
     }
@@ -199,6 +232,8 @@
     // 해외 승인(원화 금액 없이 외화만): 외화 숫자를 원으로 읽지 않는다
     const fx = !/[\d,]+\s*원/.test(s.replace(/[₩￦]\s?([\d,]+)/g, '$1원')) ? findFx(s) : null;
     const amt = fx ? fx.krw : findAmount(s, t);
+    // 해외 결제의 원화가 정해졌다는 안내(외화 + 원화 함께): 새 지출이 아니라 원래 외화 기록의 원화를 고칠 것
+    const fxs = !fx && /확정|청구\s*(?:예정|금액)|원화\s*(?:청구|환산)|수수료\s*포함/.test(s) ? findFx(s.replace(/[\d,]+\s*원/g, ' ')) : null;
     if (!t || !amt) return null;
     let { date, time } = findDate(s, now);
     const timeFound = !!time;
@@ -218,7 +253,9 @@
     if (fx) confidence = Math.min(confidence, 0.6); // 원화는 추정 → 확인할 거로
     return {
       t, amt, date, time, merchant, issuer: issuer.name, local: issuer.local, app, wallet,
-      fx: fx ? { cur: fx.cur, amt: fx.amt, rate: fx.rate } : null,
+      fx: fx ? { cur: fx.cur, amt: fx.amt, rate: fx.rate } : fxs ? { cur: fxs.cur, amt: fxs.amt, rate: Math.round((amt / fxs.amt) * 1000) / 1000, settled: true } : null,
+      fxSettle: fxs ? { cur: fxs.cur, amt: fxs.amt } : null,
+      cardType: /체크/.test(s) ? 'check' : /신용/.test(s) ? 'credit' : '',
       install: inst ? +inst[1] : 0, card4, appr, raw: raw.trim(), confidence: Math.min(1, confidence), cum: (() => { const c = s.match(/누적(?:이용)?(?:금액)?\s*[:：]?\s*([\d,]+)\s*원/); return c ? +c[1].replace(/,/g, '') : 0; })(),
     };
   }
