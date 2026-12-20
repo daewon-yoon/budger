@@ -13,6 +13,10 @@
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
 
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
+
     <queries>
         <intent><action android:name="android.media.action.IMAGE_CAPTURE" /></intent>
         <package android:name="com.samsung.android.spay" />
@@ -71,6 +75,10 @@
         </receiver>
 
         <receiver android:name=".Exp$GeoIn" android:exported="false" />
+        <receiver android:name=".Shop$In" android:exported="false" />
+        <service android:name=".Shop$Watch" android:exported="false" android:foregroundServiceType="specialUse">
+            <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="단골 가게에 머문 뒤 10분 동안 결제 앱이 열리는지 보고 결제 수단을 알려 줌(사용자가 켠 실험)" />
+        </service>
 
         <service
             android:name=".NotiListener"

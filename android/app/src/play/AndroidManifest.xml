@@ -8,8 +8,11 @@
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" tools:node="remove" />
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" tools:node="remove" />
     <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" tools:node="remove" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" tools:node="remove" />
     <application>
         <receiver android:name=".Exp$GeoIn" tools:node="remove" />
+        <receiver android:name=".Shop$In" tools:node="remove" />
+        <service android:name=".Shop$Watch" tools:node="remove" />
         <receiver android:name=".SmsIn" tools:node="remove" />
     </application>
 </manifest>

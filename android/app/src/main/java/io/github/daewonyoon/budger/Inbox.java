@@ -28,7 +28,8 @@ final class Inbox {
             }
             JSONObject o = new JSONObject();
             o.put("text", text); o.put("src", src); o.put("at", now);
-            if (wf != null && wf.length() > 2) o.put("wf", new JSONArray(wf));
+            if (wf != null && wf.startsWith("{")) { JSONObject fp = new JSONObject(wf); o.put("fp", fp); if (fp.has("wf")) o.put("wf", fp.getJSONArray("wf")); }
+            else if (wf != null && wf.length() > 2) o.put("wf", new JSONArray(wf));
             a.put(o);
             while (a.length() > 1000) a.remove(0);
             sp.edit().putString(K, a.toString()).apply();

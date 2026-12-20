@@ -2130,14 +2130,16 @@ function sheetPay(pre) {
 const WIFI_PLACE = { 편의점: 'conv', 카페: 'cafe', 베이커리: 'cafe', 디저트: 'cafe', 패스트푸드: 'food', 마트: 'groc' };
 function payWifi() {
   const B = window.BudgerNative; if (!PY || !B || typeof B.wifiPlace !== 'function' || apkSrc() === 'play') return;
-  const wg = wifiGuess();
-  if (wg && wg.place) { PY.place = wg.place; PY.merchant = wg.merchant; PY.cands = []; PY.guessed = true; PY.guess = { ...PY.guess, why: `${wg.merchant} · 지난번 여기서 결제했어요` }; payHead(); payRender(); return; }
+  let now = null; try { now = clueOf(JSON.parse(typeof B.shopClues === 'function' ? B.shopClues() : `{"wf":${B.wifiNow ? B.wifiNow() : '[]'}}`), Date.now()); } catch {}
+  const wg = shopGuess(now);
+  if (wg && wg.place) { PY.place = wg.place; PY.merchant = wg.merchant; PY.cands = []; PY.guessed = true; PY.guess = { ...PY.guess, why: `${wg.merchant} · ${wg.why.length ? (() => { const w = wg.why.join('·'), c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c % 28 ? '이' : '가'); })() + ' 지난번 결제 때와 같아요' : '지난번 여기서 결제했어요'}` }; payHead(); payRender(); return; }
   let j = {}; try { j = JSON.parse(B.wifiPlace() || '{}'); } catch {}
   if (j.err === 'fine-off') { if (!S.wifiAsk) { const h = $('#pyHead'); h && h.insertAdjacentHTML('beforeend', `<button class="py-wifi" data-act="pay-wifi-on">${ic('near', 's')}와이파이로 가게 알아보기</button>`); } return; }
   const id = (j.kinds || []).map((k) => WIFI_PLACE[k]).find(Boolean); if (!id) return;
   PY.place = id; PY.cands = []; PY.guessed = true; PY.guess = { ...PY.guess, why: `와이파이로 봤어요 · ${GGBAdvisor.placeOf(id).label}` }; payHead(); payRender();
 }
 window.__budgerLoc = () => payWifi();
+window.__budgerOpen = (w) => { if (w === 'pay' && S.onboarded) { closeSheet(); sheetPay(); } };
 /* 자이로: 시트를 연 채 폰을 세워 들면(앞뒤 기울기 55° 넘게 0.5초) 비추기 버튼을 키운다. 카메라는 누를 때만 열림 */
 function paySense() {
   if (!('DeviceOrientationEvent' in window) || typeof DeviceOrientationEvent.requestPermission === 'function') return; // 아이폰은 권한 팝업이 따로라 생략
@@ -2808,6 +2810,9 @@ function expStats(ev) {
     ['결제 앱 감지', `결제 알림 ${pay.length}번 중 앱 열림 잡힘 ${hit.length}번, 2초 안 ${ok2.length}번 · 가운데 ${med(hit.map((e) => e.lagMs))}`],
     ['단골 지오펜스', `들어감 ${ev.filter((e) => e.k === 'geo' && e.ev === 'enter').length}번 · 머무름 발화 ${dw.length}번, 들어가고 5분 안 ${dok.length}번`],
     ['와이파이 매장', `${wf.length}번 재서 매장 이름 보임 ${wk.length}번${wk.length ? ' · ' + [...new Set(wk.flatMap((e) => e.kinds))].join(', ') : ''}`],
+    ['단골 지오펜스', (() => { const f = ev.filter((e) => e.k === 'fence'), set = f.filter((e) => e.ev === 'set').slice(-1)[0], dw = f.filter((e) => e.ev === 'dwell' && !e.quiet), ap = f.filter((e) => e.ev === 'app');
+      return `${set ? set.n + '곳' : '아직 없음'} · 머무름 알림 ${dw.filter((e) => e.told).length}번 · 결제 앱 열림 알림 ${ap.length}번(가운데 ${med(ap.map((e) => e.lagMs))})${f.some((e) => e.err) ? ' · 오류 ' + f.filter((e) => e.err).slice(-1)[0].err : ''}`; })()],
+    ['가게 지문', (() => { const x = fpEvalSum(); return x.n ? `결제 ${x.n}번 중 짐작 ${x.guessed}번, 맞힘 ${x.ok}번 · 위치 있음 ${x.withLoc} · 와이파이 있음 ${x.withWf}` : `쌓인 지문 ${(S.shopFp || []).length}개 · 같은 가게에 두 번째 결제부터 맞혀 봐요`; })()],
   ];
 }
 function sheetExp() {
@@ -2819,6 +2824,7 @@ function sheetExp() {
     <div class="list"><div class="li"><span class="t">실험 켜기</span><button class="switch" role="switch" data-act="exp-toggle" aria-checked="${!!st.on}" aria-label="실험 켜기"></button></div>
       <button class="li" data-act="exp-usage">${ic('phone')}<span class="t">사용 정보 접근<small>${st.usage ? '켜짐' : '꺼짐 · 결제 앱이 열린 시각을 보려면 켜기'}</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="exp-loc">${ic('near')}<span class="t">정확한 위치 · 항상 허용<small>${st.fine ? (st.bg ? '켜짐' : '앱 쓸 때만 · 지오펜스는 "항상 허용" 필요') : '꺼짐'}</small></span>${ic('right', 's')}</button>
+      <button class="li" data-act="exp-noti">${ic('bell')}<span class="t">알림 허용<small>${B.notiPostOn && B.notiPostOn() ? '켜짐' : '꺼짐 · 단골 가게 알림을 받으려면 켜기'}</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="exp-geo">${ic('target')}<span class="t">여기를 단골로<small>반경 100m · 2분 머무르면 기록</small></span>${ic('right', 's')}</button>
       <button class="li" data-act="exp-wifi">${ic('search')}<span class="t">지금 와이파이 재기<small>가게 안에서 눌러 주세요</small></span>${ic('right', 's')}</button></div>
     <h2>지금까지</h2><div class="list">${expStats(ev).map(([k, v]) => `<div class="li"><span class="t">${esc(k)}<small>${esc(v)}</small></span></div>`).join('')}</div>
@@ -2831,7 +2837,7 @@ function diagPayload() {
   const recs = S.txs.filter((t) => !t.deleted && !diagSkip(t) && (t.raw || t.fx) && (t.status === 'inbox' || (t.updated || 0) - (t.created || 0) > 60000 || t.fx || (t.created || 0) > since - 7 * 864e5))
     .slice(-60).map((t) => ({ t: t.t, amt: t.amt, date: t.date, time: t.time, mer: t.merchant, cat: t.cat, st: t.status, src: t.src || t.source, edited: (t.updated || 0) - (t.created || 0) > 60000, fx: t.fx || undefined, memo: t.memo || undefined, raw: maskTxt(t.raw) }));
   return { v: 1, dev: (S.diag.dev ||= uid().slice(0, 8)), at: new Date().toISOString(), web: SWV || '', app: apkVer(), src: apkSrc(), ua: navigator.userAgent.replace(/\([^)]*\)/, '(…)').slice(0, 160),
-    perms: pm, exp: expState().on ? expState().ev.slice(-120) : undefined, counts: { txs: S.txs.length, inbox: inboxTx().length }, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], errs: S.diag.errs || [], recs };
+    perms: pm, exp: expState().on ? expState().ev.slice(-120) : undefined, fpEval: S.fpEval?.length ? fpEvalSum() : undefined, counts: { txs: S.txs.length, inbox: inboxTx().length }, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], errs: S.diag.errs || [], recs };
 }
 const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function diagSeal(text) {
@@ -4126,6 +4132,7 @@ document.addEventListener('click', async (e) => {
     case 'feed': sheetFeed(); break;
     case 'pay': sheetPay(); break;
     case 'pay-go': payGo(); break;
+    case 'exp-noti': try { window.BudgerNative.askNotiPost(); } catch {} setTimeout(sheetExp, 1500); break;
     case 'pay-wifi-on': S.wifiAsk = true; save(false); el.remove(); try { window.BudgerNative.askFineLoc(); } catch {} break;
     case 'pay-keys': if (PY) { PY.keys = true; payHead(); } break;
     case 'pay-other': if (PY) { const all = GGBAdvisor.PLACES.map((x) => x.id); PY.cands = PY.cands.length ? all : [...new Set([PY.place, ...PY.guess.top.map((x) => x.id), 'conv', 'cafe', 'food'])].filter(Boolean).slice(0, 3); PY.guessed = false; payHead(); payRender(); } break;
@@ -4164,7 +4171,7 @@ document.addEventListener('click', async (e) => {
     case 'share-ask': sheetShareAsk(); break;
     case 'exp-open': sheetExp(); break;
     case 'ver-tap': UI.verTap = (UI.verTap || 0) + 1; if (UI.verTap >= 7) { UI.verTap = 0; sheetExp(); } break;
-    case 'exp-toggle': { const B = window.BudgerNative; B?.expOn?.(!expState().on); sheetExp(); break; }
+    case 'exp-toggle': { const B = window.BudgerNative, on = !expState().on; B?.expOn?.(on); S.fenceSig = ''; if (on) shopFencesSync(); else { try { B?.shopFences?.('[]'); } catch {} } save(false); sheetExp(); break; }
     case 'exp-usage': window.BudgerNative?.expAskUsage?.(); break;
     case 'exp-loc': window.BudgerNative?.expAskLoc?.(); setTimeout(sheetExp, 1500); break;
     case 'exp-geo': if (!expState().on) { toast('실험을 먼저 켜 주세요'); break; } window.BudgerNative?.expGeo?.(); toast('여기를 단골로 걸었어요'); setTimeout(sheetExp, 2500); break;
@@ -4382,36 +4389,79 @@ function nativeDrain() {
   let items = []; try { items = JSON.parse(window.BudgerNative.drain() || '[]'); } catch (e) { return; }
   wifiLearn(items);
   ingestTexts(items.filter((x) => x && x.text).map((x) => ({ text: x.text, at: x.at, maybe: x.src === 'noti-maybe' })), 'android', '결제 알림');
+  shopFencesSync();
 }
-/* 와이파이 지문 ↔ 가게 학습: 결제 알림이 온 순간 보이던 공유기 여러 개와 신호 세기 조합(폰이 가린 해시)을 그 가게와 짝지어 이 폰에만 쌓는다.
-   버저를 누를 때 지금 지문과 세기까지 비슷한 가게를 짐작. 동기화·문제 보내기·AI 어디로도 안 감 */
-const wfW = (l) => Math.max(0, Math.min(1, (l + 95) / 50)); // -95dBm → 0, -45dBm → 1
-function wfSim(A, B) { // 세기 가중 유사도 0~1: 겹친 공유기의 세기가 비슷할수록, 안 겹친 센 공유기가 적을수록 높음
-  let num = 0, den = 0; const ks = new Set([...Object.keys(A), ...Object.keys(B)]);
+/* 가게 지문: 결제 알림이 온 순간의 단서 묶음(와이파이 공유기·세기, 기지국·세기, 위치, 요일·시간)을 그 가게와 짝지어 이 폰에만 쌓는다.
+   버저를 누를 때 지금 단서와 비교해(+ 결제 이력의 시간대·자주 가는 정도) 가장 비슷한 가게를 짐작.
+   공유기·기지국은 폰이 가린 해시, 위치는 실험 스위치를 켠 폰만. 동기화·문제 보내기·AI 어디로도 안 감(맞힌 비율 숫자만 문제 보내기로) */
+const wfW = (l) => Math.max(0, Math.min(1, (l + 95) / 50)); // 와이파이 -95dBm → 0, -45dBm → 1
+const ceW = (l) => Math.max(0.2, Math.min(1, (l + 125) / 50)); // 기지국 -125 → 0.2, -75 → 1
+function sigSim(A, B, W = wfW, span = 30) { // 세기 가중 유사도 0~1: 겹친 것의 세기가 비슷할수록, 안 겹친 센 것이 적을수록 높음
+  let num = 0, den = 0; const ks = new Set([...Object.keys(A || {}), ...Object.keys(B || {})]);
   for (const k of ks) { const a = A[k], b = B[k];
-    if (a != null && b != null) { const w = Math.max(wfW(a), wfW(b)); num += Math.min(wfW(a), wfW(b)) * Math.max(0, 1 - Math.abs(a - b) / 30); den += w; }
-    else den += wfW(a != null ? a : b); }
+    if (a != null && b != null) { num += Math.min(W(a), W(b)) * Math.max(0, 1 - Math.abs(a - b) / span); den += Math.max(W(a), W(b)); }
+    else den += W(a != null ? a : b); }
   return den ? num / den : 0;
 }
 const wfMap = (arr) => Object.fromEntries((arr || []).filter((x) => Array.isArray(x) && x[0]).map((x) => [x[0], +x[1] || -90]));
+const geoD = (a, b) => { const R = 6371e3, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r; const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+function clueOf(raw, at) {
+  const fp = raw && typeof raw === 'object' && !Array.isArray(raw) ? raw : { wf: raw };
+  const d = new Date(at || Date.now());
+  return { wf: wfMap(fp.wf), cell: wfMap(fp.cell), loc: Array.isArray(fp.loc) && fp.loc.length >= 2 ? fp.loc.slice(0, 3) : null, dow: d.getDay(), h: d.getHours() + d.getMinutes() / 60 };
+}
+function shopGuess(now) {
+  const F = S.shopFp || []; if (!F.length || !now) return null;
+  const hasWf = Object.keys(now.wf).length > 0, hasCell = Object.keys(now.cell).length > 0, hasLoc = !!now.loc;
+  const by = {};
+  for (const f of F) { const m = by[f.m] ||= { wf: 0, cell: 0, loc: 0, n: 0 };
+    m.n++;
+    if (hasWf) m.wf = Math.max(m.wf, sigSim(f.wf, now.wf));
+    if (hasCell) m.cell = Math.max(m.cell, sigSim(f.cell, now.cell, ceW, 20));
+    if (hasLoc && f.loc) m.loc = Math.max(m.loc, Math.exp(-geoD(f.loc, now.loc) / (60 + Math.min(200, (f.loc[2] || 30) + (now.loc[2] || 30))))); }
+  // 결제 이력: 같은 요일 성격(주중/주말)·±1시간에 이 가게에서 낸 비율, 최근 60일 자주 가는 정도
+  const from = addDays(today(), -60), wk = (x) => x % 6 === 0, tm = {}, fq = {}; let tt = 0, ft = 0;
+  for (const t of myTx()) { if (t.t !== 'spend' || t.date < from || !t.merchant) continue; const mm = cleanMerchant(t.merchant).trim(); if (!by[mm]) continue;
+    fq[mm] = (fq[mm] || 0) + 1; ft++;
+    if (t.time) { const th = parseInt(t.time, 10) + (parseInt(t.time.slice(3), 10) || 0) / 60, td = new Date(t.date + 'T00:00:00').getDay(); if (wk(td) === wk(now.dow) && Math.abs(th - now.h) <= 1) { tm[mm] = (tm[mm] || 0) + 1; tt++; } } }
+  const W = { wf: hasWf ? 0.4 : 0, loc: hasLoc ? 0.3 : 0, cell: hasCell ? 0.15 : 0, time: 0.1, freq: 0.05 }, Wsum = Object.values(W).reduce((a, b) => a + b, 0);
+  const sc = Object.entries(by).map(([m, v]) => { const time = tt ? (tm[m] || 0) / tt : 0, freq = ft ? (fq[m] || 0) / ft : 0;
+    const score = (W.wf * v.wf + W.loc * v.loc + W.cell * v.cell + W.time * time + W.freq * freq) / Wsum;
+    return { m, score, parts: { wf: v.wf, loc: v.loc, cell: v.cell, time } }; }).sort((a, b) => b.score - a.score);
+  const [best, second] = sc;
+  if (!best || best.score < 0.4 || (second && best.score - second.score < 0.08)) return null;
+  const t = myTx().filter((x) => x.merchant && cleanMerchant(x.merchant).trim() === best.m).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
+  const why = [best.parts.wf > 0.5 ? '와이파이' : '', best.parts.loc > 0.5 ? '위치' : '', best.parts.cell > 0.5 ? '기지국' : '', best.parts.time > 0.3 ? '시간대' : ''].filter(Boolean);
+  return { merchant: best.m, place: t ? PLACE_OF_TX(t) : null, score: best.score, why };
+}
 function wifiLearn(items) {
+  if (S.wifiFp) { S.shopFp = [...(S.shopFp || []), ...S.wifiFp.map((f) => ({ m: f.m, wf: f.fp, cell: {}, loc: null, at: f.at }))]; delete S.wifiFp; }
   for (const x of items || []) {
-    if (!x || !Array.isArray(x.wf) || x.wf.length < 1 || !x.text) continue;
+    const raw = x && (x.fp || x.wf); if (!raw || !x.text) continue;
     let p = []; try { p = SmsParser.parseMessages(x.text, new Date(x.at || Date.now()), { push: true }); } catch {}
     const mer = cleanMerchant((p[0] && p[0].merchant) || '').trim(); if (!mer || p[0].t !== 'spend') continue;
-    (S.wifiFp ||= []).push({ m: mer, fp: wfMap(x.wf), at: x.at || Date.now() });
+    const c = clueOf(raw, x.at); if (!Object.keys(c.wf).length && !Object.keys(c.cell).length && !c.loc) continue;
+    // 넣기 전에 지금까지의 지문으로 맞혀 보기 → 맞힌 비율(숫자만) 기록
+    if ((S.shopFp || []).some((f) => f.m === mer)) { const g = shopGuess(c); (S.fpEval ||= []).push({ at: x.at || Date.now(), ok: g ? (g.merchant === mer ? 1 : 0) : -1, wf: Object.keys(c.wf).length > 0, loc: !!c.loc, cell: Object.keys(c.cell).length > 0 }); S.fpEval = S.fpEval.slice(-200); }
+    (S.shopFp ||= []).push({ m: mer, wf: c.wf, cell: c.cell, loc: c.loc, at: x.at || Date.now() });
   }
-  if (S.wifiFp && S.wifiFp.length > 300) S.wifiFp = S.wifiFp.slice(-300);
+  if (S.shopFp && S.shopFp.length > 500) S.shopFp = S.shopFp.slice(-500);
 }
-function wifiGuess() {
-  const B = window.BudgerNative; if (!S.wifiFp?.length || !B || typeof B.wifiNow !== 'function') return null;
-  let now = {}; try { now = wfMap(JSON.parse(B.wifiNow() || '[]')); } catch {}
-  if (!Object.keys(now).length) return null;
-  const by = {}; for (const f of S.wifiFp) { const v = wfSim(f.fp, now); if (v > (by[f.m] || 0)) by[f.m] = v; }
-  const r = Object.entries(by).sort((a, b) => b[1] - a[1]); const [best, second] = r;
-  if (!best || best[1] < 0.35 || (second && best[1] - second[1] < 0.1)) return null;
-  const t = myTx().filter((x) => x.merchant && cleanMerchant(x.merchant).trim() === best[0]).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time))[0];
-  return { merchant: best[0], place: t ? PLACE_OF_TX(t) : null, sim: best[1] };
+function fpEvalSum() { const E = S.fpEval || [], g = E.filter((e) => e.ok >= 0); return { n: E.length, guessed: g.length, ok: g.filter((e) => e.ok === 1).length, withLoc: E.filter((e) => e.loc).length, withWf: E.filter((e) => e.wf).length }; }
+/* 단골 지오펜스(실험 스위치 켠 직접 받는 앱만): 위치가 있는 결제 지문이 있는 가게 중 자주·최근 순 20곳, 가운데 값 위치, 반경 80m.
+   알림 문구는 그 가게 종류·보통 금액으로 낸 추천 한 줄 (내 카드만) */
+function shopFencesSync() {
+  const B = window.BudgerNative; if (!B || typeof B.shopFences !== 'function' || !expState().on) return;
+  const g = {}; for (const f of S.shopFp || []) if (f.loc && (f.loc[2] || 0) <= 150) (g[f.m] ||= []).push(f);
+  const med = (a) => { const x = [...a].sort((p, q) => p - q); return x[x.length >> 1]; };
+  const list = Object.entries(g).sort((a, b) => b[1].length - a[1].length || Math.max(...b[1].map((f) => f.at)) - Math.max(...a[1].map((f) => f.at))).slice(0, 20).map(([m, fs]) => {
+    const t = myTx().filter((x) => x.merchant && cleanMerchant(x.merchant).trim() === m).slice(-10), place = t.length ? PLACE_OF_TX(t[t.length - 1]) : null;
+    let tip = ''; try { if (place && window.GGBAdvisor) { const amt = med(t.map((x) => x.amt)) || 0; const r = GGBAdvisor.advise(payInput(place, amt)); if (r.best) tip = `여기선 ${r.best.head}${r.best.save ? ` · 약 ${r.best.save.toLocaleString('ko-KR')}원 아껴요` : ''}`; } } catch {}
+    let h = 0; for (const ch of m) h = (h * 31 + ch.charCodeAt(0)) | 0;
+    return { id: String(h >>> 0), name: m, lat: med(fs.map((f) => f.loc[0])), lng: med(fs.map((f) => f.loc[1])), r: 80, tip };
+  });
+  const sig = JSON.stringify(list); if (sig === S.fenceSig) return;
+  S.fenceSig = sig; save(false); try { B.shopFences(sig); } catch {}
 }
 function ingestTexts(texts, src, label) {
   if (!texts.length) return 0;
@@ -4772,6 +4822,7 @@ load();
 /* 둘러보기 주소: ?try=1 (처음이면 예시 데이터로 바로 시작) &tab=fin|us &act=paste|shot|pay|badger|auto — 시뮬레이터 점검·미리보기용 */
 { const q = new URL(location.href).searchParams;
   if (q.get('try') === '1' && !S.onboarded) { S.me.name = '버저'; S.me.mode = q.get('mode') === 'solo' ? 'solo' : 'couple'; S.onboarded = true; S.welcomed = true; makeSample(); localStorage.setItem('ggb.web', '1'); save(false); }
+  if (q.get('open') === 'pay' && S.onboarded) setTimeout(() => sheetPay(), 900);
   if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (q.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('day'))) setTimeout(() => sheetDay(q.get('day')), 900); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust', 'todo', 'srch'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
 materialize();
 materializeLoans();

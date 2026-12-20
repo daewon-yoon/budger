@@ -209,12 +209,14 @@ public class MainActivity extends Activity {
             CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT); String t = cs == null ? null : cs.toString();
             if (!TextUtils.isEmpty(t)) return HOME + "?src=share&text=" + Uri.encode(t);
         }
+        if (i != null && "pay".equals(i.getStringExtra("open"))) return HOME + "?open=pay";
         return HOME;
     }
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) web.loadUrl(startUrl(i));
+        else if (i != null && "pay".equals(i.getStringExtra("open"))) web.evaluateJavascript("window.__budgerOpen && window.__budgerOpen('pay')", null);
     }
 
     @Override protected void onResume() { super.onResume(); live = new WeakReference<>(this); notifyWeb(); }
@@ -328,6 +330,11 @@ public class MainActivity extends Activity {
             });
         }
         /** 버저 버튼 장소 짐작: 지금 보이는 와이파이에서 매장 종류만(편의점·카페…). 실험 스위치와 무관, 위치 권한 있을 때만 */
+        /** 가게 지문(실험): 지금 단서 묶음, 단골 지오펜스 걸기, 알림 허용 묻기 */
+        @JavascriptInterface public String shopClues() { return ours() ? Shop.clues(MainActivity.this) : "{}"; }
+        @JavascriptInterface public void shopFences(String json) { if (ours()) runOnUiThread(() -> Shop.setFences(MainActivity.this, json)); }
+        @JavascriptInterface public void askNotiPost() { if (ours() && android.os.Build.VERSION.SDK_INT >= 33) runOnUiThread(() -> requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 24)); }
+        @JavascriptInterface public boolean notiPostOn() { return android.os.Build.VERSION.SDK_INT < 33 || Exp.has(MainActivity.this, android.Manifest.permission.POST_NOTIFICATIONS); }
         @JavascriptInterface public String wifiNow() { return ours() ? Exp.wifiHashes(MainActivity.this) : "[]"; }
         @JavascriptInterface public String wifiPlace() { return ours() ? Exp.wifi(MainActivity.this, false) : "{}"; }
         @JavascriptInterface public void askFineLoc() {
