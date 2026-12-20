@@ -159,12 +159,10 @@ module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('vary', 'origin'); }
   if (req.method === 'OPTIONS') return res.status(204).end();
-  if (req.method === 'GET' && req.query?.op === 'bench') return require('./_bench')({ model: req.query.model, think: req.query.think }, res, { take, ROW_P, CAT_SYS }); // 임시 속도 점검
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
   if (b?.op === 'rows') return rowsOp(b, res);
-  if (b?.op === 'bench') return require('./_bench')(b, res, { take, ROW_P, CAT_SYS }); // 임시 속도 점검, 끝나면 지움
   if (!process.env.FAL_KEY && !process.env.GEMINI_API_KEY && !(process.env.LOCAL_AI_URL && ['cat', 'vision', 'drinks', 'cardid'].includes(b?.op))) return res.status(200).json({ fallback: 'off' });
   const anon0 = String(b?.anon || '').replace(/[^\w-]/g, '').slice(0, 64);
   if (['cat', 'vision', 'drinks', 'cardid'].includes(b?.op)) return special(b, anon0, res);
