@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 디버그 빌드만: 위젯을 여러 크기로 한 화면에 그려 에뮬레이터 점검에서 캡처 (tests/emu/run.sh) -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity android:name=".WidgetShot" android:exported="true" />
+    </application>
+</manifest>

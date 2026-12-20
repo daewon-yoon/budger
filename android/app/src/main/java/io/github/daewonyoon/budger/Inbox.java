@@ -34,12 +34,14 @@ final class Inbox {
             while (a.length() > 1000) a.remove(0);
             sp.edit().putString(K, a.toString()).apply();
         } catch (Exception ignored) {}
+        BudgerWidget.refresh(c); // 위젯 '새 알림 N건'
     }
 
     static synchronized String drain(Context c) {
         SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
         String v = sp.getString(K, "[]");
         sp.edit().putString(K, "[]").apply();
+        if (v.length() > 2) BudgerWidget.refresh(c);
         return v;
     }
 

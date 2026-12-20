@@ -40,6 +40,7 @@ const step = (name, pass, info) => { R.steps.push({ name, pass, info }); if (!pa
   try { await require('../basic-steps.js')(p, (n) => p.screenshot({ path: `out/wk-${n}.png` }), step, (ms) => p.waitForTimeout(ms)); } catch (e) { step('기본 기능 점검 실행', false, String(e).slice(0, 300)); }
   try { await require('../redesign-steps.js')(p, (n) => p.screenshot({ path: `out/wk-${n}.png` }), step, (ms) => p.waitForTimeout(ms), async () => { await p.reload(); await p.waitForTimeout(3000); return p; }); } catch (e) { step('재설계 점검 실행', false, String(e).slice(0, 300)); }
   try { await require('../buzzer-steps.js')(p, (n) => p.screenshot({ path: `out/wk-${n}.png` }), step, (ms) => p.waitForTimeout(ms), async () => { await p.reload(); await p.waitForTimeout(3000); return p; }); } catch (e) { step('버저 버튼 점검 실행', false, String(e).slice(0, 300)); }
+  try { await require('../owed-steps.js')(p, (n) => p.screenshot({ path: `out/wk-${n}.png` }), step, (ms) => p.waitForTimeout(ms), async () => { await p.reload(); await p.waitForTimeout(3000); return p; }); } catch (e) { step('받을 돈·카테고리 점검 실행', false, String(e).slice(0, 300)); }
   step('스크립트 오류 없음', !errs.length, errs);
   R.txs = await txs(); fs.writeFileSync('out/result.json', JSON.stringify(R, null, 1)); await b.close();
 })().catch((e) => { R.ok = false; R.err = String(e); console.log(e); fs.writeFileSync('out/result.json', JSON.stringify(R, null, 1)); });
