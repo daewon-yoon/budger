@@ -800,7 +800,18 @@ function tipsCtx() {
   const wed = (S.events || []).filter((e) => !e.deleted && e.kind === 'wedding').map((e) => e.date).sort().pop() || null;
   const y = today().slice(0, 4);
   return { today: today(), couple: couple(), me: { name: '나', gross: S.tax.gross || 0 }, partner: { name: pName(), gross: S.tax.pgross || 0 }, children: S.tax.children || 0, biz: S.biz, wedding: wed,
-    family: S.family || [], txs: myTx().map((t) => ({ ...t, bizAcc: !!acc(t.acc)?.biz, accName: acc(t.acc)?.name || '' })), bizCost: S.biz?.on ? bizTx().filter((t) => t.t !== 'in' && t.date.slice(0, 4) === y).reduce((a, t) => a + t.amt, 0) : 0, assets: S.assets || [] };
+    family: S.family || [], txs: myTx().map((t) => ({ ...t, bizAcc: !!acc(t.acc)?.biz, accName: acc(t.acc)?.name || '' })), bizCost: S.biz?.on ? bizTx().filter((t) => t.t !== 'in' && t.date.slice(0, 4) === y).reduce((a, t) => a + t.amt, 0) : 0,
+    assets: (S.assets || []).map((a) => (a.kind ? a : { ...a, ...assetKind(a.name) })), ptx: couple() ? pTx() : [], famChangedAt: S.famChangedAt || null,
+    hasMortgage: (S.loans || []).some((l) => !l.done && (l.kind === 'mortgage' || /주택|아파트|담보|주담대/.test(l.name || ''))),
+    bizNoProof: S.biz?.on && window.GGBBiz ? (() => { try { return GGBBiz.proofList(myTx(), acc, bizR(), y).need.length; } catch { return 0; } })() : 0 };
+}
+// 자산 이름으로 종류 짐작(집·주식·해외주식). 전세보증금은 집이 아님
+function assetKind(name) {
+  const n = String(name || '');
+  if (/전세|보증금/.test(n)) return { kind: 'deposit' };
+  if (/주식|증권|ETF|나스닥|NASDAQ|S&P|코스피|코스닥|테슬라|애플|엔비디아/i.test(n)) return { kind: 'stock', overseas: /해외|미국|나스닥|NASDAQ|S&P|테슬라|애플|엔비디아|일본|중국/i.test(n) };
+  if (/집|아파트|주택|빌라|오피스텔|단독|상가|토지|땅/.test(n)) return { kind: 'house' };
+  return {};
 }
 const myTips = () => (window.GGBTips ? GGBTips.select(tipsCtx()) : []);
 function tipsEntry() {
@@ -834,7 +845,7 @@ function sheetTip(id) {
 }
 /* 팁 안 계산기 (gift.js, 기기 안). 가족 금액은 서버·AI로 안 감 */
 const manW = (n) => (n >= 1e8 ? `${Math.round(n / 1e6) / 100}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ko-KR')}만` : won(n));
-const REL = { child: '자녀', childSpouse: '사위·며느리', grandchild: '손주', parent: '부모', spouse: '배우자', other: '그 밖의 가족' };
+const REL = { child: '자녀', childSpouse: '사위·며느리', grandchild: '손주', parent: '부모', sibling: '형제자매', spouse: '배우자', other: '그 밖의 가족' };
 function giftPeople() { const L = S.family.filter((p) => ['child', 'childSpouse', 'grandchild'].includes(p.rel)); return L.length ? L : null; }
 function splitTable(total) {
   const G = window.GGBGift, ppl = giftPeople() || [{ rel: 'child', name: '자녀', adult: true }];
@@ -873,11 +884,12 @@ function sheetFamily(from) {
     <div class="chips" role="group" aria-label="관계">${Object.entries(REL).map(([k, l]) => `<button class="chip" data-famrel="${k}" aria-pressed="${FM.rel === k}">${l}</button>`).join('')}</div>
     <label class="field"><span>호칭</span><input class="input" id="fmName" maxlength="12" value="${esc(FM.name)}" placeholder="예: 첫째, 큰사위"></label>
     <div class="chips"><button class="chip" data-famflag="adult" aria-pressed="${FM.adult}">성년</button><button class="chip" data-famflag="married" aria-pressed="${FM.married}">결혼</button></div>
+    ${FM.rel === 'child' || FM.rel === 'grandchild' ? `<label class="field"><span>태어난 해 <span class="muted">(선택 · 연도만, 자녀 공제 팁에 써요)</span></span><input class="input num" id="fmBy" inputmode="numeric" maxlength="4" value="${esc(FM.birthYear || '')}" placeholder="예: 2019"></label>` : ''}
     ${FM.married ? `<label class="field"><span>결혼(혼인신고)한 날 <span class="muted">(선택)</span></span><input class="input" type="date" id="fmWed" value="${esc(FM.weddingDate)}"></label>` : ''}
     <details class="famgift"><summary>지난 10년 증여 <span class="muted">(선택)</span></summary><div class="row" style="gap:8px"><input class="input" type="date" id="fmGd"><input class="input num" id="fmGa" inputmode="numeric" placeholder="예: 3000만"></div></details>
     <div class="sticky-act" style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" data-act="fam-done" data-from="${from || ''}">${from ? '나중에' : '닫기'}</button><button class="btn primary" data-act="fam-add" data-from="${from || ''}">넣기</button></div>`);
 }
-function famRead() { FM.name = ($('#fmName')?.value || '').trim(); if ($('#fmWed')) FM.weddingDate = $('#fmWed').value; }
+function famRead() { FM.name = ($('#fmName')?.value || '').trim(); if ($('#fmBy')) { const by = +$('#fmBy').value.replace(/\D/g, ''); FM.birthYear = by >= 1940 && by <= +today().slice(0, 4) ? by : ''; } if ($('#fmWed')) FM.weddingDate = $('#fmWed').value; }
 function finTax(e) {
   const BZ = window.GGBBiz, on = !!S.biz?.on;
   const seg = `<div class="seg" role="group" aria-label="세금 종류" style="margin-bottom:10px"><button data-act="tax-emp" aria-pressed="${!on}">직장인</button><button data-act="tax-biz" aria-pressed="${on}">개인사업자</button></div>`;
@@ -5123,7 +5135,7 @@ document.addEventListener('click', async (e) => {
   if (d.tip) { sheetTip(d.tip); return; }
   if (d.famrel) { famRead(); FM.rel = d.famrel; if (d.famrel === 'parent' || d.famrel === 'spouse' || d.famrel === 'childSpouse') FM.adult = true; sheetFamily($('[data-act=fam-add]')?.dataset.from); return; }
   if (d.famflag) { famRead(); FM[d.famflag] = !FM[d.famflag]; sheetFamily($('[data-act=fam-add]')?.dataset.from); return; }
-  if (d.famdel != null) { const p = S.family[+d.famdel]; if (p && confirm(`${p.name} 지울까요?`)) { S.family.splice(+d.famdel, 1); save(false); sheetFamily($('[data-act=fam-add]')?.dataset.from); } return; }
+  if (d.famdel != null) { const p = S.family[+d.famdel]; if (p && confirm(`${p.name} 지울까요?`)) { S.family.splice(+d.famdel, 1); S.famChangedAt = today(); save(false); sheetFamily($('[data-act=fam-add]')?.dataset.from); } return; }
   if (d.memotag) { const m = $('#fMemo'); if (!m) return; const parts = m.value.split('·').map((x) => x.trim()).filter(Boolean), k = parts.indexOf(d.memotag); if (k >= 0) parts.splice(k, 1); else parts.push(d.memotag); m.value = parts.join(' · '); el.setAttribute('aria-pressed', String(k < 0)); return; }
   if (d.prfok || d.prftax || d.prfme) { const t = S.txs.find((x) => x.id === (d.prfok || d.prftax || d.prfme)); if (t) { if (d.prfok) t.receipt = true; else if (d.prftax) t.proofKind = '세금계산서'; else t.biz = false; t.updated = Date.now(); save(); render(); sheetProof(); toast(d.prfme ? '개인 지출로 뺐어요' : '증빙 있음으로 표시했어요'); } return; }
   if (d.taxcheck) { e.stopPropagation(); e.preventDefault(); const t = S.txs.find((x) => x.id === d.taxcheck); if (t) { const m = GGBBiz.classifyExpense(t, acc(t.acc), GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); const txt = `${t.date} ${t.merchant || ''} ${won(t.amt)} · ${acc(t.acc)?.name || ''}\n메모: ${m ? m.line : ''}\n확인할 것: 이 지출의 사업 관련 비율과 증빙\n(${GGBTax.RULES.year}년 귀속 규칙 기준 일반 정보)`; navigator.clipboard?.writeText(txt).then(() => toast('요약을 복사했어요'), () => toast('복사하지 못했어요')); } return; }
@@ -5260,7 +5272,10 @@ document.addEventListener('click', async (e) => {
     case 'feedback': sheetFeedback(); break;
     case 'changelog': S.peekDay = today(); UI.peekGone = true; save(false); render(); sheetChangelog(); break;
     case 'promise': sheetPromise(); break;
-    case 'asset-new': { const n = prompt('무엇인가요? (예: 우리 집, 전세보증금, 자동차)', '우리 집'); if (!n) break; const v = GGBCore.parseAmount(prompt('지금 가치는 얼마쯤이에요? (예: 5억)') || ''); if (!v) break; (S.assets ||= []).push({ name: n.trim(), value: v.amt }); save(false); render(); break; }
+    case 'asset-new': { const n = prompt('무엇인가요? (예: 우리 집, 전세보증금, 미국 주식, 자동차)', '우리 집'); if (!n) break; const v = GGBCore.parseAmount(prompt('지금 가치는 얼마쯤이에요? (예: 5억)') || ''); if (!v) break;
+      const a = { name: n.trim(), value: v.amt, ...assetKind(n) };
+      if (a.kind === 'house' || a.kind === 'stock') { const c = GGBCore.parseAmount(prompt('산 값은요? 모르면 비워 두세요 (절세팁을 맞추는 데만 써요)') || ''); if (c) a.cost = c.amt; }
+      (S.assets ||= []).push(a); save(false); render(); break; }
     case 'payday': sheetPayday(); break;
     case 'payday-save': { S.payday = Math.min(31, Math.max(0, parseInt($('#pdDay').value, 10) || 0)); S.paydayShift = $('#pdShift').getAttribute('aria-checked') === 'true'; save(false); closeSheet(); render(); toast(S.payday ? '월급날부터 새 달로 셀게요' : '달력 기준으로 셀게요'); break; }
     case 'pin': sheetPin(); break;
@@ -5393,7 +5408,7 @@ document.addEventListener('click', async (e) => {
     case 'imp-fix': { const d = IMPD[+el.dataset.i]; if (!d) break; d.h.amt = d.x.amt; d.h.updated = Date.now();
       if (d.h.fx && d.x.fx) { d.h.fx = { ...d.h.fx, rate: Math.round((d.x.amt / d.h.fx.amt) * 1000) / 1000, settled: true }; d.h.memo = [fxMemo(d.h.fx), ...String(d.h.memo || '').split(' · ').filter((v) => v && !/^[A-Z]{3} [\d,.]+$|기준\(청구 때 확정\)|원화 확정/.test(v))].join(' · '); } save(); el.closest('.recon-diff')?.remove(); toast(`${d.h.merchant} 금액을 ${won(d.x.amt)}으로 고쳤어요`); render(); break; }
     case 'family': FM = null; sheetFamily(); break;
-    case 'fam-add': { famRead(); if (!FM.name) { toast('호칭을 적어 주세요'); break; } const gd = $('#fmGd')?.value, gv = GGBCore.parseAmount($('#fmGa')?.value || ''), ga = gv ? gv.amt || gv : 0; const p = { rel: FM.rel, name: FM.name.slice(0, 12), adult: FM.adult, married: FM.married, weddingDate: FM.married ? FM.weddingDate || '' : '', gifts: gd && ga > 0 ? [{ date: gd, amount: ga }] : [] }; S.family.push(p); save(false); FM = null; toast(`${p.name} 넣었어요`); sheetFamily(el.dataset.from); break; }
+    case 'fam-add': { famRead(); if (!FM.name) { toast('호칭을 적어 주세요'); break; } const gd = $('#fmGd')?.value, gv = GGBCore.parseAmount($('#fmGa')?.value || ''), ga = gv ? gv.amt || gv : 0; const p = { rel: FM.rel, name: FM.name.slice(0, 12), adult: FM.adult, married: FM.married, weddingDate: FM.married ? FM.weddingDate || '' : '', ...(FM.birthYear ? { birthYear: FM.birthYear } : {}), gifts: gd && ga > 0 ? [{ date: gd, amount: ga }] : [] }; S.family.push(p); S.famChangedAt = today(); save(false); FM = null; toast(`${p.name} 넣었어요`); sheetFamily(el.dataset.from); break; }
     case 'fam-done': { const f = el.dataset.from; FM = null; if (f) sheetTip(f); else closeSheet(); render(); break; }
     case 'pgross-save': { const v = GGBCore.parseAmount($('#pgIn')?.value || ''); const n = v ? v.amt || v : 0; if (n > 0) { S.tax.pgross = n; save(false); sheetTips(); } else toast('금액을 적어 주세요'); break; }
     case 'tip-cal': { const t = GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); const gift = t && (t.group === '증여' || t.id === 'family-loan'); closeSheet(); EF = { id: uid(), title: (el.dataset.title || (t ? t.head : '')).slice(0, 30), date: el.dataset.date || today(), kind: 'plan', yearly: false, amt: 0, private: gift || undefined, _new: true, _keep: true }; sheetEvent(); break; }
