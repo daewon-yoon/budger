@@ -460,7 +460,7 @@ function afterLine(list) {
 }
 function monthLeft() { const p = monthPlan(); return p.free - p.todayS; }
 function pingAfter(list) {
-  const pa = payAfter(list), line = proofNow(list) || afterLine(list) || (pa && document.visibilityState !== 'visible' ? pa : ''); if (!line) return '';
+  const pa = payAfter(list), line = setAsideNow(list) || proofNow(list) || afterLine(list) || (pa && document.visibilityState !== 'visible' ? pa : ''); if (!line) return '';
   const n = S.notify; if (!n?.on || !('Notification' in window) || Notification.permission !== 'granted') return line;
   const h = new Date().getHours(); if (h >= 23 || h < 8) return line;
   const d = today(); if (n.day !== d) { n.day = d; n.count = 0; }
@@ -508,7 +508,7 @@ function lockScreen() {
 }
 /* 버저: 소환(버튼·당기기) 시트 */
 function sheetBadger(prefill) {
-  const msgs = S.chat.slice(-12).map((m) => m.who === 'me' ? `<p class="me">${esc(m.text)}</p>` : `<div class="a">${badgerReply(m)}</div>`).join('');
+  const msgs = S.chat.slice(-12).map((m) => m.who === 'me' ? `<p class="me">${esc(m.text)}</p>` : `<div class="a">${m.auto ? '<p class="muted" style="font-size:12px;margin:0 0 4px">묻기 전에 먼저 알려 드려요</p>' : ''}${badgerReply(m)}</div>`).join('');
   openSheet(`<div class="bsheet">
     <div class="bhead"><span class="mascot${RG ? ' rigm' : ''}">${RG ? RG.badgerSVG('sheetb', { sticker: true, vb: VB.join(' ') }) : (window.BADGER || {})[S.chat.length ? 'thinking' : 'default'] || ''}</span><h3 id="sheetTitle">버저</h3></div>
     <div class="bchat">${msgs || '<p class="quiet">쓴 돈을 말로 적거나, 궁금한 걸 물어보세요.</p>'}</div>
@@ -911,7 +911,7 @@ function taxInsights() {
   if (window.GGBBiz && (S.biz?.on || biz > 0)) { const P = GGBBiz.proofList(myTx(), acc, bizR(), T.slice(0, 4)); if (P.need.length) L.push({ k: 'proof', w: 60, big: `${P.need.length}건`, line: '증빙 빠진 사업 경비가 있어요', sub: `${manOf(P.need.reduce((a, x) => a + x.t.amt, 0))} · 지금 챙기면 경비로 넣기 쉬워요`, act: 'proof' }); }
   if (r?.may && r.may.total >= 300000) { const pct = Math.min(40, Math.max(5, Math.round((r.may.total / Math.max(1, r.may.bizProfit)) * 100))); L.push({ k: 'may', w: mo >= 3 && mo <= 5 ? 90 : 70, big: `+${manOf(r.may.total)}`, line: '5월 종합소득세로 더 낼 것 같아요', sub: `사업 수입이 들어올 때마다 ${pct}%씩 떼어 두면 돼요`, act: 'stl-open' }); }
   const hi = GGBTax.otherIncomeHealth(biz); if (S.tax.gross && hi > 0) L.push({ k: 'health', w: 65, big: `월 +${manOf(hi)}`, line: '건보료가 따로 더 나올 수 있어요', sub: '월급 말고 소득이 연 2,000만 원을 넘으면 다음 해 11월부터예요', act: 'stl-open' });
-  const e = taxEst(); if (mo === 12 && e && e.over && (taxCtx().usage.credit || 0) > 0) L.push({ k: 'dec', w: 55, big: `${32 - +T.slice(8)}일`, line: '올해 남은 날은 체크카드·현금영수증이 공제 두 배예요', sub: '카드 공제 문턱을 넘었어요', act: 'stl-open' });
+  const e = taxEst(); if (mo === 12 && e && e.over && (taxCtx().usage.credit || 0) > 0) L.push({ k: 'dec', w: 55, big: `${32 - +T.slice(8)}일 남음`, line: '올해 남은 날은 체크카드·현금영수증이 공제 두 배예요', sub: '카드 공제 문턱을 넘었어요', act: 'stl-open' });
   if (r) L.push({ k: 'ye', w: mo <= 2 ? 80 : 50, big: stlBig(r), line: r.total >= 0 ? '2월 연말정산에서 돌려받을 것 같아요' : '2월 연말정산에서 더 낼 것 같아요', sub: nx ? `${nx.lab}만 알려 주면 더 정확해져요` : '', act: 'stl-open' });
   else if (!S.biz?.on) L.push({ k: 'ask', w: 10, big: '', line: '총급여만 알려 주면 연말정산을 미리 봐 드려요', sub: '', act: 'stl-open' });
   return L.sort((a, b) => b.w - a.w);
@@ -925,7 +925,33 @@ function taxPick(where, avoid) {
   const x = all.find((y) => y.w >= 55 && y.k !== avoid && seen[where + ':' + y.k] !== ym); if (!x) return null;
   pk[where] = { day: d, k: x.k }; seen[where + ':' + x.k] = ym; save(false); return x;
 }
-function taxPeek() { taxAsk(); const x = taxPick('peek', S.taxPk?.deck?.day === today() ? S.taxPk.deck.k : ''); return x ? { text: `${x.line}${x.big ? ` · ${x.big}` : ''}`, act: x.act } : null; }
+/* 버저가 묻기 전에 먼저 답하는 때 (12-20 사용자: "내가 묻지 않아도 특정 타이밍에").
+   달력: 12/24~31 연말 공제, 1/15~ 간소화 열림, 2/25~3/10 정산 반영, 5/1~10 종소세, 11/1~10 건보료·중간예납. 순간: 사업 수입 기록 직후 떼어 둘 몫.
+   해마다 한 번씩 버저 대화에 먼저 답을 넣고, 말풍선 한 줄로 알려 줌(알림 켠 폰은 소리 없는 알림 하나) */
+const TAX_WHEN = [['12-24', '12-31', 'dec', '올해 남은 날 공제 챙길 거 있어?', ['dec', 'ye']], ['01-15', '01-25', 'jan', '연말정산 얼마나 받을까?', ['ye']], ['02-25', '03-10', 'feb', '연말정산 얼마나 받을까?', ['ye']], ['05-01', '05-10', 'may', '5월 종합소득세 얼마 낼까?', ['may']], ['11-01', '11-10', 'nov', '건보료 더 나와?', ['health', 'may']]];
+function taxMoment() {
+  if (!S.onboarded || S.sample || !S.tax) return;
+  const T = today(), md5 = T.slice(5), y = T.slice(0, 4), done = (S.taxMoments ||= {});
+  const w = TAX_WHEN.find(([a, b]) => md5 >= a && md5 <= b); if (!w || done[w[2]] === y) return;
+  const have = taxInsights().filter((x) => w[4].includes(x.k)); if (!have.length) return;
+  done[w[2]] = y; taxSpeak(w[3], have[0]);
+}
+function taxSpeak(q, x) {
+  S.chat.push({ id: uid(), who: 'b', kind: 'tax', q, auto: true, at: Date.now() }); S.bzNew = { day: today(), text: `${x.line}${x.big ? ` · ${x.big}` : ''}` }; save(false);
+  const n = S.notify; if (n?.on && 'Notification' in window && Notification.permission === 'granted' && document.visibilityState !== 'visible') navigator.serviceWorker?.getRegistration().then((r) => r?.showNotification('Budger', { body: '버저가 세금 얘기 하나 먼저 해 둘게요', icon: 'icons/icon-192.png', tag: 'tax-moment', silent: true })).catch(() => {});
+}
+// 사업 수입이 들어온 순간: 그중 세금 몫(5월 종소세 + 일반과세면 부가세)
+function setAsideRate() {
+  const r = stlResult(); if (r?.may && r.may.bizProfit > 0) return Math.max(0, r.may.total) / r.may.bizProfit;
+  if (!window.GGBBiz) return 0; const x = GGBBiz.estimate(bizTx(), S.biz || { type: 'general' }, today()); return x.profit > 0 ? x.totalIncomeTax / x.profit : 0;
+}
+function setAsideNow(list) {
+  const t = list.find((v) => v && v.t === 'in' && (v.biz || acc(v.acc)?.biz) && v.date === today()); if (!t) return '';
+  const vat = (S.biz?.type || 'general') === 'general' ? (t.amt * 10) / 110 : 0, inc = t.amt * setAsideRate(), keep = Math.round((vat + inc) / 1000) * 1000;
+  if (keep < 10000) return '';
+  return `${won(t.amt)} 중 ${manOf(keep)}은 세금 몫이에요${vat ? ' (부가세 포함)' : ''}. 따로 떼어 두세요`;
+}
+function taxPeek() { if (S.bzNew?.day === today()) return { text: `버저가 먼저: ${S.bzNew.text}`, act: 'bz-open' }; taxAsk(); const x = taxPick('peek', S.taxPk?.deck?.day === today() ? S.taxPk.deck.k : ''); return x ? { text: `${x.line}${x.big ? ` · ${x.big}` : ''}`, act: x.act } : null; }
 function taxAsk() {
   if (S.talkDay === today() && S.talkWhat !== 'tax') return [];
   const x = taxPick('deck'); if (!x) return [];
@@ -1374,7 +1400,7 @@ function badgerReply(m) {
       if (GGBTax.RULES.year !== c.year) return `<p>${c.year}년 공제 기준이 아직 반영되지 않았어요. 추정치는 잠시 숨겨 둘게요.</p>`;
       if (!c.gross || UI.grossEdit) return `<p>올해 총급여(세전)를 알려 주면 카드 공제 문턱을 계산해 드려요. 숫자는 이 폰에만 저장돼요.</p>
         <div class="row" style="gap:8px;margin-top:8px"><input class="input grow" id="grossIn" inputmode="numeric" placeholder="${c.gross ? wonShort(c.gross) + '원' : '예: 5000만'}" aria-label="총급여" onkeydown="if(event.key==='Enter'){event.preventDefault();this.nextElementSibling.click()}"><button class="btn primary" data-act="gross-save">계산</button></div>${disc}`;
-      const ask = /연말\s*정산|돌려|13월/.test(m.q || '') ? 'ye' : /5월|종소세|종합소득/.test(m.q || '') ? 'may' : /건보|건강보험/.test(m.q || '') ? 'health' : /증빙|영수증|경비/.test(m.q || '') ? 'proof' : '';
+      const ask = /연말\s*정산|돌려|13월/.test(m.q || '') ? 'ye' : /5월|종소세|종합소득/.test(m.q || '') ? 'may' : /건보|건강보험/.test(m.q || '') ? 'health' : /남은 날|챙길/.test(m.q || '') ? 'dec' : /증빙|영수증|경비/.test(m.q || '') ? 'proof' : '';
       const xs = taxInsights().filter((x) => x.k !== 'ask').sort((a, b) => (b.k === ask) - (a.k === ask)), top = xs[0], also = xs.slice(1, 3);
       if (!top) return `<p>지금은 짚어 드릴 게 없어요.</p>${disc}`;
       return `<p>${top.big ? `<b class="num">${esc(top.big)}</b> ` : ''}${esc(top.line)}</p>${top.sub ? `<p class="small muted">${esc(top.sub)}</p>` : ''}
@@ -3589,7 +3615,7 @@ async function syncNow(manual) {
   } finally { syncing = false; }
 }
 setInterval(() => { if (document.visibilityState === 'visible') syncNow(false); }, 20000);
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncNow(false); });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { syncNow(false); try { const n = (S.chat || []).length; taxMoment(); if (S.chat.length !== n) render(); } catch {} } });
 
 function appUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
 function sheetConnect() {
@@ -4325,6 +4351,7 @@ document.addEventListener('click', async (e) => {
     case 'pin-on': { const v = ($('#pinIn').value || '').trim(); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 입력해 주세요'); break; } S.pin = await pinHash(v); sessionStorage.setItem('ggb.unlocked', '1'); save(false); closeSheet(); render(); toast('다음에 열 때부터 잠가요'); break; }
     case 'pin-off': S.pin = null; save(false); closeSheet(); render(); toast('잠금을 껐어요'); break;
     case 'gross-save': { const v = GGBCore.parseAmount($('#grossIn')?.value || ''); if (!v) { toast('금액을 숫자로 적어 주세요'); break; } S.tax.gross = v.amt < 100000 ? v.amt * 10000 : v.amt; UI.grossEdit = false; save(false); render(); toast('이 폰에만 저장했어요'); break; }
+    case 'bz-open': S.bzNew = null; save(false); closeSheet(); setTimeout(sheetBadger, 200); break;
     case 'stl-open': closeSheet(); setTimeout(sheetYearEnd, 200); break;
     case 'proof': closeSheet(); setTimeout(sheetProof, 200); break;
     case 'regno': closeSheet(); setTimeout(sheetRegNo, 200); break;
@@ -4996,6 +5023,7 @@ load();
   if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (q.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('day'))) setTimeout(() => sheetDay(q.get('day')), 900); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust', 'todo', 'srch'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
 materialize();
 materializeLoans();
+try { taxMoment(); } catch {}
 render();
 handleIncoming();
 syncNow(false);
