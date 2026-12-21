@@ -1,423 +1,169 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Budger 문서·시안 모아 보기</title><link rel="stylesheet" href="design/v2/fonts/fonts.css"><style>
-body{margin:0;background:#0b0b0c;color:#f4f4f5;font-family:SUIT,sans-serif;padding:40px;max-width:1100px}
-h1{font:800 34px 'Bricolage Grotesque',SUIT;margin:0 0 6px}h2{font-size:17px;margin:34px 0 10px;color:#a1a1aa;font-weight:700}
-p{color:#a1a1aa;margin:0 0 24px;line-height:1.6}a{color:#f4f4f5}.pin{display:block;padding:14px 18px;margin:0 0 8px;border-radius:14px;background:#141416;text-decoration:none;font-weight:700}
-.pin:hover{background:#1c1c1f}.h{display:inline-block;margin:0 10px 8px 0;padding:6px 10px;border-radius:10px;background:#141416;text-decoration:none;font-size:14px}
-.m{display:inline-block;margin:0 10px 6px 0;font-size:13px;color:#a1a1aa}</style></head><body>
-<h1>Budger 문서·시안</h1><p>저장소 <code>docs/</code>를 그대로 열어 보는 페이지예요. 시안 HTML은 눌러서 바로 움직여요. .md 문서는 GitHub에서 열려요. 처음이면 저장소 루트 <a href="https://github.com/daewon-yoon/budger/blob/main/CLAUDE.md">CLAUDE.md</a>부터.</p>
-<h2>먼저 볼 것</h2>
-<a class="pin" href="design/v2/journey-index.html">재설계 모아 보기 (여정·합친 화면·A~G)</a>
-<a class="pin" href="design/v2/redesign/journey/journey-lite.html">확정 여정 21단계</a>
-<a class="pin" href="design/v2/redesign/merged-v2.html">확정 합친 화면 12장</a>
-<a class="pin" href="design/v2/redesign/buzzer/buzzer.html">버저 버튼 점검안</a>
-<a class="pin" href="design/v2/cats/index.html">대신 낸 돈과 카테고리 다시 설계</a>
-<a class="pin" href="specs/04-hierarchy-tree.html">화면 트리</a>
-<a class="pin" href="specs/09-advisor-engines.html">버저 추천 엔진</a>
-<h2>artifacts/</h2><div>
-<a class="h" href="artifacts/레퍼런스-보드-4JZQEALyGRKfrZBS9JE1NG.html">Budger 레퍼런스 보드 · 레퍼런스-보드-4JZQEALyGRKfrZBS9JE1NG.html</a>
-<a class="h" href="artifacts/버저-서빙-로딩-3hucb3J29jiPBhTjGRnZxd.html">버저 서빙 로딩 · 버저-서빙-로딩-3hucb3J29jiPBhTjGRnZxd.html</a>
-<a class="h" href="artifacts/위계-벤치마크-UwCcpnqhqhaFd7Do4UMmsH.html">Budger 위계 벤치마크 · 위계-벤치마크-UwCcpnqhqhaFd7Do4UMmsH.html</a>
-<a class="h" href="artifacts/추천-엔진-PxXUUe5LQPriUC5R9q9ViD.html">버저 추천 엔진 · 추천-엔진-PxXUUe5LQPriUC5R9q9ViD.html</a>
-<a class="h" href="artifacts/화면-트리-PCfWdyFuQWba9jjYhRKNTb.html">Budger 화면 트리 · 화면-트리-PCfWdyFuQWba9jjYhRKNTb.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/글로벌-시장-동향-APcQnts5TSratXX4d1tNpp.md">글로벌-시장-동향-APcQnts5TSratXX4d1tNpp.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/기획서-v1-HLkqMTtruXruavsw8SpGLQ.md">기획서-v1-HLkqMTtruXruavsw8SpGLQ.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/벤치마크와-설계-HuMa65epmG84qJknzH5g3w.md">벤치마크와-설계-HuMa65epmG84qJknzH5g3w.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/이번주-바뀐점-WCz9YtYfgsLWQPK89ztmzc.md">이번주-바뀐점-WCz9YtYfgsLWQPK89ztmzc.md</a>
+:root{color-scheme:dark}body{margin:0;background:#0b0b0c;color:#f4f4f5;font-family:SUIT,sans-serif;padding:32px 20px 80px;max-width:1240px;margin:auto}
+h1{font:800 34px 'Bricolage Grotesque',SUIT;margin:0 0 6px}h2{font-size:16px;margin:38px 0 12px;color:#a1a1aa;font-weight:700}
+p{color:#a1a1aa;margin:0 0 20px;line-height:1.6}a{color:#f4f4f5}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.c{display:block;background:#141416;border-radius:16px;overflow:hidden;text-decoration:none;transition:background .15s}.c:hover{background:#1c1c1f}
+.c img,.c video,.c .ph,.c .lot{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:left top;background:#0f0f11}
+.c.s img,.c .lot{object-fit:contain;background:#f4f4f5;padding:12px;box-sizing:border-box}.c .lot{background:#f4f4f5}
+.ph{display:grid!important;place-items:center;color:#52525b;font-weight:800}
+.c b{display:block;padding:10px 12px 12px;font-size:13px;font-weight:600;line-height:1.4;word-break:break-all}
+.big{grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}.big .c b{font-size:15px}
+.m{display:inline-block;margin:10px 12px 0 0;font-size:13px;color:#a1a1aa}</style></head><body>
+<h1>Budger 문서·시안</h1><p>저장소 <code>docs/</code>를 그대로 열어 보는 페이지예요. 눌러서 열면 시안이 움직여요. 영상과 버저 Lottie는 여기서 바로 돌아요. .md 문서는 GitHub에서 열려요. 처음이면 저장소 루트 <a href="https://github.com/daewon-yoon/budger/blob/main/CLAUDE.md">CLAUDE.md</a>부터.</p>
+<h2>먼저 볼 것</h2><div class="g big">
+<a class="c" href="design/v2/life/index.html"><img loading="lazy" src="thumbs/design/v2/life/index.html.jpg" alt=""><b>버저 놀이터 · 만져 보는 모션</b></a>
+<a class="c" href="design/v2/journey-index.html"><img loading="lazy" src="thumbs/design/v2/journey-index.html.jpg" alt=""><b>재설계 모아 보기</b></a>
+<a class="c" href="design/v2/redesign/journey/journey-lite.html"><img loading="lazy" src="thumbs/design/v2/redesign/journey/journey-lite.html.jpg" alt=""><b>확정 여정 21단계</b></a>
+<a class="c" href="design/v2/redesign/merged-v2.html"><img loading="lazy" src="thumbs/design/v2/redesign/merged-v2.html.jpg" alt=""><b>확정 합친 화면 12장</b></a>
+<a class="c" href="design/v2/redesign/buzzer/buzzer.html"><img loading="lazy" src="thumbs/design/v2/redesign/buzzer/buzzer.html.jpg" alt=""><b>버저 버튼 점검안</b></a>
+<a class="c" href="design/v2/cats/index.html"><img loading="lazy" src="thumbs/design/v2/cats/index.html.jpg" alt=""><b>대신 낸 돈·카테고리</b></a>
+<a class="c" href="specs/04-hierarchy-tree.html"><img loading="lazy" src="thumbs/specs/04-hierarchy-tree.html.jpg" alt=""><b>화면 트리</b></a>
+<a class="c" href="specs/09-advisor-engines.html"><img loading="lazy" src="thumbs/specs/09-advisor-engines.html.jpg" alt=""><b>버저 추천 엔진</b></a>
+</div><h2>버저 모션</h2><div class="g big">
+<a class="c" href="design/v2/rig/moves.mp4"><video muted loop playsinline preload="none" data-src="design/v2/rig/moves.mp4"></video><b>moves.mp4</b></a>
+<a class="c" href="design/v2/land/birth.mp4"><video muted loop playsinline preload="none" data-src="design/v2/land/birth.mp4"></video><b>birth.mp4</b></a>
+<a class="c" href="design/v2/rig/flow.mp4"><video muted loop playsinline preload="none" data-src="design/v2/rig/flow.mp4"></video><b>flow.mp4</b></a>
+<a class="c" href="design/v2/motion3/hier.mp4"><video muted loop playsinline preload="none" data-src="design/v2/motion3/hier.mp4"></video><b>hier.mp4</b></a>
+<a class="c" href="design/v2/redesign/journey/journey-lite.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/journey/journey-lite.mp4"></video><b>journey-lite.mp4</b></a>
+<a class="c" href="design/v2/redesign/merged-v2.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/merged-v2.mp4"></video><b>merged-v2.mp4</b></a>
 </div>
-<h2>design/character/</h2><div>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/character/BUDGER-CHARACTER.md">BUDGER-CHARACTER.md</a>
-</div>
-<h2>design/character/code/</h2><div>
-<a class="h" href="design/character/code/dict.html">dict.html · dict.html</a>
-</div>
-<h2>design/character/icons/</h2><div>
-<a class="m" href="design/character/icons/apple-touch-icon.png">apple-touch-icon.png</a>
-<a class="m" href="design/character/icons/favicon.svg">favicon.svg</a>
-<a class="m" href="design/character/icons/icon-192.png">icon-192.png</a>
-<a class="m" href="design/character/icons/icon-512.png">icon-512.png</a>
-<a class="m" href="design/character/icons/icon-maskable.svg">icon-maskable.svg</a>
-<a class="m" href="design/character/icons/icon.svg">icon.svg</a>
-<a class="m" href="design/character/icons/maskable-512.png">maskable-512.png</a>
-<a class="m" href="design/character/icons/og-invite.png">og-invite.png</a>
-</div>
-<h2>design/character/refs/</h2><div>
-<a class="m" href="design/character/refs/desk-final.png">desk-final.png</a>
-<a class="m" href="design/character/refs/poses.png">poses.png</a>
-</div>
-<h2>design/character/svg/</h2><div>
-<a class="m" href="design/character/svg/budger-blank.svg">budger-blank.svg</a>
-<a class="m" href="design/character/svg/budger-default.svg">budger-default.svg</a>
-<a class="m" href="design/character/svg/budger-happy.svg">budger-happy.svg</a>
-<a class="m" href="design/character/svg/budger-peek-dark.svg">budger-peek-dark.svg</a>
-<a class="m" href="design/character/svg/budger-peek.svg">budger-peek.svg</a>
-<a class="m" href="design/character/svg/budger-plant.svg">budger-plant.svg</a>
-<a class="m" href="design/character/svg/budger-roll.svg">budger-roll.svg</a>
-<a class="m" href="design/character/svg/budger-sleep.svg">budger-sleep.svg</a>
-<a class="m" href="design/character/svg/budger-thinking.svg">budger-thinking.svg</a>
-<a class="m" href="design/character/svg/budger-upside.svg">budger-upside.svg</a>
-<a class="m" href="design/character/svg/budger-wall.svg">budger-wall.svg</a>
-<a class="m" href="design/character/svg/budger-worry.svg">budger-worry.svg</a>
-</div>
-<h2>design/v2/</h2><div>
-<a class="h" href="design/v2/journey-index.html">Budger 재설계 · 여정 보기 · journey-index.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/README.md">README.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/auto-import.md">auto-import.md</a>
-</div>
-<h2>design/v2/app/</h2><div>
-<a class="h" href="design/v2/app/board.html">board.html · board.html</a>
-<a class="h" href="design/v2/app/index.html">index.html · index.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/app/README.md">README.md</a>
-<a class="m" href="design/v2/app/after.png">after.png</a>
-<a class="m" href="design/v2/app/b_ledger.png">b_ledger.png</a>
-<a class="m" href="design/v2/app/b_우리.png">b_우리.png</a>
-<a class="m" href="design/v2/app/b_재무.png">b_재무.png</a>
-<a class="m" href="design/v2/app/board.png">board.png</a>
-</div>
-<h2>design/v2/badger/</h2><div>
-<a class="m" href="design/v2/badger/budger-blank.svg">budger-blank.svg</a>
-<a class="m" href="design/v2/badger/budger-default.svg">budger-default.svg</a>
-<a class="m" href="design/v2/badger/budger-happy.svg">budger-happy.svg</a>
-<a class="m" href="design/v2/badger/budger-peek-dark.svg">budger-peek-dark.svg</a>
-<a class="m" href="design/v2/badger/budger-peek.svg">budger-peek.svg</a>
-<a class="m" href="design/v2/badger/budger-plant.svg">budger-plant.svg</a>
-<a class="m" href="design/v2/badger/budger-roll.svg">budger-roll.svg</a>
-<a class="m" href="design/v2/badger/budger-sleep.svg">budger-sleep.svg</a>
-<a class="m" href="design/v2/badger/budger-thinking.svg">budger-thinking.svg</a>
-<a class="m" href="design/v2/badger/budger-upside.svg">budger-upside.svg</a>
-<a class="m" href="design/v2/badger/budger-wall.svg">budger-wall.svg</a>
-<a class="m" href="design/v2/badger/budger-worry.svg">budger-worry.svg</a>
-</div>
-<h2>design/v2/cats/</h2><div>
-<a class="h" href="design/v2/cats/index.html">Budger · 대신 낸 돈과 카테고리 다시 설계 · index.html</a>
-<a class="m" href="design/v2/cats/b1-tx2.png">b1-tx2.png</a>
-<a class="m" href="design/v2/cats/b2-cats.png">b2-cats.png</a>
-<a class="m" href="design/v2/cats/b3-stats.png">b3-stats.png</a>
-<a class="m" href="design/v2/cats/board.png">board.png</a>
-<a class="m" href="design/v2/cats/budger-peek-dark.svg">budger-peek-dark.svg</a>
-</div>
-<h2>design/v2/finance/</h2><div>
-<a class="h" href="design/v2/finance/finance.html">finance.html · finance.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/finance/README.md">README.md</a>
-<a class="m" href="design/v2/finance/finance.png">finance.png</a>
-</div>
-<h2>design/v2/icons/</h2><div>
-<a class="m" href="design/v2/icons/apple-touch-icon.png">apple-touch-icon.png</a>
-<a class="m" href="design/v2/icons/favicon.svg">favicon.svg</a>
-<a class="m" href="design/v2/icons/icon-192.png">icon-192.png</a>
-<a class="m" href="design/v2/icons/icon-512.png">icon-512.png</a>
-<a class="m" href="design/v2/icons/icon-maskable.svg">icon-maskable.svg</a>
-<a class="m" href="design/v2/icons/icon.svg">icon.svg</a>
-<a class="m" href="design/v2/icons/maskable-512.png">maskable-512.png</a>
-<a class="m" href="design/v2/icons/og-invite.png">og-invite.png</a>
-<a class="m" href="design/v2/icons/preview.png">preview.png</a>
-</div>
-<h2>design/v2/icons/line/</h2><div>
-<a class="m" href="design/v2/icons/line/bag.svg">bag.svg</a>
-<a class="m" href="design/v2/icons/line/bank.svg">bank.svg</a>
-<a class="m" href="design/v2/icons/line/bowl.svg">bowl.svg</a>
-<a class="m" href="design/v2/icons/line/cal.svg">cal.svg</a>
-<a class="m" href="design/v2/icons/line/cart.svg">cart.svg</a>
-<a class="m" href="design/v2/icons/line/cloud.svg">cloud.svg</a>
-<a class="m" href="design/v2/icons/line/cup.svg">cup.svg</a>
-<a class="m" href="design/v2/icons/line/down.svg">down.svg</a>
-<a class="m" href="design/v2/icons/line/eye.svg">eye.svg</a>
-<a class="m" href="design/v2/icons/line/flag.svg">flag.svg</a>
-<a class="m" href="design/v2/icons/line/fuel.svg">fuel.svg</a>
-<a class="m" href="design/v2/icons/line/house.svg">house.svg</a>
-<a class="m" href="design/v2/icons/line/laptop.svg">laptop.svg</a>
-<a class="m" href="design/v2/icons/line/phone.svg">phone.svg</a>
-<a class="m" href="design/v2/icons/line/plus.svg">plus.svg</a>
-<a class="m" href="design/v2/icons/line/swap.svg">swap.svg</a>
-<a class="m" href="design/v2/icons/line/train.svg">train.svg</a>
-</div>
-<h2>design/v2/land/</h2><div>
-<a class="h" href="design/v2/land/birth.html">birth.html · birth.html</a>
-<a class="h" href="design/v2/land/desk.html">desk.html · desk.html</a>
-<a class="h" href="design/v2/land/land.html">land.html · land.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/land/README.md">README.md</a>
-<a class="m" href="design/v2/land/birth.mp4">birth.mp4</a>
-<a class="m" href="design/v2/land/desk-final.png">desk-final.png</a>
-<a class="m" href="design/v2/land/desk.mp4">desk.mp4</a>
-<a class="m" href="design/v2/land/land.mp4">land.mp4</a>
-<a class="m" href="design/v2/land/qr.svg">qr.svg</a>
-</div>
-<h2>design/v2/motion3/</h2><div>
-<a class="h" href="design/v2/motion3/hier.html">hier.html · hier.html</a>
-<a class="h" href="design/v2/motion3/index.html">index.html · index.html</a>
-<a class="h" href="design/v2/motion3/install.html">install.html · install.html</a>
-<a class="h" href="design/v2/motion3/tpl.html">tpl.html · tpl.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/motion3/README.md">README.md</a>
-<a class="m" href="design/v2/motion3/before-live.png">before-live.png</a>
-<a class="m" href="design/v2/motion3/hier.mp4">hier.mp4</a>
-<a class="m" href="design/v2/motion3/icons.png">icons.png</a>
-<a class="m" href="design/v2/motion3/install.mp4">install.mp4</a>
-<a class="m" href="design/v2/motion3/motion.mp4">motion.mp4</a>
-<a class="m" href="design/v2/motion3/sys.png">sys.png</a>
-<a class="m" href="design/v2/motion3/tree.png">tree.png</a>
-</div>
-<h2>design/v2/pay/</h2><div>
-<a class="h" href="design/v2/pay/pay.html">pay.html · pay.html</a>
-<a class="h" href="design/v2/pay/screens.html">screens.html · screens.html</a>
-<a class="h" href="design/v2/pay/super.html">super.html · super.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/pay/README.md">README.md</a>
-<a class="m" href="design/v2/pay/pay.mp4">pay.mp4</a>
-<a class="m" href="design/v2/pay/screens.png">screens.png</a>
-<a class="m" href="design/v2/pay/super.png">super.png</a>
-</div>
-<h2>design/v2/record/</h2><div>
-<a class="h" href="design/v2/record/rec.html">rec.html · rec.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/record/README.md">README.md</a>
-<a class="m" href="design/v2/record/record-board.png">record-board.png</a>
-<a class="m" href="design/v2/record/record.mp4">record.mp4</a>
-</div>
-<h2>design/v2/redesign/</h2><div>
-<a class="h" href="design/v2/redesign/A.html">A.html · A.html</a>
-<a class="h" href="design/v2/redesign/B.html">B.html · B.html</a>
-<a class="h" href="design/v2/redesign/C.html">C.html · C.html</a>
-<a class="h" href="design/v2/redesign/D.html">D.html · D.html</a>
-<a class="h" href="design/v2/redesign/F.html">F.html · F.html</a>
-<a class="h" href="design/v2/redesign/F2.html">F2.html · F2.html</a>
-<a class="h" href="design/v2/redesign/G.html">G.html · G.html</a>
-<a class="h" href="design/v2/redesign/merged-v2.html">merged-v2.html · merged-v2.html</a>
-<a class="h" href="design/v2/redesign/merged.html">merged.html · merged.html</a>
-<a class="m" href="design/v2/redesign/A.mp4">A.mp4</a>
-<a class="m" href="design/v2/redesign/A.png">A.png</a>
-<a class="m" href="design/v2/redesign/B.mp4">B.mp4</a>
-<a class="m" href="design/v2/redesign/B.png">B.png</a>
-<a class="m" href="design/v2/redesign/C.mp4">C.mp4</a>
-<a class="m" href="design/v2/redesign/C.png">C.png</a>
-<a class="m" href="design/v2/redesign/D.mp4">D.mp4</a>
-<a class="m" href="design/v2/redesign/D.png">D.png</a>
-<a class="m" href="design/v2/redesign/F.mp4">F.mp4</a>
-<a class="m" href="design/v2/redesign/F.png">F.png</a>
-<a class="m" href="design/v2/redesign/F2.mp4">F2.mp4</a>
-<a class="m" href="design/v2/redesign/F2.png">F2.png</a>
-<a class="m" href="design/v2/redesign/G.mp4">G.mp4</a>
-<a class="m" href="design/v2/redesign/G.png">G.png</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/HANDOFF-dev.md">HANDOFF-dev.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/README.md">README.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/coverage.md">coverage.md</a>
-<a class="m" href="design/v2/redesign/merged-v2.mp4">merged-v2.mp4</a>
-<a class="m" href="design/v2/redesign/merged-v2.png">merged-v2.png</a>
-<a class="m" href="design/v2/redesign/merged.mp4">merged.mp4</a>
-<a class="m" href="design/v2/redesign/merged.png">merged.png</a>
-</div>
-<h2>design/v2/redesign/buzzer/</h2><div>
-<a class="h" href="design/v2/redesign/buzzer/buzzer.html">버저 버튼 점검과 개선안 · buzzer.html</a>
-<a class="m" href="design/v2/redesign/buzzer/buzzer.png">buzzer.png</a>
-</div>
-<h2>design/v2/redesign/dock/</h2><div>
-<a class="h" href="design/v2/redesign/dock/dock-icon.html">dock-icon.html · dock-icon.html</a>
-<a class="m" href="design/v2/redesign/dock/dock-icon.png">dock-icon.png</a>
-</div>
-<h2>design/v2/redesign/journey/</h2><div>
-<a class="h" href="design/v2/redesign/journey/journey-lite.html">Budger 사용자 여정 · journey-lite.html</a>
-<a class="h" href="design/v2/redesign/journey/journey.html">Budger 사용자 여정 · journey.html</a>
-<a class="m" href="design/v2/redesign/journey/journey-lite-map.png">journey-lite-map.png</a>
-<a class="m" href="design/v2/redesign/journey/journey-lite.mp4">journey-lite.mp4</a>
-<a class="m" href="design/v2/redesign/journey/journey.mp4">journey.mp4</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/journey/lessons-check.md">lessons-check.md</a>
-<a class="m" href="design/v2/redesign/journey/steps.png">steps.png</a>
-<a class="m" href="design/v2/redesign/journey/tree-map.png">tree-map.png</a>
-</div>
-<h2>design/v2/redesign/simple/</h2><div>
-<a class="h" href="design/v2/redesign/simple/simple.html">Budger 단순하게 v3 · simple.html</a>
-<a class="m" href="design/v2/redesign/simple/simple.png">simple.png</a>
-</div>
-<h2>design/v2/refs/</h2><div>
-<a class="h" href="design/v2/refs/hierarchy-benchmark.html">Budger 위계 벤치마크 · hierarchy-benchmark.html</a>
-<a class="h" href="design/v2/refs/reference-board.html">Budger 레퍼런스 보드 · reference-board.html</a>
-</div>
-<h2>design/v2/rig/</h2><div>
-<a class="h" href="design/v2/rig/apk.html">apk.html · apk.html</a>
-<a class="h" href="design/v2/rig/dict.html">dict.html · dict.html</a>
-<a class="h" href="design/v2/rig/flow.html">flow.html · flow.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/rig/README.md">README.md</a>
-<a class="m" href="design/v2/rig/apk.mp4">apk.mp4</a>
-<a class="m" href="design/v2/rig/flow.mp4">flow.mp4</a>
-<a class="m" href="design/v2/rig/moves.mp4">moves.mp4</a>
-</div>
-<h2>design/v2/screens/</h2><div>
-<a class="h" href="design/v2/screens/accent-piggy.html">accent-piggy.html · accent-piggy.html</a>
-<a class="h" href="design/v2/screens/brand-promise.html">brand-promise.html · brand-promise.html</a>
-<a class="h" href="design/v2/screens/depth-grammar.html">depth-grammar.html · depth-grammar.html</a>
-<a class="h" href="design/v2/screens/desire-states.html">desire-states.html · desire-states.html</a>
-<a class="h" href="design/v2/screens/layer1-basics.html">layer1-basics.html · layer1-basics.html</a>
-<a class="h" href="design/v2/screens/layer2-3-changes-cards.html">layer2-3-changes-cards.html · layer2-3-changes-cards.html</a>
-<a class="h" href="design/v2/screens/ledger-start.html">ledger-start.html · ledger-start.html</a>
-<a class="h" href="design/v2/screens/onboarding.html">onboarding.html · onboarding.html</a>
-<a class="h" href="design/v2/screens/required-v5.html">required-v5.html · required-v5.html</a>
-<a class="h" href="design/v2/screens/text-to-visual.html">text-to-visual.html · text-to-visual.html</a>
-<a class="h" href="design/v2/screens/tide-home-states.html">tide-home-states.html · tide-home-states.html</a>
-<a class="h" href="design/v2/screens/trust-feedback.html">trust-feedback.html · trust-feedback.html</a>
-<a class="m" href="design/v2/screens/accent-piggy.png">accent-piggy.png</a>
-<a class="m" href="design/v2/screens/accent-swatches.png">accent-swatches.png</a>
-<a class="m" href="design/v2/screens/brand-promise.png">brand-promise.png</a>
-<a class="m" href="design/v2/screens/depth-grammar.png">depth-grammar.png</a>
-<a class="m" href="design/v2/screens/desire-states.png">desire-states.png</a>
-<a class="m" href="design/v2/screens/layer1-basics.png">layer1-basics.png</a>
-<a class="m" href="design/v2/screens/layer2-3-changes-cards.png">layer2-3-changes-cards.png</a>
-<a class="m" href="design/v2/screens/ledger-start.png">ledger-start.png</a>
-<a class="m" href="design/v2/screens/onboarding.png">onboarding.png</a>
-<a class="m" href="design/v2/screens/piggy-options.png">piggy-options.png</a>
-<a class="m" href="design/v2/screens/required-v5.png">required-v5.png</a>
-<a class="m" href="design/v2/screens/text-to-visual.png">text-to-visual.png</a>
-<a class="m" href="design/v2/screens/tide-home-states.png">tide-home-states.png</a>
-<a class="m" href="design/v2/screens/trust-feedback.png">trust-feedback.png</a>
-</div>
-<h2>design/v2/tax/</h2><div>
-<a class="h" href="design/v2/tax/tax.html">tax.html · tax.html</a>
-<a class="h" href="design/v2/tax/tips.html">tips.html · tips.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/tax/README.md">README.md</a>
-<a class="m" href="design/v2/tax/tax.png">tax.png</a>
-<a class="m" href="design/v2/tax/tips.png">tips.png</a>
-</div>
-<h2>qa/</h2><div>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/qa/QA-recheck-v67.md">QA-recheck-v67.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/qa/QA-report-v65.md">QA-report-v65.md</a>
-</div>
-<h2>qa/v65/</h2><div>
-<a class="m" href="qa/v65/01-landing.png">01-landing.png</a>
-<a class="m" href="qa/v65/03-book.png">03-book.png</a>
-<a class="m" href="qa/v65/04b-fin-full.png">04b-fin-full.png</a>
-<a class="m" href="qa/v65/11-pay-amount-only.png">11-pay-amount-only.png</a>
-<a class="m" href="qa/v65/13-pay-go.png">13-pay-go.png</a>
-<a class="m" href="qa/v65/20-shot-ok-open.png">20-shot-ok-open.png</a>
-<a class="m" href="qa/v65/21-shot-down-result.png">21-shot-down-result.png</a>
-<a class="m" href="qa/v65/21-shot-ok-result.png">21-shot-ok-result.png</a>
-<a class="m" href="qa/v65/23-shot-sameday.png">23-shot-sameday.png</a>
-<a class="m" href="qa/v65/34-inbox-swiped.png">34-inbox-swiped.png</a>
-<a class="m" href="qa/v65/35-invite.png">35-invite.png</a>
-<a class="m" href="qa/v65/42-card-added.png">42-card-added.png</a>
-<a class="m" href="qa/v65/51-apk-inbox.png">51-apk-inbox.png</a>
-<a class="m" href="qa/v65/63-fin-tax.png">63-fin-tax.png</a>
-<a class="m" href="qa/v65/64-tips.png">64-tips.png</a>
-<a class="m" href="qa/v65/71-get-Pixel7.png">71-get-Pixel7.png</a>
-<a class="m" href="qa/v65/71-get-iPhone14.png">71-get-iPhone14.png</a>
-<a class="m" href="qa/v65/80-recur-undefined.png">80-recur-undefined.png</a>
-</div>
-<h2>qa/v67/</h2><div>
-<a class="m" href="qa/v67/11-pay-amount-only.png">11-pay-amount-only.png</a>
-<a class="m" href="qa/v67/20-shot-ok-open.png">20-shot-ok-open.png</a>
-<a class="m" href="qa/v67/21-shot-down-result.png">21-shot-down-result.png</a>
-<a class="m" href="qa/v67/23-shot-sameday.png">23-shot-sameday.png</a>
-<a class="m" href="qa/v67/42c-noncatalog-card.png">42c-noncatalog-card.png</a>
-<a class="m" href="qa/v67/80-recur.png">80-recur.png</a>
-</div>
-<h2>review/devices/</h2><div>
-<a class="m" href="review/devices/and-02-ledger-empty.png">and-02-ledger-empty.png</a>
-<a class="m" href="review/devices/and-03-noti-card.png">and-03-noti-card.png</a>
-<a class="m" href="review/devices/and-04-sms.png">and-04-sms.png</a>
-<a class="m" href="review/devices/and-05-share.png">and-05-share.png</a>
-<a class="m" href="review/devices/and-06-noti-check.png">and-06-noti-check.png</a>
-<a class="m" href="review/devices/and-07-ledger-final.png">and-07-ledger-final.png</a>
-<a class="m" href="review/devices/board.png">board.png</a>
-<a class="m" href="review/devices/card-list.png">card-list.png</a>
-<a class="m" href="review/devices/check.png">check.png</a>
-<a class="m" href="review/devices/ios-01-landing.png">ios-01-landing.png</a>
-<a class="m" href="review/devices/ios-02-ledger.png">ios-02-ledger.png</a>
-<a class="m" href="review/devices/ios-03-fin.png">ios-03-fin.png</a>
-<a class="m" href="review/devices/ios-04-us.png">ios-04-us.png</a>
-<a class="m" href="review/devices/ios-05-pay.png">ios-05-pay.png</a>
-<a class="m" href="review/devices/ios-06-paste.png">ios-06-paste.png</a>
-<a class="m" href="review/devices/ios-07-shot.png">ios-07-shot.png</a>
-<a class="m" href="review/devices/ios-08-auto.png">ios-08-auto.png</a>
-<a class="m" href="review/devices/v91-board.png">v91-board.png</a>
-<a class="m" href="review/devices/wk-01-landing.png">wk-01-landing.png</a>
-<a class="m" href="review/devices/wk-02-ledger.png">wk-02-ledger.png</a>
-<a class="m" href="review/devices/wk-03-paste.png">wk-03-paste.png</a>
-<a class="m" href="review/devices/wk-04-shot.png">wk-04-shot.png</a>
-<a class="m" href="review/devices/wk-05-shot-read.png">wk-05-shot-read.png</a>
-<a class="m" href="review/devices/wk-06-ledger-final.png">wk-06-ledger-final.png</a>
-</div>
-<h2>review/google-login/</h2><div>
-<a class="m" href="review/google-login/board.png">board.png</a>
-</div>
-<h2>review/settings/</h2><div>
-<a class="m" href="review/settings/after-fill.png">after-fill.png</a>
-<a class="m" href="review/settings/after.png">after.png</a>
-<a class="m" href="review/settings/before.png">before.png</a>
-</div>
-<h2>review/tax/</h2><div>
-<a class="m" href="review/tax/ask.png">ask.png</a>
-<a class="m" href="review/tax/both-may.png">both-may.png</a>
-<a class="m" href="review/tax/brackets.png">brackets.png</a>
-<a class="m" href="review/tax/card.png">card.png</a>
-<a class="m" href="review/tax/moment-chat.png">moment-chat.png</a>
-<a class="m" href="review/tax/moment-peek.png">moment-peek.png</a>
-<a class="m" href="review/tax/peek.png">peek.png</a>
-<a class="m" href="review/tax/proof.png">proof.png</a>
-<a class="m" href="review/tax/yearend.png">yearend.png</a>
-</div>
-<h2>review/v107/</h2><div>
-<a class="h" href="review/v107/board.html">board.html · board.html</a>
-<a class="m" href="review/v107/1.png">1.png</a>
-<a class="m" href="review/v107/2.png">2.png</a>
-<a class="m" href="review/v107/3.png">3.png</a>
-<a class="m" href="review/v107/4.png">4.png</a>
-<a class="m" href="review/v107/5.png">5.png</a>
-<a class="m" href="review/v107/6.png">6.png</a>
-<a class="m" href="review/v107/7.png">7.png</a>
-<a class="m" href="review/v107/8.png">8.png</a>
-<a class="m" href="review/v107/board.png">board.png</a>
-</div>
-<h2>review/v118/</h2><div>
-<a class="m" href="review/v118/pick1.png">pick1.png</a>
-<a class="m" href="review/v118/pick2.png">pick2.png</a>
-</div>
-<h2>review/v119/</h2><div>
-<a class="m" href="review/v119/board.png">board.png</a>
-<a class="m" href="review/v119/board2.png">board2.png</a>
-<a class="m" href="review/v119/card-chat-ask.png">card-chat-ask.png</a>
-<a class="m" href="review/v119/card-chat-done.png">card-chat-done.png</a>
-<a class="m" href="review/v119/pr13-board.png">pr13-board.png</a>
-<a class="m" href="review/v119/update-sheet.png">update-sheet.png</a>
-</div>
-<h2>review/v78/</h2><div>
-<a class="m" href="review/v78/00-first.png">00-first.png</a>
-<a class="m" href="review/v78/00b-profile.png">00b-profile.png</a>
-<a class="m" href="review/v78/01-book.png">01-book.png</a>
-<a class="m" href="review/v78/02-fin.png">02-fin.png</a>
-<a class="m" href="review/v78/03-us.png">03-us.png</a>
-<a class="m" href="review/v78/04-pay.png">04-pay.png</a>
-<a class="m" href="review/v78/05-chat.png">05-chat.png</a>
-<a class="m" href="review/v78/06-empty.png">06-empty.png</a>
-<a class="m" href="review/v78/07-update.png">07-update.png</a>
-<a class="m" href="review/v78/08-noti.png">08-noti.png</a>
-<a class="m" href="review/v78/board.png">board.png</a>
-</div>
-<h2>review/v86/</h2><div>
-<a class="m" href="review/v86/board.png">board.png</a>
-</div>
-<h2>shots/</h2><div>
-<a class="m" href="shots/pay-v52.png">pay-v52.png</a>
-<a class="m" href="shots/pay-v53.png">pay-v53.png</a>
-<a class="m" href="shots/paypeek-v54.png">paypeek-v54.png</a>
-<a class="m" href="shots/tax-v55.png">tax-v55.png</a>
-<a class="m" href="shots/tips-v58.png">tips-v58.png</a>
-<a class="m" href="shots/widget-emulator.png">widget-emulator.png</a>
-<a class="m" href="shots/widget-v2-emulator.png">widget-v2-emulator.png</a>
-</div>
-<h2>specs/</h2><div>
-<a class="h" href="specs/04-hierarchy-tree.html">Budger 화면 트리 · 04-hierarchy-tree.html</a>
-<a class="h" href="specs/09-advisor-engines.html">버저 추천 엔진 · 09-advisor-engines.html</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/00-answer-first-home.md">00-answer-first-home.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/01-ia-navigation.md">01-ia-navigation.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/02-priority-layers.md">02-priority-layers.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/03-market-research.md">03-market-research.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/04-hierarchy-tree.md">04-hierarchy-tree.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/05-trust-feedback.md">05-trust-feedback.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/06-brand-voice.md">06-brand-voice.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/07-global-market-trends-2026.md">07-global-market-trends-2026.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/08-pay-advisor.md">08-pay-advisor.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/09-advisor-engines.md">09-advisor-engines.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/10-tax-layer.md">10-tax-layer.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/11-collection-ai.md">11-collection-ai.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/12-redesign-review.md">12-redesign-review.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/P0-specs.md">P0-specs.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/P1-specs.md">P1-specs.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/badger-agent-spec.md">badger-agent-spec.md</a>
-<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/research-round1-bets.md">research-round1-bets.md</a>
-</div>
-</body></html>
+<h2>artifacts/</h2>
+<div class="g"><a class="c" href="artifacts/레퍼런스-보드-4JZQEALyGRKfrZBS9JE1NG.html"><img loading="lazy" src="thumbs/artifacts/레퍼런스-보드-4JZQEALyGRKfrZBS9JE1NG.html.jpg" alt=""><b>Budger 레퍼런스 보드</b></a><a class="c" href="artifacts/버저-서빙-로딩-3hucb3J29jiPBhTjGRnZxd.html"><img loading="lazy" src="thumbs/artifacts/버저-서빙-로딩-3hucb3J29jiPBhTjGRnZxd.html.jpg" alt=""><b>버저 서빙 로딩</b></a><a class="c" href="artifacts/위계-벤치마크-UwCcpnqhqhaFd7Do4UMmsH.html"><img loading="lazy" src="thumbs/artifacts/위계-벤치마크-UwCcpnqhqhaFd7Do4UMmsH.html.jpg" alt=""><b>Budger 위계 벤치마크</b></a><a class="c" href="artifacts/추천-엔진-PxXUUe5LQPriUC5R9q9ViD.html"><img loading="lazy" src="thumbs/artifacts/추천-엔진-PxXUUe5LQPriUC5R9q9ViD.html.jpg" alt=""><b>버저 추천 엔진</b></a><a class="c" href="artifacts/화면-트리-PCfWdyFuQWba9jjYhRKNTb.html"><img loading="lazy" src="thumbs/artifacts/화면-트리-PCfWdyFuQWba9jjYhRKNTb.html.jpg" alt=""><b>Budger 화면 트리</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/글로벌-시장-동향-APcQnts5TSratXX4d1tNpp.md">글로벌-시장-동향-APcQnts5TSratXX4d1tNpp.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/기획서-v1-HLkqMTtruXruavsw8SpGLQ.md">기획서-v1-HLkqMTtruXruavsw8SpGLQ.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/벤치마크와-설계-HuMa65epmG84qJknzH5g3w.md">벤치마크와-설계-HuMa65epmG84qJknzH5g3w.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/artifacts/이번주-바뀐점-WCz9YtYfgsLWQPK89ztmzc.md">이번주-바뀐점-WCz9YtYfgsLWQPK89ztmzc.md ↗</a>
+<h2>design/character/</h2>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/character/BUDGER-CHARACTER.md">BUDGER-CHARACTER.md ↗</a>
+<h2>design/character/code/</h2>
+<div class="g"><a class="c" href="design/character/code/dict.html"><img loading="lazy" src="thumbs/design/character/code/dict.html.jpg" alt=""><b>dict.html</b></a></div>
+
+<h2>design/character/icons/</h2>
+<div class="g"><a class="c" href="design/character/icons/apple-touch-icon.png"><img loading="lazy" src="thumbs/design/character/icons/apple-touch-icon.png.jpg" alt=""><b>apple-touch-icon.png</b></a><a class="c s" href="design/character/icons/favicon.svg"><img loading="lazy" src="design/character/icons/favicon.svg" alt=""><b>favicon.svg</b></a><a class="c" href="design/character/icons/icon-192.png"><img loading="lazy" src="thumbs/design/character/icons/icon-192.png.jpg" alt=""><b>icon-192.png</b></a><a class="c" href="design/character/icons/icon-512.png"><img loading="lazy" src="thumbs/design/character/icons/icon-512.png.jpg" alt=""><b>icon-512.png</b></a><a class="c s" href="design/character/icons/icon-maskable.svg"><img loading="lazy" src="design/character/icons/icon-maskable.svg" alt=""><b>icon-maskable.svg</b></a><a class="c s" href="design/character/icons/icon.svg"><img loading="lazy" src="design/character/icons/icon.svg" alt=""><b>icon.svg</b></a><a class="c" href="design/character/icons/maskable-512.png"><img loading="lazy" src="thumbs/design/character/icons/maskable-512.png.jpg" alt=""><b>maskable-512.png</b></a><a class="c" href="design/character/icons/og-invite.png"><img loading="lazy" src="thumbs/design/character/icons/og-invite.png.jpg" alt=""><b>og-invite.png</b></a></div>
+
+<h2>design/character/lottie/</h2>
+<div class="g"><a class="c s" href="design/character/lottie/budger-blank.json"><div class="lot" data-lottie="design/character/lottie/budger-blank.json"></div><b>budger-blank.json</b></a><a class="c s" href="design/character/lottie/budger-edge-peek.json"><div class="lot" data-lottie="design/character/lottie/budger-edge-peek.json"></div><b>budger-edge-peek.json</b></a><a class="c s" href="design/character/lottie/budger-happy.json"><div class="lot" data-lottie="design/character/lottie/budger-happy.json"></div><b>budger-happy.json</b></a><a class="c s" href="design/character/lottie/budger-idle.json"><div class="lot" data-lottie="design/character/lottie/budger-idle.json"></div><b>budger-idle.json</b></a><a class="c s" href="design/character/lottie/budger-peek.json"><div class="lot" data-lottie="design/character/lottie/budger-peek.json"></div><b>budger-peek.json</b></a><a class="c s" href="design/character/lottie/budger-roll.json"><div class="lot" data-lottie="design/character/lottie/budger-roll.json"></div><b>budger-roll.json</b></a></div>
+
+<h2>design/character/refs/</h2>
+<div class="g"><a class="c" href="design/character/refs/desk-final.png"><img loading="lazy" src="thumbs/design/character/refs/desk-final.png.jpg" alt=""><b>desk-final.png</b></a><a class="c" href="design/character/refs/poses.png"><img loading="lazy" src="thumbs/design/character/refs/poses.png.jpg" alt=""><b>poses.png</b></a></div>
+
+<h2>design/character/svg/</h2>
+<div class="g"><a class="c s" href="design/character/svg/budger-blank.svg"><img loading="lazy" src="design/character/svg/budger-blank.svg" alt=""><b>budger-blank.svg</b></a><a class="c s" href="design/character/svg/budger-default.svg"><img loading="lazy" src="design/character/svg/budger-default.svg" alt=""><b>budger-default.svg</b></a><a class="c s" href="design/character/svg/budger-happy.svg"><img loading="lazy" src="design/character/svg/budger-happy.svg" alt=""><b>budger-happy.svg</b></a><a class="c s" href="design/character/svg/budger-peek-dark.svg"><img loading="lazy" src="design/character/svg/budger-peek-dark.svg" alt=""><b>budger-peek-dark.svg</b></a><a class="c s" href="design/character/svg/budger-peek.svg"><img loading="lazy" src="design/character/svg/budger-peek.svg" alt=""><b>budger-peek.svg</b></a><a class="c s" href="design/character/svg/budger-plant.svg"><img loading="lazy" src="design/character/svg/budger-plant.svg" alt=""><b>budger-plant.svg</b></a><a class="c s" href="design/character/svg/budger-roll.svg"><img loading="lazy" src="design/character/svg/budger-roll.svg" alt=""><b>budger-roll.svg</b></a><a class="c s" href="design/character/svg/budger-sleep.svg"><img loading="lazy" src="design/character/svg/budger-sleep.svg" alt=""><b>budger-sleep.svg</b></a><a class="c s" href="design/character/svg/budger-thinking.svg"><img loading="lazy" src="design/character/svg/budger-thinking.svg" alt=""><b>budger-thinking.svg</b></a><a class="c s" href="design/character/svg/budger-upside.svg"><img loading="lazy" src="design/character/svg/budger-upside.svg" alt=""><b>budger-upside.svg</b></a><a class="c s" href="design/character/svg/budger-wall.svg"><img loading="lazy" src="design/character/svg/budger-wall.svg" alt=""><b>budger-wall.svg</b></a><a class="c s" href="design/character/svg/budger-worry.svg"><img loading="lazy" src="design/character/svg/budger-worry.svg" alt=""><b>budger-worry.svg</b></a></div>
+
+<h2>design/v2/</h2>
+<div class="g"><a class="c" href="design/v2/journey-index.html"><img loading="lazy" src="thumbs/design/v2/journey-index.html.jpg" alt=""><b>Budger 재설계 · 여정 보기</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/README.md">README.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/auto-import.md">auto-import.md ↗</a>
+<h2>design/v2/app/</h2>
+<div class="g"><a class="c" href="design/v2/app/after.png"><img loading="lazy" src="thumbs/design/v2/app/after.png.jpg" alt=""><b>after.png</b></a><a class="c" href="design/v2/app/b_ledger.png"><img loading="lazy" src="thumbs/design/v2/app/b_ledger.png.jpg" alt=""><b>b_ledger.png</b></a><a class="c" href="design/v2/app/b_우리.png"><img loading="lazy" src="thumbs/design/v2/app/b_우리.png.jpg" alt=""><b>b_우리.png</b></a><a class="c" href="design/v2/app/b_재무.png"><img loading="lazy" src="thumbs/design/v2/app/b_재무.png.jpg" alt=""><b>b_재무.png</b></a><a class="c" href="design/v2/app/board.html"><img loading="lazy" src="thumbs/design/v2/app/board.html.jpg" alt=""><b>board.html</b></a><a class="c" href="design/v2/app/board.png"><img loading="lazy" src="thumbs/design/v2/app/board.png.jpg" alt=""><b>board.png</b></a><a class="c" href="design/v2/app/index.html"><img loading="lazy" src="thumbs/design/v2/app/index.html.jpg" alt=""><b>index.html</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/app/README.md">README.md ↗</a>
+<h2>design/v2/badger/</h2>
+<div class="g"><a class="c s" href="design/v2/badger/budger-blank.svg"><img loading="lazy" src="design/v2/badger/budger-blank.svg" alt=""><b>budger-blank.svg</b></a><a class="c s" href="design/v2/badger/budger-default.svg"><img loading="lazy" src="design/v2/badger/budger-default.svg" alt=""><b>budger-default.svg</b></a><a class="c s" href="design/v2/badger/budger-happy.svg"><img loading="lazy" src="design/v2/badger/budger-happy.svg" alt=""><b>budger-happy.svg</b></a><a class="c s" href="design/v2/badger/budger-peek-dark.svg"><img loading="lazy" src="design/v2/badger/budger-peek-dark.svg" alt=""><b>budger-peek-dark.svg</b></a><a class="c s" href="design/v2/badger/budger-peek.svg"><img loading="lazy" src="design/v2/badger/budger-peek.svg" alt=""><b>budger-peek.svg</b></a><a class="c s" href="design/v2/badger/budger-plant.svg"><img loading="lazy" src="design/v2/badger/budger-plant.svg" alt=""><b>budger-plant.svg</b></a><a class="c s" href="design/v2/badger/budger-roll.svg"><img loading="lazy" src="design/v2/badger/budger-roll.svg" alt=""><b>budger-roll.svg</b></a><a class="c s" href="design/v2/badger/budger-sleep.svg"><img loading="lazy" src="design/v2/badger/budger-sleep.svg" alt=""><b>budger-sleep.svg</b></a><a class="c s" href="design/v2/badger/budger-thinking.svg"><img loading="lazy" src="design/v2/badger/budger-thinking.svg" alt=""><b>budger-thinking.svg</b></a><a class="c s" href="design/v2/badger/budger-upside.svg"><img loading="lazy" src="design/v2/badger/budger-upside.svg" alt=""><b>budger-upside.svg</b></a><a class="c s" href="design/v2/badger/budger-wall.svg"><img loading="lazy" src="design/v2/badger/budger-wall.svg" alt=""><b>budger-wall.svg</b></a><a class="c s" href="design/v2/badger/budger-worry.svg"><img loading="lazy" src="design/v2/badger/budger-worry.svg" alt=""><b>budger-worry.svg</b></a></div>
+
+<h2>design/v2/cats/</h2>
+<div class="g"><a class="c" href="design/v2/cats/b1-tx2.png"><img loading="lazy" src="thumbs/design/v2/cats/b1-tx2.png.jpg" alt=""><b>b1-tx2.png</b></a><a class="c" href="design/v2/cats/b2-cats.png"><img loading="lazy" src="thumbs/design/v2/cats/b2-cats.png.jpg" alt=""><b>b2-cats.png</b></a><a class="c" href="design/v2/cats/b3-stats.png"><img loading="lazy" src="thumbs/design/v2/cats/b3-stats.png.jpg" alt=""><b>b3-stats.png</b></a><a class="c" href="design/v2/cats/board.png"><img loading="lazy" src="thumbs/design/v2/cats/board.png.jpg" alt=""><b>board.png</b></a><a class="c s" href="design/v2/cats/budger-peek-dark.svg"><img loading="lazy" src="design/v2/cats/budger-peek-dark.svg" alt=""><b>budger-peek-dark.svg</b></a><a class="c" href="design/v2/cats/index.html"><img loading="lazy" src="thumbs/design/v2/cats/index.html.jpg" alt=""><b>Budger · 대신 낸 돈과 카테고리 다시 설계</b></a></div>
+
+<h2>design/v2/finance/</h2>
+<div class="g"><a class="c" href="design/v2/finance/finance.html"><img loading="lazy" src="thumbs/design/v2/finance/finance.html.jpg" alt=""><b>finance.html</b></a><a class="c" href="design/v2/finance/finance.png"><img loading="lazy" src="thumbs/design/v2/finance/finance.png.jpg" alt=""><b>finance.png</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/finance/README.md">README.md ↗</a>
+<h2>design/v2/icons/</h2>
+<div class="g"><a class="c" href="design/v2/icons/apple-touch-icon.png"><img loading="lazy" src="thumbs/design/v2/icons/apple-touch-icon.png.jpg" alt=""><b>apple-touch-icon.png</b></a><a class="c s" href="design/v2/icons/favicon.svg"><img loading="lazy" src="design/v2/icons/favicon.svg" alt=""><b>favicon.svg</b></a><a class="c" href="design/v2/icons/icon-192.png"><img loading="lazy" src="thumbs/design/v2/icons/icon-192.png.jpg" alt=""><b>icon-192.png</b></a><a class="c" href="design/v2/icons/icon-512.png"><img loading="lazy" src="thumbs/design/v2/icons/icon-512.png.jpg" alt=""><b>icon-512.png</b></a><a class="c s" href="design/v2/icons/icon-maskable.svg"><img loading="lazy" src="design/v2/icons/icon-maskable.svg" alt=""><b>icon-maskable.svg</b></a><a class="c s" href="design/v2/icons/icon.svg"><img loading="lazy" src="design/v2/icons/icon.svg" alt=""><b>icon.svg</b></a><a class="c" href="design/v2/icons/maskable-512.png"><img loading="lazy" src="thumbs/design/v2/icons/maskable-512.png.jpg" alt=""><b>maskable-512.png</b></a><a class="c" href="design/v2/icons/og-invite.png"><img loading="lazy" src="thumbs/design/v2/icons/og-invite.png.jpg" alt=""><b>og-invite.png</b></a><a class="c" href="design/v2/icons/preview.png"><img loading="lazy" src="thumbs/design/v2/icons/preview.png.jpg" alt=""><b>preview.png</b></a></div>
+
+<h2>design/v2/icons/line/</h2>
+<div class="g"><a class="c s" href="design/v2/icons/line/bag.svg"><img loading="lazy" src="design/v2/icons/line/bag.svg" alt=""><b>bag.svg</b></a><a class="c s" href="design/v2/icons/line/bank.svg"><img loading="lazy" src="design/v2/icons/line/bank.svg" alt=""><b>bank.svg</b></a><a class="c s" href="design/v2/icons/line/bowl.svg"><img loading="lazy" src="design/v2/icons/line/bowl.svg" alt=""><b>bowl.svg</b></a><a class="c s" href="design/v2/icons/line/cal.svg"><img loading="lazy" src="design/v2/icons/line/cal.svg" alt=""><b>cal.svg</b></a><a class="c s" href="design/v2/icons/line/cart.svg"><img loading="lazy" src="design/v2/icons/line/cart.svg" alt=""><b>cart.svg</b></a><a class="c s" href="design/v2/icons/line/cloud.svg"><img loading="lazy" src="design/v2/icons/line/cloud.svg" alt=""><b>cloud.svg</b></a><a class="c s" href="design/v2/icons/line/cup.svg"><img loading="lazy" src="design/v2/icons/line/cup.svg" alt=""><b>cup.svg</b></a><a class="c s" href="design/v2/icons/line/down.svg"><img loading="lazy" src="design/v2/icons/line/down.svg" alt=""><b>down.svg</b></a><a class="c s" href="design/v2/icons/line/eye.svg"><img loading="lazy" src="design/v2/icons/line/eye.svg" alt=""><b>eye.svg</b></a><a class="c s" href="design/v2/icons/line/flag.svg"><img loading="lazy" src="design/v2/icons/line/flag.svg" alt=""><b>flag.svg</b></a><a class="c s" href="design/v2/icons/line/fuel.svg"><img loading="lazy" src="design/v2/icons/line/fuel.svg" alt=""><b>fuel.svg</b></a><a class="c s" href="design/v2/icons/line/house.svg"><img loading="lazy" src="design/v2/icons/line/house.svg" alt=""><b>house.svg</b></a><a class="c s" href="design/v2/icons/line/laptop.svg"><img loading="lazy" src="design/v2/icons/line/laptop.svg" alt=""><b>laptop.svg</b></a><a class="c s" href="design/v2/icons/line/phone.svg"><img loading="lazy" src="design/v2/icons/line/phone.svg" alt=""><b>phone.svg</b></a><a class="c s" href="design/v2/icons/line/plus.svg"><img loading="lazy" src="design/v2/icons/line/plus.svg" alt=""><b>plus.svg</b></a><a class="c s" href="design/v2/icons/line/swap.svg"><img loading="lazy" src="design/v2/icons/line/swap.svg" alt=""><b>swap.svg</b></a><a class="c s" href="design/v2/icons/line/train.svg"><img loading="lazy" src="design/v2/icons/line/train.svg" alt=""><b>train.svg</b></a></div>
+
+<h2>design/v2/land/</h2>
+<div class="g"><a class="c" href="design/v2/land/birth.html"><img loading="lazy" src="thumbs/design/v2/land/birth.html.jpg" alt=""><b>birth.html</b></a><a class="c" href="design/v2/land/birth.mp4"><video muted loop playsinline preload="none" data-src="design/v2/land/birth.mp4"></video><b>birth.mp4</b></a><a class="c" href="design/v2/land/desk-final.png"><img loading="lazy" src="thumbs/design/v2/land/desk-final.png.jpg" alt=""><b>desk-final.png</b></a><a class="c" href="design/v2/land/desk.html"><img loading="lazy" src="thumbs/design/v2/land/desk.html.jpg" alt=""><b>desk.html</b></a><a class="c" href="design/v2/land/desk.mp4"><video muted loop playsinline preload="none" data-src="design/v2/land/desk.mp4"></video><b>desk.mp4</b></a><a class="c" href="design/v2/land/land.html"><img loading="lazy" src="thumbs/design/v2/land/land.html.jpg" alt=""><b>land.html</b></a><a class="c" href="design/v2/land/land.mp4"><video muted loop playsinline preload="none" data-src="design/v2/land/land.mp4"></video><b>land.mp4</b></a><a class="c s" href="design/v2/land/qr.svg"><img loading="lazy" src="design/v2/land/qr.svg" alt=""><b>qr.svg</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/land/README.md">README.md ↗</a>
+<h2>design/v2/life/</h2>
+<div class="g"><a class="c" href="design/v2/life/index.html"><img loading="lazy" src="thumbs/design/v2/life/index.html.jpg" alt=""><b>버저 놀이터</b></a></div>
+
+<h2>design/v2/lottie/</h2>
+<div class="g"><a class="c s" href="design/v2/lottie/budger-blank.json"><div class="lot" data-lottie="design/v2/lottie/budger-blank.json"></div><b>budger-blank.json</b></a><a class="c s" href="design/v2/lottie/budger-edge-peek.json"><div class="lot" data-lottie="design/v2/lottie/budger-edge-peek.json"></div><b>budger-edge-peek.json</b></a><a class="c s" href="design/v2/lottie/budger-happy.json"><div class="lot" data-lottie="design/v2/lottie/budger-happy.json"></div><b>budger-happy.json</b></a><a class="c s" href="design/v2/lottie/budger-idle.json"><div class="lot" data-lottie="design/v2/lottie/budger-idle.json"></div><b>budger-idle.json</b></a><a class="c s" href="design/v2/lottie/budger-peek.json"><div class="lot" data-lottie="design/v2/lottie/budger-peek.json"></div><b>budger-peek.json</b></a><a class="c s" href="design/v2/lottie/budger-roll.json"><div class="lot" data-lottie="design/v2/lottie/budger-roll.json"></div><b>budger-roll.json</b></a></div>
+
+<h2>design/v2/motion3/</h2>
+<div class="g"><a class="c" href="design/v2/motion3/before-live.png"><img loading="lazy" src="thumbs/design/v2/motion3/before-live.png.jpg" alt=""><b>before-live.png</b></a><a class="c" href="design/v2/motion3/hier.html"><img loading="lazy" src="thumbs/design/v2/motion3/hier.html.jpg" alt=""><b>hier.html</b></a><a class="c" href="design/v2/motion3/hier.mp4"><video muted loop playsinline preload="none" data-src="design/v2/motion3/hier.mp4"></video><b>hier.mp4</b></a><a class="c" href="design/v2/motion3/icons.png"><img loading="lazy" src="thumbs/design/v2/motion3/icons.png.jpg" alt=""><b>icons.png</b></a><a class="c" href="design/v2/motion3/index.html"><img loading="lazy" src="thumbs/design/v2/motion3/index.html.jpg" alt=""><b>index.html</b></a><a class="c" href="design/v2/motion3/install.html"><img loading="lazy" src="thumbs/design/v2/motion3/install.html.jpg" alt=""><b>install.html</b></a><a class="c" href="design/v2/motion3/install.mp4"><video muted loop playsinline preload="none" data-src="design/v2/motion3/install.mp4"></video><b>install.mp4</b></a><a class="c" href="design/v2/motion3/motion.mp4"><video muted loop playsinline preload="none" data-src="design/v2/motion3/motion.mp4"></video><b>motion.mp4</b></a><a class="c" href="design/v2/motion3/sys.png"><img loading="lazy" src="thumbs/design/v2/motion3/sys.png.jpg" alt=""><b>sys.png</b></a><a class="c" href="design/v2/motion3/tpl.html"><img loading="lazy" src="thumbs/design/v2/motion3/tpl.html.jpg" alt=""><b>tpl.html</b></a><a class="c" href="design/v2/motion3/tree.png"><img loading="lazy" src="thumbs/design/v2/motion3/tree.png.jpg" alt=""><b>tree.png</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/motion3/README.md">README.md ↗</a>
+<h2>design/v2/pay/</h2>
+<div class="g"><a class="c" href="design/v2/pay/pay.html"><img loading="lazy" src="thumbs/design/v2/pay/pay.html.jpg" alt=""><b>pay.html</b></a><a class="c" href="design/v2/pay/pay.mp4"><video muted loop playsinline preload="none" data-src="design/v2/pay/pay.mp4"></video><b>pay.mp4</b></a><a class="c" href="design/v2/pay/screens.html"><img loading="lazy" src="thumbs/design/v2/pay/screens.html.jpg" alt=""><b>screens.html</b></a><a class="c" href="design/v2/pay/screens.png"><img loading="lazy" src="thumbs/design/v2/pay/screens.png.jpg" alt=""><b>screens.png</b></a><a class="c" href="design/v2/pay/super.html"><img loading="lazy" src="thumbs/design/v2/pay/super.html.jpg" alt=""><b>super.html</b></a><a class="c" href="design/v2/pay/super.png"><img loading="lazy" src="thumbs/design/v2/pay/super.png.jpg" alt=""><b>super.png</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/pay/README.md">README.md ↗</a>
+<h2>design/v2/record/</h2>
+<div class="g"><a class="c" href="design/v2/record/rec.html"><img loading="lazy" src="thumbs/design/v2/record/rec.html.jpg" alt=""><b>rec.html</b></a><a class="c" href="design/v2/record/record-board.png"><img loading="lazy" src="thumbs/design/v2/record/record-board.png.jpg" alt=""><b>record-board.png</b></a><a class="c" href="design/v2/record/record.mp4"><video muted loop playsinline preload="none" data-src="design/v2/record/record.mp4"></video><b>record.mp4</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/record/README.md">README.md ↗</a>
+<h2>design/v2/redesign/</h2>
+<div class="g"><a class="c" href="design/v2/redesign/A.html"><img loading="lazy" src="thumbs/design/v2/redesign/A.html.jpg" alt=""><b>A.html</b></a><a class="c" href="design/v2/redesign/A.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/A.mp4"></video><b>A.mp4</b></a><a class="c" href="design/v2/redesign/A.png"><img loading="lazy" src="thumbs/design/v2/redesign/A.png.jpg" alt=""><b>A.png</b></a><a class="c" href="design/v2/redesign/B.html"><img loading="lazy" src="thumbs/design/v2/redesign/B.html.jpg" alt=""><b>B.html</b></a><a class="c" href="design/v2/redesign/B.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/B.mp4"></video><b>B.mp4</b></a><a class="c" href="design/v2/redesign/B.png"><img loading="lazy" src="thumbs/design/v2/redesign/B.png.jpg" alt=""><b>B.png</b></a><a class="c" href="design/v2/redesign/C.html"><img loading="lazy" src="thumbs/design/v2/redesign/C.html.jpg" alt=""><b>C.html</b></a><a class="c" href="design/v2/redesign/C.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/C.mp4"></video><b>C.mp4</b></a><a class="c" href="design/v2/redesign/C.png"><img loading="lazy" src="thumbs/design/v2/redesign/C.png.jpg" alt=""><b>C.png</b></a><a class="c" href="design/v2/redesign/D.html"><img loading="lazy" src="thumbs/design/v2/redesign/D.html.jpg" alt=""><b>D.html</b></a><a class="c" href="design/v2/redesign/D.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/D.mp4"></video><b>D.mp4</b></a><a class="c" href="design/v2/redesign/D.png"><img loading="lazy" src="thumbs/design/v2/redesign/D.png.jpg" alt=""><b>D.png</b></a><a class="c" href="design/v2/redesign/F.html"><img loading="lazy" src="thumbs/design/v2/redesign/F.html.jpg" alt=""><b>F.html</b></a><a class="c" href="design/v2/redesign/F.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/F.mp4"></video><b>F.mp4</b></a><a class="c" href="design/v2/redesign/F.png"><img loading="lazy" src="thumbs/design/v2/redesign/F.png.jpg" alt=""><b>F.png</b></a><a class="c" href="design/v2/redesign/F2.html"><img loading="lazy" src="thumbs/design/v2/redesign/F2.html.jpg" alt=""><b>F2.html</b></a><a class="c" href="design/v2/redesign/F2.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/F2.mp4"></video><b>F2.mp4</b></a><a class="c" href="design/v2/redesign/F2.png"><img loading="lazy" src="thumbs/design/v2/redesign/F2.png.jpg" alt=""><b>F2.png</b></a><a class="c" href="design/v2/redesign/G.html"><img loading="lazy" src="thumbs/design/v2/redesign/G.html.jpg" alt=""><b>G.html</b></a><a class="c" href="design/v2/redesign/G.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/G.mp4"></video><b>G.mp4</b></a><a class="c" href="design/v2/redesign/G.png"><img loading="lazy" src="thumbs/design/v2/redesign/G.png.jpg" alt=""><b>G.png</b></a><a class="c" href="design/v2/redesign/merged-v2.html"><img loading="lazy" src="thumbs/design/v2/redesign/merged-v2.html.jpg" alt=""><b>merged-v2.html</b></a><a class="c" href="design/v2/redesign/merged-v2.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/merged-v2.mp4"></video><b>merged-v2.mp4</b></a><a class="c" href="design/v2/redesign/merged-v2.png"><img loading="lazy" src="thumbs/design/v2/redesign/merged-v2.png.jpg" alt=""><b>merged-v2.png</b></a><a class="c" href="design/v2/redesign/merged.html"><img loading="lazy" src="thumbs/design/v2/redesign/merged.html.jpg" alt=""><b>merged.html</b></a><a class="c" href="design/v2/redesign/merged.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/merged.mp4"></video><b>merged.mp4</b></a><a class="c" href="design/v2/redesign/merged.png"><img loading="lazy" src="thumbs/design/v2/redesign/merged.png.jpg" alt=""><b>merged.png</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/HANDOFF-dev.md">HANDOFF-dev.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/README.md">README.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/coverage.md">coverage.md ↗</a>
+<h2>design/v2/redesign/buzzer/</h2>
+<div class="g"><a class="c" href="design/v2/redesign/buzzer/buzzer.html"><img loading="lazy" src="thumbs/design/v2/redesign/buzzer/buzzer.html.jpg" alt=""><b>버저 버튼 점검과 개선안</b></a><a class="c" href="design/v2/redesign/buzzer/buzzer.png"><img loading="lazy" src="thumbs/design/v2/redesign/buzzer/buzzer.png.jpg" alt=""><b>buzzer.png</b></a></div>
+
+<h2>design/v2/redesign/dock/</h2>
+<div class="g"><a class="c" href="design/v2/redesign/dock/dock-icon.html"><img loading="lazy" src="thumbs/design/v2/redesign/dock/dock-icon.html.jpg" alt=""><b>dock-icon.html</b></a><a class="c" href="design/v2/redesign/dock/dock-icon.png"><img loading="lazy" src="thumbs/design/v2/redesign/dock/dock-icon.png.jpg" alt=""><b>dock-icon.png</b></a></div>
+
+<h2>design/v2/redesign/journey/</h2>
+<div class="g"><a class="c" href="design/v2/redesign/journey/journey-lite-map.png"><img loading="lazy" src="thumbs/design/v2/redesign/journey/journey-lite-map.png.jpg" alt=""><b>journey-lite-map.png</b></a><a class="c" href="design/v2/redesign/journey/journey-lite.html"><img loading="lazy" src="thumbs/design/v2/redesign/journey/journey-lite.html.jpg" alt=""><b>Budger 사용자 여정</b></a><a class="c" href="design/v2/redesign/journey/journey-lite.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/journey/journey-lite.mp4"></video><b>journey-lite.mp4</b></a><a class="c" href="design/v2/redesign/journey/journey.html"><img loading="lazy" src="thumbs/design/v2/redesign/journey/journey.html.jpg" alt=""><b>Budger 사용자 여정</b></a><a class="c" href="design/v2/redesign/journey/journey.mp4"><video muted loop playsinline preload="none" data-src="design/v2/redesign/journey/journey.mp4"></video><b>journey.mp4</b></a><a class="c" href="design/v2/redesign/journey/steps.png"><img loading="lazy" src="thumbs/design/v2/redesign/journey/steps.png.jpg" alt=""><b>steps.png</b></a><a class="c" href="design/v2/redesign/journey/tree-map.png"><img loading="lazy" src="thumbs/design/v2/redesign/journey/tree-map.png.jpg" alt=""><b>tree-map.png</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/redesign/journey/lessons-check.md">lessons-check.md ↗</a>
+<h2>design/v2/redesign/simple/</h2>
+<div class="g"><a class="c" href="design/v2/redesign/simple/simple.html"><img loading="lazy" src="thumbs/design/v2/redesign/simple/simple.html.jpg" alt=""><b>Budger 단순하게 v3</b></a><a class="c" href="design/v2/redesign/simple/simple.png"><img loading="lazy" src="thumbs/design/v2/redesign/simple/simple.png.jpg" alt=""><b>simple.png</b></a></div>
+
+<h2>design/v2/refs/</h2>
+<div class="g"><a class="c" href="design/v2/refs/hierarchy-benchmark.html"><img loading="lazy" src="thumbs/design/v2/refs/hierarchy-benchmark.html.jpg" alt=""><b>Budger 위계 벤치마크</b></a><a class="c" href="design/v2/refs/reference-board.html"><img loading="lazy" src="thumbs/design/v2/refs/reference-board.html.jpg" alt=""><b>Budger 레퍼런스 보드</b></a></div>
+
+<h2>design/v2/rig/</h2>
+<div class="g"><a class="c" href="design/v2/rig/apk.html"><img loading="lazy" src="thumbs/design/v2/rig/apk.html.jpg" alt=""><b>apk.html</b></a><a class="c" href="design/v2/rig/apk.mp4"><video muted loop playsinline preload="none" data-src="design/v2/rig/apk.mp4"></video><b>apk.mp4</b></a><a class="c" href="design/v2/rig/dict.html"><img loading="lazy" src="thumbs/design/v2/rig/dict.html.jpg" alt=""><b>dict.html</b></a><a class="c" href="design/v2/rig/flow.html"><img loading="lazy" src="thumbs/design/v2/rig/flow.html.jpg" alt=""><b>flow.html</b></a><a class="c" href="design/v2/rig/flow.mp4"><video muted loop playsinline preload="none" data-src="design/v2/rig/flow.mp4"></video><b>flow.mp4</b></a><a class="c" href="design/v2/rig/moves.mp4"><video muted loop playsinline preload="none" data-src="design/v2/rig/moves.mp4"></video><b>moves.mp4</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/rig/README.md">README.md ↗</a>
+<h2>design/v2/screens/</h2>
+<div class="g"><a class="c" href="design/v2/screens/accent-piggy.html"><img loading="lazy" src="thumbs/design/v2/screens/accent-piggy.html.jpg" alt=""><b>accent-piggy.html</b></a><a class="c" href="design/v2/screens/accent-piggy.png"><img loading="lazy" src="thumbs/design/v2/screens/accent-piggy.png.jpg" alt=""><b>accent-piggy.png</b></a><a class="c" href="design/v2/screens/accent-swatches.png"><img loading="lazy" src="thumbs/design/v2/screens/accent-swatches.png.jpg" alt=""><b>accent-swatches.png</b></a><a class="c" href="design/v2/screens/brand-promise.html"><img loading="lazy" src="thumbs/design/v2/screens/brand-promise.html.jpg" alt=""><b>brand-promise.html</b></a><a class="c" href="design/v2/screens/brand-promise.png"><img loading="lazy" src="thumbs/design/v2/screens/brand-promise.png.jpg" alt=""><b>brand-promise.png</b></a><a class="c" href="design/v2/screens/depth-grammar.html"><img loading="lazy" src="thumbs/design/v2/screens/depth-grammar.html.jpg" alt=""><b>depth-grammar.html</b></a><a class="c" href="design/v2/screens/depth-grammar.png"><img loading="lazy" src="thumbs/design/v2/screens/depth-grammar.png.jpg" alt=""><b>depth-grammar.png</b></a><a class="c" href="design/v2/screens/desire-states.html"><img loading="lazy" src="thumbs/design/v2/screens/desire-states.html.jpg" alt=""><b>desire-states.html</b></a><a class="c" href="design/v2/screens/desire-states.png"><img loading="lazy" src="thumbs/design/v2/screens/desire-states.png.jpg" alt=""><b>desire-states.png</b></a><a class="c" href="design/v2/screens/layer1-basics.html"><img loading="lazy" src="thumbs/design/v2/screens/layer1-basics.html.jpg" alt=""><b>layer1-basics.html</b></a><a class="c" href="design/v2/screens/layer1-basics.png"><img loading="lazy" src="thumbs/design/v2/screens/layer1-basics.png.jpg" alt=""><b>layer1-basics.png</b></a><a class="c" href="design/v2/screens/layer2-3-changes-cards.html"><img loading="lazy" src="thumbs/design/v2/screens/layer2-3-changes-cards.html.jpg" alt=""><b>layer2-3-changes-cards.html</b></a><a class="c" href="design/v2/screens/layer2-3-changes-cards.png"><img loading="lazy" src="thumbs/design/v2/screens/layer2-3-changes-cards.png.jpg" alt=""><b>layer2-3-changes-cards.png</b></a><a class="c" href="design/v2/screens/ledger-start.html"><img loading="lazy" src="thumbs/design/v2/screens/ledger-start.html.jpg" alt=""><b>ledger-start.html</b></a><a class="c" href="design/v2/screens/ledger-start.png"><img loading="lazy" src="thumbs/design/v2/screens/ledger-start.png.jpg" alt=""><b>ledger-start.png</b></a><a class="c" href="design/v2/screens/onboarding.html"><img loading="lazy" src="thumbs/design/v2/screens/onboarding.html.jpg" alt=""><b>onboarding.html</b></a><a class="c" href="design/v2/screens/onboarding.png"><img loading="lazy" src="thumbs/design/v2/screens/onboarding.png.jpg" alt=""><b>onboarding.png</b></a><a class="c" href="design/v2/screens/piggy-options.png"><img loading="lazy" src="thumbs/design/v2/screens/piggy-options.png.jpg" alt=""><b>piggy-options.png</b></a><a class="c" href="design/v2/screens/required-v5.html"><img loading="lazy" src="thumbs/design/v2/screens/required-v5.html.jpg" alt=""><b>required-v5.html</b></a><a class="c" href="design/v2/screens/required-v5.png"><img loading="lazy" src="thumbs/design/v2/screens/required-v5.png.jpg" alt=""><b>required-v5.png</b></a><a class="c" href="design/v2/screens/text-to-visual.html"><img loading="lazy" src="thumbs/design/v2/screens/text-to-visual.html.jpg" alt=""><b>text-to-visual.html</b></a><a class="c" href="design/v2/screens/text-to-visual.png"><img loading="lazy" src="thumbs/design/v2/screens/text-to-visual.png.jpg" alt=""><b>text-to-visual.png</b></a><a class="c" href="design/v2/screens/tide-home-states.html"><img loading="lazy" src="thumbs/design/v2/screens/tide-home-states.html.jpg" alt=""><b>tide-home-states.html</b></a><a class="c" href="design/v2/screens/tide-home-states.png"><img loading="lazy" src="thumbs/design/v2/screens/tide-home-states.png.jpg" alt=""><b>tide-home-states.png</b></a><a class="c" href="design/v2/screens/trust-feedback.html"><img loading="lazy" src="thumbs/design/v2/screens/trust-feedback.html.jpg" alt=""><b>trust-feedback.html</b></a><a class="c" href="design/v2/screens/trust-feedback.png"><img loading="lazy" src="thumbs/design/v2/screens/trust-feedback.png.jpg" alt=""><b>trust-feedback.png</b></a></div>
+
+<h2>design/v2/tax/</h2>
+<div class="g"><a class="c" href="design/v2/tax/tax.html"><img loading="lazy" src="thumbs/design/v2/tax/tax.html.jpg" alt=""><b>tax.html</b></a><a class="c" href="design/v2/tax/tax.png"><img loading="lazy" src="thumbs/design/v2/tax/tax.png.jpg" alt=""><b>tax.png</b></a><a class="c" href="design/v2/tax/tips.html"><img loading="lazy" src="thumbs/design/v2/tax/tips.html.jpg" alt=""><b>tips.html</b></a><a class="c" href="design/v2/tax/tips.png"><img loading="lazy" src="thumbs/design/v2/tax/tips.png.jpg" alt=""><b>tips.png</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/design/v2/tax/README.md">README.md ↗</a>
+<h2>qa/</h2>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/qa/QA-recheck-v67.md">QA-recheck-v67.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/qa/QA-report-v65.md">QA-report-v65.md ↗</a>
+<h2>qa/v65/</h2>
+<div class="g"><a class="c" href="qa/v65/01-landing.png"><img loading="lazy" src="thumbs/qa/v65/01-landing.png.jpg" alt=""><b>01-landing.png</b></a><a class="c" href="qa/v65/03-book.png"><img loading="lazy" src="thumbs/qa/v65/03-book.png.jpg" alt=""><b>03-book.png</b></a><a class="c" href="qa/v65/04b-fin-full.png"><img loading="lazy" src="thumbs/qa/v65/04b-fin-full.png.jpg" alt=""><b>04b-fin-full.png</b></a><a class="c" href="qa/v65/11-pay-amount-only.png"><img loading="lazy" src="thumbs/qa/v65/11-pay-amount-only.png.jpg" alt=""><b>11-pay-amount-only.png</b></a><a class="c" href="qa/v65/13-pay-go.png"><img loading="lazy" src="thumbs/qa/v65/13-pay-go.png.jpg" alt=""><b>13-pay-go.png</b></a><a class="c" href="qa/v65/20-shot-ok-open.png"><img loading="lazy" src="thumbs/qa/v65/20-shot-ok-open.png.jpg" alt=""><b>20-shot-ok-open.png</b></a><a class="c" href="qa/v65/21-shot-down-result.png"><img loading="lazy" src="thumbs/qa/v65/21-shot-down-result.png.jpg" alt=""><b>21-shot-down-result.png</b></a><a class="c" href="qa/v65/21-shot-ok-result.png"><img loading="lazy" src="thumbs/qa/v65/21-shot-ok-result.png.jpg" alt=""><b>21-shot-ok-result.png</b></a><a class="c" href="qa/v65/23-shot-sameday.png"><img loading="lazy" src="thumbs/qa/v65/23-shot-sameday.png.jpg" alt=""><b>23-shot-sameday.png</b></a><a class="c" href="qa/v65/34-inbox-swiped.png"><img loading="lazy" src="thumbs/qa/v65/34-inbox-swiped.png.jpg" alt=""><b>34-inbox-swiped.png</b></a><a class="c" href="qa/v65/35-invite.png"><img loading="lazy" src="thumbs/qa/v65/35-invite.png.jpg" alt=""><b>35-invite.png</b></a><a class="c" href="qa/v65/42-card-added.png"><img loading="lazy" src="thumbs/qa/v65/42-card-added.png.jpg" alt=""><b>42-card-added.png</b></a><a class="c" href="qa/v65/51-apk-inbox.png"><img loading="lazy" src="thumbs/qa/v65/51-apk-inbox.png.jpg" alt=""><b>51-apk-inbox.png</b></a><a class="c" href="qa/v65/63-fin-tax.png"><img loading="lazy" src="thumbs/qa/v65/63-fin-tax.png.jpg" alt=""><b>63-fin-tax.png</b></a><a class="c" href="qa/v65/64-tips.png"><img loading="lazy" src="thumbs/qa/v65/64-tips.png.jpg" alt=""><b>64-tips.png</b></a><a class="c" href="qa/v65/71-get-Pixel7.png"><img loading="lazy" src="thumbs/qa/v65/71-get-Pixel7.png.jpg" alt=""><b>71-get-Pixel7.png</b></a><a class="c" href="qa/v65/71-get-iPhone14.png"><img loading="lazy" src="thumbs/qa/v65/71-get-iPhone14.png.jpg" alt=""><b>71-get-iPhone14.png</b></a><a class="c" href="qa/v65/80-recur-undefined.png"><img loading="lazy" src="thumbs/qa/v65/80-recur-undefined.png.jpg" alt=""><b>80-recur-undefined.png</b></a></div>
+
+<h2>qa/v67/</h2>
+<div class="g"><a class="c" href="qa/v67/11-pay-amount-only.png"><img loading="lazy" src="thumbs/qa/v67/11-pay-amount-only.png.jpg" alt=""><b>11-pay-amount-only.png</b></a><a class="c" href="qa/v67/20-shot-ok-open.png"><img loading="lazy" src="thumbs/qa/v67/20-shot-ok-open.png.jpg" alt=""><b>20-shot-ok-open.png</b></a><a class="c" href="qa/v67/21-shot-down-result.png"><img loading="lazy" src="thumbs/qa/v67/21-shot-down-result.png.jpg" alt=""><b>21-shot-down-result.png</b></a><a class="c" href="qa/v67/23-shot-sameday.png"><img loading="lazy" src="thumbs/qa/v67/23-shot-sameday.png.jpg" alt=""><b>23-shot-sameday.png</b></a><a class="c" href="qa/v67/42c-noncatalog-card.png"><img loading="lazy" src="thumbs/qa/v67/42c-noncatalog-card.png.jpg" alt=""><b>42c-noncatalog-card.png</b></a><a class="c" href="qa/v67/80-recur.png"><img loading="lazy" src="thumbs/qa/v67/80-recur.png.jpg" alt=""><b>80-recur.png</b></a></div>
+
+<h2>review/devices/</h2>
+<div class="g"><a class="c" href="review/devices/and-02-ledger-empty.png"><img loading="lazy" src="thumbs/review/devices/and-02-ledger-empty.png.jpg" alt=""><b>and-02-ledger-empty.png</b></a><a class="c" href="review/devices/and-03-noti-card.png"><img loading="lazy" src="thumbs/review/devices/and-03-noti-card.png.jpg" alt=""><b>and-03-noti-card.png</b></a><a class="c" href="review/devices/and-04-sms.png"><img loading="lazy" src="thumbs/review/devices/and-04-sms.png.jpg" alt=""><b>and-04-sms.png</b></a><a class="c" href="review/devices/and-05-share.png"><img loading="lazy" src="thumbs/review/devices/and-05-share.png.jpg" alt=""><b>and-05-share.png</b></a><a class="c" href="review/devices/and-06-noti-check.png"><img loading="lazy" src="thumbs/review/devices/and-06-noti-check.png.jpg" alt=""><b>and-06-noti-check.png</b></a><a class="c" href="review/devices/and-07-ledger-final.png"><img loading="lazy" src="thumbs/review/devices/and-07-ledger-final.png.jpg" alt=""><b>and-07-ledger-final.png</b></a><a class="c" href="review/devices/board.png"><img loading="lazy" src="thumbs/review/devices/board.png.jpg" alt=""><b>board.png</b></a><a class="c" href="review/devices/card-list.png"><img loading="lazy" src="thumbs/review/devices/card-list.png.jpg" alt=""><b>card-list.png</b></a><a class="c" href="review/devices/check.png"><img loading="lazy" src="thumbs/review/devices/check.png.jpg" alt=""><b>check.png</b></a><a class="c" href="review/devices/ios-01-landing.png"><img loading="lazy" src="thumbs/review/devices/ios-01-landing.png.jpg" alt=""><b>ios-01-landing.png</b></a><a class="c" href="review/devices/ios-02-ledger.png"><img loading="lazy" src="thumbs/review/devices/ios-02-ledger.png.jpg" alt=""><b>ios-02-ledger.png</b></a><a class="c" href="review/devices/ios-03-fin.png"><img loading="lazy" src="thumbs/review/devices/ios-03-fin.png.jpg" alt=""><b>ios-03-fin.png</b></a><a class="c" href="review/devices/ios-04-us.png"><img loading="lazy" src="thumbs/review/devices/ios-04-us.png.jpg" alt=""><b>ios-04-us.png</b></a><a class="c" href="review/devices/ios-05-pay.png"><img loading="lazy" src="thumbs/review/devices/ios-05-pay.png.jpg" alt=""><b>ios-05-pay.png</b></a><a class="c" href="review/devices/ios-06-paste.png"><img loading="lazy" src="thumbs/review/devices/ios-06-paste.png.jpg" alt=""><b>ios-06-paste.png</b></a><a class="c" href="review/devices/ios-07-shot.png"><img loading="lazy" src="thumbs/review/devices/ios-07-shot.png.jpg" alt=""><b>ios-07-shot.png</b></a><a class="c" href="review/devices/ios-08-auto.png"><img loading="lazy" src="thumbs/review/devices/ios-08-auto.png.jpg" alt=""><b>ios-08-auto.png</b></a><a class="c" href="review/devices/v91-board.png"><img loading="lazy" src="thumbs/review/devices/v91-board.png.jpg" alt=""><b>v91-board.png</b></a><a class="c" href="review/devices/wk-01-landing.png"><img loading="lazy" src="thumbs/review/devices/wk-01-landing.png.jpg" alt=""><b>wk-01-landing.png</b></a><a class="c" href="review/devices/wk-02-ledger.png"><img loading="lazy" src="thumbs/review/devices/wk-02-ledger.png.jpg" alt=""><b>wk-02-ledger.png</b></a><a class="c" href="review/devices/wk-03-paste.png"><img loading="lazy" src="thumbs/review/devices/wk-03-paste.png.jpg" alt=""><b>wk-03-paste.png</b></a><a class="c" href="review/devices/wk-04-shot.png"><img loading="lazy" src="thumbs/review/devices/wk-04-shot.png.jpg" alt=""><b>wk-04-shot.png</b></a><a class="c" href="review/devices/wk-05-shot-read.png"><img loading="lazy" src="thumbs/review/devices/wk-05-shot-read.png.jpg" alt=""><b>wk-05-shot-read.png</b></a><a class="c" href="review/devices/wk-06-ledger-final.png"><img loading="lazy" src="thumbs/review/devices/wk-06-ledger-final.png.jpg" alt=""><b>wk-06-ledger-final.png</b></a></div>
+
+<h2>review/google-login/</h2>
+<div class="g"><a class="c" href="review/google-login/board.png"><img loading="lazy" src="thumbs/review/google-login/board.png.jpg" alt=""><b>board.png</b></a></div>
+
+<h2>review/settings/</h2>
+<div class="g"><a class="c" href="review/settings/after-fill.png"><img loading="lazy" src="thumbs/review/settings/after-fill.png.jpg" alt=""><b>after-fill.png</b></a><a class="c" href="review/settings/after.png"><img loading="lazy" src="thumbs/review/settings/after.png.jpg" alt=""><b>after.png</b></a><a class="c" href="review/settings/before.png"><img loading="lazy" src="thumbs/review/settings/before.png.jpg" alt=""><b>before.png</b></a></div>
+
+<h2>review/tax/</h2>
+<div class="g"><a class="c" href="review/tax/ask.png"><img loading="lazy" src="thumbs/review/tax/ask.png.jpg" alt=""><b>ask.png</b></a><a class="c" href="review/tax/both-may.png"><img loading="lazy" src="thumbs/review/tax/both-may.png.jpg" alt=""><b>both-may.png</b></a><a class="c" href="review/tax/brackets.png"><img loading="lazy" src="thumbs/review/tax/brackets.png.jpg" alt=""><b>brackets.png</b></a><a class="c" href="review/tax/card.png"><img loading="lazy" src="thumbs/review/tax/card.png.jpg" alt=""><b>card.png</b></a><a class="c" href="review/tax/moment-chat.png"><img loading="lazy" src="thumbs/review/tax/moment-chat.png.jpg" alt=""><b>moment-chat.png</b></a><a class="c" href="review/tax/moment-peek.png"><img loading="lazy" src="thumbs/review/tax/moment-peek.png.jpg" alt=""><b>moment-peek.png</b></a><a class="c" href="review/tax/peek.png"><img loading="lazy" src="thumbs/review/tax/peek.png.jpg" alt=""><b>peek.png</b></a><a class="c" href="review/tax/proof.png"><img loading="lazy" src="thumbs/review/tax/proof.png.jpg" alt=""><b>proof.png</b></a><a class="c" href="review/tax/yearend.png"><img loading="lazy" src="thumbs/review/tax/yearend.png.jpg" alt=""><b>yearend.png</b></a></div>
+
+<h2>review/v107/</h2>
+<div class="g"><a class="c" href="review/v107/1.png"><img loading="lazy" src="thumbs/review/v107/1.png.jpg" alt=""><b>1.png</b></a><a class="c" href="review/v107/2.png"><img loading="lazy" src="thumbs/review/v107/2.png.jpg" alt=""><b>2.png</b></a><a class="c" href="review/v107/3.png"><img loading="lazy" src="thumbs/review/v107/3.png.jpg" alt=""><b>3.png</b></a><a class="c" href="review/v107/4.png"><img loading="lazy" src="thumbs/review/v107/4.png.jpg" alt=""><b>4.png</b></a><a class="c" href="review/v107/5.png"><img loading="lazy" src="thumbs/review/v107/5.png.jpg" alt=""><b>5.png</b></a><a class="c" href="review/v107/6.png"><img loading="lazy" src="thumbs/review/v107/6.png.jpg" alt=""><b>6.png</b></a><a class="c" href="review/v107/7.png"><img loading="lazy" src="thumbs/review/v107/7.png.jpg" alt=""><b>7.png</b></a><a class="c" href="review/v107/8.png"><img loading="lazy" src="thumbs/review/v107/8.png.jpg" alt=""><b>8.png</b></a><a class="c" href="review/v107/board.html"><img loading="lazy" src="thumbs/review/v107/board.html.jpg" alt=""><b>board.html</b></a><a class="c" href="review/v107/board.png"><img loading="lazy" src="thumbs/review/v107/board.png.jpg" alt=""><b>board.png</b></a></div>
+
+<h2>review/v118/</h2>
+<div class="g"><a class="c" href="review/v118/pick1.png"><img loading="lazy" src="thumbs/review/v118/pick1.png.jpg" alt=""><b>pick1.png</b></a><a class="c" href="review/v118/pick2.png"><img loading="lazy" src="thumbs/review/v118/pick2.png.jpg" alt=""><b>pick2.png</b></a></div>
+
+<h2>review/v119/</h2>
+<div class="g"><a class="c" href="review/v119/board.png"><img loading="lazy" src="thumbs/review/v119/board.png.jpg" alt=""><b>board.png</b></a><a class="c" href="review/v119/board2.png"><img loading="lazy" src="thumbs/review/v119/board2.png.jpg" alt=""><b>board2.png</b></a><a class="c" href="review/v119/card-chat-ask.png"><img loading="lazy" src="thumbs/review/v119/card-chat-ask.png.jpg" alt=""><b>card-chat-ask.png</b></a><a class="c" href="review/v119/card-chat-done.png"><img loading="lazy" src="thumbs/review/v119/card-chat-done.png.jpg" alt=""><b>card-chat-done.png</b></a><a class="c" href="review/v119/pr13-board.png"><img loading="lazy" src="thumbs/review/v119/pr13-board.png.jpg" alt=""><b>pr13-board.png</b></a><a class="c" href="review/v119/update-sheet.png"><img loading="lazy" src="thumbs/review/v119/update-sheet.png.jpg" alt=""><b>update-sheet.png</b></a></div>
+
+<h2>review/v78/</h2>
+<div class="g"><a class="c" href="review/v78/00-first.png"><img loading="lazy" src="thumbs/review/v78/00-first.png.jpg" alt=""><b>00-first.png</b></a><a class="c" href="review/v78/00b-profile.png"><img loading="lazy" src="thumbs/review/v78/00b-profile.png.jpg" alt=""><b>00b-profile.png</b></a><a class="c" href="review/v78/01-book.png"><img loading="lazy" src="thumbs/review/v78/01-book.png.jpg" alt=""><b>01-book.png</b></a><a class="c" href="review/v78/02-fin.png"><img loading="lazy" src="thumbs/review/v78/02-fin.png.jpg" alt=""><b>02-fin.png</b></a><a class="c" href="review/v78/03-us.png"><img loading="lazy" src="thumbs/review/v78/03-us.png.jpg" alt=""><b>03-us.png</b></a><a class="c" href="review/v78/04-pay.png"><img loading="lazy" src="thumbs/review/v78/04-pay.png.jpg" alt=""><b>04-pay.png</b></a><a class="c" href="review/v78/05-chat.png"><img loading="lazy" src="thumbs/review/v78/05-chat.png.jpg" alt=""><b>05-chat.png</b></a><a class="c" href="review/v78/06-empty.png"><img loading="lazy" src="thumbs/review/v78/06-empty.png.jpg" alt=""><b>06-empty.png</b></a><a class="c" href="review/v78/07-update.png"><img loading="lazy" src="thumbs/review/v78/07-update.png.jpg" alt=""><b>07-update.png</b></a><a class="c" href="review/v78/08-noti.png"><img loading="lazy" src="thumbs/review/v78/08-noti.png.jpg" alt=""><b>08-noti.png</b></a><a class="c" href="review/v78/board.png"><img loading="lazy" src="thumbs/review/v78/board.png.jpg" alt=""><b>board.png</b></a></div>
+
+<h2>review/v86/</h2>
+<div class="g"><a class="c" href="review/v86/board.png"><img loading="lazy" src="thumbs/review/v86/board.png.jpg" alt=""><b>board.png</b></a></div>
+
+<h2>shots/</h2>
+<div class="g"><a class="c" href="shots/pay-v52.png"><img loading="lazy" src="thumbs/shots/pay-v52.png.jpg" alt=""><b>pay-v52.png</b></a><a class="c" href="shots/pay-v53.png"><img loading="lazy" src="thumbs/shots/pay-v53.png.jpg" alt=""><b>pay-v53.png</b></a><a class="c" href="shots/paypeek-v54.png"><img loading="lazy" src="thumbs/shots/paypeek-v54.png.jpg" alt=""><b>paypeek-v54.png</b></a><a class="c" href="shots/tax-v55.png"><img loading="lazy" src="thumbs/shots/tax-v55.png.jpg" alt=""><b>tax-v55.png</b></a><a class="c" href="shots/tips-v58.png"><img loading="lazy" src="thumbs/shots/tips-v58.png.jpg" alt=""><b>tips-v58.png</b></a><a class="c" href="shots/widget-emulator.png"><img loading="lazy" src="thumbs/shots/widget-emulator.png.jpg" alt=""><b>widget-emulator.png</b></a><a class="c" href="shots/widget-v2-emulator.png"><img loading="lazy" src="thumbs/shots/widget-v2-emulator.png.jpg" alt=""><b>widget-v2-emulator.png</b></a></div>
+
+<h2>specs/</h2>
+<div class="g"><a class="c" href="specs/04-hierarchy-tree.html"><img loading="lazy" src="thumbs/specs/04-hierarchy-tree.html.jpg" alt=""><b>Budger 화면 트리</b></a><a class="c" href="specs/09-advisor-engines.html"><img loading="lazy" src="thumbs/specs/09-advisor-engines.html.jpg" alt=""><b>버저 추천 엔진</b></a></div>
+<a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/00-answer-first-home.md">00-answer-first-home.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/01-ia-navigation.md">01-ia-navigation.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/02-priority-layers.md">02-priority-layers.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/03-market-research.md">03-market-research.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/04-hierarchy-tree.md">04-hierarchy-tree.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/05-trust-feedback.md">05-trust-feedback.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/06-brand-voice.md">06-brand-voice.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/07-global-market-trends-2026.md">07-global-market-trends-2026.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/08-pay-advisor.md">08-pay-advisor.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/09-advisor-engines.md">09-advisor-engines.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/10-tax-layer.md">10-tax-layer.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/11-collection-ai.md">11-collection-ai.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/12-redesign-review.md">12-redesign-review.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/P0-specs.md">P0-specs.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/P1-specs.md">P1-specs.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/badger-agent-spec.md">badger-agent-spec.md ↗</a><a class="m" href="https://github.com/daewon-yoon/budger/blob/main/docs/specs/research-round1-bets.md">research-round1-bets.md ↗</a>
+<script src="tools/vendor/lottie_light.min.js"></script><script>
+const io = new IntersectionObserver((es) => es.forEach((e) => {
+  const v = e.target;
+  if (v.tagName === 'VIDEO') {
+    if (e.isIntersecting) { if (!v.src) v.src = v.dataset.src; v.play().catch(() => {}); } else v.pause();
+  } else if (e.isIntersecting && !v._a && window.lottie) {
+    v._a = lottie.loadAnimation({ container: v, renderer: 'svg', loop: true, autoplay: true, path: v.dataset.lottie });
+  } else if (v._a) { e.isIntersecting ? v._a.play() : v._a.pause(); }
+}), { rootMargin: '200px' });
+document.querySelectorAll('video[data-src],[data-lottie]').forEach((v) => io.observe(v));
+</script></body></html>

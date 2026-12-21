@@ -127,7 +127,6 @@ node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout
 ### 열린 PR (합치기 전에 오너 확인 — 스스로 머지하지 말 것)
 | PR | 브랜치 | 내용 | 상태 |
 |---|---|---|---|
-| #14 | `claude/project-thread-2zp6o2` | v119: 버저 배지는 정말 빠진 것만 셈(`completeness().missing`), 덱 '나중에'는 `S.snz`로 그날까지 숨김, 시트 닫기(✕·뒤로·끌어 닫기, `shPush/shPop`), 장부 당기기 전환(`bookSwap`), 업데이트 카드 | 오너 확인 대기 |
 | #13 | `claude/project-thread-chk0yt` | 카드 혜택 자동 채우기: `op=cardinfo`(Gemini + 구글 검색, `CARD_MODEL` 기본 `gemini-4-hydrogen`, CDN 30일 캐시) → 앱 `cardAuto`, 카드 DB `data/carddb/2026-12.jsonl` → `api/_carddb.json`(먼저 찾음, AI 횟수 안 셈), `scripts/carddb.js`, `scripts/cardgorilla.js`, 매달 1일 `.github/workflows/carddb.yml`(GitHub 시크릿 `GEMINI_API_KEY` 필요, 아직 없음), `op=cardlist` 후보 칩, 버저와 말로 카드 등록(`cardreg`) | **카드 DB 채우는 중**(아래) |
 | #9 | `claude/project-thread-i9c0p8` | 캡처 줄 다시 읽기 `op=rows`: 오너 GPU 서버(PaddleOCR-VL + Qwen3-VL-4B, `LOCAL_OCR_URL`·`LOCAL_VLM_URL`·`LOCAL_AI_KEY`, `deploy/gpu`)가 없으면 Gemini 3.8 Flash로 줄 20개씩 | GPU 서버 띄우기 대기. Gemini 묶음 호출 실측 전 |
 | #8 | `claude/project-thread-dmkrca` | 구글 로그인 + 새 폰 이어 쓰기(폰에서 gzip+AES-GCM 잠근 백업 → `ggb_vault`, 열쇠는 오너 구글 드라이브 appDataFolder). 로그인하면 백업 자동 켜짐(설정에서 끔) | 오너가 `docs/google-login.md`(구글 OAuth·Drive API·Supabase Google provider·SQL) 해야 켜짐 |
@@ -149,6 +148,8 @@ node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout
 - **카테고리·누구 몫(v107, v114)**: 카테고리 = 무엇, 누구 몫 = 우리·내 용돈·회사·나눠 냄. `t.back`(받을 돈: 회사 대신 결제·엔빵), 쓴 돈엔 내 몫만. 결제대행(나이스 등) `isPG`·`S.pgmap`. 카테고리 편집 `sheetCats`(지우기 없음, 숨기기·합치기). 자동 '우리' 짐작은 공유 규칙을 고른 경우만(사생활). 설계 시안 `docs/design/v2/cats/`.
 - **설정 정리(v110)**: 내 카드 + 돈 계획 + 묶음 5개.
 - **세금(v100, PR #5)**: 연말정산 미리보기 `settle()`·세율표, 근로+사업 합산, 사업 경비 증빙(`proofList`, 사진은 IndexedDB). 정해진 때(12/24, 1/15, 2/25, 5/1, 11/1) 버저가 먼저 한 번. 화면 말은 '돌려받을 돈'. **v117~v118 main: 절세팁 47개**(맞는 데이터 있을 때만 보임) + 중소기업 취업자 감면 팁(회사·처음 취업 나이는 팁 안에서만, 이 폰에만). 남은 것: 자녀 세액공제 나이 요건 확인, 맞벌이 비교.
+- **v119(PR #14, 12-21 머지)**: 알림을 버저 말풍선 하나로(`#bzAsk`), 버저 배지는 정말 빠진 것만 셈(`completeness().missing`), 덱 '나중에'는 `S.snz`로 그날까지 숨김, 시트 닫기(✕·뒤로·끌어 닫기, `shPush/shPop`), 달력↔목록 같은 틀(`bookSwap`), 업데이트 카드.
+- **살아 있는 버저(진행 중, 별도 PR)**: 클립 20여 개·표정·쓰다듬기·졸기 등 `buzzer-life.js`. 만져 보는 시안 `docs/design/v2/life/index.html`(버저 놀이터, 리그·라이프 js는 앱 파일 복사본 → 앱을 고치면 다시 복사).
 - **안드로이드 홈 위젯(v116)**: 지금 시간대 결제 추천 + 바로 분류 + 빨리 적기. 쓴 돈·내역은 위젯에 안 보임(오너 결정). 아이폰은 웹앱이라 불가.
 
 ### 오너 손이 필요한 것
@@ -211,7 +212,7 @@ VinUS 설정 › Budger 연결에서 연결 코드 → Budger 설정 › VinUS �
 ---
 
 ## 9. 문서·시안 보는 법
-- **모아 보기**: `docs/index.html` — 폴더별 시안 HTML·그림·영상 링크. 새 파일을 넣으면 `python3 docs/tools/make-index.py`로 다시 만들기.
+- **모아 보기**: `docs/index.html` — 폴더별 썸네일 카드(시안 HTML 화면·그림), 영상과 버저 Lottie는 그 자리에서 움직임. 새 파일을 넣으면: 저장소 루트에서 `python3 -m http.server 8765` → `node docs/tools/make-thumbs.js`(새 HTML 화면 찍기) → `python3 docs/tools/make-index.py`(썸네일 줄이기 + 페이지). 썸네일은 `docs/thumbs/`, Lottie 플레이어는 `docs/tools/vendor/`(MIT).
 - **배포 주소**: Vercel이 저장소 루트를 그대로 내보내므로 main에 들어간 뒤엔 https://mybudger.vercel.app/docs/ 에서 바로 열림(로그인 없음, 공개). 머지 전 브랜치는 Vercel 미리보기(오너 Vercel 로그인 필요) 또는 공개 저장소라 `https://raw.githack.com/daewon-yoon/budger/<브랜치>/docs/index.html` 같은 GitHub 파일 미리보기 서비스로도 열 수 있음.
 - **로컬**: `python3 -m http.server` 후 `http://localhost:8000/docs/` (파일을 더블클릭해서 열면 일부 시안의 iframe·글꼴이 안 뜸).
 - **claude.ai 아티팩트 원본**은 오너 계정에서만 열림. 사본은 `docs/artifacts/`와 `docs/design/v2/`(재설계 모아 보기 = `docs/design/v2/journey-index.html`, 카테고리 재설계 = `docs/design/v2/cats/index.html`).

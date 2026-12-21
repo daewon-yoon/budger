@@ -6,7 +6,8 @@
 
 | 폴더 | 내용 |
 |---|---|
-| `index.html`, `tools/make-index.py` | 모아 보기 페이지와 그걸 다시 만드는 스크립트 |
+| `index.html`, `thumbs/`, `tools/` | 모아 보기 페이지(썸네일 카드, 영상·Lottie 바로 재생)와 다시 만드는 스크립트(`make-thumbs.js` → `make-index.py`) |
+| `design/v2/life/` | 버저 놀이터: 버저 모션·표정을 직접 만져 보는 시안 |
 | `specs/` | 기획 스펙(아래 표) |
 | `design/v2/` | 디자인 v2 전부: `README.md`(원칙·깊이 문법·글 대신 그림), 토큰, 버저 포즈 SVG, Lottie, 아이콘, 폰트, 화면 시안 HTML·PNG·MP4 |
 | `design/v2/redesign/` | **12-19 확정 재설계**: `journey/journey-lite.html`(21단계 여정), `merged-v2.html`(합친 화면), `buzzer/`(버저 버튼), `HANDOFF-dev.md`, A~G 방향 |
