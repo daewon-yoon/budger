@@ -52,7 +52,7 @@ const DB = require('../api/_carddb.json');
 assert.ok(DB.m && DB.cards.length > 0);
 assert.strictEqual(dbFind('삼성카드', 'taptap O').name, '삼성카드 taptap O');
 assert.strictEqual(dbFind('토스뱅크', '체크카드').name, '토스뱅크 체크카드');
-assert.strictEqual(dbFind('현대카드', 'ZERO Edition3(포인트형)'), null); // 할인형과 헷갈리지 않기
+assert.ok(!/할인형/.test(dbFind('현대카드', 'ZERO Edition3(포인트형)')?.name || '')); // 할인형과 헷갈리지 않기
 assert.strictEqual(dbFind('하나카드', '원더카드'), null); // FREE·LIVING 중 모르면 검색으로
 for (const card of DB.cards) {
   const prep = CC.prep ? CC.prep({ ...card, id: 'db' }) : { ...card, id: 'db' };

@@ -347,4 +347,4 @@ async function cardInfo(req, res) {
   return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src });
 }
 module.exports._cleanCard = cleanCard;
-module.exports._card = { FIND_SYS, CARDINFO_SYS, cleanCard, jsonObj, dbFind, CATS };
+module.exports._card = { FIND_SYS, CARDINFO_SYS, cleanCard, jsonObj, dbFind, cardNorm, issuerNorm, CATS };
