@@ -22,7 +22,7 @@ module.exports = async function buzzer(page, shot, step, sleep, reload) {
   // 11분 지난 걸로
   await ev(() => { const S = JSON.parse(localStorage.getItem('ggb.v1')); S.payWait.at -= 11 * 60e3; for (const t of S.txs) if ((t.created || 0) > S.payWait.at - 120e3) t.created = S.payWait.at - 120e3; localStorage.setItem('ggb.v1', JSON.stringify(S)); });
   await rl();
-  await ev(() => document.querySelector('.st')?.click()); await sleep(900);
+  await ev((() => { const x = document.createElement('button'); x.dataset.act = 'todo'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); })); await sleep(900);
   let card = '';
   for (let i = 0; i < 8; i++) { card = await ev(() => document.querySelector('.dk-card')?.innerText.replace(/\s+/g, ' ') || ''); if (/현금이었나요/.test(card) || !card) break; await ev(() => document.querySelector('[data-dk="no"]')?.click()); await sleep(500); }
   await shot('b4-cash');

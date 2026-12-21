@@ -618,7 +618,7 @@ function payPeekShow() {
   let y0 = null;
   el.addEventListener('pointerdown', (e) => { y0 = e.clientY; });
   el.addEventListener('pointerup', (e) => { if (y0 != null && e.clientY - y0 > 24) { hide(); y0 = null; return; } y0 = null; const t = S.txs.find((x) => x.id === ap.txId); el.remove(); sheetPay(t ? { amt: t.amt, place: PLACE_OF_TX(t) } : null); });
-  setTimeout(hide, 6000);
+  setTimeout(hide, 6000); bzAskOff(); setTimeout(() => { try { bzAsk(); } catch (e) {} }, 6500);
 }
 function peekHTML() {
   const p = peekLine(); if (!p) return '';
@@ -1683,17 +1683,6 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(widgetT); widgetPush(); } });
 // 장부에서 바로: 내가 마지막으로 쓴 직접 채우기(캡처·붙여넣기·파일) 버튼 하나. 설정까지 안 가도 되게(사용자 12-20)
 const LASTIN = { shot: { ic: 'camera', t: '캡처로 채우기' }, paste: { ic: 'copy', t: '붙여넣어 채우기' }, import: { ic: 'share', t: '내역 파일로 채우기' } };
-function bookStatus(cc) {
-  const st = bookStatus0(cc), L = LASTIN[S.lastIn];
-  return L ? `<div class="strow">${st}<button class="st-in" data-act="${S.lastIn}" aria-label="${L.t}" title="${L.t}">${ic(L.ic, 's')}</button></div>` : st;
-}
-function bookStatus0(cc) {
-  if (cc.missing) return `<button class="st warn" id="bzTarget" data-act="todo"><i class="num">${cc.missing + extraAsks().length}</i>확인할 거<em>${esc((cc.items[0] && cc.items[0].text) || '')}</em>${ic('right', 's')}</button>`;
-  const T = today(), auto = myTx().filter((t) => t.date === T && t.src !== 'manual' && t.source !== 'manual').length;
-  const lq = extraAsks().length;
-  if (lq) return `<button class="st" data-act="todo"><i>${ic('check', 's')}</i>기록 끝<em>물어볼 게 ${lq}개 ›</em></button>`;
-  return `<div class="st"><i>${ic('check', 's')}</i>기록 끝<em>${auto ? `오늘 알림 ${auto}건 · 자동` : '오늘은 아직 없어요'}</em></div>`;
-}
 // 쓴 돈의 기간 이름: 달력 달이면 '12월 쓴 돈', 월급날 기준이면 '12/21부터 쓴 돈'. 장부 첫 화면과 당긴 전체 장부가 같은 말·같은 숫자를 쓰게(12-21)
 const calMonth = (p) => p.start.endsWith('-01') && ymShift(ymOf(p.start), 1) === ymOf(addDays(p.end, 1));
 const spentCap = (p) => calMonth(p) ? `${+p.ym.slice(5)}월 쓴 돈` : `${md(p.start)}부터 쓴 돈`;
@@ -1707,6 +1696,7 @@ function bookBig(cc) {
     const lm = inMonth(myTx(), ymShift(p.ym, -1)).reduce((a, t) => a + spendVal(t), 0);
     sub = [lm > 0 ? `지난달은 ${wonMs(lm)} 썼어요` : `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건`, fut];
   }
+  if (!cc.missing && !extraAsks().length && myTx().length) cap += ` <span class="okc">${ic('check', 's')}기록 끝</span>`;
   const tog = couple() ? `<button class="scope" data-act="lscope" aria-label="장부 바꾸기">${UI.lscope === 'us' ? '◐ ' + esc(usName()) + ' 장부' : '● 내 장부'} ▾</button>` : '';
   return `<section class="bbig" data-act="exact" role="button" aria-label="계산 근거 보기">
     ${tog}<p class="cap">${cap}</p><p class="n ${p.M && left < 0 ? 'over' : ''}" data-roll="${p.M ? 'left' : 'spent'}" data-v="${v}">${about}${bigNum(v)}</p>
@@ -1717,14 +1707,13 @@ function viewBook() {
   const p = monthPlan(), left = p.free - p.todayS;
   const why = UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈 <small>이체·환불 뺌</small></dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd><dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
   const gapRow = UI.lscope === 'us' ? '' : cumGaps().slice(0, 1).map((g) => `<button class="todo-row" data-act="cum-shot" data-cumacc="${g.id}"><span class="tile dsh">${ic('camera')}</span><span class="tn"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b><small>이용내역 캡처 한 장이면 채워요</small></span>${ic('right', 's')}</button>`).join('');
-  const pk = peekLine();
-  const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc${pk.big ? ' pk2' : ''}" ${cc.missing ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="pk-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="pk-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
+  UI._pk = peekLine(); const peek = ''; // 버저의 한마디도 아래 말풍선(bzAsk)에서
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${cc.missing || extraAsks().length ? bookStatus(cc) : ''}${bookBig(cc)}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
-  if (UI.srch) return `${mv}${bookStatus(cc)}${bookBig(cc)}${bookList(p)}`;
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${bookBig(cc)}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
+  if (UI.srch) return `${mv}${bookBig(cc)}${bookList(p)}`;
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
-  return `${mv}${bookStatus(cc)}${bookBig(cc)}${why}${owedRow()}${gapRow}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
+  return `${mv}${bookBig(cc)}${why}${owedRow()}${gapRow}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
 }
 /* F '버저가 해 둔 일': 사람이 챙기기 귀찮던 것 (곧 나갈 고정 지출·할부 남은 돈·두 번 결제 같은 것·지역화폐 잔액). 있는 것만, 4줄까지 */
 function choresHTML() {
@@ -1783,7 +1772,7 @@ function bookCal(nx) {
   return `<section class="bcal2" aria-label="${y}년 ${m}월 달력">
     <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y === +T.slice(0, 4) ? '' : y + '년 '}${m}월</b><span class="num">${tot ? '−' + wonMs(tot) : ftot ? `<i class="pr">나갈 돈 ${wonMs(ftot)}</i>` : ''}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
     <div class="g">${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
-    <div class="bcal-f"><button data-act="srch">${ic('list', 's')}<span>전체 기록 · 찾기</span></button>${tot ? `<button data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>어디에 썼나</span></button>` : ''}</div></section>`;
+    <div class="bcal-f"><button data-act="srch">${ic('list', 's')}<span>전체 기록 · 찾기</span></button>${tot ? `<button data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>어디에 썼나</span></button>` : ''}${LASTIN[S.lastIn] ? `<button class="bcf-in" data-act="${S.lastIn}" aria-label="${LASTIN[S.lastIn].t}" title="${LASTIN[S.lastIn].t}">${ic(LASTIN[S.lastIn].ic, 's')}</button>` : ''}</div></section>`;
 }
 /* 하루 = 영수증 한 장 (A). 품목이 없으면 품목 줄은 숨김. 줄을 누르면 그 기록 */
 function sheetDay(ds) {
@@ -3518,28 +3507,33 @@ function openSheet(html, onClose) {
   sheetBody.innerHTML = html;
   sheetOnClose = onClose || null;
   sheet.style.transform = '';
-  shPush();
+  try { bzAskOff(); } catch (e) {}
   requestAnimationFrame(() => { sheet.classList.add('on'); scrim.classList.add('on'); });
   sheetBody.scrollTop = 0;
   const f = sheetBody.querySelector('[autofocus]');
   // 아이폰 Safari는 키보드가 시트를 덮고 화면을 밀어 올림 → 긴 입력칸(문자 붙여넣기)은 저절로 포커스하지 않는다
   if (f && !(f.tagName === 'TEXTAREA' && /iPhone|iPad|iPod/.test(navigator.userAgent))) setTimeout(() => f.focus({ preventScroll: true }), 380);
 }
-function closeSheet(fromBack) {
-  const was = sheet.classList.contains('on');
+function closeSheet() {
   sheet.classList.remove('on'); scrim.classList.remove('on');
   sheet.style.transform = '';
-  if (was && fromBack !== true) shPop();
   if (sheetOnClose) { const f = sheetOnClose; sheetOnClose = null; f(); }
+  setTimeout(() => { try { bzAsk(); } catch (e) {} }, 380);
 }
-/* 폰의 뒤로 버튼 = 시트 닫기 (사용자 12-21 "팝업 닫기 어려움"). 전엔 앱 웹뷰에 뒤로 갈 곳이 없어 앱이 꺼졌음.
-   시트를 열 때 기록 한 칸을 넣고, 뒤로 가면 그 칸이 빠지며 닫힘. 다른 방법으로 닫으면 그 칸을 조용히 뺀다 */
-let SH_HIST = false, SH_SKIP = 0;
-function shPush() { if (SH_HIST) return; try { history.pushState(history.state, '', location.href); SH_HIST = true; } catch (e) {} }
-function shPop() { if (!SH_HIST) return; SH_HIST = false; SH_SKIP++; try { history.back(); } catch (e) { SH_SKIP--; } }
+/* 폰의 뒤로 버튼 = 한 단계 뒤로 (사용자 12-21 "팝업 닫기 어려움"). 전엔 앱 웹뷰에 뒤로 갈 곳이 없어 바로 앱이 꺼졌음.
+   기록 한 칸(문지기)을 늘 넣어 두고, 뒤로가 그 칸을 빼면: 시트 닫기 → 전체 기록이면 달력 → 다른 탭이면 장부. 아무것도 없으면 한 번 더 눌러 나감.
+   닫을 때마다 history.back()을 부르는 방식은 닫자마자 다른 시트를 여는 흐름에서 순서가 꼬여 페이지를 떠났음 → 문지기 칸은 손댈 때만 다시 넣는다 */
+let GUARD = false;
+function backGuard() { if (GUARD) return; try { history.pushState(history.state, '', location.href); GUARD = true; } catch (e) {} }
+document.addEventListener('pointerdown', backGuard, true);
 window.addEventListener('popstate', () => {
-  if (SH_SKIP) { SH_SKIP--; return; }
-  if (SH_HIST) { SH_HIST = false; if (sheet.classList.contains('on')) closeSheet(true); }
+  if (!GUARD) return; GUARD = false;
+  if (sheet.classList.contains('on')) { closeSheet(); return; }
+  if (!S.onboarded) return;
+  if (UI.tab === 'book' && UI.srch) { bookSwap(false); return; }
+  if (UI.tab === 'set' && UI.setSub) { UI.setSub = null; render(); scrollTo(0, 0); return; }
+  if (UI.tab !== 'book') { UI.tab = 'book'; render(); scrollTo(0, 0); return; }
+  if (apkVer()) toast('한 번 더 누르면 앱이 닫혀요');
 });
 scrim.addEventListener('click', () => closeSheet());
 $('#sheetX')?.addEventListener('click', () => closeSheet());
@@ -3765,7 +3759,7 @@ const SRC_IC = { paste: 'msg', share: 'share', shortcut: 'phone', recurring: 're
 const SRC_L = { paste: '붙여넣기', share: '문자 공유', shortcut: '단축어', recurring: '고정 지출', receipt: '영수증', partner: '상대', manual: '직접', vinus: 'VinUS' };
 /* ───── 확인할 거 = 짐작 카드 한 장씩 (재설계 C). 오른쪽으로 밀면 맞아요, 왼쪽은 아니에요. 두 번 결제 의심은 지우지 않고 물음 ───── */
 let DK = null;
-function sheetDeck() {
+function askItems(noGroup) {
   const raw = [...completeness().items.filter((i) => i.kind !== 'gap' || i.id), ...extraAsks()];
   // 처음 한꺼번에 넣으면 같은 가게가 여러 장: '처음 보는 가게'인 것끼리는 가게별 한 장으로 (12-20)
   const plain = (t) => t && !t.askDup && !t.askBig && !t.fx && (t.merchant || '').trim() && (t.conf || 1) >= 0.8 && !GGBCore.isDuplicate(t, [...myTx(), ...inboxTx()].filter((x) => x.id !== t.id));
@@ -3773,11 +3767,15 @@ function sheetDeck() {
   for (const it of raw) {
     if (it.kind !== 'inbox') { items.push(it); continue; }
     const t = S.txs.find((x) => x.id === it.id);
-    if (!plain(t)) { items.push(it); continue; }
+    if (noGroup || !plain(t)) { items.push(it); continue; }
     const k = cleanMerchant(t.merchant).trim() + '|' + t.t;
     if (groups[k]) groups[k].ids.push(t.id); else { groups[k] = { kind: 'inboxg', ids: [t.id] }; items.push(groups[k]); }
   }
   for (let i = 0; i < items.length; i++) if (items[i].kind === 'inboxg' && items[i].ids.length === 1) items[i] = { kind: 'inbox', id: items[i].ids[0] };
+  return items;
+}
+function sheetDeck() {
+  const items = askItems(UI.askSplit);
   DK = { items, i: 0, done: 0 };
   if (!items.length) { toast('확인할 거 없어요. 기록 끝!'); return; }
   openSheet('<div class="deck2" id="deck2"></div>');
@@ -3841,7 +3839,7 @@ function deckCard(it) {
   return null;
 }
 function deckDraw() {
-  const box = $('#deck2'); if (!box || !DK) return;
+  const box = $('#deck2'); if (!box || !DK || DK.bubble) return;
   while (DK.i < DK.items.length && !deckCard(DK.items[DK.i])) DK.i++;
   if (DK.i >= DK.items.length) { box.innerHTML = `<div class="dk-end"><p class="huge">기록 끝.</p><p>${DK.done ? `${DK.done}장 확인했어요` : '확인할 게 없어요'}</p><button class="btn primary block" data-act="deck-close">닫기</button></div>`; render(); return; }
   const c = deckCard(DK.items[DK.i]), n = DK.items.length; DK.shownAt = Date.now();
@@ -3853,12 +3851,12 @@ function deckDraw() {
   deckBind();
 }
 function deckAct(yes) {
-  if (!DK || !$('#deck2')) return; // 덱을 닫은 뒤 늦게 온 밀기·누르기
+  if (!DK || (!DK.bubble && !$('#deck2'))) return; // 덱을 닫은 뒤 늦게 온 밀기·누르기
   if (Date.now() - (DK.shownAt || 0) < 250) return; // 두 번 누름이 다음 카드까지 확인하지 않게 (사용자 테스트 12-20)
   const it = DK.items[DK.i]; if (!it) return;
   if (it.kind === 'inboxg') {
     if (yes) { for (const id of it.ids) { const t = S.txs.find((x) => x.id === id); if (t && t.status === 'inbox') confirmTx(t); } save(); render(); }
-    else { DK.items.splice(DK.i, 1, ...it.ids.map((id) => ({ kind: 'inbox', id }))); deckDraw(); return; }
+    else { if (DK.bubble) { UI.askSplit = true; DK = null; render(); return; } DK.items.splice(DK.i, 1, ...it.ids.map((id) => ({ kind: 'inbox', id }))); deckDraw(); return; }
   } else if (it.kind === 'inbox') {
     const t = S.txs.find((x) => x.id === it.id);
     if (t && t.askName && !(t.askDup || GGBCore.isDuplicate(t, [...myTx(), ...inboxTx()].filter((x) => x.id !== t.id)))) {
@@ -3895,6 +3893,45 @@ function deckAct(yes) {
   else if (it.kind === 'gap' && yes) { closeSheet(); sheetAcc(it.id); return; }
   DK.done++; DK.i++; deckDraw(); render(); // 뒤 장부의 '확인할 거 N'도 바로 줄게
 }
+/* 버저 말풍선 = 알림 한 곳 (사용자 12-22 "맨 위보다 아래로 몰아서 버저의 말풍선이자 알람으로, 버저랑 대화하듯이").
+   확인할 거를 한 장씩 버저 머리 위에서 묻고 바로 답함. ✕는 이번에 연 동안만 숨김 */
+let ASKSIG = '';
+function bzAskOff() { $('#bzAsk')?.remove(); ASKSIG = ''; document.body.style.removeProperty('--ask-h'); }
+function bzAsk() {
+  // 장부·재무·우리 어디서나 같은 말풍선(사용자 12-22 "재무나 우리 탭에도"). 그 탭에 맞는 질문을 먼저. 전체 기록(목록) 화면은 아래 묻기 칸이 있어 쉼
+  const ok = S.onboarded && ['book', 'fin', 'us'].includes(UI.tab) && !(UI.tab === 'book' && UI.srch) && !$('#sheet.on') && !UI.bzOut && !$('#payPeek') && !(S.pin && !sessionStorage.getItem('ggb.unlocked'));
+  if (!ok) return bzAskOff();
+  const TAB = { fin: ['cardprod', 'loanq', 'loan', 'gap', 'taxq', 'apk', 'diag'], us: ['pocket', 'splitq', 'backin', 'pgq', 'sentq', 'owedold', 'invite'] }[UI.tab] || [];
+  const items = askItems(UI.askSplit).map((x, i) => [TAB.includes(x.kind) ? 0 : 1, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  let it = null, c = null; for (const x of items) { c = deckCard(x); if (c) { it = x; break; } }
+  const pk = !it && UI.tab === 'book' ? UI._pk : null; // 물어볼 게 없으면 버저의 한마디(하루 한 번)
+  if (!it && !pk) return bzAskOff();
+  const n = items.length, mini = !!(it && UI.askHide);
+  const sig = JSON.stringify(it ? [it, n, c.name, c.amt, mini] : ['pk', pk.text, pk.big || '']);
+  let el = $('#bzAsk');
+  if (!el) { el = document.createElement('div'); el.id = 'bzAsk'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
+  const r = $('#bzTile')?.getBoundingClientRect(); el.style.bottom = (r ? innerHeight - r.top + 12 : 112) + 'px';
+  if (sig === ASKSIG && el.innerHTML) return; const fresh = !ASKSIG; ASKSIG = sig;
+  el.className = 'bzask' + (mini ? ' mini' : it ? '' : ' say');
+  if (mini) el.innerHTML = `<button data-act="ask-open">물어볼 게 <b class="num">${n}</b>개</button>`;
+  else if (it) el.innerHTML = `<div class="ba-top"><small>${n > 1 ? `물어볼 게 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}<button class="ba-x" data-act="ask-x" aria-label="나중에">${ic('x', 's')}</button></div>
+    <p class="ba-q">${c.amt && c.amt !== '0' ? `<em class="num">${esc(c.amt)}</em>` : ''}<b>${esc(c.name)}</b></p>${c.sub ? `<p class="ba-s">${esc(c.sub)}</p>` : ''}${c.why ? `<p class="ba-w">${esc(c.why)}</p>` : ''}
+    <div class="ba-yn"><button data-bask="no">${esc(c.no)}</button><button class="y" data-bask="yes">${esc(c.yes)}</button>${c.edit ? `<button class="ba-ed" data-ibedit="${c.edit}" aria-label="고치기">${ic('gear', 's')}</button>` : ''}</div>`;
+  else el.innerHTML = `<button class="ba-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="ba-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="ba-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : `<b>${esc(pk.text)}</b>`}</button><button class="ba-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button>`;
+  el.dataset.k = it ? JSON.stringify(it) : ''; el.dataset.at = Date.now();
+  // 말풍선에 가린 맨 아래 내용도 끝까지 올릴 수 있게 그만큼 여백
+  requestAnimationFrame(() => { if (el.isConnected) document.body.style.setProperty('--ask-h', (mini ? 0 : el.offsetHeight + 10) + 'px'); });
+  if (!RM()) el.animate(fresh ? [{ transform: 'translateY(14px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }] : [{ opacity: 0.2, transform: 'translateX(10px)' }, { opacity: 1, transform: 'none' }], { duration: fresh ? 420 : 260, easing: 'cubic-bezier(.34,1.4,.64,1)' });
+}
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-bask]'); if (!b) return; e.stopPropagation();
+  const el = $('#bzAsk'); let it = null; try { it = JSON.parse(el?.dataset.k || 'null'); } catch {} if (!it) return;
+  if (Date.now() - (+el.dataset.at || 0) < 350) return; // 두 번 누름이 다음 질문까지 답하지 않게
+  DK = { items: [it], i: 0, done: 0, shownAt: 0, bubble: true };
+  navigator.vibrate?.(8); bzPlay(b.dataset.bask === 'yes' ? 'bounce' : 'look');
+  try { deckAct(b.dataset.bask === 'yes'); } finally { DK = null; }
+  bzAsk();
+}, true);
 function deckBind() {
   const c = $('#dkCard'); if (!c) return;
   let x0 = 0, y0 = 0, dx = 0, on = false, lock = null;
@@ -5150,7 +5187,7 @@ function instVisit() {
 }
 function afterRender() {
   UI._lastTab = UI.tab;
-  ensureTile(); placeTile();
+  ensureTile(); placeTile(); bzAsk();
   if (couple() && S.hh && !S.shareAns && S.shareAskAt !== today() && !$('#sheet.on')) setTimeout(() => { if (!$('#sheet.on') && !S.shareAns && S.shareAskAt !== today()) sheetShareAsk(); }, 900);
   { const m = completeness().missing; if (UI.lastMiss > 0 && m === 0 && myTx().length) setTimeout(() => (UI.bzOut ? bzIn(true) : bzPlay('bounce', T)), 300); UI.lastMiss = m; }
   instBar();
@@ -5356,6 +5393,8 @@ document.addEventListener('click', async (e) => {
     case 'exact': UI.exact = !UI.exact; render(); break;
     case 'badger': sheetBadger(); break;
     case 'todo': sheetDeck(); break;
+    case 'ask-x': UI.askHide = true; ASKSIG = ''; bzAsk(); break; // 접으면 작은 알약 하나만 남음
+    case 'ask-open': UI.askHide = false; ASKSIG = ''; bzAsk(); break;
     case 'share-ask': sheetShareAsk(); break;
     case 'exp-open': sheetExp(); break;
     case 'askq': { const v = ($('#askq')?.value || '').trim(); if (v) badgerSay(v); else $('#askq')?.focus(); break; }
