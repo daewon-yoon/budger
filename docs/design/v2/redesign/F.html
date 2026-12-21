@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="base.css"><style>
+.top{position:absolute;left:22px;right:22px;top:58px}.top p{margin:0;color:var(--t3);font-weight:700;font-size:13px}.top b{display:block;font:800 46px/1 var(--n);letter-spacing:-.04em;margin-top:6px}.top b small{font:700 17px SUIT;color:var(--t2);margin-left:4px;letter-spacing:0}
+.top .fut{margin-top:8px;color:var(--t2);font-weight:650;font-size:13.5px}.top .fut u{text-decoration:none;border-bottom:1.5px dashed #71717a;padding-bottom:1px;color:var(--t1)}
+.cal{position:absolute;left:12px;right:12px;top:190px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .w{text-align:center;color:var(--t3);font:700 11px var(--n);height:18px}.cal .w.su{color:#a1a1aa}
+.cal .c{height:76px;border-radius:12px;background:var(--s1);padding:6px 5px;position:relative}.cal .c span{font:700 11px var(--n);color:var(--t3)}
+.cal .c em{position:absolute;left:5px;right:5px;bottom:7px;font:800 13px var(--n);font-style:normal;text-align:right;letter-spacing:-.02em}
+.cal .c.td{box-shadow:inset 0 0 0 1.5px var(--sun)}.cal .c.td span{color:var(--sun)}
+.cal .c.f{background:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.cal .c .pr{position:absolute;left:4px;right:4px;bottom:5px;border-radius:7px;border:1.5px dashed #71717a;padding:3px 4px;opacity:0;animation:pf 8s var(--eo) infinite}
+.cal .c .pr b{display:block;font:700 9.5px SUIT;color:var(--t2);white-space:nowrap;overflow:hidden}.cal .c .pr i{display:block;font:800 12px var(--n);font-style:normal;text-align:right;color:var(--t1)}
+@keyframes pf{0%,var(--a,20%){opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
+.cal .c.mm::after{content:"";position:absolute;right:6px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--t2)}
+.lg{position:absolute;left:22px;right:22px;bottom:118px;display:flex;gap:14px;color:var(--t3);font-weight:700;font-size:12px;align-items:center}.lg i{display:inline-block;width:18px;height:11px;border-radius:4px;border:1.5px dashed #71717a;margin-right:5px;vertical-align:-1px}
+.dock{position:absolute;left:0;right:0;bottom:28px;display:flex;justify-content:center}.dock .bt{width:72px;height:72px;border-radius:26px;background:var(--t1);display:grid;place-items:end center;overflow:hidden}.dock .bt svg{width:58px;margin-bottom:-4px}
+/* day */
+.dh{position:absolute;left:22px;right:22px;top:58px}.dh p{margin:0;color:var(--t3);font-weight:700;font-size:13px}.dh b{display:block;font:800 44px/1 var(--n);letter-spacing:-.04em;margin-top:6px}
+.it{position:absolute;left:16px;right:16px;border-radius:20px;background:var(--s1);padding:14px 16px;box-shadow:inset 0 0 0 1px var(--hair)}
+.it .r{display:flex;justify-content:space-between;align-items:baseline}.it .r b{font-weight:750;font-size:16px}.it .r em{font:800 17px var(--n);font-style:normal}
+.it .m{margin-top:6px;color:var(--t2);font-size:13px;font-weight:650;display:flex;gap:6px;align-items:center}.it .m svg{flex:none}
+.rc{margin-top:10px;display:grid;grid-template-columns:1fr auto;row-gap:5px;column-gap:10px;font-size:13px;font-weight:650;color:var(--t2)}.rc span{opacity:0;animation:rci 8s var(--eo) infinite}.rc span:nth-child(even){font:700 13px var(--n);color:var(--t1);text-align:right}
+@keyframes rci{0%,var(--a){opacity:0;transform:translateY(-4px)}100%{opacity:1;transform:none}}
+.memo{position:absolute;left:16px;right:16px;top:640px;height:54px;border-radius:16px;background:var(--s2);display:flex;align-items:center;padding:0 16px;font-weight:650;font-size:14.5px;color:var(--t1)}
+.memo .ty{overflow:hidden;white-space:nowrap;width:0;animation:ty 8s steps(12) infinite}@keyframes ty{0%,30%{width:0}52%,100%{width:10.5em}}
+.memo .car{width:2px;height:18px;background:var(--t1);margin-left:2px;animation:bl 1s steps(1) infinite}@keyframes bl{50%{opacity:0}}
+.tag{position:absolute;left:16px;top:708px;display:flex;gap:8px;opacity:0;animation:tg 8s var(--eo) infinite}@keyframes tg{0%,56%{opacity:0;transform:translateY(8px)}64%,100%{opacity:1;transform:none}}
+.tag span{height:34px;padding:0 12px;border-radius:11px;box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;gap:6px;font-weight:700;font-size:13px;color:var(--t2)}.tag span b{color:var(--t1)}
+/* chores */
+.ch{position:absolute;left:16px;right:16px}.ch .k{color:var(--t3);font-weight:700;font-size:13px}.ch h3{margin:6px 0 0;font:800 28px/1.2 SUIT;letter-spacing:-.03em}
+.job{position:absolute;left:16px;right:16px;border-radius:20px;background:var(--s1);padding:16px;box-shadow:inset 0 0 0 1px var(--hair);display:flex;gap:14px;opacity:0;animation:jb 8s var(--eo) infinite}
+@keyframes jb{0%,var(--a){opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+.job .ic{width:40px;height:40px;border-radius:13px;background:var(--s3);display:grid;place-items:center;flex:none}
+.job b{display:block;font-weight:750;font-size:15.5px}.job p{margin:3px 0 0;color:var(--t2);font-size:13px;font-weight:650}.job .bt2{margin-top:10px;display:inline-flex;height:32px;padding:0 12px;border-radius:10px;background:var(--t1);color:#0b0b0c;align-items:center;font-weight:750;font-size:12.5px}
+.job em{margin-left:auto;font:800 16px var(--n);font-style:normal;white-space:nowrap}
+.acc .bx{position:absolute;left:16px;right:16px;border-radius:20px;background:var(--s1);padding:16px 18px;box-shadow:inset 0 0 0 1px var(--hair);opacity:0;animation:jb 8s var(--eo) infinite}
+.acc .bx .k{color:var(--t3);font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}.acc .bx .k b{color:var(--t1);font:800 14px var(--n)}.acc .bx b.t{display:block;font-weight:750;font-size:16px;margin-top:4px}
+.acc .seg{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin-top:12px}.acc .seg i{display:block}.acc .chip{display:inline-flex;height:26px;padding:0 9px;border-radius:8px;box-shadow:inset 0 0 0 1px var(--sun);color:var(--sun);font-weight:750;font-size:12px;align-items:center;margin-top:10px}
+.acc .disc{position:absolute;left:16px;right:16px;bottom:34px;text-align:center;color:var(--t3);font-size:12px;font-weight:650}
+</style></head><body>
+<div class="hd"><b>F-1 · 달력, 버저가 채우는</b><span>익숙한 달력 그대로. 지난날은 기록, 앞날·메모·잡일은 버저가</span></div>
+<p class="pitch">가계부 하면 떠오르는 달력을 그대로 첫 화면에 둬요. 바뀌는 건 칸을 누가 채우냐예요. 지난 칸은 알림으로 자동 기록, 앞으로의 칸은 버저가 카드값·할부·구독·관리비를 미리 점선으로 적어 둬요. 영수증 품목 쪼개기, 메모, 환불 추적처럼 손이 많이 가서 아무도 안 하던 일도 버저 몫이에요.</p>
+<div class="row">
+<div class="col"><div class="ph"><div class="top"><p>12월</p><b>103.2<small>만 썼어요</small></b><div class="fut">앞으로 <u>88.6만</u> 나갈 예정 · 버저가 미리 적음</div></div><div class="cal" id="cal"></div>
+<div class="lg"><span><i></i>버저가 미리 적은 것</span><span>● 메모 있음</span></div><div class="dock"><div class="bt"><span class="bb"></span></div></div></div><p class="l">1 달력 · 앞날 칸에 카드값·할부·구독이 점선으로 미리</p></div>
+<div class="col"><div class="ph"><div class="dh"><p>12월 18일 금요일</p><b>−76,700</b></div>
+<div class="it" style="top:150px"><div class="r"><b>GS25</b><em>−48,500</em></div><div class="m"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a1a1aa" stroke-width="2"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>영수증에서 버저가 쪼갬</div>
+<div class="rc"><span style="--a:6%">생수 2L ×6</span><span style="--a:8%">5,400</span><span style="--a:10%">계란 30구</span><span style="--a:12%">9,900</span><span style="--a:14%">기저귀</span><span style="--a:16%">28,900</span><span style="--a:18%">쿠폰</span><span style="--a:20%">−1,000</span><span style="--a:22%">외 2개</span><span style="--a:24%">5,300</span></div></div>
+<div class="it" style="top:378px"><div class="r"><b>국밥집</b><em>−18,000</em></div><div class="m">○ 짝꿍과 점심 · 지난번처럼 짝꿍이 냈어요</div></div>
+<div class="it" style="top:478px"><div class="r"><b>시장 반찬가게</b><em>−16,900</em></div><div class="m">지역화폐로 1,690 아꼈어요</div></div>
+<div class="memo"><span class="ty">엄마 생신 장보기</span><span class="car"></span></div>
+<div class="tag"><span><b>#엄마 생신</b> 꼬리표</span><span>12.21 달력에 <b>생신</b> 있음 · 묶을까요?</span></div></div><p class="l">2 하루 · 영수증 품목·누구랑·메모를 버저가 먼저 적어 둠</p></div>
+<div class="col"><div class="ph"><div class="ch" style="top:58px"><div class="k">이번 주 버저가 찾아낸 것</div><h3>사람이 하기 귀찮던<br>일 4개</h3></div>
+<div class="job" style="top:190px;--a:8%"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.9" stroke-linecap="round"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg></div><div><b>환불이 아직이에요</b><p>쿠팡 반품 12.10 · 9일째 안 들어옴</p><span class="bt2">문의 문장 복사</span></div><em>31,200</em></div>
+<div class="job" style="top:330px;--a:16%"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.9"><rect x="4" y="6" width="11" height="13" rx="2"/><rect x="9" y="3" width="11" height="13" rx="2"/></svg></div><div><b>두 번 결제된 것 같아요</b><p>스타벅스 12:02 · 12:03 같은 금액</p></div><em>4,500</em></div>
+<div class="job" style="top:440px;--a:24%"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/></svg></div><div><b>무료 체험이 끝나요 · D-2</b><p>12.21부터 매달 결제 시작</p><span class="bt2">해지하는 곳 열기</span></div><em>13,900</em></div>
+<div class="job" style="top:580px;--a:32%"><div class="ic"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.9"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M3 10h18"/></svg></div><div><b>할부 3/6 · 남은 돈</b><p>매달 25일 8.3만 · 3월에 끝</p></div><em>24.9만</em></div>
+</div><p class="l">3 버저가 한 잡일 · 환불·중복·체험 종료·할부</p></div>
+</div>
+<div class="tools"><span><b>Schedule-X</b>오픈소스 달력</span><span><b>tesseract.js</b>영수증 숫자(기기 안)</span><span><b>Motion</b>layout·점선 채우기</span><span><b>NumberFlow</b>합계 롤</span><span><b>Rive</b>버저 버튼</span></div>
+<script src="rig.js"></script><script>
+const cal=document.getElementById('cal');'월화수목금토일'.split('').forEach((w,i)=>cal.insertAdjacentHTML('beforeend',`<div class="w${i>4?' su':''}">${w}</div>`));
+const past=[2.1,7.6,0.8,3.3,1.9,12.4,8.8,4.4,6.1,0,9.2,2.7,3.5,11.0,5.2,3.9,6.8,7.7,2.8];const memo=[6,14,18];
+const fut={21:['구독','1.4'],25:['카드값','68.2'],27:['할부','8.3'],30:['통신','5.5'],31:['관리비','18.4']};let a=10;
+cal.insertAdjacentHTML('beforeend','<div></div>');for(let d=1;d<=31;d++){let h='';if(d<=19){h=`<em>${past[d-1]?past[d-1]:'—'}</em>`}else if(fut[d]){h=`<div class="pr" style="--a:${a}%"><b>${fut[d][0]}</b><i>${fut[d][1]}</i></div>`;a+=7}
+cal.insertAdjacentHTML('beforeend',`<div class="c${d==19?' td':''}${d>19?' f':''}${memo.includes(d)?' mm':''}"><span>${d}</span>${h}</div>`)}
+document.querySelector('.dock .bb').outerHTML=badgerSVG('f',{vb:'-4 36 268 182'});
+setTimeout(()=>document.title='done',8200)</script></body></html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="base.css"><style>
+.sky{position:absolute;left:0;right:0;top:0;height:250px}
+.num{position:absolute;left:0;right:0;top:92px;text-align:center}.num b{font:800 76px/1 var(--n);letter-spacing:-.045em}.num b small{font:700 24px SUIT;color:var(--t2);margin-left:4px;letter-spacing:0}.num p{margin:6px 0 0;color:var(--t3);font-weight:650;font-size:13.5px}
+.ground{position:absolute;left:0;right:0;top:250px;bottom:0;background:#121214}
+.ground::before{content:"";position:absolute;left:0;right:0;top:0;height:2px;background:#3f3f46}
+.tun{position:absolute;background:#060607;border-radius:40px;box-shadow:inset 0 2px 0 rgba(255,255,255,.04)}
+.room{position:absolute;background:#060607;border-radius:999px 999px 36px 36px;box-shadow:inset 0 0 0 1.5px #26262a;display:grid;place-items:end center;padding-bottom:14px}
+.room em{position:absolute;bottom:-26px;left:0;right:0;text-align:center;font-style:normal;color:var(--t3);font-size:12px;font-weight:700}
+.hole{position:absolute;left:160px;top:236px;width:70px;height:22px;border-radius:50%;background:#000;box-shadow:inset 0 -2px 0 #3f3f46}
+.main .bb{width:150px;animation:plump 8s var(--eo) infinite;transform-origin:50% 100%}@keyframes plump{0%,46%{transform:scale(1)}52%{transform:scale(1.18,.9)}60%,100%{transform:scale(1.1,1)}}
+.coin{position:absolute;left:183px;top:-30px;width:24px;height:24px;border-radius:50%;background:var(--t1);box-shadow:inset 0 0 0 3px #a1a1aa;z-index:5;animation:drop 8s cubic-bezier(.55,0,1,.45) infinite}@keyframes drop{0%,30%{transform:translateY(0);opacity:1}46%{transform:translateY(400px);opacity:1}48%,100%{transform:translateY(400px);opacity:0}}
+.cards i{display:block;width:56px;height:36px;border-radius:6px;margin-top:-26px;box-shadow:0 -2px 0 #060607}.cards i:nth-child(1){background:#5b5b63;transform:rotate(-8deg)}.cards i:nth-child(2){background:#3f3f46;transform:rotate(4deg)}.cards i:nth-child(3){background:#71717a}
+.cush{display:flex;gap:8px;align-items:flex-end}.cush span{width:40px;height:22px;border-radius:12px 12px 6px 6px;background:var(--t1)}.cush span+span{background:none;box-shadow:inset 0 0 0 2px var(--t1)}
+.jar{width:48px;height:62px;border-radius:12px 12px 14px 14px;box-shadow:inset 0 0 0 2px var(--t2);position:relative;overflow:hidden}.jar i{position:absolute;left:0;right:0;bottom:0;height:41%;background:var(--t1)}
+.letter{position:absolute;left:236px;top:214px;width:34px;height:24px;border-radius:5px;background:var(--t1);z-index:3;animation:wig 2.4s ease-in-out infinite}.letter::after{content:"2";position:absolute;right:-9px;top:-9px;width:18px;height:18px;border-radius:50%;background:var(--sun);color:#0b0b0c;font:800 11px/18px var(--n);text-align:center}@keyframes wig{50%{transform:rotate(-6deg)}}
+.zoom{position:absolute;inset:0;background:#060607}
+.fan{position:absolute;left:50%;top:180px}.fan i{position:absolute;width:220px;height:140px;border-radius:16px;left:-110px;top:0;transform-origin:50% 160%;box-shadow:0 20px 40px rgba(0,0,0,.6),inset 0 0 0 1px rgba(255,255,255,.12)}
+.fan i:nth-child(1){background:#71717a;transform:rotate(-14deg)}.fan i:nth-child(2){background:#3f3f46;transform:rotate(-4deg)}.fan i:nth-child(3){background:#5b5b63;transform:rotate(8deg) translateY(-10px)}
+.ringbig{position:absolute;left:50%;top:430px;margin-left:-80px;width:160px;height:160px}.rt{position:absolute;left:0;right:0;top:600px;text-align:center}.rt b{font:800 40px var(--n);letter-spacing:-.03em}.rt p{margin:2px 0 0;color:var(--t3);font-weight:650}
+.back{position:absolute;left:20px;top:56px;color:var(--t2);font-weight:650;font-size:14px}
+.seesaw{position:absolute;left:50%;top:330px;width:260px;margin-left:-130px;height:6px;border-radius:3px;background:var(--t1);transform:rotate(-6deg);animation:saw 8s ease-in-out infinite}@keyframes saw{0%,40%{transform:rotate(-6deg)}60%,100%{transform:rotate(0)}}
+.seesaw span{position:absolute;top:-30px;width:28px;height:28px;border-radius:50%}.seesaw .a{left:10px;background:var(--t1)}.seesaw .b{right:10px;box-shadow:inset 0 0 0 3px var(--t1)}
+.fulc{position:absolute;left:50%;top:338px;margin-left:-16px;border:16px solid transparent;border-bottom:26px solid #52525b;border-top:0}
+.us b{font:800 40px var(--n)}
+</style></head><body>
+<div class="hd"><b>B · 버저의 굴</b><span>메뉴 대신 장소: 한 장면 안에 방이 있어요</span></div>
+<p class="pitch">땅 위에는 숫자 하나(남은 돈)만 있고, 땅 아래는 버저의 굴이에요. 결제가 일어나면 동전이 구멍으로 떨어지고, 버저가 받아먹으면서 통통해져요. 카드 서랍(재무), 둘의 방(우리), 저장 항아리(목표), 편지(확인할 거)가 방이 되고, 누르면 그 방으로 확대돼요. 탭 바가 없어요.</p>
+<div class="row">
+<div class="col"><div class="ph"><div class="num"><b>149<small>만</small></b><p>12월 남은 돈</p></div><div class="ground"></div><div class="hole"></div><div class="letter"></div><div class="coin"></div>
+<div class="tun" style="left:175px;top:256px;width:40px;height:170px"></div><div class="tun" style="left:60px;top:470px;width:270px;height:36px"></div><div class="tun" style="left:175px;top:500px;width:40px;height:120px"></div>
+<div class="room main" style="left:105px;top:330px;width:180px;height:170px"><div class="bb"></div></div>
+<div class="room" style="left:18px;top:430px;width:110px;height:100px"><div class="cards"><i></i><i></i><i></i></div><em>카드</em></div>
+<div class="room" style="left:262px;top:430px;width:110px;height:100px"><div class="cush"><span></span><span></span></div><em>우리</em></div>
+<div class="room" style="left:140px;top:600px;width:110px;height:120px"><div class="jar"><i></i></div><em>제주 41%</em></div></div><p class="l">1 굴 · 결제 = 동전이 떨어지고 버저가 받아먹기(통통해짐)</p></div>
+<div class="col"><div class="ph"><div class="zoom"><span class="back">‹ 굴</span><div class="fan"><i></i><i></i><i></i></div>
+<svg class="ringbig" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" stroke="#26262a" stroke-width="3" fill="none"/><circle cx="18" cy="18" r="15" stroke="#f4f4f5" stroke-width="3" fill="none" stroke-dasharray="94" stroke-dashoffset="6" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg>
+<div class="rt" style="top:478px"><b>56/60</b><p>굿데이 실적</p></div><div class="rt"><p style="font-size:15px;color:#a1a1aa">편의점은 이 카드</p></div></div></div><p class="l">2 카드 서랍 · 방으로 확대, 카드가 부채처럼 펼쳐짐</p></div>
+<div class="col"><div class="ph"><div class="zoom"><span class="back">‹ 굴</span><div class="rt us" style="top:150px"><b>62.5만</b><p>12월 우리 돈</p></div><div class="seesaw"><span class="a"></span><span class="b"></span></div><div class="fulc"></div>
+<div class="rt" style="top:440px"><p style="font-size:15px;color:#a1a1aa">짝꿍 → 나</p><b>133,500</b></div></div></div><p class="l">3 둘의 방 · 시소가 수평으로 맞춰짐</p></div>
+</div>
+<div class="tools"><span><b>Rive</b>버저 상태 기계(먹기·통통·잠)</span><span><b>Motion</b>방 확대 전환 layoutId</span><span><b>Cavalry</b>장면 컷 → Lottie/Rive</span><span><b>NumberFlow</b>숫자</span></div>
+<script src="rig.js"></script><script>document.querySelectorAll('.bb').forEach((e,i)=>e.innerHTML=badgerSVG('b'+i,{sticker:true,vb:'-70 -200 400 440'}));setTimeout(()=>document.title='done',8200)</script></body></html>

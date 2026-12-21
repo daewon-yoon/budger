@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Budger 화면 트리</title>
+<meta name="claude:search" content="Budger 가계부 앱의 전체 화면과 기능을 탭, 섹션, 항목 세 단계로 펼친 하이라키 트리. 노드마다 우선순위 층과 구현 상태가 점으로 표시되고, 층과 상태로 걸러 볼 수 있다. 사이트맵, 정보 구조도, IA 다이어그램과 같은 종류.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap">
+<style>
+/* VOICE: 조용하고 단호한 설계도, 잉크 한 색과 주황 하나
+   IDEA: 오소리 굴 단면도처럼 입구(홈)에서 아래로 갈라지는 방
+   PICTURE: 네 개의 탭 기둥과 두 개의 층이 가지로 갈라지는 트리 자체
+   COLOUR and TYPE: 흰 바탕, 잉크 #111, 주황 #ff6a00은 '없음'에만, IBM Plex Sans KR
+   LAYOUT: 위에 제목과 집계, 그 아래 4열 트리, 층 2개는 아래 띠, 600px 이하 한 열 */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f0f10);--ink:light-dark(#111,#f2f2f0);--ink2:light-dark(#6b6b6b,#a3a3a0);--line:light-dark(#dcdcd8,#34343a);--over:#ff6a00;--soft:light-dark(#f4f4f1,#1a1a1c)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1320px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 10px;text-wrap:balance;letter-spacing:-.02em}
+.lede{color:var(--ink2);max-width:62ch;margin:0}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:end}
+.tally{display:flex;gap:22px;flex-wrap:wrap}
+.tally div{text-align:right}.tally b{display:block;font-size:32px;line-height:1;font-variant-numeric:tabular-nums}
+.tally span{font-size:13px;color:var(--ink2)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin:28px 0 8px;align-items:center}
+.bar .lab{font-size:13px;color:var(--ink2);margin-right:4px}
+.chip{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip:focus-visible{outline:2px solid var(--over);outline-offset:2px}
+.root{display:flex;align-items:center;gap:12px;margin:24px 0 0;font-weight:700}
+.root i{width:14px;height:14px;border-radius:50%;background:var(--ink)}
+.trunk{border-top:2px solid var(--ink);margin:12px 0 0}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px}
+.layers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 20px;margin-top:36px;padding-top:20px;border-top:1px dashed var(--line)}
+.tab{padding-top:18px;position:relative}
+.tab::before{content:"";position:absolute;top:-2px;left:12px;width:2px;height:18px;background:var(--ink)}
+.layers .tab::before{display:none}
+.tab h2{font-size:24px;line-height:1.1;margin:0}
+.tab .q{font-size:14px;color:var(--ink2);margin:4px 0 12px}
+ul{list-style:none;margin:0;padding:0}
+ul ul{margin-left:12px;padding-left:14px;border-left:1px solid var(--line)}
+li{padding:3px 0}
+.node{display:flex;gap:8px;align-items:baseline;cursor:default}
+.dot{flex:none;width:9px;height:9px;border-radius:50%;transform:translateY(-1px)}
+.s-o .dot{background:var(--ink)}
+.s-p .dot{background:linear-gradient(90deg,var(--ink) 50%,transparent 50%);border:1px solid var(--ink)}
+.s-x .dot{background:transparent;border:2px solid var(--over)}
+.nm{font-weight:600}
+.lv.must{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lv{font-size:12px;color:var(--ink2);border:1px solid var(--line);border-radius:6px;padding:0 5px;white-space:nowrap}
+.d{display:block;font-size:13px;color:var(--ink2);margin-left:17px;line-height:1.4}
+li.dim>.node,li.dim>.d{opacity:.22}
+.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--ink2);margin-top:28px}
+.legend span{display:flex;gap:6px;align-items:center}
+.rules{margin-top:32px;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;font-size:14px;color:var(--ink2)}
+.rules b{color:var(--ink);display:block;font-size:15px}
+@media(max-width:980px){.cols{grid-template-columns:repeat(2,minmax(0,1fr))}.rules{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cols,.layers,.rules{grid-template-columns:minmax(0,1fr)}.head{grid-template-columns:minmax(0,1fr)}.tally div{text-align:left}.trunk{display:none}.tab::before{display:none}.tab{border-top:2px solid var(--ink);margin-top:18px}}
+@media(prefers-reduced-motion:no-preference){li>.node,li>.d{transition:opacity .2s}}
+</style></head><body>
+<main class="band">
+<div class="head">
+<div><h1>Budger 화면 트리</h1>
+<p class="lede">앱의 모든 화면과 기능을 탭 → 섹션 → 항목 세 단계로 펼쳤어요. 첫 화면은 장부이고, 오소리는 뒤에 있어요. 디자인과 개발은 이 트리를 화면 목록의 유일한 기준으로 써요. 상태는 2026년 12월 10일 코드 기준이에요.</p></div>
+<div class="tally" id="tally"></div>
+</div>
+<div class="bar" role="group" aria-label="필수와 부가로 보기"><span class="lab">구분</span>
+<button class="chip" data-f="L" data-v="all" aria-pressed="true">전체</button>
+<button class="chip" data-f="L" data-v="필수" aria-pressed="false">필수 기능</button>
+<button class="chip" data-f="L" data-v="부가" aria-pressed="false">부가 기능</button></div>
+<div class="bar" role="group" aria-label="상태로 보기"><span class="lab">상태</span>
+<button class="chip" data-f="s" data-v="all" aria-pressed="true">전체</button>
+<button class="chip" data-f="s" data-v="todo" aria-pressed="false">할 일만 (부분·없음)</button>
+<button class="chip" data-f="s" data-v="x" aria-pressed="false">없음만</button></div>
+<div class="root"><i></i>Budger 시작 화면 = 장부 · 기록은 자동 · 버저 버튼은 결제 직전의 답</div>
+<div class="trunk"></div>
+<div class="cols" id="tabs"></div>
+<div class="layers" id="layers"></div>
+<div class="legend"><span><i class="dot" style="background:var(--ink)"></i>있음</span><span class="s-p" style="display:flex;gap:6px;align-items:center"><i class="dot"></i>부분</span><span class="s-x" style="display:flex;gap:6px;align-items:center"><i class="dot"></i>없음</span><span><b class="lv must">필수</b> 없으면 가계부가 아님</span><span><b class="lv">부가</b> 필수가 다 된 뒤에</span></div>
+<div class="rules">
+<div><b>깊이는 세 단계까지</b>탭 → 섹션 → 항목. 그보다 깊으면 화면이 아니라 시트로 열어요.</div>
+<div><b>탭 3개와 층 3개</b>처음은 주소로 열어 설치하고 구글로 가입해요. 시작은 장부예요. 오소리는 부르면 오고, 할 말이 있을 때만 살짝 기웃거려요. 설정은 프로필 뒤에 있어요.</div>
+<div><b>먼저 묻지 않아요</b>돈은 민감해서, 첫 화면은 질문 대신 "기록했어요" 보고로 시작해요.</div>
+<div><b>필수부터 채워요</b>필수의 '부분·없음'을 다 채운 뒤에 부가 기능을 출시해요.</div>
+</div>
+</main>
+<script>
+{
+const D=[{"n": "장부 (시작 화면)", "q": "내가 쓴 거, 잘 기록되고 있지?", "k": "tab", "c": [{"n": "내 장부 / 우리 장부 보기", "d": "공유 중에도 내 것만 따로 보기. 공유할 것만 우리 장부로", "L": 1, "f": "필수", "s": "x"}, {"n": "기록 상태 줄", "d": "\"이번 달 42건, 다 기록했어요 ✓\" / 확인할 거 N건 → 받은편지함. 질문하지 않고 보고만", "L": 1, "s": "x", "f": "필수"}, {"n": "이번 달 요약 한 줄", "d": "쓴 돈 · 남은 돈. 탭하면 계산 근거. 큰 숫자로 묻지 않음", "L": 1, "s": "p", "c": [{"n": "계산 근거", "d": "수입 − 고정 − 쓴 돈 − 예정 지출(예상지출)", "L": 1, "s": "x", "f": "필수"}], "f": "필수"}, {"n": "오늘 기록", "d": "방금 들어온 순서대로. 첫 화면의 본문", "L": 1, "s": "p", "f": "필수"}, {"n": "＋ 직접 적기", "d": "기록은 자동이 기본. 빠진 것만 조용히 한 줄", "L": 1, "s": "p", "f": "필수"}, {"n": "받은편지함", "d": "확인할 거 모음", "L": 1, "s": "o", "c": [{"n": "문자·공유·단축어 입력", "L": 1, "s": "o", "f": "필수"}, {"n": "누락 의심", "d": "고정비 날짜 경과, 하루 0건, 잔액 차이", "L": 1, "s": "x", "f": "필수"}, {"n": "중복 의심", "d": "카드 승인 + 간편결제 충전 겹침", "L": 1, "s": "p", "f": "필수"}, {"n": "섞인 결제 나누기", "d": "마트·쿠팡 한 건을 둘로", "L": 1, "s": "x", "f": "부가"}], "f": "필수"}, {"n": "내역", "L": 1, "s": "o", "c": [{"n": "달력", "L": 1, "s": "o", "f": "필수"}, {"n": "목록", "L": 1, "s": "o", "f": "필수"}, {"n": "검색", "d": "가맹점·메모·금액 범위", "L": 1, "s": "p", "f": "필수"}, {"n": "거래 상세", "d": "금액·분류·계좌·공개 범위·메모·반응·영수증·더치페이 내 몫·반복(이번만/계속)", "L": 1, "s": "p", "f": "필수"}], "f": "필수"}, {"n": "분류와 예산", "L": 1, "s": "p", "c": [{"n": "5그룹", "d": "고정·생활·즐거움·우리·미래", "L": 1, "s": "o", "f": "필수"}, {"n": "소분류 태그", "L": 1, "s": "x", "f": "부가"}, {"n": "예산 80%·100% 알림", "L": 1, "s": "p", "f": "필수"}], "f": "필수"}, {"n": "비교", "L": 1, "s": "p", "c": [{"n": "지난달 같은 날짜", "L": 1, "s": "p", "f": "필수"}, {"n": "거래처별·계좌별", "L": 1, "s": "x", "f": "부가"}, {"n": "추이", "L": 1, "s": "o", "f": "부가"}], "f": "필수"}, {"n": "나가는 돈 일정", "L": 1, "s": "p", "c": [{"n": "반복·고정이체 자동 감지", "L": 1, "s": "p", "f": "필수"}, {"n": "구독", "L": 1, "s": "o", "f": "필수"}, {"n": "할부", "L": 1, "s": "o", "f": "필수"}, {"n": "카드 결제 예정액", "L": 1, "s": "p", "f": "필수"}], "f": "필수"}, {"n": "이번 달 변화", "d": "근거 거래와 함께. 홈 대신 오소리가 기웃거리며 알림", "L": 2, "s": "x", "f": "부가"}]}, {"n": "재무", "q": "잘 가고 있어?", "k": "tab", "c": [{"n": "순자산", "d": "곡선 하나", "L": 1, "s": "p", "f": "필수"}, {"n": "흐르는 돈", "L": 1, "s": "o", "c": [{"n": "계좌·현금", "L": 1, "s": "o", "f": "필수"}, {"n": "지역화폐 지갑", "L": 1, "s": "o", "f": "필수"}, {"n": "간편결제 머니", "L": 1, "s": "p", "f": "부가"}], "f": "필수"}, {"n": "모이는 돈", "L": 1, "s": "p", "c": [{"n": "저축·적금·목표", "L": 1, "s": "p", "f": "필수"}, {"n": "투자·연금", "L": 1, "s": "p", "f": "부가"}], "f": "필수"}, {"n": "갚는 돈 · 대출", "L": 1, "s": "o", "c": [{"n": "상환표", "L": 1, "s": "o", "f": "필수"}, {"n": "중도상환·대환 비교", "L": 1, "s": "o", "f": "부가"}, {"n": "DSR", "L": 1, "s": "p", "f": "부가"}, {"n": "금리 변동 확인", "L": 1, "s": "x", "f": "부가"}], "f": "필수"}, {"n": "지키는 돈 · 보험", "L": 1, "s": "x", "f": "부가"}, {"n": "카드", "L": 1, "s": "p", "c": [{"n": "상품명 등록(번호 없음)", "L": 1, "s": "p", "f": "필수"}, {"n": "이번 달 실적", "L": 1, "s": "p", "f": "필수"}, {"n": "쿠폰 지갑", "d": "붙여넣기·사진, 만료일. 통신사 멤버십 같은 반복 혜택", "L": 1, "f": "필수", "s": "x"}, {"n": "카드 혜택 카탈로그", "d": "상품설명서 기준 사람이 검수, asOf 표기, 매월 갱신, 인기 30장", "L": 1, "f": "필수", "s": "p"}], "f": "필수"}, {"n": "세금", "L": 1, "s": "p", "c": [{"n": "연말정산 게이지", "L": 1, "s": "o", "f": "부가"}, {"n": "주택 이자 공제", "L": 1, "s": "x", "f": "부가"}], "f": "부가"}]}, {"n": "우리", "q": "공평해? (솔로면 '나')", "k": "tab", "c": [{"n": "● 나 / ○ 너 낸 돈", "L": 1, "s": "p", "f": "필수"}, {"n": "공유 달력", "d": "기념일·생일·여행·큰 지출 예정, 둘이 같이 보는 기본 달력. 큰 지출 예정은 장부 > 나가는 돈 일정(말일까지 나갈 돈)에도 잡힘", "L": 1, "f": "필수", "s": "x"}, {"n": "정산", "d": "균형 시소, 소득 비례, ±5천 원 퉁", "L": 1, "s": "o", "f": "필수"}, {"n": "공개 범위", "L": 1, "s": "o", "c": [{"n": "공유 / 금액만 / 나만", "L": 1, "s": "o", "f": "필수"}, {"n": "'궁금해요' 요청함", "L": 2, "s": "x", "f": "부가"}], "f": "필수"}, {"n": "미리 말하기·선물 잠금", "L": 1, "s": "p", "f": "부가"}, {"n": "케어 컨디션", "d": "몸 리듬, 기기 밖으로 안 나감", "L": 1, "s": "p", "f": "부가"}, {"n": "모드·초대", "d": "솔로·연인·부부", "L": 1, "s": "o", "f": "필수"}]}, {"n": "시작하기", "q": "주소 하나로 설치 → 구글 가입 → 혼자 또는 둘이", "k": "layer", "c": [{"n": "주소로 열기", "d": "스토어 없이 아는 사람끼리 링크 공유", "L": 1, "f": "필수", "s": "o"}, {"n": "홈 화면에 설치", "d": "안드로이드: 설치 버튼. 아이폰 사파리: 공유 › 홈 화면에 추가 안내 그림", "L": 1, "f": "필수", "s": "p"}, {"n": "구글로 가입", "d": "Google SSO(Supabase Auth). 계정은 신원·동기화용, 기록 내용은 여전히 폰 + 공유분 암호화", "L": 1, "f": "필수", "s": "x"}, {"n": "혼자 / 둘이 고르기", "d": "솔로·연인·부부. 나중에 바꿀 수 있음", "L": 1, "f": "필수", "s": "p"}, {"n": "상대 초대", "d": "초대 링크 하나, 상대도 구글로 가입하면 연결", "L": 1, "f": "필수", "s": "p"}]}, {"n": "버저 버튼", "q": "기록은 자동. 누르면 \"지금 여기서 이 돈, 뭘로 낼까?\"", "k": "layer", "c": [{"n": "숫자 패드로 묻기", "d": "금액 치고 누르면 질문. 장소 모르면 칩(편의점·카페·식당·마트·온라인·주유·배달·병원)", "L": 1, "f": "필수", "s": "p"}, {"n": "결제 추천 답", "d": "쿠폰 → 지역화폐 → 카드 순, 답 하나 + 근거 + 대안 하나. 실적 가치·한도·공제 차이 반영", "L": 1, "f": "필수", "s": "p"}, {"n": "지금 장소", "d": "누를 때 위치 1회 → 가맹점 종류(좌표 저장 안 함). APK는 직전 결제 알림", "L": 1, "f": "필수", "s": "x"}, {"n": "먼저 말하기", "d": "기웃거리기 규칙 안에서", "L": 1, "f": "필수", "s": "x", "c": [{"n": "결제 후 비교", "d": "○○카드였으면 1,200원 더. 차이 500원 이상, 하루 1회", "L": 1, "f": "필수", "s": "x"}, {"n": "실적 임박·넘김·한도 소진", "L": 1, "f": "필수", "s": "x"}, {"n": "쿠폰 만료·월초 순서", "L": 1, "f": "필수", "s": "x"}]}, {"n": "소환 대화", "d": "묻기·열기·대신하기", "L": 2, "f": "부가", "s": "p"}]}, {"n": "설정", "q": "프로필 뒤. 믿음과 의견이 여기서 시작", "k": "layer", "c": [{"n": "내 데이터 지키기", "d": "쉬운 말 보안 페이지. 무엇이 어디에 저장되는지 한 장에", "L": 1, "s": "p", "c": [{"n": "어디에 저장되나", "d": "기본은 내 폰. 공유한 것만 암호화해서 서버로, 서버는 내용을 못 읽음", "L": 1, "s": "x", "f": "필수"}, {"n": "오소리가 보내는 것", "d": "AI에 묻을 땐 합계만, 가맹점·메모는 안 보냄. 보낸 내용 기록 보기", "L": 1, "s": "x", "f": "부가"}, {"n": "잠금", "d": "PIN·생체 인증", "L": 1, "s": "o", "f": "필수"}, {"n": "내보내기·가져오기", "d": "CSV, 언제든", "L": 1, "s": "p", "f": "필수"}, {"n": "내 기기 2대 연결·해제", "L": 1, "s": "x", "f": "필수"}, {"n": "전부 지우기", "d": "내 폰과 서버의 내 데이터를 한 번에, 되돌릴 수 없다고 한 번 더 확인", "L": 1, "s": "x", "f": "필수"}], "f": "필수"}, {"n": "의견", "d": "매달 모아 반영", "L": 1, "s": "x", "c": [{"n": "의견 보내기", "d": "한 줄 + 선택한 화면 이름만. 거래 데이터는 붙지 않음. 오소리에게 \"이거 불편해\"라고 해도 됨", "L": 1, "s": "x", "f": "필수"}, {"n": "다른 의견에 공감", "d": "이번 달 후보 목록에 ♥ 한 번", "L": 1, "s": "x", "f": "부가"}, {"n": "이번 달 반영된 의견", "d": "매달 1일 변경 기록. 오소리가 한 번 기웃거리며 알림", "L": 1, "s": "x", "f": "부가"}], "f": "필수"}, {"n": "월 시작일·월급일", "d": "주말·공휴일이면 앞 영업일", "L": 1, "s": "x", "f": "필수"}, {"n": "알림", "d": "결제 직후, 예산, 상환일", "L": 1, "s": "p", "f": "필수"}, {"n": "카테고리·분류 규칙", "L": 1, "s": "p", "f": "필수"}, {"n": "오소리 권한 3단계", "L": 2, "s": "x", "f": "부가"}, {"n": "다크 모드", "L": 1, "s": "o", "f": "부가"}, {"n": "Budger 약속", "d": "계속 무료, 광고·제휴·데이터 판매 없음", "L": 1, "s": "p", "f": "필수"}]}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const SN={o:"있음",p:"부분",x:"없음"};
+const li=n=>`<li class="s-${n.s}" data-l="${n.f}" data-s="${n.s}"><span class="node"><i class="dot" title="${SN[n.s]}"></i><span class="nm">${esc(n.n)}</span><span class="lv${n.f==='필수'?' must':''}">${n.f}</span></span>${n.d?`<span class="d">${esc(n.d)}</span>`:""}${n.c?`<ul>${n.c.map(li).join("")}</ul>`:""}</li>`;
+const col=t=>`<section class="tab"><h2>${esc(t.n)}</h2><p class="q">${esc(t.q)}</p><ul>${t.c.map(li).join("")}</ul></section>`;
+document.getElementById("tabs").innerHTML=D.filter(t=>t.k==="tab").map(col).join("");
+document.getElementById("layers").innerHTML=D.filter(t=>t.k==="layer").map(col).join("");
+const c={o:0,p:0,x:0};const walk=n=>{if(n.s)c[n.s]++;(n.c||[]).forEach(walk)};D.forEach(walk);
+document.getElementById("tally").innerHTML=[["o","있음"],["p","부분"],["x","없음"]].map(([k,l])=>`<div><b${k==="x"?' style="color:var(--over)"':""}>${c[k]}</b><span>${l}</span></div>`).join("");
+const st={L:"all",s:"all"};
+const apply=()=>{document.querySelectorAll("li[data-l]").forEach(e=>{const okL=st.L==="all"||e.dataset.l===st.L;const okS=st.s==="all"||(st.s==="todo"?e.dataset.s!=="o":e.dataset.s===st.s);e.classList.toggle("dim",!(okL&&okS))})};
+document.querySelectorAll(".chip").forEach(b=>b.addEventListener("click",()=>{st[b.dataset.f]=b.dataset.v;document.querySelectorAll(`.chip[data-f="${b.dataset.f}"]`).forEach(x=>x.setAttribute("aria-pressed",x===b));apply();try{localStorage.setItem("bt-f2",JSON.stringify(st))}catch(e){}}));
+try{const s=JSON.parse(localStorage.getItem("bt-f2")||"null");if(s){Object.assign(st,s);document.querySelectorAll(".chip").forEach(x=>x.setAttribute("aria-pressed",st[x.dataset.f]===x.dataset.v));apply()}}catch(e){}
+}
+</script></body></html>

@@ -1,0 +1,168 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>버저 버튼 점검과 개선안</title><link rel="stylesheet" href="../../fonts/fonts.css"><link rel="stylesheet" href="../base.css"><style>
+body{width:1760px}
+.sub{margin:36px 0 14px;display:flex;align-items:baseline;gap:12px}.sub b{font:800 22px SUIT}.sub span{color:var(--t3);font-weight:650;font-size:14px}
+table{border-collapse:collapse;width:100%;font-size:14.5px}td,th{padding:11px 14px;border-bottom:1px solid var(--hair);text-align:left;vertical-align:top}th{color:var(--t3);font-weight:700;font-size:13px}td b{color:var(--t1)}td{color:var(--t2);font-weight:600}td:first-child{color:var(--t1);font-weight:750;width:270px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px}.box{border-radius:20px;background:var(--s1);padding:20px 22px}.box h4{margin:0 0 10px;font-size:16px}.box ul{margin:0;padding-left:18px;color:var(--t2);font-weight:600;line-height:1.75}.box li b{color:var(--t1)}
+.row{gap:28px;flex-wrap:wrap}.col p.l{margin:12px 2px 0;color:var(--t3);font-size:13px;font-weight:650;width:390px}.col p.l b{color:var(--t1);margin-right:6px}
+.k{color:var(--t3);font-weight:700;font-size:13px}
+.ab{position:absolute;left:22px;right:22px}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:120px;background:var(--s1);border-radius:30px 30px 0 0;box-shadow:0 -20px 40px rgba(0,0,0,.5)}
+.sheet::before{content:"";position:absolute;left:50%;top:8px;width:40px;height:5px;border-radius:3px;background:var(--s3);transform:translateX(-50%)}
+.dim{position:absolute;inset:0;background:#0b0b0c}.dim i{position:absolute;left:22px;top:60px;font:800 22px SUIT;color:#3f3f46}
+.btn{height:54px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:grid;place-items:center;font-weight:800;font-size:16px}.btn.g{background:var(--s2);color:var(--t1)}
+.ans{font:800 40px/1.05 SUIT;letter-spacing:-.03em}.big{font:800 56px/1 var(--n);letter-spacing:-.045em}.big small{font:700 18px SUIT;color:var(--t2);margin-left:3px;letter-spacing:0}
+.cd{display:inline-block;width:52px;height:34px;border-radius:7px;background:#52525b;vertical-align:middle;margin-right:12px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}
+.cd.b{background:#3f3f46}.cd.l{background:#71717a}
+.chip{display:inline-flex;height:38px;align-items:center;padding:0 14px;border-radius:13px;background:var(--s2);font-weight:750;font-size:14.5px;margin:0 6px 8px 0}.chip.on{background:var(--t1);color:#0b0b0c}.chip em{font:700 12px var(--n);font-style:normal;color:var(--t3);margin-left:6px}
+.alt{display:flex;align-items:center;justify-content:space-between;padding:14px 0;border-top:1px solid var(--hair);font-weight:700}.alt em{font:800 16px var(--n);font-style:normal}
+.amt{height:52px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;padding:0 16px;color:var(--t3);font-weight:700;justify-content:space-between}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.pad span{height:52px;border-radius:14px;background:var(--s2);display:grid;place-items:center;font:700 22px var(--n)}
+.why{font-size:13.5px;color:var(--t2);font-weight:650;line-height:1.6}
+.bar{height:6px;border-radius:3px;background:var(--s3);margin-top:8px;position:relative}.bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:var(--t1)}
+.dock{position:absolute;left:12px;right:12px;bottom:18px;height:84px;border-radius:28px;background:var(--s1);display:grid;grid-template-columns:repeat(3,1fr) 96px;align-items:center;justify-items:center;z-index:4}
+.dock .t{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1.75px #71717a}.dock .t.on{background:var(--t1);box-shadow:none}
+.bz{width:72px;height:72px;border-radius:26px;background:var(--t1);overflow:hidden;position:relative}.bz span{position:absolute;inset:0}.bz svg{width:100%;height:100%}.bz::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:#0b0b0c}
+.bub{position:absolute;right:20px;bottom:116px;max-width:250px;background:var(--t1);color:#0b0b0c;border-radius:18px 18px 6px 18px;padding:12px 15px;font-weight:750;font-size:14.5px;z-index:5}
+.card2{border-radius:22px;background:var(--s1);padding:22px}
+.flow{display:flex;gap:10px;align-items:stretch;flex-wrap:nowrap}.flow .st{flex:1;border-radius:16px;background:var(--s1);padding:14px 14px;font-size:13.5px;font-weight:650;color:var(--t2);line-height:1.5}.flow .st b{display:block;color:var(--t1);font-size:15px;margin-bottom:4px}.flow .ar{align-self:center;color:var(--t3);font-weight:800}
+.lane{margin:10px 0 0;display:grid;grid-template-columns:150px 1fr;gap:12px;align-items:center}.lane>span{color:var(--t3);font-weight:750;font-size:13px}
+.cam{position:absolute;inset:0;background:radial-gradient(90% 60% at 50% 40%,#2a2a2e,#0b0b0c)}
+.pos{position:absolute;left:60px;right:60px;top:190px;height:200px;border-radius:14px;background:#141416;box-shadow:inset 0 0 0 2px #3f3f46;padding:18px;font:700 15px var(--n);color:#a1a1aa}.pos b{display:block;font:800 44px var(--n);color:#f4f4f5;margin-top:26px;text-align:right}
+.scan{position:absolute;left:52px;right:52px;top:182px;height:216px;border-radius:18px;box-shadow:0 0 0 2px var(--t1);}
+.scan::before,.scan::after{content:"";position:absolute;left:12px;right:12px;height:2px;background:var(--t1);opacity:.5;animation:sc 2.4s var(--eo) infinite}.scan::after{display:none}@keyframes sc{0%{top:12px}100%{top:200px}}
+.hu{position:absolute;left:12px;right:12px;top:48px;border-radius:22px;background:rgba(38,38,42,.96);padding:14px 16px;display:flex;gap:12px;align-items:center;z-index:5;box-shadow:0 12px 30px rgba(0,0,0,.5)}
+.hu .bi{width:38px;height:38px;border-radius:12px;background:var(--t1);overflow:hidden;position:relative;flex:none}.hu .bi span{position:absolute;inset:0}.hu .bi svg{width:100%;height:100%}
+.wal{position:absolute;left:40px;right:40px;top:250px;height:200px;border-radius:18px;background:#3f3f46;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.wal.n{top:250px;left:330px;right:-250px;background:#52525b}
+.shot{position:absolute;left:30px;right:30px;top:60px;height:420px;border-radius:16px;background:#ececef;color:#0b0b0c;padding:18px;transform:scale(.92);transform-origin:top}
+.shot .o{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid #d4d4d8;font-weight:700;font-size:14px}.shot .o em{font-style:normal;color:#52525b;font-weight:650;font-size:12.5px}
+.map{position:relative;height:250px;border-radius:20px;background:var(--s2);overflow:hidden}.map .g{position:absolute;left:50%;top:50%;width:180px;height:180px;border-radius:50%;transform:translate(-50%,-50%);box-shadow:inset 0 0 0 1.5px #71717a;background:rgba(255,255,255,.03)}.map .w{position:absolute;left:50%;top:50%;width:56px;height:56px;border-radius:50%;transform:translate(-30%,-70%);box-shadow:inset 0 0 0 2px var(--t1)}.map i{position:absolute;font-style:normal;font-size:12px;font-weight:700;color:var(--t2)}
+</style></head><body>
+<div class="hd"><b>버저 버튼, 다시 보기</b><span>기능 · 여정 · 디자인 점검 (12-19)</span></div>
+<p class="pitch">버저 버튼은 결제하기 직전, 계산대 앞에서 3초 안에 쓰는 버튼이에요. 그런데 지금 시트는 "숫자 먼저 → 장소 8칸 → 답"의 순서이고, 위에 묻기·적기·확인까지 붙은 허브예요. 그래서 바꾸는 건 세 가지예요. 답을 먼저 보여 주고, 버튼 하나에 일도 하나만 맡기고, 결제 뒤 기록까지 이어 줘요.</p>
+
+<div class="sub"><b>지금 앱(v52~88) 점검</b><span>기능 · 여정 · 디자인</span></div>
+<table><tr><th>보이는 것</th><th>문제</th><th>고칠 것</th></tr>
+<tr><td>숫자판이 먼저 크게 나옴</td><td>계산대 앞에서는 금액을 모를 때가 많아요. 금액을 넣어야만 답이 나오는 것처럼 보여서, 스펙의 "숫자 없이 누르면 이 장소 최고 카드"가 화면에서 묻혀요.</td><td><b>답 먼저.</b> 누르는 순간 짐작한 장소로 답을 보여 줘요. 금액은 선택이고, 넣으면 답이 더 정확해져요.</td></tr>
+<tr><td>장소 칩 8칸이 늘 보임</td><td>8개 중에 고르는 일이 답보다 무거워요.</td><td>짐작이 확실하면 칩 없이 "GS25 역삼 근처 · 바꾸기". 애매하면 후보 3개만 같은 크기로 보여요.</td></tr>
+<tr><td>위쪽 묻기 · 적기 · 확인 2</td><td>버튼 하나가 네 가지 일을 해요. 진입점이 많다는 지난 지적과 겹치고, 확인할 거는 장부 맨 위에 이미 있어요.</td><td><b>버튼 하나에 일 하나.</b> 묻기는 장부를 당겨서, 적기는 '빠졌을 때'·하루 '이날 적기'·현금 확인 카드에서, 확인은 장부 맨 위에서 해요.</td></tr>
+<tr><td>답 뒤가 "알겠어요"로 끝남</td><td>답을 듣고 나서 할 일이 없어요. 결제했는지, 현금으로 냈는지도 이어지지 않아요.</td><td>"굿데이로 낼게요" → 안드로이드는 결제 앱 열기. 알림이 오면 맞춰 두고, 10분 안에 안 오면 "현금이었나요?"를 확인할 거에 넣어요(완결성).</td></tr>
+<tr><td>●●○ 거의 · 초록·갈색 카드 · 빈 대안 "0"</td><td>점 세 개는 뜻을 짐작해야 하고, 카드 색은 흑백 원칙과 어긋나요. 이름 없는 대안 줄은 버그예요.</td><td>확신은 말로 한 줄("점심시간 식당으로 봤어요"). 카드는 회색 톤으로, 대안은 이름과 금액이 다 있을 때만 보여요.</td></tr>
+<tr><td>카드를 하나도 모를 때</td><td>빈 답이거나 지역화폐만 나와요.</td><td>"최근 알림에서 카드 2장을 봤어요, 맞아요?" 짐작 카드 → 바로 답.</td></tr>
+<tr><td>독 위치</td><td>맨 오른쪽으로 옮기기로 했어요. 오른손 엄지가 바로 닿는 자리예요.</td><td>시트도 오른쪽 아래 버튼에서 펼쳐지는 움직임으로 해요. 먼저 말하기 말풍선도 버튼 위 오른쪽에 떠요.</td></tr>
+</table>
+
+<div class="sub"><b>버저 버튼이 하는 일</b><span>하나만 남기고, 나머지는 원래 자리로</span></div>
+<div class="two">
+<div class="box"><h4>버저 버튼 = 결제 직전의 답</h4><ul>
+<li><b>누르기</b>: 지금 이 장소에서 뭘로 낼지 바로 보여 줘요(금액 없어도 돼요).</li>
+<li><b>금액 넣기</b>: 숫자판은 특색으로 남겨요. 넣으면 할인액과 실적이 숫자로 바뀌어요.</li>
+<li><b>낼게요</b>: 결제 앱 열기(안드로이드), 그리고 기록을 기다리기 시작해요.</li>
+<li><b>먼저 말하기</b>: 버튼 위 말풍선으로 결제 후 비교, 실적 넘김, 쿠폰 만료를 알려요(하루 1회 예산).</li>
+<li><b>밖에서</b>: 홈 위젯 버저와 빠른 설정 타일에서도 같은 시트가 바로 열려요.</li></ul></div>
+<div class="box"><h4>버튼에서 빼서 원래 자리로</h4><ul>
+<li><b>버저에게 묻기</b>: 장부를 당기면 나오는 검색창 한 곳에서("이번 달 카페 얼마?")</li>
+<li><b>직접 적기</b>: '빠졌을 때', 하루 영수증의 '이날 적기', 현금 확인 카드에서</li>
+<li><b>확인할 거</b>: 장부 맨 위 줄에서</li>
+<li><b>길게 누르기</b>: 따로 뜻을 두지 않아요. 숨은 기능은 아무도 못 찾아요.</li>
+<li><b>AI</b>: 이 버튼은 AI 없이 폰 안 계산으로 1초 안에 답해요. "더 찾아줘"만 AI를 써요.</li></ul></div>
+</div>
+
+<div class="sub"><b>시트 상태 7개</b><span>0부터 순서대로</span></div>
+<div class="row">
+<div class="col"><div class="ph"><div class="dim"><i>내 장부</i></div><div class="sheet" style="top:250px">
+ <div class="ab" style="top:34px"><div class="k">아직 내 카드를 몰라요</div><div class="ans" style="font-size:28px;margin-top:10px">최근 알림에서<br>이 카드들을 봤어요</div></div>
+ <div class="ab" style="top:170px"><div class="alt"><span><span class="cd" style="width:34px;height:22px"></span>굿데이</span><em>18건</em></div><div class="alt"><span><span class="cd b" style="width:34px;height:22px"></span>체크 B</span><em>6건</em></div></div>
+ <div class="ab" style="bottom:42px"><div class="btn">맞아요, 바로 답 보기</div></div>
+</div></div><p class="l"><b>0 처음 (카드를 모를 때)</b>짐작한 카드를 "맞아요" 한 번으로 등록하고 바로 1번 답으로 가요. 틀리면 사진이나 검색으로 넘어가요.</p></div>
+
+<div class="col"><div class="ph"><div class="dim"><i>내 장부</i></div><div class="sheet">
+ <div class="ab" style="top:30px;display:flex;justify-content:space-between"><span class="k">GS25 역삼 근처 · 18:40</span><span class="k" style="color:var(--t1)">바꾸기</span></div>
+ <div class="ab" style="top:74px"><div class="k">편의점이면</div><div class="ans" style="margin-top:10px"><span class="cd"></span>굿데이</div><div class="why" style="margin-top:14px">편의점 10% · 이번 달 할인 3,200원 남았어요</div></div>
+ <div class="ab" style="top:250px"><div class="alt"><span><span class="cd l" style="width:34px;height:22px"></span>지역화폐</span><em style="color:var(--t3)">이 가게 안 돼요</em></div></div>
+ <div class="ab" style="top:340px"><div class="amt"><span>금액 넣으면 얼마 아끼는지</span><span>⌨</span></div></div>
+ <div class="ab" style="bottom:42px"><div class="btn">굿데이로 낼게요</div></div>
+</div></div><p class="l"><b>1 누르는 순간</b>금액이 없어도 답부터 보여요. 장소는 위치 한 번이나 같은 시간대 가게 패턴으로 짐작하고, 근거를 한 줄로 밝혀요.</p></div>
+
+<div class="col"><div class="ph"><div class="dim"><i>내 장부</i></div><div class="sheet" style="top:70px">
+ <div class="ab" style="top:30px"><span class="k">GS25 역삼 근처</span><div class="big" style="margin-top:8px">8,500<small>원</small></div></div>
+ <div class="ab" style="top:136px"><div class="card2" style="background:var(--s2)"><div style="display:flex;justify-content:space-between;align-items:center"><span style="font-weight:800;font-size:20px"><span class="cd" style="width:40px;height:26px"></span>굿데이</span><span style="font:800 26px var(--n)">−850</span></div><div class="k" style="margin-top:12px;display:flex;justify-content:space-between"><span>실적 61 / 60만</span><span>✓ 채웠어요</span></div><div class="bar"><i style="width:100%"></i></div></div></div>
+ <div class="ab" style="top:296px"><div class="pad"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>00</span><span>0</span><span>‹</span></div></div>
+ <div class="ab" style="bottom:42px"><div class="btn">굿데이로 낼게요</div></div>
+</div></div><p class="l"><b>2 금액 넣으면</b>숫자판은 그대로 두고, 답 카드는 위에 고정해요. 숫자를 칠 때마다 할인액과 실적 막대가 바로 바뀌어요.</p></div>
+
+<div class="col"><div class="ph"><div class="dim"><i>내 장부</i></div><div class="sheet">
+ <div class="ab" style="top:34px"><div class="ans" style="font-size:30px">어디서 내요?</div><div class="k" style="margin-top:8px">위치를 안 켰고, 이 시간대 패턴이 섞여 있어요</div></div>
+ <div class="ab" style="top:150px"><span class="chip on">편의점<em>저녁에 자주</em></span><span class="chip">카페</span><span class="chip">식당</span><br><span class="chip" style="background:none;box-shadow:inset 0 0 0 1px var(--hair2)">다른 곳</span></div>
+ <div class="ab" style="top:280px"><div class="k">편의점이면</div><div class="ans" style="margin-top:10px;font-size:34px"><span class="cd"></span>굿데이</div></div>
+ <div class="ab" style="bottom:42px"><div class="btn">굿데이로 낼게요</div></div>
+</div></div><p class="l"><b>3 장소가 애매할 때</b>8칸 대신 후보 3개만 보여요. 1등이 확실하면 이 화면 없이 1번으로 바로 가요.</p></div>
+
+<div class="col"><div class="ph"><div class="dim"><i>내 장부</i></div><div class="sheet" style="top:330px">
+ <div class="ab" style="top:40px;text-align:center"><span class="cd" style="width:120px;height:76px;margin:0;border-radius:12px"></span><div class="ans" style="margin-top:20px;font-size:28px">굿데이 꺼내세요</div><div class="why" style="margin-top:8px">결제 알림이 오면 버저가 맞춰 둘게요</div></div>
+ <div class="ab" style="bottom:104px"><div class="btn">삼성 월렛 열기</div></div>
+ <div class="ab" style="bottom:52px;text-align:center"><span class="k">닫기</span></div>
+</div></div><p class="l"><b>4 낼게요 다음</b>안드로이드는 결제 앱을 바로 열어요. 아이폰은 닫기만 해요. 어느 쪽이든 이 답은 '기다리는 결제'로 남아요.</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:60px"><div class="k">내 장부</div><div class="big" style="margin-top:14px;color:#3f3f46">149<small>만</small></div></div>
+ <div class="bub">굿데이로 850원 아꼈어요</div>
+ <div class="dock"><span class="t on"></span><span class="t"></span><span class="t"></span><div class="bz"><span class="bb"></span></div></div>
+</div><p class="l"><b>5 결제 뒤 (알림이 왔을 때)</b>기다리던 결제와 알림이 맞으면 버튼 위에 말풍선 한 줄만 띄워요. 하루 1회 예산 안에서요. 추천과 다르게 냈으면 비교 한 줄을 보여요(차이 500원 이상).</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:60px"><span class="k">확인할 거 1</span></div>
+ <div class="ab" style="top:140px"><div class="k">18:40에 물어본 결제, 알림이 없어요</div><div class="big" style="margin-top:14px;font-size:64px">8,500</div><div class="ans" style="font-size:26px;margin-top:10px">GS25 역삼, 현금이었나요?</div></div>
+ <div class="ab" style="bottom:56px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="btn g">안 샀어요</div><div class="btn">현금이었어요</div></div>
+</div><p class="l"><b>6 알림이 안 오면</b>10분 뒤 확인할 거에 한 장을 넣어요. 현금이었으면 기록하고, 안 샀으면 지워요. 묻는 게 아니라 빠진 걸 막는 거예요(완결성).</p></div>
+
+</div>
+
+
+<div class="sub"><b>센서와 기기 안 AI 층</b><span>12-20 사용자: 비추기 · 결제 화면 · 와이파이+GPS · 지오펜스 · 결제 앱 순간</span></div>
+<div class="row">
+<div class="col"><div class="ph"><div class="cam"></div><div class="pos">GS25 역삼 · POS<br>담배 외 3<b>8,500</b></div><div class="scan"></div>
+ <div class="sheet" style="top:560px"><div class="ab" style="top:26px"><span class="k">비춰서 읽었어요 · GS25 · 8,500원</span><div class="ans" style="margin-top:10px;font-size:30px"><span class="cd" style="width:40px;height:26px"></span>굿데이 −850</div></div><div class="ab" style="bottom:42px"><div class="btn">굿데이로 낼게요</div></div></div>
+</div><p class="l"><b>A 비추기</b>시트 위 카메라 버튼. 계산대 화면·가격표·메뉴판에 대면 금액과 가게를 폰 안에서 읽어요(안드로이드 기기 안 글자 인식, 되는 폰은 Gemini Nano). 사진은 저장하지 않아요.</p></div>
+
+<div class="col"><div class="ph"><div class="dim"></div><div class="shot"><div style="font-weight:800;font-size:16px;margin-bottom:8px">결제 수단</div><div class="o"><span>신용·체크카드</span><em>카드사 즉시할인 굿데이 5%</em></div><div class="o"><span>간편결제 A</span><em>첫 결제 2천 원</em></div><div class="o"><span>간편결제 B</span><em>포인트 1%</em></div><div class="o"><span>계좌이체</span><em></em></div><div style="margin-top:14px;font:800 22px var(--n);text-align:right">32,000원</div></div>
+ <div class="sheet" style="top:470px"><div class="ab" style="top:26px"><span class="k">캡처에 보인 할인만 썼어요 · 32,000원</span><div class="ans" style="margin-top:10px;font-size:26px">간편결제 A에<br>굿데이 연결 −3,600</div><div class="why" style="margin-top:8px">첫 결제 2천 원 + 굿데이 5% 1,600원</div></div><div class="ab" style="bottom:42px"><div class="btn">이렇게 낼게요</div></div></div>
+</div><p class="l"><b>B 결제 화면 공유</b>온라인 결제 화면을 캡처해 버저로 공유해요. 그 화면에 이미 떠 있는 수단과 할인만 읽고, 내 카드 중에서 고르니까 광고가 아니에요. 화면 읽기는 기기 안이 먼저이고, 안 되면 보낸다고 말한 뒤 서버로 보내요.</p></div>
+
+<div class="col"><div class="ph"><div class="cam" style="background:#0b0b0c"></div><div class="wal"></div><div class="wal n"></div>
+ <div class="hu"><div class="bi"><span class="bb2"></span></div><div><div style="font-weight:800;font-size:15.5px">굿데이로 넘기세요 →</div><div class="k" style="margin-top:2px">GS25 역삼 · 지금 카드보다 850원 더</div></div></div>
+ <div class="ab k" style="top:480px;text-align:center">월렛 앱 · 기본 카드</div>
+</div><p class="l"><b>C 결제 앱이 열린 순간</b>자주 가는 가게 안에 있을 때만 10분 동안 월렛·페이 앱이 열리는지 봐요(사용 정보 접근, 직접 켬). 열리면 그 위에 한 줄 알림. 기본 카드가 이미 1등이면 아무 말도 안 해요.</p></div>
+
+<div class="col"><div class="ph"><div class="dim"><i>내 장부</i></div><div class="sheet" style="top:200px">
+ <div class="ab" style="top:30px"><span class="k">여기를 어떻게 알았나</span><div class="ans" style="margin-top:8px;font-size:28px">GS25 역삼점</div></div>
+ <div class="ab" style="top:130px"><div class="map"><div class="g"></div><div class="w"></div><i style="left:18px;top:16px">GPS · 이 건물</i><i style="right:18px;bottom:16px">와이파이 · GS25_free</i></div></div>
+ <div class="ab" style="top:400px"><div class="alt"><span>GPS</span><em style="font-size:14px;color:var(--t2)">건물까지 · 누를 때 한 번</em></div><div class="alt"><span>와이파이 이름</span><em style="font-size:14px;color:var(--t2)">매장까지 · 폰 안에서만</em></div><div class="alt"><span>지오펜스</span><em style="font-size:14px;color:var(--t2)">자주 가는 20곳 · 켠 사람만</em></div></div>
+</div></div><p class="l"><b>D 장소 알기</b>GPS는 건물, 와이파이는 그 안의 매장을 알려 줘요. 둘 다 누를 때 한 번만 보고, 좌표와 와이파이 이름은 저장하지 않아요. 지오펜스는 내 기록에서 뽑은 단골 가게에만 걸어요.</p></div>
+</div>
+
+<div class="sub"><b>권한 · 배터리 · 정책</b><span>전부 기본은 꺼짐, 켠 사람만</span></div>
+<table><tr><th>기능</th><th>쓰는 것</th><th>폰 밖으로</th><th>배터리</th><th>어디서</th><th>확인할 것</th></tr>
+<tr><td>A 비추기</td><td>카메라, 기기 안 글자 인식 / Gemini Nano(ML Kit Prompt API, 알파)</td><td>없음. 기기 안이 안 되는 폰은 보낸다고 말하고 서버로</td><td>누를 때만</td><td>안드로이드 앱, 아이폰은 웹 카메라 + tesseract</td><td>Nano 지원 폰 목록, 한국어 품질</td></tr>
+<tr><td>B 결제 화면 공유</td><td>공유 받기, 기기 안 글자 인식</td><td>A와 같음</td><td>없음</td><td>안드로이드 공유 · 아이폰 단축어</td><td>화면 속 할인 문구 읽기 정확도</td></tr>
+<tr><td>D GPS + 와이파이</td><td>위치(사용 중), 와이파이 스캔</td><td>없음. 가맹점 종류 조회만 반올림 좌표 1회(카카오 키 승인 뒤)</td><td>누를 때만</td><td>와이파이는 안드로이드만</td><td>스캔 횟수 제한(2분에 4번), 위치기반서비스 신고 전엔 좌표를 서버로 안 보냄</td></tr>
+<tr><td>지오펜스</td><td>백그라운드 위치(항상 허용), 단골 20곳</td><td>없음</td><td>낮음(OS가 묶어서 처리)</td><td>안드로이드 직접 받는 APK부터</td><td>Play 심사 어려움 → 직접 받는 APK에서만. 출시 전 위치기반서비스 신고</td></tr>
+<tr><td>C 결제 앱 순간</td><td>사용 정보 접근(직접 켬), 지오펜스 안에서 10분만</td><td>없음</td><td>10분 창에서만</td><td>안드로이드만. 접근성 권한은 안 씀</td><td>Play 위험 → APK에서만. 그 순간 1번·소리 없이·500원 이상·하루 3번까지·끄기 한 번. Play판은 위젯·빠른 설정, 아이폰은 단축어 '앱 열릴 때'</td></tr>
+</table>
+
+<div class="sub"><b>여정 · 언제 누르고, 누른 뒤 어디로</b><span>21단계의 '결제 직전'을 펼친 것</span></div>
+<div class="lane"><span>들어오는 곳</span><div class="flow"><div class="st"><b>독 맨 오른쪽 버저</b>앱 안 어디서든</div><div class="st"><b>홈 위젯 버저</b>앱을 안 열고 바로 시트</div><div class="st"><b>빠른 설정 타일</b>안드로이드, 잠금 풀고 한 번</div><div class="st"><b>말풍선</b>"실적 채웠어요, 이제 체크 B로"를 누르면</div><div class="st"><b>톡톡 · 결제 앱 열림</b>뒷면 두 번 / 단골 가게에서 월렛을 열면</div></div></div>
+<div class="lane"><span>시트 안</span><div class="flow"><div class="st"><b>0 카드 모름</b>짐작 카드 맞아요</div><div class="ar">→</div><div class="st"><b>1 답 먼저</b>장소 짐작이 확실할 때</div><div class="ar">⇄</div><div class="st"><b>3 장소 고르기</b>애매할 때 후보 3개</div><div class="ar">→</div><div class="st"><b>2 금액 넣기</b>선택. 할인액·실적 숫자로</div><div class="ar">→</div><div class="st"><b>4 낼게요</b>결제 앱 열기 · 기다리는 결제</div></div></div>
+<div class="lane"><span>나가는 곳</span><div class="flow"><div class="st"><b>알림 옴 · 추천대로</b>장부에 자동 기록 + "850원 아꼈어요"</div><div class="st"><b>알림 옴 · 다르게 냄</b>자동 기록 + 비교 한 줄(500원 이상)</div><div class="st"><b>10분 동안 알림 없음</b>확인할 거 "현금이었나요?"</div><div class="st"><b>그냥 닫음</b>아무것도 남기지 않음</div></div></div>
+
+<div class="sub"><b>지켜야 하는 것</b><span>지난 결정</span></div>
+<div class="two"><div class="box"><ul>
+<li>쿠폰은 <b>내가 가진 것만</b> 써요. 쿠폰 줄은 쓸 수 있는 쿠폰이 있을 때만 보여요. "더 사면"이나 행사를 먼저 들이미는 말은 하지 않아요.</li>
+<li>새 카드 추천은 없어요. 등록한 카드 안에서만 골라요.</li>
+<li>위치는 누를 때 한 번만 쓰고 저장하지 않아요. 키가 승인되기 전에는 시간대 패턴으로만 짐작해요.</li></ul></div>
+<div class="box"><ul>
+<li>답은 폰 안 계산(advisor.js)으로 1초 안에 나와요. AI가 꺼져 있어도 돼요.</li>
+<li>'나만' 카드는 짝꿍 추천에 쓰지 않아요. 짝꿍 추천에는 '우리 카드'만 써요.</li>
+<li>흑백이 기본이에요. 해바라기색은 쓰지 않거나, 실적을 막 채운 순간 글자 하나에만 써요.</li></ul></div></div>
+<script src="../rig.js"></script><script>
+document.querySelectorAll('.hu .bb2').forEach((e,i)=>e.innerHTML=badgerSVG('h'+i,{vb:'25 -5 210 210'}));document.querySelectorAll('.bz .bb').forEach((e,i)=>e.innerHTML=badgerSVG('z'+i,{vb:'25 -5 210 210'}));
+</script></body></html>

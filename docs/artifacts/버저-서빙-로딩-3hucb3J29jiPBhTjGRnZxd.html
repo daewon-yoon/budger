@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>버저 서빙 로딩</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hahmlet:wght@700;800&family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Noto+Sans+KR:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light;--bg:#efedea;--ink:#0b0b0c;--wine:#6e1426;--muted:#4a3f3c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:#160d0e;font:500 16px/1.55 "Noto Sans KR",sans-serif;overflow-x:clip}
+main{max-width:1100px;margin:0 auto;padding:40px max(16px,4vw) 64px}
+h1{font:800 clamp(32px,5vw,48px)/1.05 Hahmlet,serif;margin:0;letter-spacing:-1px}
+p.lede{color:var(--muted);margin:12px 0 0;max-width:60ch}
+.stage{margin-top:28px;background:#fff;border-radius:28px;display:grid;place-items:center;padding:28px 16px 32px}
+.stage svg{width:min(420px,100%);height:auto}
+.cap{font:800 22px Hahmlet,serif;margin-top:6px;text-align:center}
+.cap small{display:block;font:500 14px "Noto Sans KR",sans-serif;color:var(--muted);margin-top:4px;text-align:center}
+.frames{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:22px}
+.frames figure{margin:0;background:#fff;border-radius:22px;padding:14px 12px 16px;text-align:center}
+.frames svg{width:100%;height:auto}
+.frames figcaption{font:700 14px "Noto Sans KR",sans-serif}
+.frames figcaption b{font:800 18px "Bricolage Grotesque",sans-serif;color:var(--wine);margin-right:6px}
+.notes{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:0 32px}
+.notes div{border-top:1.5px solid #d3cec8;padding:14px 0}
+.notes b{display:block;font-size:16px}
+.notes span{color:var(--muted);font-size:15px}
+/* 리그: 3.2초 루프. transform·opacity만 */
+.bz .top,.bz .ears,.bz .leg,.bz .armR,.bz .armL,.bz .bow,.bz .tray,.bz .fill,.bz .eo,.bz .shadow{transform-box:fill-box}
+.bz .top{transform-origin:50% 100%;animation:top 3.2s cubic-bezier(.23,1,.32,1) infinite}
+.bz .ears{transform-origin:50% 100%;animation:ears 3.2s cubic-bezier(.23,1,.32,1) infinite}
+.bz .leg{transform-origin:50% 100%;animation:leg 3.2s cubic-bezier(.23,1,.32,1) infinite}
+.bz .armR{transform-origin:0% 50%;animation:arm 3.2s cubic-bezier(.23,1,.32,1) infinite}
+.bz .armL{transform-origin:100% 0%;animation:arm 3.2s cubic-bezier(.23,1,.32,1) infinite}
+.bz .bow{transform-origin:50% 50%;animation:bow 3.2s cubic-bezier(.23,1,.32,1) infinite}
+.bz .tray{transform-origin:50% 100%;animation:tray 3.2s cubic-bezier(.23,1,.32,1) infinite}
+.bz .fill{transform-origin:50% 100%;animation:fill 3.2s linear infinite}
+.bz .eo{transform-origin:50% 50%;animation:blink 3.2s infinite}
+.bz .eh{opacity:0;animation:happy 3.2s infinite}
+.bz .shadow{transform-origin:50% 50%;animation:shadow 3.2s cubic-bezier(.23,1,.32,1) infinite}
+@keyframes top{0%{transform:translateY(62px)}7%{transform:translateY(62px) scale(1.16,.8)}16%{transform:translateY(-10px) scale(.88,1.14)}22%{transform:translateY(0) scale(1.04,.97)}27%,80%{transform:translateY(0) scale(1)}86%{transform:translateY(0) scale(1.06,.94)}93%{transform:translateY(62px) scale(1.22,.78)}97%{transform:translateY(62px) scale(.95,1.05)}100%{transform:translateY(62px)}}
+@keyframes ears{0%,14%{transform:none}20%{transform:scaleY(.7)}26%{transform:scaleY(1.15)}31%,100%{transform:none}}
+@keyframes leg{0%,8%{transform:scaleY(0)}17%{transform:scaleY(1.08)}22%,84%{transform:scaleY(1)}93%,100%{transform:scaleY(0)}}
+@keyframes arm{0%,18%{transform:scale(0)}27%{transform:scale(1.1)}32%,80%{transform:scale(1)}86%,100%{transform:scale(0)}}
+@keyframes bow{0%,21%{transform:scale(0) rotate(-30deg)}27%{transform:scale(1.35) rotate(8deg)}31%{transform:scale(.92)}34%,80%{transform:scale(1)}85%,100%{transform:scale(0) rotate(30deg)}}
+@keyframes tray{0%,26%{opacity:0;transform:translateY(16px)}33%{opacity:1;transform:translateY(-4px)}37%,79%{opacity:1;transform:none}84%,100%{opacity:0;transform:translateY(10px)}}
+@keyframes fill{0%,36%{transform:scaleY(0)}72%,80%{transform:scaleY(1)}84%,100%{transform:scaleY(0)}}
+@keyframes blink{0%,44%,47%,73.9%{opacity:1;transform:none}45.5%{transform:scaleY(.1)}74%,94%{opacity:0}94.1%,100%{opacity:1}}
+@keyframes happy{0%,73.9%{opacity:0}74%,94%{opacity:1}94.1%,100%{opacity:0}}
+@keyframes shadow{0%,8%{transform:scaleX(1)}18%{transform:scaleX(.8)}24%,84%{transform:scaleX(.9)}94%,100%{transform:scaleX(1)}}
+.still *{animation-play-state:paused!important}
+@media (prefers-reduced-motion:reduce){.bz.live *{animation:none!important}.bz.live .top{transform:translateY(62px)}.bz.live .leg,.bz.live .armR,.bz.live .armL,.bz.live .bow,.bz.live .tray,.bz.live .fill{opacity:0}}
+</style>
+</head>
+<body>
+<main>
+<h1>버저가 와인을 내오는 동안</h1>
+<p class="lede">라벨 스캔처럼 3초쯤 걸릴 때만 나오는 변신 클립이에요. 웅크렸다 쭉 일어나며 팔다리가 자라고, 나비넥타이가 퐁 튀어나와 쟁반을 내밀어요. 잔에 차오르는 와인이 진행률이에요.</p>
+<div class="stage">
+<div id="live"></div>
+<div class="cap">라벨 읽는 중<small>Spend. Forget. Budger remembers.</small></div>
+</div>
+<div class="frames" id="frames"></div>
+<div class="notes">
+<div><b>언제 나오나</b><span>라벨 스캔, 영수증 해석, 와인 리스트 읽기처럼 1.5초 넘게 걸릴 때만. 빨리 끝나면 변신 없이 바로 결과.</span></div>
+<div><b>진행률 연결</b><span>지금은 3.2초 고정 루프예요. 실제 앱에선 잔의 와인 높이를 서버 응답 단계에 맞춰요.</span></div>
+<div><b>규칙과의 관계</b><span>평소 버저는 소품 없음 그대로. 나비넥타이·팔다리는 이 서빙 순간에만 나타났다 사라지는 예외예요.</span></div>
+</div>
+</main>
+<script>
+{
+const ink='#0b0b0c', paper='#efedea', wine='#6e1426';
+const svg=(cls)=>`<svg class="bz ${cls}" viewBox="-70 -70 460 370" role="img" aria-label="와인을 서빙하는 버저">
+<ellipse class="shadow" cx="130" cy="276" rx="100" ry="8" fill="#000" opacity=".08"/>
+<g class="leg"><rect x="76" y="196" width="18" height="66" rx="9" fill="${ink}"/></g>
+<g class="leg"><rect x="166" y="196" width="18" height="66" rx="9" fill="${ink}"/></g>
+<rect x="66" y="252" width="34" height="22" rx="11" fill="${ink}"/><rect x="160" y="252" width="34" height="22" rx="11" fill="${ink}"/>
+<g class="top">
+<g class="armL"><path d="M28 150 C4 166 -6 190 4 214" stroke="${ink}" stroke-width="17" fill="none" stroke-linecap="round"/></g>
+<g class="armR"><path d="M232 146 C262 140 288 128 300 104" stroke="${ink}" stroke-width="17" fill="none" stroke-linecap="round"/></g>
+<g class="ears"><circle cx="62" cy="62" r="18" fill="${ink}"/><circle cx="198" cy="62" r="18" fill="${ink}"/></g>
+<path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="${ink}"/>
+<path d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="${paper}"/>
+<ellipse cx="130" cy="150" rx="11" ry="8" fill="${ink}"/>
+<g class="eo"><circle cx="96" cy="118" r="7" fill="${paper}"/><circle cx="164" cy="118" r="7" fill="${paper}"/></g>
+<path class="eh" d="M88 121q8-10 16 0M156 121q8-10 16 0" stroke="${paper}" stroke-width="5" fill="none" stroke-linecap="round"/>
+<g class="bow"><g transform="translate(130 178) scale(1.45) translate(-130 -178)"><path d="M104 166 L130 178 L104 190 Z M156 166 L130 178 L156 190 Z" fill="${wine}"/><circle cx="130" cy="178" r="7" fill="${wine}"/></g></g>
+<g class="tray"><g transform="translate(304 100) scale(1.7) translate(-304 -100)">
+<rect x="266" y="96" width="76" height="7" rx="3.5" fill="${ink}"/>
+<path d="M290 40 H318 C318 60 312 72 304 74 C296 72 290 60 290 40Z" fill="#fff" stroke="${ink}" stroke-width="3"/>
+<clipPath id="bowl-${cls}"><path d="M291.5 41.5 H316.5 C316.5 60 311 70.5 304 72.5 C297 70.5 291.5 60 291.5 41.5Z"/></clipPath>
+<g clip-path="url(#bowl-${cls})"><rect class="fill" x="288" y="50" width="32" height="26" fill="${wine}"/></g>
+<path d="M304 74 V94 M294 95 H314" stroke="${ink}" stroke-width="3" stroke-linecap="round"/>
+</g></g>
+</g>
+</svg>`;
+document.getElementById('live').innerHTML=svg('live');
+const fr=[[0.2,'웅크림'],[0.62,'쭉 일어나 팔다리'],[1.6,'넥타이 퐁, 와인 차오름'],[2.5,'다 됐어요, 웃음']];
+document.getElementById('frames').innerHTML=fr.map(([t,l],i)=>`<figure><div style="--t:${t}">${svg('still f'+i).replace('class="bz','style="" class="bz')}</div><figcaption><b>${t.toFixed(1)}s</b>${l}</figcaption></figure>`).join('');
+document.querySelectorAll('.still').forEach((s,i)=>{const t=fr[i][0];s.querySelectorAll('*').forEach(el=>{el.style.animationDelay=(-t)+'s'})});
+}
+</script>
+</body>
+</html>

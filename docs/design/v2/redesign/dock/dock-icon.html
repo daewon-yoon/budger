@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../../fonts/fonts.css"><link rel="stylesheet" href="../base.css"><style>
+body{width:900px;padding:36px}
+.row{display:flex;gap:40px;align-items:flex-start}
+.c{text-align:center}.c p{color:var(--t2);font-weight:650;font-size:14px;margin:14px 0 0}.c p b{color:var(--t1);display:block;font-size:16px;margin-bottom:4px}
+.tile{width:152px;height:152px;border-radius:54px;background:#f4f4f5;overflow:hidden;position:relative;margin:0 auto}
+.a .bb{position:absolute;left:14px;right:14px;bottom:0}
+.b .bb{position:absolute;inset:0}.b .bb svg{width:100%;height:100%}
+.ic{width:152px;height:152px;border-radius:34px;overflow:hidden;margin:0 auto}.ic img{width:100%;display:block}
+.dock{margin-top:40px;width:390px;height:96px;border-radius:30px;background:var(--s1);display:grid;grid-template-columns:1fr 1fr 96px 1fr;align-items:center;justify-items:center}
+.dock .t{width:22px;height:22px;border-radius:6px;box-shadow:inset 0 0 0 1.75px #71717a}
+.dock .tile{width:76px;height:76px;border-radius:27px;margin:0}
+.dk{display:flex;gap:40px}
+.b::after{content:"";position:absolute;left:0;right:0;bottom:0;height:7%;background:var(--ink,#0b0b0c)}</style></head><body>
+<div class="hd"><b>버저 버튼, 앱 아이콘처럼</b></div>
+<div class="row">
+ <div class="c"><div class="ic"><img src="../../icons/icon-512.png"></div><p><b>앱 아이콘</b>얼굴만, 꽉 차게</p></div>
+ <div class="c"><div class="tile a"><span class="bb" id="a"></span></div><p><b>지금 독</b>몸 전체, 여백 안에 작게</p></div>
+ <div class="c"><div class="tile b"><span class="bb" id="b"></span></div><p><b>제안</b>아이콘 자르기 그대로</p></div>
+</div>
+<div class="dk">
+<div class="dock"><span class="t"></span><span class="t"></span><div class="tile a"><span class="bb" id="a2"></span></div><span class="t"></span></div>
+<div class="dock"><span class="t"></span><span class="t"></span><div class="tile b"><span class="bb" id="b2"></span></div><span class="t"></span></div>
+</div>
+<script src="../rig.js"></script><script>
+document.getElementById('a').innerHTML=badgerSVG('x1',{vb:'-4 36 268 182'});
+document.getElementById('a2').innerHTML=badgerSVG('x2',{vb:'-4 36 268 182'});
+document.getElementById('b').innerHTML=badgerSVG('x3',{vb:'25 -5 210 210'});
+document.getElementById('b2').innerHTML=badgerSVG('x4',{vb:'25 -5 210 210'});
+</script></body></html>

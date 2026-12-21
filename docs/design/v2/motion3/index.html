@@ -1,0 +1,155 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<style>
+/* Budger Graphite — 중립 흑연 단계. 보라·크림 기운 없음. 해바라기는 글자·얇은 선에만 */
+:root{--bg:#0b0b0c;--s1:#141416;--s2:#1c1c1f;--s3:#26262a;--hair:rgba(255,255,255,.07);--hair2:rgba(255,255,255,.12);
+--t1:#f4f4f5;--t2:#a1a1aa;--t3:#71717a;--sun:#ffc21a;--badger:#f4f4f5;--slot:#0b0b0c;
+--ease-out:cubic-bezier(.23,1,.32,1);--ease-drawer:cubic-bezier(.32,.72,0,1);
+--spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 22.4%,1.095,1.1 26.5%,1.094,1.077 31.6%,1.019 40%,.996 47.2%,.99 55.2%,1.001 71.3%,1)}
+*{box-sizing:border-box}html,body{margin:0;background:#000}
+body{font:500 16px/1.45 "Pretendard Variable",sans-serif;color:var(--t1);letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+.phone{width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg)}
+.i{width:22px;height:22px;display:block}
+.screen{position:absolute;inset:0;padding:54px 16px 120px;opacity:0;transform:translateX(14px);transition:opacity .26s var(--ease-out),transform .32s var(--ease-out);pointer-events:none}
+.screen.on{opacity:1;transform:none}
+.top{display:flex;align-items:center;gap:8px;height:44px;padding:0 6px}.top b{font-size:22px;font-weight:750;letter-spacing:-.03em}
+.mo{display:flex;align-items:center;gap:2px;height:30px;padding:0 8px 0 11px;border-radius:10px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair);color:var(--t2);font-size:14px;font-weight:650}.mo .i{width:16px;height:16px}
+.av{margin-left:auto;width:34px;height:34px;border-radius:12px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--hair);display:grid;place-items:center;font-size:13px;font-weight:750;color:var(--t2)}
+.card{background:var(--s1);border-radius:24px;box-shadow:inset 0 0 0 1px var(--hair),inset 0 1px 0 rgba(255,255,255,.04)}
+.hero{position:relative;margin-top:12px;height:262px;padding:20px 22px 0;overflow:hidden}
+.cap{margin:0;color:var(--t3);font-size:13px;font-weight:650;letter-spacing:0}
+.big{margin:4px 0 0;font-size:68px;font-weight:800;letter-spacing:-.055em;line-height:1;font-variant-numeric:tabular-nums}.big small{font-size:24px;font-weight:700;letter-spacing:-.01em;margin-left:3px;color:var(--t2)}
+.sub{margin:8px 0 0;color:var(--t3);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.inb{position:absolute;top:18px;right:18px;display:flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:11px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--hair);color:var(--t2);font-size:14px;font-weight:700}.inb .i{width:17px;height:17px}.inb b{color:var(--sun);font-weight:800}
+.track{position:absolute;left:22px;right:22px;bottom:20px;height:96px}
+.days{position:absolute;left:0;right:0;bottom:0;display:flex;gap:3px;align-items:flex-end;height:20px}
+.days i{flex:1;height:10px;border-radius:2px;background:var(--s3);transform-origin:bottom;transition:background .3s,transform .3s var(--ease-out)}
+.days i.f{background:#e4e4e7}.days i.t{background:var(--t1);height:20px}.days i.m{background:transparent;box-shadow:inset 0 0 0 1.2px var(--sun)}
+.walker{position:absolute;bottom:18px;left:0;width:84px;transform-origin:50% 100%;will-change:transform}
+.walker .body{transform-origin:130px 212px;animation:breathe 3.6s ease-in-out infinite}
+.walker.walking .body{animation:bob .32s ease-in-out infinite}
+.walker.walking .ft.l{animation:stepL .32s ease-in-out infinite}.walker.walking .ft.r{animation:stepL .32s ease-in-out infinite reverse}
+.eyes{transform-origin:130px 118px;animation:blink 4.2s infinite}
+.slot{transition:fill .2s}
+@keyframes breathe{0%,100%{transform:scale(1,1)}50%{transform:scale(1.012,.985)}}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-7px) rotate(1.5deg)}}
+@keyframes stepL{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
+.sec{margin:20px 6px 8px;color:var(--t3);font-size:12.5px;font-weight:700;letter-spacing:0}
+.list{padding:2px 14px}
+.tx{display:flex;align-items:center;gap:12px;height:64px;overflow:hidden}.tx+.tx{box-shadow:inset 0 1px 0 var(--hair)}
+.tile{width:40px;height:40px;border-radius:13px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--hair);display:grid;place-items:center;flex:none;color:var(--t1)}.tile .i{width:20px;height:20px}
+.tn{flex:1;display:grid;line-height:1.3}.tn b{font-size:15.5px;font-weight:650}.tn small{color:var(--t3);font-size:12.5px;font-weight:550}
+.ta{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.st{opacity:0;transform:translateY(10px)}.st.in{opacity:1;transform:none;transition:opacity .36s var(--ease-out),transform .42s var(--ease-out)}
+.tx.new{height:0;opacity:0}.tx.new.in{height:64px;opacity:1;transition:height .34s var(--ease-out),opacity .3s .08s}
+/* dock */
+.dock{position:absolute;left:14px;right:14px;bottom:22px;height:70px;border-radius:24px;background:rgba(28,28,31,.78);backdrop-filter:blur(24px) saturate(1.4);box-shadow:inset 0 0 0 1px var(--hair2),0 16px 40px rgba(0,0,0,.6);display:grid;grid-template-columns:1fr 1fr 84px 1fr 1fr;align-items:center;justify-items:center;z-index:5}
+.tb{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:var(--t3);position:relative;transition:color .2s,transform .12s var(--ease-out)}
+.tb .s{display:none}.tb.on{color:var(--t1)}.tb.on>svg.i{display:none}.tb.on .s{display:block}
+.tb .n{position:absolute;top:6px;right:5px;min-width:16px;height:16px;border-radius:8px;background:var(--bg);color:var(--sun);font-size:10.5px;font-weight:800;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--hair2)}
+.feed{width:64px;height:64px;border-radius:22px;background:var(--t1);display:grid;place-items:end center;overflow:hidden;margin-top:-30px;box-shadow:0 12px 26px rgba(0,0,0,.55),0 0 0 5px var(--bg);transition:transform .12s var(--ease-out)}
+.feed svg{width:54px;margin-bottom:-6px}.feed svg{--badger:#0b0b0c;--slot:#f4f4f5}
+.press{transform:scale(.94)!important}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.55);opacity:0;transition:opacity .3s;z-index:6;pointer-events:none}.scrim.on{opacity:1}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;height:600px;border-radius:32px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2),0 -10px 60px rgba(0,0,0,.6);transform:translateY(110%);transition:transform .46s var(--ease-drawer);z-index:7;padding:62px 16px 16px}
+.sheet.on{transform:none}
+.mouth{position:absolute;left:50%;top:-50px;width:104px;transform:translateX(-50%)}
+.amt{margin:0;text-align:center;font-size:50px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums;height:60px}.amt small{font-size:20px;color:var(--t2);margin-left:3px}
+.amt .d{display:inline-block;animation:pop .22s var(--ease-out)}@keyframes pop{from{transform:translateY(8px);opacity:0}}
+.cats{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:14px 0 0}.cats span{height:58px;border-radius:16px;display:grid;justify-items:center;align-content:center;gap:4px;color:var(--t3);transition:background .2s,color .2s,transform .12s}.cats span.on{background:var(--s3);color:var(--t1);box-shadow:inset 0 0 0 1px var(--hair2)}.cats small{font-size:11px;font-weight:650}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:12px}.keys span{height:52px;border-radius:15px;display:grid;place-items:center;font-size:23px;font-weight:600;color:var(--t1);transition:background .12s,transform .12s var(--ease-out)}.keys span.hit{background:var(--s3);transform:scale(.95)}
+.btn{margin-top:10px;height:56px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:grid;place-items:center;font-weight:750;font-size:16.5px;letter-spacing:-.01em;transition:transform .12s var(--ease-out),filter .12s}.btn.press{filter:brightness(.88)}
+.coin{position:absolute;width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#d4d4d8 60%,#a1a1aa);box-shadow:0 4px 12px rgba(0,0,0,.5),inset 0 0 0 2px rgba(255,255,255,.4);z-index:9;opacity:0;pointer-events:none}
+/* fin */
+.fhero{height:250px}.crv{position:absolute;left:0;right:0;bottom:0;width:100%;height:130px}.crv .ln{stroke-dasharray:420;stroke-dashoffset:420}.crv.go .ln{stroke-dashoffset:0;transition:stroke-dashoffset 1.1s var(--ease-out)}.crv .ar{opacity:0}.crv.go .ar{opacity:1;transition:opacity .8s .4s}
+.bento{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}.bx{position:relative;height:138px;padding:14px;display:flex;flex-direction:column}.bx b{margin-top:10px;font-size:12.5px;color:var(--t3);font-weight:650}.bn{margin:auto 0 0;font-size:27px;font-weight:800;letter-spacing:-.045em;font-variant-numeric:tabular-nums}.bn small{font-size:12.5px;color:var(--t3);letter-spacing:0;margin-left:2px;font-weight:650}
+.rg{position:absolute;right:14px;top:14px;width:44px}.rg .p{transition:stroke-dashoffset 1s var(--ease-out)}
+.bar{height:5px;border-radius:3px;background:var(--s3);margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--t1);border-radius:3px;transition:width .9s var(--ease-out)}
+/* us */
+.prom{margin:14px 6px 0;font-size:30px;font-weight:800;letter-spacing:-.045em;line-height:1.15}
+.ushero{height:268px;margin-top:14px;padding:16px 18px}.ss{display:block;width:100%;margin-top:6px}.plank{transform-origin:160px 92px;transform:rotate(0);transition:transform 1.2s var(--spring)}
+.srow{display:flex;align-items:flex-end;justify-content:space-between}.go2{width:54px;height:54px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:grid;place-items:center}
+.evs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.ev{padding:14px;display:grid;gap:1px}.ev b{margin-top:10px;font-size:21px;font-weight:800;letter-spacing:-.03em}.ev small{color:var(--t3);font-weight:650;font-size:12.5px}
+.finger{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;background:rgba(255,255,255,.28);box-shadow:0 0 0 1px rgba(255,255,255,.4);z-index:20;opacity:0;transform:scale(.6);transition:opacity .15s,transform .15s;pointer-events:none}.finger.on{opacity:1;transform:scale(1)}
+</style></head><body><div class="phone" id="ph">
+<section class="screen s-led on">
+ <div class="top"><b>장부</b><span class="mo">12월<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5l5 5 5-5"/></svg></span><span class="av">나</span></div>
+ <div class="card hero st"><p class="cap">남은 돈</p><p class="big"><span id="left">0</span><small>만</small></p><p class="sub">쓴 돈 <span id="spent">59.0</span>만</p>
+  <span class="inb"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5 6 6.5a2 2 0 0 1 1.9-1.3h8.2A2 2 0 0 1 18 6.5l2.5 7v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5h4.5l1.2 2h5.6l1.2-2h4.5"/></svg><b>2</b></span>
+  <div class="track"><div class="days" id="days"></div><div class="walker" id="walker"><svg class="walker" viewBox="-10 20 280 200"><g class="body"><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="var(--badger)"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="var(--badger)"/></g><circle cx="62" cy="62" r="18" fill="var(--badger)"/><circle cx="198" cy="62" r="18" fill="var(--badger)"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="var(--badger)"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="var(--slot)"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="var(--badger)"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="var(--slot)"/><circle cx="164" cy="118" r="7" fill="var(--slot)"/></g></g></svg></div></div></div>
+ <p class="sec st">오늘</p>
+ <div class="card list st" id="list"><div class="tx"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M3.5 9.5h17M8 5.5l2 4M13 5.5l2 4"/></svg></span><div class="tn"><b>CGV</b><small>문화 · 우리</small></div><span class="ta">−30,700</span></div><div class="tx"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z"/><path d="M18 16.5v3M16.5 18h3"/></svg></span><div class="tn"><b>올리브영</b><small>뷰티 · 카드</small></div><span class="ta">−29,100</span></div></div>
+ <p class="sec st">어제</p>
+ <div class="card list st"><div class="tx"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h2.2l2 10.5h10.1l1.9-7.5H6.6"/><circle cx="9.3" cy="19" r="1.2"/><circle cx="16.3" cy="19" r="1.2"/></svg></span><div class="tn"><b>동네 마트</b><small>장보기</small></div><span class="ta">−84,300</span></div></div>
+</section>
+<section class="screen s-fin">
+ <div class="top"><b>재무</b><span class="mo">12월<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5l5 5 5-5"/></svg></span><span class="av">나</span></div>
+ <div class="card hero fhero"><p class="cap">순자산</p><p class="big"><span id="nw">0</span><small>만</small></p><p class="sub">올해 +70만</p>
+ <svg class="crv" id="crv" viewBox="0 0 300 130" preserveAspectRatio="none"><defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f4f5" stop-opacity=".14"/><stop offset="1" stop-color="#f4f4f5" stop-opacity="0"/></linearGradient></defs><path class="ar" d="M0.0 98.9 L27.3 90.0 L54.5 81.1 L81.8 86.7 L109.1 74.4 L136.4 64.4 L163.6 56.7 L190.9 50.0 L218.2 43.3 L245.5 33.3 L272.7 27.8 L300.0 21.1 L300 130 L0 130Z" fill="url(#ga)"/><path class="ln" d="M0.0 98.9 L27.3 90.0 L54.5 81.1 L81.8 86.7 L109.1 74.4 L136.4 64.4 L163.6 56.7 L190.9 50.0 L218.2 43.3 L245.5 33.3 L272.7 27.8 L300.0 21.1" fill="none" stroke="#f4f4f5" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></div>
+ <div class="bento">
+  <div class="card bx"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4.2"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg></span><b>제주 여행</b><svg class="rg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" stroke="#26262a" stroke-width="5" fill="none"/><circle class="p" cx="24" cy="24" r="19" stroke="#f4f4f5" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="119.4" style="stroke-dashoffset:119.4" data-to="70.4" transform="rotate(-90 24 24)"/></svg><p class="bn">62<small>/150만</small></p></div>
+  <div class="card bx"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/></svg></span><b>결혼기념일</b><svg class="rg" viewBox="0 0 48 48"><circle cx="24" cy="24" r="19" stroke="#26262a" stroke-width="5" fill="none"/><circle class="p" cx="24" cy="24" r="19" stroke="#f4f4f5" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="119.4" style="stroke-dashoffset:119.4" data-to="71.6" transform="rotate(-90 24 24)"/></svg><p class="bn">12<small>/30만</small></p></div>
+  <div class="card bx"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5 12 5l8 4.5M5.5 10.5v6.5M10 10.5v6.5M14 10.5v6.5M18.5 10.5v6.5M4 19.5h16"/></svg></span><b>월급통장</b><p class="bn">270<small>만</small></p><div class="bar"><i id="bar1"></i></div></div>
+  <div class="card bx"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5.5" width="17" height="13" rx="3"/><path d="M3.5 10h17M7 15h3"/></svg></span><b>신용카드</b><p class="bn">80<small>만</small></p><p class="sub" style="margin-top:4px">15일 결제</p></div></div>
+</section>
+<section class="screen s-us">
+ <div class="top"><b>우리</b><span class="mo">12월<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M7 9.5l5 5 5-5"/></svg></span><span class="av">나</span></div>
+ <p class="prom">우리 같이<br>잘 살아보자</p>
+ <div class="card ushero"><svg class="ss" viewBox="0 0 320 150"><g class="plank" id="plank"><rect x="22" y="86" width="276" height="8" rx="4" fill="#f4f4f5"/><circle cx="64" cy="60" r="24" fill="#f4f4f5"/><text x="64" y="66" text-anchor="middle" font-family="Pretendard Variable" font-weight="800" font-size="15" fill="#0b0b0c">나</text><circle cx="256" cy="64" r="19" fill="none" stroke="#f4f4f5" stroke-width="3.5"/><text x="256" y="69" text-anchor="middle" font-family="Pretendard Variable" font-weight="800" font-size="14" fill="#f4f4f5">짝</text></g><path d="M160 94l18 32h-36z" fill="#3f3f46"/></svg>
+ <div class="srow"><div><p class="cap">맞추려면</p><p class="big" style="font-size:46px"><span id="eq">0</span><small>만</small></p></div><span class="go2"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13.5 6.5 19 12l-5.5 5.5"/></svg></span></div></div>
+ <div class="evs"><div class="card ev"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.6A3.9 3.9 0 0 1 12 7.6a3.9 3.9 0 0 1 7 2.3c0 5.3-7 9.6-7 9.6z"/></svg></span><b>D-12</b><small>기념일</small></div><div class="card ev"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M10.5 13.5 4 11l1.6-1.6 7 .6 3.9-3.9a1.9 1.9 0 0 1 2.7 2.7L15.3 12.7l.6 7-1.6 1.6-2.5-6.5"/></svg></span><b>D-24</b><small>제주</small></div><div class="card ev"><span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 12 4l7.5 6.5V18a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/><path d="M9.5 20v-5h5v5"/></svg></span><b>D-31</b><small>관리비</small></div></div>
+</section>
+<nav class="dock"><span class="tb on" id="t-led"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3.5"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg><span class="s"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="3.5" width="15" height="17" rx="3.5" fill="currentColor"/><path d="M8.5 8.5h7M8.5 12h7M8.5 15.5h4" stroke="var(--bg)"/></svg></span></span><span class="tb" id="t-fin"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5h16"/><rect x="5" y="11" width="3.6" height="5.5" rx="1.3"/><rect x="10.2" y="7" width="3.6" height="9.5" rx="1.3"/><rect x="15.4" y="4" width="3.6" height="12.5" rx="1.3"/></svg><span class="s"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5h16"/><rect x="5" y="11" width="3.6" height="5.5" rx="1.3" fill="currentColor"/><rect x="10.2" y="7" width="3.6" height="9.5" rx="1.3" fill="currentColor"/><rect x="15.4" y="4" width="3.6" height="12.5" rx="1.3" fill="currentColor"/></svg></span></span><span class="feed" id="feed"><svg class="dockb" viewBox="-10 20 280 200"><g class="body"><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="var(--badger)"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="var(--badger)"/></g><circle cx="62" cy="62" r="18" fill="var(--badger)"/><circle cx="198" cy="62" r="18" fill="var(--badger)"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="var(--badger)"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="var(--slot)"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="var(--badger)"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="var(--slot)"/><circle cx="164" cy="118" r="7" fill="var(--slot)"/></g></g></svg></span><span class="tb" id="t-us"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg><span class="s"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="12" r="5.5" fill="currentColor"/><circle cx="15" cy="12" r="5.5"/></svg></span></span><span class="tb" id="t-inb"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 13.5 6 6.5a2 2 0 0 1 1.9-1.3h8.2A2 2 0 0 1 18 6.5l2.5 7v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 13.5h4.5l1.2 2h5.6l1.2-2h4.5"/></svg><span class="n">2</span></span></nav>
+<div class="scrim" id="scrim"></div>
+<section class="sheet" id="sheet"><div class="mouth" id="mouth"><svg class="mouthb" viewBox="-10 20 280 200"><g class="body"><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="var(--badger)"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="var(--badger)"/></g><circle cx="62" cy="62" r="18" fill="var(--badger)"/><circle cx="198" cy="62" r="18" fill="var(--badger)"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="var(--badger)"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="var(--slot)"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="var(--badger)"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="var(--slot)"/><circle cx="164" cy="118" r="7" fill="var(--slot)"/></g></g></svg></div><p class="amt" id="amt"><span id="amtn">0</span><small>원</small></p>
+ <div class="cats" id="cats"><span class="c-bowl"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.6 1.4-1.6 1.4-3.2M13.6 8c0-1.6 1.4-1.6 1.4-3.2"/></svg><small>식사</small></span><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 9h10v4.5a5 5 0 0 1-10 0z"/><path d="M15.5 10.5h1.2a2.3 2.3 0 0 1 0 4.6h-1.4"/></svg><small>카페</small></span><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 4.5h2.2l2 10.5h10.1l1.9-7.5H6.6"/><circle cx="9.3" cy="19" r="1.2"/><circle cx="16.3" cy="19" r="1.2"/></svg><small>장보기</small></span><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3.5" width="14" height="14" rx="3.5"/><path d="M5 11h14M8.5 20.5v-3M15.5 20.5v-3"/><circle cx="8.6" cy="14.3" r=".9" fill="currentColor"/><circle cx="15.4" cy="14.3" r=".9" fill="currentColor"/></svg><small>교통</small></span><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5c.6 4.4 2.1 5.9 6.5 6.5-4.4.6-5.9 2.1-6.5 6.5-.6-4.4-2.1-5.9-6.5-6.5 4.4-.6 5.9-2.1 6.5-6.5z"/><path d="M18 16.5v3M16.5 18h3"/></svg><small>뷰티</small></span><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5 12 4l7.5 6.5V18a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2z"/><path d="M9.5 20v-5h5v5"/></svg><small>집</small></span></div>
+ <div class="keys" id="keys"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>00</span><span>0</span><span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9.3 5.5h9.2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H9.3a2 2 0 0 1-1.5-.7L3.5 12l4.3-5.8a2 2 0 0 1 1.5-.7z"/><path d="M12 9.5l5 5M17 9.5l-5 5"/></svg></span></div>
+ <div class="btn" id="give">오소리에게 주기</div></section>
+<div class="coin" id="coin"></div><div class="finger" id="fg"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s),sl=ms=>new Promise(r=>setTimeout(r,ms));
+const days=$('#days');for(let d=1;d<=31;d++){const i=document.createElement('i');i.className=d<10?'f':d==10?'t':'';if(d==6)i.className='m';days.appendChild(i)}
+const eo=t=>1-Math.pow(1-t,4);
+function roll(el,a,b,ms,dec=0){return new Promise(r=>{const t0=performance.now();(function f(n){const t=Math.min(1,(n-t0)/ms),v=a+(b-a)*eo(t);el.textContent=v.toFixed(dec).replace(/\B(?=(\d{3})+(?!\d))/g,',');t<1?requestAnimationFrame(f):r()})(t0)})}
+const W=$('#walker');let wx=0,wsx=1;function wset(){W.style.transform=`translateX(${wx}px) scaleX(${wsx})`}
+function dayX(d){const w=days.getBoundingClientRect().width;return (d-0.5)/31*w-42}
+async function walk(to,ms){W.classList.add('walking');const a=wx,b=dayX(to),t0=performance.now();await new Promise(r=>{(function f(n){const t=Math.min(1,(n-t0)/ms);wx=a+(b-a)*(t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2);wset();t<1?requestAnimationFrame(f):r()})(t0)});W.classList.remove('walking')}
+const fg=$('#fg');async function tap(el,hold=130){const r=el.getBoundingClientRect(),p=$('#ph').getBoundingClientRect();fg.style.left=(r.left+r.width/2-p.left)+'px';fg.style.top=(r.top+r.height/2-p.top)+'px';fg.classList.add('on');el.classList.add('press');await sl(hold);el.classList.remove('press');fg.classList.remove('on')}
+async function show(name){document.querySelectorAll('.screen').forEach(s=>s.classList.toggle('on',s.classList.contains('s-'+name)));document.querySelectorAll('.tb').forEach(t=>t.classList.toggle('on',t.id=='t-'+name))}
+async function run(){
+ await sl(300);
+ document.querySelectorAll('.s-led .st').forEach((e,i)=>setTimeout(()=>e.classList.add('in'),i*60));
+ wx=dayX(1);wsx=.9;wset();
+ roll($('#left'),0,193,900);await sl(250);await walk(10,1500);
+ await sl(900);
+ await tap($('#feed'));$('#scrim').classList.add('on');$('#sheet').classList.add('on');await sl(560);
+ let s='';const ks=[...document.querySelectorAll('#keys span')];const map={'1':0,'2':1,'0':10};
+ for(const k of ['1','2','0','0','0']){const el=ks[map[k]];el.classList.add('hit');s+=k;$('#amtn').innerHTML=Number(s).toLocaleString().split('').map((c,i,a)=>i==a.length-1?`<span class="d">${c}</span>`:c).join('');await sl(120);el.classList.remove('hit');await sl(150)}
+ await tap($('#cats span'));$('#cats span').classList.add('on');await sl(450);
+ const g=$('#give');const gr=g.getBoundingClientRect(),pr=$('#ph').getBoundingClientRect();
+ await tap(g,140);
+ const coin=$('#coin');coin.style.left=(gr.left+gr.width/2-13-pr.left)+'px';coin.style.top=(gr.top-pr.top)+'px';coin.style.opacity=1;
+ $('#sheet').classList.remove('on');$('#scrim').classList.remove('on');
+ await sl(260);
+ const wr=W.getBoundingClientRect(),dx=wr.left+wr.width/2-13-(gr.left+gr.width/2-13),dy=wr.top+10-gr.top;
+ const m=$('#mouth svg');
+ await coin.animate([{transform:'translate(0,0) scale(1)'},{transform:`translate(${dx*.5}px,${dy-120}px) scale(1.1)`,offset:.55},{transform:`translate(${dx}px,${dy}px) scale(.5)`}],{duration:620,easing:'cubic-bezier(.3,.1,.3,1)',fill:'forwards'}).finished;
+ coin.style.opacity=0;
+ const body=W.querySelector('.body');body.animate([{transform:'scale(1,1)'},{transform:'scale(1.1,.88)'},{transform:'scale(.96,1.05)'},{transform:'scale(1,1)'}],{duration:420,easing:'cubic-bezier(.23,1,.32,1)'});
+ W.querySelector('.slot').style.fill='#ffc21a';setTimeout(()=>W.querySelector('.slot').style.fill='',260);
+ wsx=.86;W.style.transition='transform .42s cubic-bezier(.23,1,.32,1)';wset();setTimeout(()=>W.style.transition='',450);
+ roll($('#left'),193,191.8,520,1);roll($('#spent'),59.0,60.2,520,1);
+ const row=document.createElement('div');row.className='tx new';row.innerHTML=`<span class="tile"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.6 1.4-1.6 1.4-3.2M13.6 8c0-1.6 1.4-1.6 1.4-3.2"/></svg></span><div class="tn"><b>점심</b><small>식사 · 나</small></div><span class="ta">−12,000</span>`;$('#list').prepend(row);requestAnimationFrame(()=>requestAnimationFrame(()=>row.classList.add('in')));
+ await sl(1500);
+ await tap($('#t-fin'));show('fin');roll($('#nw'),430,500,1000);$('#crv').classList.add('go');document.querySelectorAll('.rg .p').forEach(p=>p.style.strokeDashoffset=p.dataset.to);$('#bar1').style.width='68%';
+ await sl(2200);
+ await tap($('#t-us'));show('us');await sl(250);$('#plank').style.transform='rotate(-7deg)';roll($('#eq'),0,2.7,900,1);
+ await sl(2200);
+ await tap($('#t-led'));show('led');await sl(1400);
+ document.title='done';
+}
+run();
+</script></body></html>

@@ -1,0 +1,97 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#141217;--ink2:#55505d;--ink3:#6f6a78;--sf:#f5f4f7;--line:#ebe9ee;--over:#b25e00}
+[data-theme=dark]{--bg:#0c0b0e;--ink:#f3f2f5;--ink2:#aaa5b2;--ink3:#8d8896;--sf:#18161c;--line:#262329;--over:#ffb35c}
+*{box-sizing:border-box}
+body{margin:0;background:#e9e8ec;font:500 16px/1.5 "Pretendard Variable",sans-serif;word-break:keep-all;padding:48px}
+.grid{display:grid;grid-template-columns:repeat(5,390px);gap:48px 36px}
+figure{margin:0}figcaption{margin-top:14px;font-weight:700;font-size:20px;color:#141217}
+.ph{width:390px;height:844px;border-radius:52px;background:var(--bg);color:var(--ink);position:relative;overflow:hidden;padding:118px 28px 0}
+.q{margin:0;color:var(--ink2);font:600 17px/1.3 inherit}
+.n{margin:8px 0 12px;font-weight:800;font-size:76px;line-height:1;letter-spacing:-.045em;white-space:nowrap}
+.n small{font-size:30px;margin-left:4px;letter-spacing:0}
+.n.over{color:var(--over)}
+.n.t2{font-size:44px;line-height:1.12;white-space:normal;letter-spacing:-.03em}
+.l{margin:0;color:var(--ink2);font-size:17px}.l b{color:var(--ink)}
+.ck{width:15px;height:15px;vertical-align:-2px;color:var(--ink)}
+.l+.l{margin-top:2px}
+.st{margin:-40px 0 34px;font-size:15px;font-weight:700;color:var(--ink);display:flex;align-items:center;gap:6px}
+.st.todo{display:flex;width:fit-content;margin:-48px 0 26px;background:var(--sf);border-radius:99px;padding:8px 14px 8px 12px}
+.st.todo i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.n.dim{color:var(--ink3)}.n em{font-style:normal;font-size:30px;margin-right:6px;letter-spacing:0}
+.sheet{position:absolute;left:10px;right:10px;bottom:10px;border-radius:36px;background:var(--ink);color:var(--bg);padding:28px 22px 22px;display:grid;gap:10px}
+.sheet .t{margin:0 0 12px;font-size:24px;font-weight:800;letter-spacing:-.02em;line-height:1.3}
+.opt{height:56px;border-radius:99px;background:var(--bg);color:var(--ink);display:grid;place-items:center;font-weight:700;font-size:17px}
+.opt.ghost{background:transparent;color:var(--bg);border:1.5px solid color-mix(in srgb,var(--bg) 35%,transparent)}
+.water{position:absolute;left:0;right:0;bottom:0;background:var(--sf);border-top:3px solid var(--ink)}
+.water.empty{border-top-color:var(--over)}
+.water.floor{border-top-width:0}
+.perch{position:absolute;left:96px;right:96px}
+.bz{display:block;width:100%}
+.ask{position:absolute;left:20px;right:20px;bottom:34px;height:60px;border-radius:99px;background:var(--bg);border:1.5px solid var(--line);display:flex;align-items:center;padding:0 7px 0 24px;color:var(--ink3);font-size:17px}
+.ask .t{flex:1}
+.ask i{width:46px;height:46px;border-radius:50%;background:var(--ink);display:grid;place-items:center}.ask i svg{width:22px}
+.toast{position:absolute;left:14px;right:14px;bottom:28px;border-radius:30px;background:var(--ink);color:var(--bg);padding:22px 26px;display:flex;align-items:center;gap:12px}
+.toast div{flex:1;display:grid}.toast b{font-size:20px}.toast span{font-size:15px;opacity:.72}.toast u{font-weight:700;font-size:16px}
+.chat{display:grid;gap:14px}
+.chat .me{justify-self:end;background:var(--sf);border-radius:22px;padding:12px 18px;margin:0;font-weight:600}
+.chat .a{margin:0;font-size:24px;font-weight:700;line-height:1.35;letter-spacing:-.02em}
+dl{display:grid;grid-template-columns:auto 1fr;gap:10px 16px;margin:10px 0 0;font-size:16px}
+dt{color:var(--ink2)}dd{margin:0;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.split{margin-top:34px}
+.perch.onbar{bottom:92px;left:120px;right:120px}
+.n.t3{font-size:60px}
+.big{margin:40px 0 14px;font-size:30px;font-weight:700;border-bottom:3px solid var(--ink);padding-bottom:8px}
+.big span{font-size:64px;font-weight:800;letter-spacing:-.04em;margin-right:6px}
+.cta{position:absolute;left:20px;right:20px;bottom:34px;height:60px;border-radius:99px;background:var(--ink);color:var(--bg);display:grid;place-items:center;font-weight:700;font-size:18px}
+.grid{grid-template-columns:repeat(5,390px)}
+figcaption small{display:block;font-weight:500;font-size:15px;color:#55505d;margin-top:4px;line-height:1.4}
+.pm{width:11px;height:11px}
+.prof{position:absolute;top:60px;right:24px;width:34px;height:34px;border-radius:50%;background:var(--sf);border:1.5px solid var(--line)}
+.hd{margin:0;font-size:38px;font-weight:800;line-height:1.3;letter-spacing:-.03em}
+.ckb{width:30px;height:30px;vertical-align:-3px;color:var(--ink)}
+.sum{margin:14px 0 0;font-size:17px;color:var(--ink2)}.sum b{color:var(--ink);font-weight:700}
+.sum.dimx b{color:var(--ink3)}
+.chip{margin-top:16px;width:fit-content;background:var(--ink);color:var(--bg);border-radius:99px;padding:11px 18px;font-weight:700;font-size:15px}
+.sub{margin:44px 0 6px;font-size:15px;font-weight:700;color:var(--ink3)}
+.led{list-style:none;margin:0;padding:0}
+.led li{display:grid;grid-template-columns:52px 1fr auto 22px;align-items:center;min-height:56px;padding:12px 0;border-bottom:1px solid var(--line);font-size:17px}
+.led em{font-style:normal;color:var(--ink3);font-size:14px;font-variant-numeric:tabular-nums}.led span{font-weight:600}.led b{font-weight:700;font-variant-numeric:tabular-nums}.led i{display:grid;justify-items:end;color:var(--ink2)}
+.add{margin:16px 0 0;color:var(--ink2);font-weight:600;font-size:16px}
+.tabs{position:absolute;left:0;right:0;bottom:0;height:78px;padding-bottom:16px;display:flex;justify-content:space-around;align-items:center;font-size:16px;color:var(--ink3);font-weight:600;background:var(--bg);border-top:1px solid var(--line)}
+.tabs span.on{color:var(--ink);font-weight:800}
+.edge{position:absolute;right:-70px;top:590px;width:170px}.eb{display:block;width:100%}
+.bub{position:absolute;right:104px;top:628px;background:var(--ink);color:var(--bg);border-radius:20px 20px 6px 20px;padding:12px 16px;font-weight:700;font-size:15px;line-height:1.35}
+.pull{position:absolute;left:0;right:0;top:40px;height:150px;display:grid;justify-items:center;align-items:end}.pb{width:120px;transform:rotate(180deg)}
+.shift{position:absolute;left:28px;right:28px;top:250px}.shift .prof{display:none}
+.dim{opacity:.35}
+.csheet{position:absolute;left:0;right:0;bottom:0;height:420px;background:var(--bg);border-radius:36px 36px 0 0;box-shadow:0 -1px 0 var(--line),0 -20px 60px rgba(0,0,0,.08);padding:34px 24px}
+.cb{position:absolute;right:34px;top:-74px;width:110px}
+.me2{justify-self:end;background:var(--sf);border-radius:20px;padding:10px 16px;margin:0 0 14px auto;width:fit-content;font-weight:600}
+.a2{margin:0;font-size:22px;font-weight:700;line-height:1.4;letter-spacing:-.02em}.a2 b{font-weight:800}
+.dots{position:absolute;top:62px;left:28px;display:flex;gap:6px}.dots i{width:6px;height:6px;border-radius:3px;background:var(--line)}.dots i.on{width:18px;background:var(--ink)}
+.brand{margin:0 0 18px;font-weight:800;font-size:17px;letter-spacing:-.01em}
+.hero{position:absolute;left:60px;right:60px;bottom:200px}
+.cta{bottom:84px}
+.later{position:absolute;left:0;right:0;bottom:40px;margin:0;text-align:center;color:var(--ink2);font-size:15px;font-weight:600}
+.later.lft{position:static;text-align:left;margin-top:18px}
+[data-theme=dark].ph{background:var(--bg)}
+.hd.xl{font-size:52px;line-height:1.15;letter-spacing:-.04em}
+.how{list-style:none;margin:30px 0 0;padding:0;display:grid;gap:12px;font-size:19px;font-weight:700}
+.how li{display:flex;align-items:center;gap:8px}.how b{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--ink3);display:grid;place-items:center;font-size:14px;margin-right:4px}
+.sh{width:24px;height:24px}
+.poke{position:absolute;left:26px;bottom:82px;width:130px}
+.arw{position:absolute;left:177px;bottom:150px;width:36px;color:var(--ink)}
+.safari{position:absolute;left:0;right:0;bottom:0;height:84px;padding-bottom:20px;background:#f3f2f5;color:#141217;display:flex;justify-content:space-around;align-items:center;font-size:22px}
+.safari .hit{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;box-shadow:0 0 0 3px #141217}
+.keyd{position:absolute;left:100px;right:100px;bottom:230px}
+.gbtn{position:absolute;left:20px;right:20px;bottom:110px;height:60px;border-radius:99px;border:1.5px solid var(--ink);display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;font-size:17px}
+.gbtn i{font-style:normal;font-weight:800;width:26px;height:26px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-size:14px}
+.pick{list-style:none;margin:30px 0 0;padding:0}.pick li{display:flex;align-items:center;gap:16px;min-height:84px;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink3)}
+.pick li.on{color:var(--ink)}.pick b{font-size:26px;font-weight:800;letter-spacing:-.02em;display:block}.pick small{font-size:15px;font-weight:600}
+.pk{width:44px;display:flex;gap:3px}.pk .pm{width:18px;height:18px}
+.link{margin-top:34px;height:60px;border-radius:18px;background:var(--sf);display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-weight:700;font-variant-numeric:tabular-nums}.link u{text-decoration:none;color:var(--ink2)}
+.exp{margin:10px 0 0;font-size:14px;color:var(--ink3);font-weight:600}
+.twin{position:absolute;left:0;right:0;bottom:230px;display:flex;justify-content:center;align-items:center;gap:14px}.twin .pm{width:56px;height:56px}.twin i{width:60px;border-top:3px dotted var(--ink3)}
+.twin .dash .pm circle{stroke-dasharray:2.2 1.6}</style></head><body><div class="grid"><figure><div class="ph" data-theme=""><div class="dots"><i class=on></i><i></i><i></i><i></i><i></i></div><p class="brand">Budger</p><p class="hd">둘이 쓰는<br>가계부</p><p class="sum">광고 없이, 계속 무료.</p><div class="hero"><svg class="bz" viewBox="0 30 260 172"><circle cx="62" cy="62" r="18" fill="var(--ink)"/><circle cx="198" cy="62" r="18" fill="var(--ink)"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="var(--ink)"/><path d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="var(--bg)"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="var(--ink)"/><circle cx="96" cy="118" r="7" fill="var(--bg)"/><circle cx="164" cy="118" r="7" fill="var(--bg)"/></svg></div><div class="cta">홈 화면에 설치</div><p class="later">그냥 웹에서 써 볼게요</p></div><figcaption>1 · 주소로 열기 (안드로이드)<small>스토어 없이 링크로. 설치 버튼은 브라우저가 허락할 때만(beforeinstallprompt).</small></figcaption></figure><figure><div class="ph" data-theme="dark"><div class="dots"><i></i><i class=on></i><i></i><i></i><i></i></div><p class="hd xl">홈 화면에<br>두면 앱이<br>돼요</p><ol class="how"><li><b>1</b>아래 <svg class="sh" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M7 10H5.5v10h13V10H17" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg> 누르고</li><li><b>2</b><svg class="sh" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.9" fill="none"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg> 홈 화면에 추가</li></ol><div class="poke"><svg class="bz" viewBox="0 30 260 172"><circle cx="62" cy="62" r="18" fill="var(--ink)"/><circle cx="198" cy="62" r="18" fill="var(--ink)"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="var(--ink)"/><path d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="var(--bg)"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="var(--ink)"/><circle cx="96" cy="118" r="7" fill="var(--bg)"/><circle cx="164" cy="118" r="7" fill="var(--bg)"/></svg></div><svg class="arw" viewBox="0 0 60 120"><path d="M30 4v100M14 88l16 18 16-18" stroke="currentColor" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="safari"><span>‹</span><span>›</span><span class="hit"><svg class="sh" viewBox="0 0 24 24"><path d="M12 3v12M7.5 7.5L12 3l4.5 4.5M7 10H5.5v10h13V10H17" stroke="currentColor" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span>□</span><span>⧉</span></div></div><figcaption>2 · 아이폰 설치 안내<small>과감한 한 수: 첫인상만 검정 한 장. 오소리가 공유 버튼 쪽을 보고 화살표 하나.</small></figcaption></figure><figure><div class="ph" data-theme=""><div class="dots"><i></i><i></i><i class=on></i><i></i><i></i></div><p class="hd">계정은<br>열쇠일 뿐이에요</p><p class="sum">기록은 이 폰에 있고, 둘이 나누는 것만<br>잠가서 보내요.</p><div class="keyd"><svg class="bz" viewBox="0 30 260 172"><circle cx="62" cy="62" r="18" fill="var(--ink)"/><circle cx="198" cy="62" r="18" fill="var(--ink)"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="var(--ink)"/><path d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="var(--bg)"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="var(--ink)"/><path d="M88 121q8 6 16 0M156 121q8 6 16 0" stroke="var(--bg)" stroke-width="5" fill="none" stroke-linecap="round"/></svg></div><div class="gbtn"><i>G</i>Google로 계속하기</div><p class="later">가입하면 Budger 약속에 동의해요</p></div><figcaption>3 · 구글로 가입<small>버튼은 구글 공식 버튼 그대로 쓰기(브랜드 규정). 다른 가입 수단은 지금 없음.</small></figcaption></figure><figure><div class="ph" data-theme=""><div class="dots"><i></i><i></i><i></i><i class=on></i><i></i></div><p class="hd">누구랑<br>써요?</p><ul class="pick"><li><span class="pk"><svg class="pm" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg></span><div><b>혼자</b><small>나만의 장부</small></div></li><li class="on"><span class="pk"><svg class="pm" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg><svg class="pm" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span><div><b>연인</b><small>데이트 비용 나누기</small></div></li><li><span class="pk"><svg class="pm" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6 1.8a4.2 4.2 0 0 0 0 8.4z" fill="currentColor"/></svg></span><div><b>부부</b><small>생활비 같이, 내 돈은 따로</small></div></li></ul><p class="later lft">나중에 설정에서 바꿀 수 있어요</p><div class="cta">다음</div></div><figcaption>4 · 혼자 / 둘이<small>고르는 건 큰 글자 세 줄. 색 대신 사람 모양.</small></figcaption></figure><figure><div class="ph" data-theme=""><div class="dots"><i></i><i></i><i></i><i></i><i class=on></i></div><p class="hd">링크 하나<br>보내면 돼요</p><p class="sum">상대도 구글로 가입하면 바로 연결돼요.</p><div class="link"><span>budger.app/j/7KQ2-M9</span><u>복사</u></div><p class="exp">48시간 동안 쓸 수 있어요</p><div class="twin"><span class="pk"><svg class="pm" viewBox="0 0 12 12"><circle cx="6" cy="6" r="5" fill="currentColor"/></svg></span><i></i><span class="pk dash"><svg class="pm" viewBox="0 0 12 12"><circle cx="6" cy="6" r="4.2" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></span></div><div class="cta">링크 보내기</div><p class="later">혼자 먼저 시작할게요</p></div><figcaption>5 · 상대 초대<small>공유 시트로 보냄. 연결되면 ○가 채워진 테두리로 바뀜.</small></figcaption></figure></div></body></html>
