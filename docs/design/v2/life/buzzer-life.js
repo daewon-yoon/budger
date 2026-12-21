@@ -5,6 +5,7 @@
      ctx()    { todo: 확인할 거 수, mood: 'good'|'ok'|'worry', sheet: 시트 열림, hour }
      todoEl() 확인할 거 줄(있으면 그쪽을 봄)          petEl()                   쓰다듬을 수 있는 곳(타일)
      emoteSide() 머리 위가 말풍선으로 가려져 있으면 true → 기호를 왼쪽 옆에 띄움
+     deco()   계절·날씨 꾸밈을 입힐 한 마리(타일)       decoOff()  꾸밈 끔
      onPet()  쓰다듬기 시작(누르기·길게 누르기 취소용)   dozeAfter  이만큼(ms) 안 만지면 졸기(기본 낮 60초·밤 28초)
    하는 일: 숨·깜빡임·눈으로 손가락 따라가기·폰 기울기에 버티기·흔들면 어질·쓰다듬기·혼자 놀기(매번 다르게)·졸기/깨기·먼저 알려 주기·일에 맞춰 공감(feel) */
 window.BLife = (() => {
@@ -27,7 +28,7 @@ const GLYPH = {
 function css() {
   if (document.getElementById('blifeCss')) return;
   const s = document.createElement('style'); s.id = 'blifeCss';
-  s.textContent = '.bz-em{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;color:#f4f4f5;pointer-events:none;z-index:60;will-change:transform,opacity;filter:drop-shadow(0 1px 0 rgba(11,11,12,.55))}.bz-em svg{display:block;width:100%;height:100%}.bsvg .gz,.bsvg .tl{transition:transform .22s cubic-bezier(.23,1,.32,1)}.bsvg .tl{transition-duration:.5s}';
+  s.textContent = '.bz-em{position:fixed;left:0;top:0;width:18px;height:18px;margin:-9px 0 0 -9px;color:#f4f4f5;pointer-events:none;z-index:60;will-change:transform,opacity;filter:drop-shadow(0 1px 0 rgba(11,11,12,.55))}.bz-em svg{display:block;width:100%;height:100%}.bsvg .gz,.bsvg .tl{transition:transform .22s cubic-bezier(.23,1,.32,1)}.bsvg .tl{transition-duration:.5s}.bzwait{display:grid;justify-items:center;gap:2px;padding:10px 0 6px;text-align:center}.bzwait .bw-b{display:block;width:132px;height:98px}.bzwait .bw-b .bsvg{display:block;width:100%;height:100%;overflow:visible}.bzwait p{margin:0}';
   document.head.appendChild(s);
 }
 /* kind 기호를 b 머리 위에서 n개 띄운다. spread: 좌우로 퍼지는 폭 */
@@ -84,6 +85,9 @@ function pick(c) {
   if (sleepy) { add('yawn', 4); } else { add('boo', 0.7); add('boop', 0.8); }
   if (c.mood === 'good') { add('hum', 2.5, () => emote('note', 2)); add('wiggle', 1.5); }
   if (c.mood === 'worry') { add('aww', 1.2); add('think', 1); }
+  if (WX.season === 'summer') add('cool', 1.6);
+  if (WX.weather) add('drip', 2.2);
+  if (WX.weather === 'rain') add('shake', 1);
   let t = Math.random() * P.reduce((a, p) => a + p[1], 0);
   for (const p of P) { if ((t -= p[1]) <= 0) return p; }
   return P[0];
@@ -107,6 +111,12 @@ async function tick() {
     emote('bang', 1, b); await H.play(noticed === 1 ? 'perk' : 'peekUp', b);
     const el = H.todoEl(); if (el && !H.rm()) el.animate([{ transform: 'none' }, { transform: 'scale(1.025)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.23,1,.32,1)' });
     return wait(rnd(3800, 6000));
+  }
+  if (WX.weather === 'snow' && b === H.deco?.()) {
+    // 눈이 오면 머리에 조금씩 쌓이고(20초쯤), 쌓이면 부르르 턴다
+    if (!WX.snowed && !WX.snowT) WX.snowT = now();
+    if (!WX.snowed && now() - WX.snowT > 20000) { WX.snowed = 1; dress(); b.acc?.forEach((g) => g.classList.contains('a-snow') && g.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1600 })); }
+    else if (WX.snowed && now() - WX.snowT > 34000 && b.worn?.includes('snow')) { lastIdle = 'shake'; await H.play('shake', b); WX.snowed = 0; WX.snowT = now(); dress(); return wait(rnd(2600, 4200)); }
   }
   const [k, , fx] = pick(c); lastIdle = k;
   if (fx) fx();
@@ -160,6 +170,86 @@ function tiltWatch() {
   });
 }
 
+/* ── 계절·기념일·날씨 (사용자 12-22 "계절이나 눈비 크리스마스") ──
+   꾸밈(wear)은 타일 속 한 마리에게만. 날짜로 정하고(철마다 2주만), 날씨(눈·비)가 오면 그 위에 얹는다.
+   눈·비·꽃잎·낙엽은 타일 안에서 버저 앞으로 내린다(검은 몸 위에서도, 흰 타일 위에서도 보이게 흰 알갱이에 회색 테) */
+/* 사용자 12-22: "크리스마스나 봄여름가을겨울은 2주 정도만". 일 년 내내 입고 있으면 꾸밈이 아니라 그냥 옷이 된다.
+   그 철이 한창인 2주만(14일씩) 입고, 나머지 날은 맨몸(null). 날씨(눈·비)는 철과 상관없이 온 날만 */
+const SEASON_DAYS = [   // [이름, 시작 월일, 끝 월일] 끝 날 포함
+  ['xmas', 1213, 1226],     // 크리스마스 앞 2주
+  ['newyear', 1231, 102],   // 새해 사흘(해를 넘김)
+  ['winter', 110, 123],     // 한겨울
+  ['spring', 328, 410],     // 벚꽃 철
+  ['summer', 720, 802],     // 한여름
+  ['autumn', 1020, 1102],   // 단풍 철
+];
+function seasonOf(d = new Date()) {
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  for (const [k, a, z] of SEASON_DAYS) if (a <= z ? md >= a && md <= z : md >= a || md <= z) return k;
+  return null;
+}
+const SEASON = {
+  xmas: { wear: ['santa'], fall: 'snow', rate: 0.5 }, newyear: { wear: ['party'] }, winter: { wear: ['muff'] },
+  spring: { wear: ['flower'], fall: 'petal', rate: 0.25 }, summer: { wear: [] }, autumn: { wear: ['leaf'], fall: 'leaf', rate: 0.2 },
+};
+let WX = { season: null, weather: null, snowed: 0 }, fallT = 0;
+const NS = 'http://www.w3.org/2000/svg';
+const FALL = {
+  snow: () => { const e = document.createElementNS(NS, 'circle'); e.setAttribute('r', rnd(3.5, 7).toFixed(1)); e.setAttribute('fill', '#f4f4f5'); e.setAttribute('stroke', '#a1a1aa'); e.setAttribute('stroke-width', '1.6'); return [e, rnd(2600, 4200), rnd(-26, 26), 0]; },
+  rain: () => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', 'M0 0l-5 20'); e.setAttribute('stroke', '#6fa3d8'); e.setAttribute('stroke-width', '4.5'); e.setAttribute('stroke-linecap', 'round'); return [e, rnd(620, 900), -34, 0]; },
+  petal: () => { const e = document.createElementNS(NS, 'ellipse'); e.setAttribute('rx', '7'); e.setAttribute('ry', '4.5'); e.setAttribute('fill', '#f4f4f5'); e.setAttribute('stroke', '#a1a1aa'); e.setAttribute('stroke-width', '1.6'); return [e, rnd(3400, 5000), rnd(-60, 60), rnd(200, 520)]; },
+  leaf: () => { const e = document.createElementNS(NS, 'path'); e.setAttribute('d', 'M0 -8C8 -4 8 6 0 10C-8 6 -8 -4 0 -8Z'); e.setAttribute('fill', '#ffc21a'); return [e, rnd(3200, 4600), rnd(-70, 70), rnd(240, 600)]; },
+};
+function fallLoop() {
+  clearTimeout(fallT);
+  const b = H?.deco?.(), kind = WX.weather || SEASON[WX.season]?.fall;
+  if (!on || !b || !b.wx || !kind || H.rm()) { if (b?.wx) b.wx.replaceChildren(); return; }
+  const heavy = !!WX.weather, rate = heavy ? (kind === 'rain' ? 7 : 2.6) : SEASON[WX.season]?.rate || 0.25; // 1초에 몇 개
+  if (document.visibilityState === 'visible' && b.root.isConnected && b.wx.childElementCount < 26) {
+    const [e, dur, drift, spin] = FALL[kind](), x = rnd(20, 240);
+    b.wx.appendChild(e);
+    e.animate([{ transform: `translate(${x}px,-20px) rotate(0deg)`, opacity: 0 }, { opacity: 1, offset: 0.1 }, { transform: `translate(${x + drift}px,230px) rotate(${spin}deg)`, opacity: 1 }], { duration: dur, easing: 'linear' }).onfinish = () => e.remove();
+  }
+  fallT = setTimeout(fallLoop, 1000 / rate * rnd(0.6, 1.4));
+}
+function dress() {
+  const b = H?.deco?.(); if (!b || !b.wear) return;
+  if (H.decoOff?.()) { b.wear(null); WX.snowed = 0; return; }
+  const w = [...(SEASON[WX.season]?.wear || [])], top = w.includes('santa') || w.includes('party');
+  if (WX.weather === 'rain' && !top && !w.includes('leaf')) w.push('leaf');   // 비 오면 나뭇잎 우산
+  if (WX.snowed && !top && !w.includes('leaf')) w.push('snow');               // 눈이 머리에 쌓임
+  b.wear(w);
+}
+/* 날짜·날씨가 바뀌면 부른다. weather: 'snow' | 'rain' | null. date를 주면 그 날짜의 계절로(놀이터용) */
+function setScene({ weather, date } = {}) {
+  if (weather !== undefined) { if (weather !== WX.weather) WX.snowed = 0; WX.weather = weather; }
+  WX.season = H?.decoOff?.() ? null : seasonOf(date || new Date());
+  if (H?.decoOff?.()) WX.weather = null;
+  const b = H?.deco?.(); if (b?.wx) b.wx.replaceChildren();
+  dress(); fallLoop();
+}
+
+/* ── 기다리는 동안(기능별): 화면에 .bzwait[data-kind]가 생기면 그 안에 작은 버저가 나와 그 일에 맞는 동작을 되풀이한다 ──
+   앱은 BLife.waitHTML('scan', '읽는 중…')을 넣기만 하면 된다. 글은 <p>라 진행률을 textContent로 바꿔도 된다 */
+const WAIT = { scan: 'scan', find: 'hunt', fetch: 'dig', count: 'count', mask: 'mask', think: 'think' };
+let waitN = 0;
+const waitHTML = (kind, text, id) => `<div class="bzwait" data-kind="${kind}" role="status"><span class="bw-b" aria-hidden="true"></span><p class="muted"${id ? ` id="${id}"` : ''}>${text}</p></div>`;
+function waitScan() {
+  document.querySelectorAll('.bzwait:not([data-on])').forEach((el) => {
+    el.dataset.on = '1'; const hole = el.querySelector('.bw-b'); if (!hole || !RG) return;
+    hole.innerHTML = RG.badgerSVG('bw' + (++waitN), { sticker: true, vb: '-80 -70 420 310' });
+    const b = RG.B(hole); b.dust.forEach((d) => d.setAttribute('fill', '#71717a'));
+    if (H?.rm()) { b.face(el.dataset.kind === 'mask' ? 'ec' : 'eo'); return; }
+    prep(b);
+    (async () => { await RG.sl(60); while (el.isConnected) { await RG.play(b, WAIT[el.dataset.kind] || 'think'); await RG.sl(140); } })();
+  });
+}
+function waitWatch() {
+  let q = false; const run = () => { q = false; waitScan(); };
+  new MutationObserver(() => { if (!q) { q = true; requestAnimationFrame(run); } }).observe(document.body, { childList: true, subtree: true });
+  waitScan();
+}
+
 /* ── 공감: 앱에서 일어난 일을 움직임으로. 말(토스트)과 같이 나가도 되고 혼자 나가도 된다 ── */
 const FEEL = {
   spend: (d) => (d && d.big ? ['gulp'] : ['eat']),
@@ -202,8 +292,8 @@ function start(host) {
   let sy = scrollY, st = 0;
   addEventListener('scroll', () => { const y = scrollY, d = y - sy; sy = y; lastTouch = now(); if (dozing) touched(); if (Math.abs(d) < 3 || now() - st < 120) return; st = now(); const b = H.actor(); if (b && b.gz && !H.rm()) { b.gz.style.transform = `translate(0,${d > 0 ? 7 : -7}px)`; clearTimeout(gazeT); gazeT = setTimeout(gazeHome, 500); } }, { passive: true });
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { lastTouch = now(); noticed = Math.min(noticed, 2); tick(); } });
-  petWatch(); tiltWatch(); blink();
+  petWatch(); tiltWatch(); blink(); waitWatch(); setScene();
   idleT = setTimeout(tick, 2600);
 }
-return { start, feel, emote, gazeAt, get dozing() { return dozing; } };
+return { start, feel, emote, gazeAt, setScene, seasonOf, SEASON_DAYS, waitHTML, get scene() { return { ...WX }; }, get dozing() { return dozing; } };
 })();

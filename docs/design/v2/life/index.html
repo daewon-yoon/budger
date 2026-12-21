@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>버저 놀이터</title>
-<meta name="claude:search" content="가계부 앱 Budger의 오소리 캐릭터 버저가 움직이는 모습을 직접 만져 보는 놀이터. 화면을 누르면 눈이 손가락을 따라오고, 문지르면 좋아하고, 가만히 두면 존다. 아래 버튼으로 끄덕·갸웃·하품 같은 동작 35개와 앱 속 상황별 반응을 하나씩 틀어 본다. 어두운 흑연 바탕에 흰 타일과 검은 캐릭터. 캐릭터 모션 미리보기, 마스코트 플레이그라운드.">
+<meta name="claude:search" content="가계부 앱 Budger의 오소리 캐릭터 버저가 움직이는 모습을 직접 만져 보는 놀이터. 화면을 누르면 눈이 손가락을 따라오고, 문지르면 좋아하고, 가만히 두면 존다. 아래 버튼으로 끄덕·갸웃·하품 같은 동작과 앱 속 상황별 반응, 계절 차림과 눈비, 기다리는 동안의 모습을 하나씩 틀어 본다. 어두운 흑연 바탕에 흰 타일과 검은 캐릭터. 캐릭터 모션 미리보기, 마스코트 플레이그라운드.">
 <style>
 :root{--bg:#0b0b0c;--s1:#141416;--s2:#1c1c1f;--s3:#26262a;--hair:rgba(255,255,255,.07);--hair2:rgba(255,255,255,.12);--t1:#f4f4f5;--t2:#a1a1aa;--t3:#71717a;--sun:#ffc21a}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -28,6 +28,7 @@ h2{font-size:13px;font-weight:700;color:var(--t3);margin:26px 0 10px;letter-spac
 .how{list-style:none;padding:0;margin:0;display:grid;gap:8px}
 .how li{background:var(--s1);border:1px solid var(--hair);border-radius:16px;padding:12px 14px;color:var(--t2);font-size:14px}
 .how b{color:var(--t1);font-weight:700}
+.waitbox{margin-top:12px;background:var(--s1);border:1px solid var(--hair);border-radius:20px;min-height:150px;display:grid;place-items:center;color:var(--t2)}
 .note{color:var(--t3);font-size:13px;margin:22px 0 0}
 @media (prefers-reduced-motion:reduce){.tile,.chip{transition:none}}
 </style>
@@ -56,13 +57,23 @@ h2{font-size:13px;font-weight:700;color:var(--t3);margin:26px 0 10px;letter-spac
   <h2>기분에 따라 혼자 노는 게 달라져요</h2>
   <div class="chips" id="moods"></div>
 
+  <h2>계절과 기념일 차림 · 철마다 2주만</h2>
+  <div class="chips" id="seasons"></div>
+  <h2>날씨</h2>
+  <div class="chips" id="weathers"></div>
+
+  <h2>기다리는 동안 · 하는 일마다 달라요</h2>
+  <div class="chips" id="waits"></div>
+  <div class="waitbox" id="waitbox"></div>
+
   <h2>대화할 때</h2>
   <div class="chips" data-clips="nod:끄덕,tilt:갸웃,think:생각 중,listen:귀 기울이기,wink:윙크,no:도리도리,glance:힐끗"></div>
   <h2>같이 느낄 때</h2>
   <div class="chips" data-clips="eat:냠,gulp:꿀꺽,sparkle:반짝,love:하트 눈,cheer:야호,bounce:폴짝폴짝,aww:시무룩,deflate:홀쭉,dizzy:어질,pet:쓰다듬"></div>
   <h2>혼자 놀 때</h2>
-  <div class="chips" data-clips="idle:귀 쫑긋,look:두리번,sniff:킁킁,yawn:하품,stretch:기지개,hum:콧노래,wiggle:씰룩씰룩,boo:까꿍,peekUp:빼꼼,perk:번쩍,shy:숨기,doze:꾸벅,startle:화들짝,boop:톡,flip:공중제비"></div>
+  <div class="chips" data-clips="cool:선글라스,shake:부르르 털기,drip:코에 톡,idle:귀 쫑긋,look:두리번,sniff:킁킁,yawn:하품,stretch:기지개,hum:콧노래,wiggle:씰룩씰룩,boo:까꿍,peekUp:빼꼼,perk:번쩍,shy:숨기,doze:꾸벅,startle:화들짝,boop:톡,flip:공중제비"></div>
 
+  <p class="note">앱에서는 차림이 날짜에 맞춰 저절로 바뀌고, 날씨는 설정에서 고른 도시의 지금 날씨를 따라가요.</p>
   <p class="note">폰을 기울이면 버티고 세게 흔들면 어질해하는 동작은 실제 앱(안드로이드)에서만 돼요.</p>
 </main>
 
@@ -82,13 +93,27 @@ async function play(clip, who, ...args) {
 }
 const say = (h) => { $('#say').innerHTML = h; };
 BLife.start({ actor: () => B, play, busy: () => BUSY > 0, rm: RM, dozeAfter: 12000,
-  ctx: () => ({ todo: 0, mood, sheet: false, hour: night ? 1 : 14 }), petEl: () => $('#tile'), onPet: () => { petted = true; say('<b>쓰다듬는 중</b> · 계속 문지르면 계속 좋아해요'); } });
+  ctx: () => ({ todo: 0, mood, sheet: false, hour: night ? 1 : 14 }), petEl: () => $('#tile'), deco: () => B, onPet: () => { petted = true; say('<b>쓰다듬는 중</b> · 계속 문지르면 계속 좋아해요'); } });
 
 /* 톡 누르기: 누를 때마다 다른 반응 */
 let petted = false, taps = 0;
 const TAPS = [['boop'], ['wink'], ['boo'], ['wiggle'], ['love', 'heart', 3], ['boop'], ['startle', 'bang', 1]];
 $('#tile').addEventListener('pointerdown', () => { petted = false; });
 $('#tile').addEventListener('click', () => { if (petted) return; const [c, em, n] = TAPS[taps++ % TAPS.length]; if (em) BLife.emote(em, n); play(c); say('톡'); });
+
+/* 계절 · 날씨 · 기다림 */
+const SEASONS = [['2027-02-15', '평소'], ['2026-12-24', '크리스마스'], ['2027-01-01', '새해'], ['2027-01-15', '겨울'], ['2027-04-03', '봄'], ['2027-07-25', '여름'], ['2027-10-25', '가을']];
+const WEATHERS = [['', '맑음'], ['snow', '눈'], ['rain', '비']];
+const WAITS = [['scan', '캡처 읽는 중', '글자 읽는 중 1/3…'], ['find', '카드 알아보는 중', '카드를 알아보는 중이에요…'], ['fetch', '내역 가져오는 중', '3달 치 가져오는 중…'], ['count', '세는 중', '이번 달 쓴 돈 세는 중…'], ['mask', '카드번호 가리는 중', '카드번호를 이 폰에서 가리는 중이에요…'], ['think', '답 찾는 중', '생각하는 중이에요…']];
+let sDate = new Date().toISOString().slice(0, 10), sWx = '', sWait = 'scan';
+{ const now = BLife.seasonOf(new Date()), hit = SEASONS.find(([d]) => BLife.seasonOf(new Date(d)) === now); if (hit) sDate = hit[0]; }
+function drawScene() {
+  $('#seasons').innerHTML = SEASONS.map(([d, l]) => `<button class="chip" data-season="${d}" aria-pressed="${d === sDate}">${l}</button>`).join('');
+  $('#weathers').innerHTML = WEATHERS.map(([k, l]) => `<button class="chip" data-wx="${k}" aria-pressed="${k === sWx}">${l}</button>`).join('');
+  $('#waits').innerHTML = WAITS.map(([k, l]) => `<button class="chip" data-wait="${k}" aria-pressed="${k === sWait}">${l}</button>`).join('');
+}
+function drawWait() { const w = WAITS.find((x) => x[0] === sWait); $('#waitbox').innerHTML = BLife.waitHTML(w[0], w[2]); }
+drawScene(); drawWait(); BLife.setScene({ date: new Date(sDate), weather: null });
 
 /* 상황 */
 const FEELS = [
@@ -106,6 +131,13 @@ document.querySelectorAll('[data-clips]').forEach((el) => { el.innerHTML = el.da
 const EM = { hum: ['note', 2], pet: ['heart', 2], love: ['heart', 3], sparkle: ['star', 3], tilt: ['quest', 1], perk: ['bang', 1], doze: ['z', 3], think: ['dot', 3], cheer: ['star', 2], startle: ['bang', 1] };
 document.addEventListener('click', (e) => {
   const c = e.target.closest('[data-clip]'), f = e.target.closest('[data-feel]'), m = e.target.closest('[data-mood]');
+  const se = e.target.closest('[data-season]'), wx = e.target.closest('[data-wx]'), wt = e.target.closest('[data-wait]');
+  if (se || wx) {
+    if (se) sDate = se.dataset.season; if (wx) sWx = wx.dataset.wx;
+    BLife.setScene({ date: new Date(sDate), weather: sWx || null }); drawScene(); play('boop');
+    say(wx ? (sWx === 'snow' ? '<b>눈</b> · 20초쯤 지나면 머리에 쌓이고, 부르르 털어요' : sWx === 'rain' ? '<b>비</b> · 나뭇잎 우산을 써요' : '<b>맑음</b>') : `<b>${se.textContent}</b>${sDate.slice(5, 7) === '07' ? ' · 가끔 선글라스를 척 써요' : ''}`);
+  }
+  if (wt) { sWait = wt.dataset.wait; drawScene(); drawWait(); }
   if (c) { const k = c.dataset.clip; if (EM[k]) BLife.emote(...EM[k]); play(k, B, ...(k === 'glance' ? [Math.random() < .5 ? -1 : 1] : [])); say(`<b>${c.textContent}</b>`); }
   if (f) { const x = FEELS[+f.dataset.feel]; BLife.feel(x[0], x[3]); say(`<b>${x[1]}</b> · ${x[2]}`); }
   if (m) { if (m.dataset.mood === 'night') night = !night; else { mood = m.dataset.mood; night = false; } drawMoods(); say(night ? '<b>밤</b> · 하품이 잦아지고 금방 졸아요' : mood === 'good' ? '<b>여유 있음</b> · 콧노래를 부르고 씰룩거려요' : mood === 'worry' ? '<b>예산 넘김</b> · 가끔 시무룩해하고 생각에 잠겨요' : '<b>보통</b> · 두리번거리고 킁킁대요'); }
