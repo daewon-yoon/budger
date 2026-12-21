@@ -1477,10 +1477,11 @@ function badgerSay(q) {
     S.chat = S.chat.filter((x, i) => i === meI || x === m || !((x.who === 'me' && x.text === q) || (x.who === 'b' && x.q === q && x.kind === intent)));
   }
   if (!S.chat.includes(m)) S.chat.push(m);
-  if (intent === 'unknown') setTimeout(() => bzPlay('no'), 260);
+  
   if (S.chat.length > 80) S.chat = S.chat.slice(-80);
   save(false); render(); sheetBadger();
-  if (intent === 'unknown') askAI(m).then(() => { if (m.why && $('.bsheet')) sheetBadger(); });
+  if (intent === 'unknown') askAI(m).then(() => { if (m.why && $('.bsheet')) sheetBadger(); setTimeout(() => feel(m.kind === 'ai' ? 'answer' : 'unknown'), 120); });
+  else setTimeout(() => feel('answer'), 200);
 }
 function recordCard(t) {
   const c = cat(t.cat), a = acc(t.acc);
@@ -2489,7 +2490,7 @@ function feedGo() {
   const now = new Date(); const accId = (S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0])?.id;
   const t = { id: uid(), t: 'spend', amt, date: today(), time: `${pad(now.getHours())}:${pad(now.getMinutes())}`, merchant: mer || cat(FD.cat).name, memo: '', cat: mer ? (guessCat(mer, 'spend') !== 'etc' ? guessCat(mer, 'spend') : FD.cat) : FD.cat, acc: FD.forUs ? (S.accs.find((a) => a.owner === 'us')?.id || accId) : accId, to: '', forUs: !!FD.forUs, status: 'confirmed', source: 'manual', src: 'manual', created: Date.now(), updated: Date.now() };
   t.share = t.forUs ? 'full' : defaultShare(t.cat, t.acc);
-  S.txs.push(t); FD = null; UI.ate = Date.now(); save(); closeSheet(); render();
+  S.txs.push(t); FD = null; UI.ate = Date.now(); UI.ateTx = t; save(); closeSheet(); render();
   toast(pingAfter([t]) || `${wonMs(amt)} 기록했어요`, () => { t.deleted = true; save(); render(); });
   if (!S.instFirstRec && myTx().length === 1) { S.instFirstRec = true; save(false); setTimeout(() => instAsk('첫 기록 했어요. 홈 화면에 두면 다음엔 한 번에 열려요.'), 1000); }
 }
@@ -3176,6 +3177,7 @@ async function askAI(m) {
   const body = JSON.stringify({ q: maskNums(m.q).slice(0, 300), ctx: aiCtx(), anon: fbState().anon });
   S.aiMonth.n++; (S.aiLog ||= []).push({ at: Date.now(), body }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
   m.kind = 'ai-wait'; save(false); if ($('.bsheet')) sheetBadger();
+  (async () => { for (let i = 0; i < 8 && m.kind === 'ai-wait' && $('.bsheet'); i++) { await feel('thinking'); await sleep(250); } })();
   try {
     const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body });
     const j = await r.json().catch(() => ({}));
@@ -3655,7 +3657,7 @@ function saveTx() {
   const fromInbox = t.status === 'inbox';
   if (!t.status) { t.status = 'inbox'; t.source = 'manual'; }
   const i = S.txs.findIndex((x) => x.id === t.id);
-  if (i >= 0) S.txs[i] = t; else { S.txs.push(t); UI.ate = Date.now(); }
+  if (i >= 0) S.txs[i] = t; else { S.txs.push(t); UI.ate = Date.now(); UI.ateTx = t; }
   S.lastAcc = t.t === 'spend' ? t.acc : S.lastAcc;
   if (t.repeat && !t.recurId) {
     const rule = t.repeat === 'w' ? { freq: 'w', dow: parseD(t.date).getDay() } : t.repeat === 'y' ? { freq: 'y', md: t.date.slice(5) } : { freq: 'm', day: +t.date.slice(8) };
@@ -4873,6 +4875,7 @@ if (window.visualViewport) {
 // 입력 미리보기 한 줄: 무엇으로 적을지 먼저 보여 준다
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'bIn') return;
+  if ($('.bsheet')) feel('listen');
   const v = e.target.value.trim(); let pv = $('#bPrev');
   if (!pv) { pv = document.createElement('p'); pv.id = 'bPrev'; pv.className = 'bprev'; $('#bForm')?.appendChild(pv); }
   if (!v || classifyIntent(v) !== 'record') { pv.textContent = ''; return; }
@@ -4929,7 +4932,7 @@ function ensureTile() {
   if (!t) {
     t = document.createElement('button'); t.id = 'bzTile'; t.className = 'bztile'; t.dataset.act = 'pay';
     t.setAttribute('aria-label', '뭘로 낼까 묻기. 길게 누르면 버저와 이야기');
-    t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: '25 -5 210 210' }) : BZ_TILE}</span><span class="tplus" aria-hidden="true">${ic('plus')}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
+    t.innerHTML = `<span class="hole">${RG ? RG.badgerSVG('tileb', { vb: '25 -5 210 210', base: true }) : BZ_TILE}</span><span class="tplus" aria-hidden="true">${ic('plus')}</span><i class="cnt num" aria-hidden="true" hidden></i>`;
     document.body.appendChild(t);
     if (RG) { T = RG.B(t.querySelector('.hole')); T.shadow.style.display = 'none'; }
   }
@@ -4939,14 +4942,14 @@ function ensureTile() {
   return t;
 }
 function ghClear(b) { b.gh.forEach((g) => { g.getAnimations().forEach((a) => a.cancel()); g.setAttribute('opacity', '0'); }); }
-function rigReset(b) { b.root.querySelectorAll('*').forEach((e) => e.getAnimations && e.getAnimations().forEach((a) => a.cancel())); b.chL.style.transform = b.chR.style.transform = 'scale(0)'; b.face('eo'); }
+function rigReset(b) { RG.reset(b); }
 const bzActor = () => (Sb && Sb.root.isConnected && $('#sheet.on .bsheet') ? Sb : UI.bzOut && Fb ? Fb : T);
 /* 이벤트 → 클립. 줄인 움직임이면 얼굴만 잠깐 바꾼다(찌그러짐·잔상·먼지 없음) */
-const RM_FACE = { eat: 'eh', bounce: 'eh', flip: 'eh', deflate: 'ef', shy: 'ec', no: 'ef', dizzy: 'ex', sleep: 'ec' };
-async function bzPlay(clip, who) {
-  const b = who || bzActor(); if (!RG || !b) return;
+const RM_FACE = { eat: 'eh', bounce: 'eh', flip: 'eh', deflate: 'ef', shy: 'ec', no: 'ef', dizzy: 'ex', sleep: 'ec', nod: 'eh', pet: 'eh', wiggle: 'eh', cheer: 'eh', hum: 'ec', yawn: 'ec', doze: 'ec', gulp: 'ew', perk: 'ew', startle: 'ew', sparkle: 'es', love: 'el', wink: 'eq', aww: 'eu' };
+async function bzPlay(clip, who, ...args) {
+  const b = who || bzActor(); if (!RG || !b || !RG.C[clip]) return;
   if (RM()) { b.face(RM_FACE[clip] || 'eo'); await RG.sl(900); b.face('eo'); return; }
-  BUSY++; try { rigReset(b); await RG.C[clip](b); } catch (e) {} finally { BUSY--; if (clip === 'flip') b.rig.getAnimations().forEach((a) => a.cancel()); ghClear(b); }
+  BUSY++; let ok = false; try { ok = await RG.play(b, clip, ...args); } catch (e) {} finally { BUSY--; if (ok) { if (clip === 'flip') b.rig.getAnimations().forEach((a) => a.cancel()); ghClear(b); } }
 }
 /* 동전은 열 때 한 번에 (재설계: 결제마다 먹지 않음). 지난번 연 뒤 자동으로 들어온 기록 수만큼(최대 3개) 떨어져 버저가 먹는다 */
 let COIN_BUSY = false;
@@ -4967,7 +4970,19 @@ async function coinsOnOpen() {
     toast(`그새 ${n}건 적었어요`);
   } finally { COIN_BUSY = false; }
 }
-function bzIdleLoop() { setInterval(() => { if (!BUSY && T && !UI.bzOut && !RM() && document.visibilityState === 'visible') bzPlay('idle', T); }, 5600); }
+const feel = (k, d) => window.BLife?.feel(k, d);
+function bzMood() { const over = S.budget && monthLeft() < 0; return over ? 'worry' : !completeness().missing && myTx().length ? 'good' : 'ok'; }
+function bzIdleLoop() {
+  if (!window.BLife) { setInterval(() => { if (!BUSY && T && !UI.bzOut && !RM() && document.visibilityState === 'visible') bzPlay('idle', T); }, 5600); return; }
+  BLife.start({
+    actor: bzActor, play: bzPlay, busy: () => BUSY > 0 || COIN_BUSY, rm: RM,
+    ctx: () => ({ todo: S.onboarded && UI.tab === 'book' ? completeness().missing + extraAsks().length : 0, mood: S.onboarded ? bzMood() : 'ok', sheet: !!$('#sheet.on'), hour: new Date().getHours() }),
+    todoEl: () => { const e = $('.st.warn'); if (!e) return null; const r = e.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight ? e : null; },
+    petEl: () => $('#bzTile'),
+    onPet: () => { clearTimeout(UI.lpT); UI.lp = true; },
+  });
+  window.BZ = { play: bzPlay, actor: bzActor, feel }; // 기기 점검·미리보기에서 동작을 직접 틀어 볼 때
+}
 function bzFree() {
   let f = $('#bzFree');
   let L = $('#bzLayer');
@@ -5036,8 +5051,11 @@ async function bzIn(happy) {
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function coinFly() {
+  const t = UI.ateTx; UI.ateTx = null;
+  if (t && (t.t === 'in' || t.t === 'refund')) { await feel('income'); return; }
   await bzPlay('eat', T);
-  if (S.budget && monthLeft() < 0 && !UI.deflated) { UI.deflated = true; await bzPlay('deflate', T); }
+  if (S.budget && monthLeft() < 0 && !UI.deflated) { UI.deflated = true; await bzPlay('deflate', T); await bzPlay('aww', T); }
+  else if (t && SPENDS.has(t.t) && t.amt >= Math.max(100000, (S.budget || 0) * 0.08)) await bzPlay('gulp', T);
 }
 
 /* 설치 유도 (디자인 motion3 README '설치 유도')
@@ -5103,7 +5121,7 @@ function afterRender() {
   UI._lastTab = UI.tab;
   ensureTile(); placeTile();
   if (couple() && S.hh && !S.shareAns && S.shareAskAt !== today() && !$('#sheet.on')) setTimeout(() => { if (!$('#sheet.on') && !S.shareAns && S.shareAskAt !== today()) sheetShareAsk(); }, 900);
-  { const m = completeness().missing; if (UI.lastMiss > 0 && m === 0 && myTx().length) setTimeout(() => (UI.bzOut ? bzIn(true) : bzPlay('bounce', T)), 300); UI.lastMiss = m; }
+  { const m = completeness().missing; if (UI.lastMiss > 0 && m === 0 && myTx().length) setTimeout(() => (UI.bzOut ? bzIn(true) : window.BLife ? feel('done') : bzPlay('bounce', T)), 300); UI.lastMiss = m; }
   instBar();
   if (UI.bzOut && !UI.bzBusy && !$('#bzTarget')) bzIn();
   // 재설계: 버저는 늘 독 가운데 타일 안(결제 추천). 밖으로 나가 타일이 '+'가 되는 동작은 끔
@@ -5122,7 +5140,7 @@ document.addEventListener('click', async (e) => {
   if (el.dataset.calday) { sheetDay(el.dataset.calday); return; }
   const d = el.dataset;
   if (d.stcat && UI.st) { UI.st.cat = d.stcat; stRender(); return; }
-  if (d.tab) { if (d.tab === 'set') UI.setSub = d.sub || null; if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); return; }
+  if (d.tab) { if (d.tab === 'set') UI.setSub = d.sub || null; if (['home', 'list', 'stats', 'today'].includes(d.tab)) { UI.tab = 'book'; UI.book = d.tab; } else UI.tab = d.tab; render(); scrollTo(0, 0); feel('tab', { dir: -1 }); return; }
   if (d.book) { UI.book = d.book; render(); return; }
   if (d.q !== undefined && el.closest('.rank')) { UI.q = d.q; UI.book = 'list'; render(); scrollTo(0, 0); return; }
   if (d.loan) { sheetLoan(d.loan); return; }
@@ -5444,7 +5462,7 @@ document.addEventListener('click', async (e) => {
       if ($('#aBiz')) a.biz = $('#aBiz').getAttribute('aria-checked') === 'true';
       if ($('#aReal') && a.kind !== 'card') { const v = $('#aReal').value.replace(/[^\d-]/g, ''); if (v) { a.realBal = parseInt(v, 10); a.realAt = today(); } else delete a.realBal; }
       if (isNew) { a.added = Date.now(); S.accs.push(a); } save(false); closeSheet(); render();
-      if (a.realBal != null && Math.abs((balances()[a.id] || 0) - a.realBal) > 10000) setTimeout(() => bzPlay('dizzy', T), 350);
+      if (a.realBal != null && Math.abs((balances()[a.id] || 0) - a.realBal) > 10000) setTimeout(() => (window.BLife ? feel('mismatch') : bzPlay('dizzy', T)), 350);
       break;
     }
     case 'acc-del': { if (S.txs.some((t) => (t.acc === d.id || t.to === d.id) && !t.deleted)) { const a = acc(d.id); if (!confirm(`'${a.name}'에 기록이 있어요. 기록은 그대로 두고 계좌만 목록에서 숨길까요?`)) break; a.archived = true; save(false); closeSheet(); render(); toast('숨겼어요. 기록은 그대로예요'); break; } S.accs = S.accs.filter((a) => a.id !== d.id); save(false); closeSheet(); render(); break; }
@@ -6032,7 +6050,7 @@ document.addEventListener('pointerdown', (e) => {
 document.addEventListener('contextmenu', (e) => { if (e.target.closest('#bzTile')) e.preventDefault(); });
 setTimeout(maybeWelcome, 900);
 instVisit();
-{ const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); if (h >= 23 || h < 5 || gap >= 3 * 864e5) setTimeout(() => bzPlay('sleep', T), 1200); } }
+{ const h = new Date().getHours(), gap = S.lastOpen ? Date.now() - S.lastOpen : 0; if (S.onboarded) { S.lastOpen = Date.now(); save(false); setTimeout(() => (window.BLife ? feel('hello', { hour: h, long: gap >= 3 * 864e5 }) : (h >= 23 || h < 5 || gap >= 3 * 864e5) && bzPlay('sleep', T)), 1200); } }
 bzIdleLoop();
 vnHash(); addEventListener('hashchange', vnHash);
 if (S.onboarded) { fxRefresh(); setTimeout(() => diagSend(false), 5000); setTimeout(coinsOnOpen, 1800); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') setTimeout(coinsOnOpen, 1200); }); if (S._pendingVinus) { const c = S._pendingVinus; delete S._pendingVinus; vnLink(c); } setTimeout(nativeDrain, 600); setTimeout(() => autoPull(), 1500); setTimeout(dropTake, 900); setTimeout(() => vnPull(), 2500); aiCatSoon(4000); document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { autoPull(); dropTake(); vnPull(); } }); }
