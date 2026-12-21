@@ -1,0 +1,67 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="base.css"><style>
+.wall{position:absolute;inset:0;background:radial-gradient(120% 70% at 30% 0%,#1d1d21 0%,#0b0b0c 60%)}
+.clock{position:absolute;left:0;right:0;top:92px;text-align:center}.clock p{margin:0;color:var(--t2);font-weight:650;font-size:15px}.clock b{display:block;font:800 92px/1 var(--n);letter-spacing:-.05em;margin-top:4px}
+.nt{position:absolute;left:14px;right:14px;border-radius:26px;background:rgba(38,38,42,.86);backdrop-filter:blur(20px);padding:16px 18px;box-shadow:inset 0 0 0 1px var(--hair2)}
+.nt .h{display:flex;align-items:center;gap:8px;color:var(--t2);font-size:12.5px;font-weight:700}.nt .h i{width:22px;height:22px;border-radius:7px;background:var(--t1);display:grid;place-items:end center;overflow:hidden}.nt .h i svg{width:20px;margin-bottom:-2px}.nt .h em{margin-left:auto;font-style:normal;color:var(--t3)}
+.nt .m{display:flex;align-items:baseline;justify-content:space-between;margin-top:10px}.nt .m b{font:800 30px/1 var(--n);letter-spacing:-.03em}.nt .m span{color:var(--t1);font-weight:700;font-size:15px}
+.nt .s{color:var(--t2);font-size:13.5px;font-weight:600;margin-top:6px}
+.bar{height:6px;border-radius:3px;background:#3f3f46;margin-top:12px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--t1);border-radius:3px;animation:fill 8s var(--eo) infinite}@keyframes fill{0%,14%{width:86%}30%,100%{width:93%}}
+.acts{display:flex;gap:8px;margin-top:14px}.acts span{flex:1;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:750;font-size:14px;background:#3a3a40}.acts span.y{background:var(--t1);color:#0b0b0c}
+.n1{top:300px;animation:in1 8s var(--eo) infinite}@keyframes in1{0%,8%{transform:translateY(-40px);opacity:0}16%,100%{transform:none;opacity:1}}
+.n2{top:470px;animation:in2 8s var(--eo) infinite}@keyframes in2{0%,34%{transform:translateY(-40px);opacity:0}42%,62%{transform:none;opacity:1;max-height:220px}70%,100%{transform:translateX(420px);opacity:0}}
+.n2 .y{animation:press 8s infinite}@keyframes press{0%,56%{transform:none}59%{transform:scale(.94)}62%{transform:none}}
+.tapdot{position:absolute;width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,.35);opacity:0;pointer-events:none}
+.td1{left:270px;top:640px;animation:tap1 8s infinite}@keyframes tap1{0%,55%{opacity:0;transform:scale(.6)}58%{opacity:1;transform:scale(1)}63%,100%{opacity:0;transform:scale(1.3)}}
+.done{position:absolute;left:0;right:0;top:500px;text-align:center;color:var(--t2);font-weight:700;font-size:14px;opacity:0;animation:dn 8s infinite}@keyframes dn{0%,70%{opacity:0}78%,100%{opacity:1}}
+/* home */
+.grid{position:absolute;left:28px;right:28px;top:110px;display:grid;grid-template-columns:repeat(4,1fr);gap:26px 22px}.grid i{aspect-ratio:1;border-radius:18px;background:#1c1c1f;box-shadow:inset 0 0 0 1px var(--hair)}
+.wg{position:absolute;left:28px;right:28px;top:330px;height:160px;border-radius:30px;background:var(--t1);color:#0b0b0c;display:flex;overflow:hidden;animation:wgp 8s var(--eo) infinite;transform-origin:50% 50%}
+@keyframes wgp{0%,22%{transform:none}25%{transform:scale(.97)}28%,100%{transform:none}}
+.wg .l{flex:1;padding:22px 22px}.wg .l p{margin:0;color:#52525b;font-weight:700;font-size:13px}.wg .l b{display:block;font:800 54px/1 var(--n);letter-spacing:-.045em;margin-top:6px}.wg .l b small{font:700 18px SUIT;margin-left:2px;letter-spacing:0}
+.wg .days{display:flex;gap:4px;align-items:flex-end;height:26px;margin-top:12px}.wg .days i{width:9px;border-radius:2px;background:#0b0b0c}.wg .days i.f{background:#5b5b63}
+.wg .r{width:132px;background:#0b0b0c;margin:10px;border-radius:22px;display:grid;place-items:end center;overflow:hidden;position:relative}.wg .r svg{width:118px;margin-bottom:-8px}.wg .r em{position:absolute;top:12px;left:0;right:0;text-align:center;color:#a1a1aa;font-style:normal;font-size:11.5px;font-weight:700}
+.td2{left:278px;top:400px;animation:tap2 8s infinite}@keyframes tap2{0%,20%{opacity:0;transform:scale(.6)}24%{opacity:1;transform:scale(1)}30%,100%{opacity:0;transform:scale(1.3)}}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:560px;background:#141416;border-radius:34px 34px 0 0;box-shadow:0 -1px 0 var(--hair2);transform:translateY(100%);animation:sh 8s var(--eo) infinite;padding:26px 24px}
+@keyframes sh{0%,27%{transform:translateY(100%)}38%,90%{transform:none}100%{transform:translateY(100%)}}
+.sheet .pl{display:inline-flex;height:32px;padding:0 12px;border-radius:10px;background:#26262a;align-items:center;font-weight:700;font-size:13px;color:var(--t2)}
+.sheet .amt{font:800 64px/1 var(--n);letter-spacing:-.045em;margin-top:22px}
+.ans{margin-top:22px;border-radius:22px;background:var(--t1);color:#0b0b0c;padding:18px 20px;opacity:0;animation:an 8s var(--eo) infinite}@keyframes an{0%,46%{opacity:0;transform:translateY(16px)}54%,100%{opacity:1;transform:none}}
+.ans .c{display:flex;align-items:center;gap:12px}.ans .c i{width:46px;height:30px;border-radius:6px;background:#5b5b63}.ans .c b{font-weight:800;font-size:18px}.ans .c em{margin-left:auto;font:800 24px var(--n);font-style:normal}
+.ans p{margin:10px 0 0;color:#52525b;font-weight:650;font-size:13.5px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:20px}.pad span{height:46px;border-radius:14px;background:#1c1c1f;display:grid;place-items:center;font:700 20px var(--n);color:var(--t2)}
+/* letter */
+.paper{position:absolute;left:18px;right:18px;top:70px;bottom:40px;border-radius:30px;background:#f4f4f5;color:#0b0b0c;padding:30px 26px;overflow:hidden}
+.paper .k{color:#71717a;font-weight:750;font-size:13px}.paper h3{margin:10px 0 0;font:800 30px/1.2 SUIT;letter-spacing:-.03em}
+.paper .big{font:800 70px/1 var(--n);letter-spacing:-.05em;margin-top:26px}.paper .big small{font:700 20px SUIT;margin-left:4px;letter-spacing:0}
+.wk{display:flex;gap:8px;align-items:flex-end;height:90px;margin-top:22px}.wk div{flex:1;text-align:center}.wk i{display:block;border-radius:6px;background:#0b0b0c;transform-origin:bottom;animation:gr 8s var(--eo) infinite}.wk span{display:block;margin-top:6px;color:#a1a1aa;font:700 11px var(--n)}
+@keyframes gr{0%,6%{transform:scaleY(0)}20%,100%{transform:scaleY(1)}}
+.ln{display:flex;align-items:center;gap:12px;padding:14px 0;border-top:1px solid #e4e4e7;font-weight:700;font-size:15px;opacity:0;animation:lin 8s var(--eo) infinite}.ln em{margin-left:auto;font:800 16px var(--n);font-style:normal}.ln u{text-decoration:none;width:26px;text-align:center;font:800 16px var(--n)}
+@keyframes lin{0%,var(--d){opacity:0;transform:translateY(10px)}100%{opacity:1;transform:none}}
+.sig{position:absolute;right:20px;bottom:6px;width:96px}
+</style></head><body>
+<div class="hd"><b>D · 안 여는 앱</b><span>기록이 자동이면, 가장 좋은 화면은 "안 열어도 되는" 화면</span></div>
+<p class="pitch">앱 안의 탭·목록을 다듬는 대신 앱 밖을 주 무대로 바꿔요. 결제하면 알림 한 장에서 확인이 끝나고, 홈 화면 위젯의 버저를 누르면 바로 결제 추천이 떠요. 앱을 여는 건 일요일 저녁 "이번 주 편지" 한 장뿐이에요. 하루에 앱 안에 머무는 시간이 0초에 가까울수록 잘 만든 거예요.</p>
+<div class="row">
+<div class="col"><div class="ph"><div class="wall"></div><div class="clock"><p>12월 19일 토요일</p><b>22:24</b></div>
+<div class="nt n1"><div class="h"><i><span class="bb"></span></i>버저<em>방금</em></div><div class="m"><b>오늘 3건</b><span>조용히 적었어요</span></div><div class="s">소리 없음 · 금액과 가게는 잠금 풀면 보여요</div><div class="bar"><i></i></div></div>
+<div class="nt n2"><div class="h"><i><span class="bb"></span></i>버저 · 확인할 거<em>18:40</em></div><div class="m"><b>•••••</b><span>결제 맞아요?</span></div><div class="s">알림은 왔는데 가게 이름이 없어요</div><div class="acts"><span>아니에요</span><span class="y">맞아요</span></div></div>
+<div class="tapdot td1"></div><p class="done">확인할 거 0 · 다 적혔어요</p></div><p class="l">1 잠금 화면 · 금액은 기본 숨김, '나만' 기록은 안 뜸</p></div>
+<div class="col"><div class="ph"><div class="wall"></div><div class="grid"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="wg"><div class="l"><p>12월 남은 · 누르면 보기</p><b>•••<small>만</small></b><div class="days"></div></div><div class="r"><em>여기서 뭘로?</em><span class="bb"></span></div></div>
+<div class="grid" style="top:530px"><i></i><i></i><i></i><i></i></div><div class="tapdot td2"></div>
+<div class="sheet"><span class="pl">◎ GS25 역삼점 근처</span><div class="amt">8,500</div><div class="ans"><div class="c"><i></i><b>굿데이</b><em>−750</em></div><p>쿠폰 1,000 먼저 · 실적 4만 남음</p></div><div class="pad"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span></div></div>
+</div><p class="l">2 홈 위젯 · 버저를 누르면 앱이 아니라 결제 추천만 바로</p></div>
+<div class="col"><div class="ph"><div class="paper"><div class="k">12월 셋째 주 · 버저가</div><h3>이번 주는<br>조용했어요.</h3><div class="big">21.4<small>만 썼어요</small></div>
+<div class="wk"></div>
+<div style="margin-top:18px"><div class="ln" style="--d:24%;animation-name:l1"><u>●</u>커피<em>4번</em></div><div class="ln" style="animation-name:l2"><u>○</u>짝꿍이 저녁 냄<em>2번</em></div><div class="ln" style="animation-name:l3"><u>◎</u>굿데이 실적까지<em>4만</em></div></div>
+<div class="sig"><span class="bb"></span></div></div></div><p class="l">3 이번 주 편지 · 앱을 여는 유일한 순간(일요일 저녁)</p></div>
+</div>
+<div class="tools"><span><b>Jetpack Glance</b>홈 위젯(오픈소스)</span><span><b>Android Live Updates</b>진행형 알림·실적 막대</span><span><b>Rive</b>위젯·편지 속 버저</span><span><b>Motion</b>시트 spring</span><span><b>NumberFlow</b>금액 롤</span></div>
+<style>@keyframes l1{0%,22%{opacity:0;transform:translateY(10px)}30%,100%{opacity:1;transform:none}}@keyframes l2{0%,30%{opacity:0;transform:translateY(10px)}38%,100%{opacity:1;transform:none}}@keyframes l3{0%,38%{opacity:0;transform:translateY(10px)}46%,100%{opacity:1;transform:none}}</style>
+<script src="rig.js"></script><script>
+const wd=document.querySelector('.wg .days');[5,9,3,7,12,4,8,6,10,2,7,5,9].forEach((h,i)=>{const e=document.createElement('i');e.style.height=(h*2+4)+'px';if(i>10)e.className='f';wd.appendChild(e)});
+const wk=document.querySelector('.wk');[['월',38],['화',62],['수',20],['목',90],['금',74],['토',46],['일',12]].forEach(([d,h],i)=>{wk.insertAdjacentHTML('beforeend',`<div><i style="height:${h}px;animation-delay:${i*.06}s"></i><span>${d}</span></div>`)});
+document.querySelectorAll('.nt .bb').forEach((e,i)=>e.outerHTML=badgerSVG('n'+i,{vb:'-4 36 268 182'}));
+document.querySelector('.wg .bb').outerHTML=badgerSVG('w',{sticker:true,vb:'-20 20 300 210'});
+document.querySelector('.sig .bb').outerHTML=badgerSVG('s',{vb:'-4 36 268 182'});
+setTimeout(()=>document.title='done',8200)</script></body></html>

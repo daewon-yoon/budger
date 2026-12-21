@@ -1,0 +1,76 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><style>
+:root{--bg:#0b0b0c;--s1:#141416;--s2:#1c1c1f;--s3:#26262a;--hair:rgba(255,255,255,.07);--hair2:rgba(255,255,255,.12);--t1:#f4f4f5;--t2:#a1a1aa;--t3:#71717a;--sun:#ffc21a;--n:"Bricolage Grotesque","SUIT",sans-serif;--eo:cubic-bezier(.23,1,.32,1);--sp:cubic-bezier(.3,1.4,.5,1)}
+*{box-sizing:border-box}body{margin:0;background:#000;color:var(--t1);font:500 15px/1.4 "SUIT",sans-serif}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg)}
+.led{position:absolute;inset:0;padding:62px 20px;transition:filter .4s,opacity .4s}.led.dim{opacity:.35;filter:blur(1.5px)}
+.led b{font:800 26px var(--n)}.led .h{margin-top:18px;height:170px;border-radius:28px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);padding:20px}.led .h p{margin:0;color:var(--t2);font-size:13px;font-weight:600}.led .h .bg{font:800 52px var(--n);letter-spacing:-.03em;margin-top:6px}
+.led .r{height:62px;border-radius:18px;background:var(--s1);margin-top:10px}
+.dock{position:absolute;left:16px;bottom:26px;width:262px;height:66px;border-radius:24px;background:rgba(28,28,31,.92);box-shadow:inset 0 0 0 1px var(--hair2);display:flex;justify-content:space-around;align-items:center;color:var(--t3);z-index:2}.dock .on{color:var(--t1)}
+.tile{position:absolute;right:16px;bottom:26px;width:66px;height:66px;border-radius:22px;background:var(--t1);z-index:4;overflow:visible}.tile .clip{position:absolute;inset:0;border-radius:22px;overflow:hidden}.tile .bsvg{position:absolute;left:-22px;top:-30px;width:110px}
+.mini{position:absolute;left:14px;top:-26px;width:38px;height:25px;border-radius:5px;background:linear-gradient(135deg,#2a2d3a,#4a4f66);box-shadow:0 0 0 2px var(--t1);transform:translateY(30px) rotate(-8deg);opacity:0;transition:all .5s var(--sp);z-index:-1}.mini.on{transform:rotate(-8deg);opacity:1}
+.ping{position:absolute;right:-6px;top:-6px;width:22px;height:22px;border-radius:50%;background:var(--t1);color:#0b0b0c;display:grid;place-items:center;box-shadow:0 0 0 3px var(--bg);transform:scale(0);transition:transform .4s var(--sp)}.ping.on{transform:none;animation:pp 1.4s ease-out infinite}@keyframes pp{0%{box-shadow:0 0 0 3px var(--bg),0 0 0 3px rgba(255,255,255,.5)}100%{box-shadow:0 0 0 3px var(--bg),0 0 0 16px rgba(255,255,255,0)}}
+.sheet{position:absolute;left:0;right:0;top:64px;bottom:0;background:var(--s1);border-radius:32px 32px 0 0;box-shadow:inset 0 1px 0 var(--hair2);padding:10px 18px 0;transform:translateY(100%);transition:transform .5s var(--eo);z-index:5}.sheet.on{transform:none}
+.grab{width:40px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto 14px}
+.ctx{display:flex;gap:7px}.ctx span{height:34px;padding:0 12px;border-radius:12px;background:var(--s2);display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:650;box-shadow:inset 0 0 0 1px var(--hair)}.ctx svg{color:var(--t2)}
+.amt{font:800 46px/1 var(--n);letter-spacing:-.035em;margin:18px 0 0;font-variant-numeric:tabular-nums;min-height:46px}.amt small{font:600 18px SUIT;color:var(--t2);margin-left:4px}.amt .q{color:var(--s3)}
+.best{margin-top:16px;border-radius:24px;background:var(--s2);box-shadow:inset 0 0 0 1.5px var(--t1);padding:16px;transition:all .4s var(--eo)}.best.idle{box-shadow:inset 0 0 0 1px var(--hair2);opacity:.6}
+.combo{display:flex;align-items:center;gap:8px}.art{width:58px;height:38px;border-radius:7px;flex:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.15)}.a1{background:linear-gradient(135deg,#2a2d3a,#4a4f66)}.a2{background:#1f4aa8}.a3{background:#7a6d58}
+.cp{height:38px;padding:0 10px;border-radius:9px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;font:800 13px var(--n);gap:4px;opacity:0;transform:scale(.6);transition:all .4s var(--sp);position:relative}.cp::before,.cp::after{content:"";position:absolute;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--s2)}.cp::before{left:-4px}.cp::after{right:-4px}.cp.on{opacity:1;transform:none}
+.plus{color:var(--t3);font-weight:700;opacity:0;transition:opacity .3s}.plus.on{opacity:1}
+.save{margin-left:auto;text-align:right}.save b{display:block;font:800 26px var(--n);letter-spacing:-.03em}.save small{color:var(--t3);font-size:12px;font-weight:600}
+.why{display:flex;gap:6px;margin-top:12px}.why span{height:30px;padding:0 10px;border-radius:10px;background:var(--s3);display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:650;color:var(--t2);opacity:0;transform:translateY(-6px);transition:all .35s var(--sp)}.why span.on{opacity:1;transform:none}
+.ring{width:16px;height:16px}
+.alt{display:flex;flex-direction:column;gap:0;margin-top:8px}.alt div{display:flex;align-items:center;gap:12px;padding:9px 6px;opacity:0;transition:opacity .4s}.alt div.on{opacity:1}.alt .art{width:40px;height:26px;border-radius:5px}.alt b{font-weight:650;font-size:14px;color:var(--t2)}.alt em{margin-left:auto;font:700 15px var(--n);font-style:normal;color:var(--t2)}
+.pad{position:absolute;left:18px;right:18px;bottom:28px;display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.pad span{height:52px;border-radius:15px;background:var(--s2);display:grid;place-items:center;font:600 22px var(--n);transition:transform .1s,background .1s}.pad span.pr{transform:scale(.92);background:var(--s3)}
+.ask{position:absolute;left:18px;right:18px;bottom:274px;display:flex;gap:7px}.ask span{height:36px;padding:0 12px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;gap:6px;color:var(--t2);font-size:13px;font-weight:600}.ask .cnt{margin-left:auto;background:var(--t1);color:#0b0b0c;box-shadow:none;font-weight:700}
+.use{position:absolute;inset:0;background:var(--s1);display:grid;place-items:center;align-content:center;gap:18px;opacity:0;pointer-events:none;transition:opacity .35s;border-radius:32px 32px 0 0}.use.on{opacity:1}
+.use .bigart{width:250px;height:158px;border-radius:16px;background:#7a6d58;box-shadow:0 20px 50px rgba(0,0,0,.5),inset 0 0 0 1px rgba(255,255,255,.15);transform:scale(.6) rotate(-6deg);transition:transform .55s var(--sp)}.use.on .bigart{transform:none}
+.bar{width:250px;height:86px;border-radius:14px;background:var(--t1);display:flex;align-items:center;justify-content:center;gap:2px;transform:translateY(20px);opacity:0;transition:all .5s var(--sp) .2s}.use.on .bar{transform:none;opacity:1}.bar i{display:block;height:54px;background:#0b0b0c}
+.use p{margin:0;font:800 28px var(--n);letter-spacing:-.03em}.use p small{font:600 14px SUIT;color:var(--t3);display:block;text-align:center;letter-spacing:0;margin-top:2px}
+.fg{position:absolute;width:34px;height:34px;margin:-17px;border-radius:50%;background:rgba(255,255,255,.35);z-index:9;transform:scale(0);transition:transform .15s}.fg.on{transform:scale(1)}
+.a4{background:#3d5a46}
+.steps{margin-top:14px;display:grid;gap:6px}.steps div{display:flex;align-items:center;gap:10px;opacity:0;transform:translateY(-6px);transition:all .35s var(--sp)}.steps div.on{opacity:1;transform:none}.steps i{width:20px;height:20px;border-radius:50%;background:var(--s3);display:grid;place-items:center;font:700 11px var(--n);font-style:normal;color:var(--t2)}.steps span{font-weight:650;font-size:14px}.steps em{margin-left:auto;font:700 14px var(--n);font-style:normal;color:var(--t2)}
+.perf{margin-top:12px;opacity:0;transition:opacity .4s}.perf.on{opacity:1}.pb{display:flex;height:8px;border-radius:4px;background:var(--s3);overflow:hidden}.pf{width:94.7%;background:#71717a}.pn{width:0;background:var(--t1);transition:width .8s var(--eo)}.pl{display:flex;justify-content:space-between;margin-top:6px;font:600 12px var(--n);color:var(--t3)}
+.src{position:absolute;left:24px;bottom:330px;margin:0;font-size:11px;color:#52525b;font-weight:600;opacity:0;transition:opacity .4s}.src.on{opacity:1}
+</style></head><body><div class="ph" id="ph">
+<div class="led" id="led"><b>장부</b><div class="h"><p>이번 달 쓴 돈</p><p class="bg">60.2<span style="font:600 20px SUIT;color:#a1a1aa"> 만</span></p></div><div class="r"></div><div class="r"></div><div class="r"></div></div>
+<nav class="dock"><span class="on"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><rect x="4.5" y="3.5" width="15" height="17" rx="3.5"/></svg></span><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round"><path d="M4 19.5h16"/><rect x="5" y="11" width="3.6" height="5.5" rx="1.3"/><rect x="10.2" y="7" width="3.6" height="9.5" rx="1.3"/><rect x="15.4" y="4" width="3.6" height="12.5" rx="1.3"/></svg></span><span><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg></span></nav>
+<div class="tile" id="tile"><div class="mini" id="mini"></div><div class="clip" id="clip"></div><span class="ping" id="ping"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/></svg></span></div>
+<div class="sheet" id="sh"><div class="grab"></div>
+ <div class="ctx"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0C18.5 15.4 12 21 12 21z"/><circle cx="12" cy="10" r="2.3"/></svg>GS25 역삼점</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5h16l-1.5 10h-13z"/><path d="M8.5 9.5 12 4l3.5 5.5"/></svg>편의점</span></div>
+ <p class="amt" id="amt"><span class="q">0</span><small>원</small></p>
+ <div class="best idle" id="best"><div class="combo"><span class="cp" id="cp">−1,000</span><span class="plus" id="pl">+</span><span class="art a3"></span><div class="save"><b id="sv">10%</b><small id="svs">편의점</small></div></div>
+  <div class="steps"><div id="y1"><i>1</i><span>쿠폰 1,000 먼저</span><em>통신사</em></div><div id="y2"><i>2</i><span>굿데이 7,500</span><em>−750</em></div></div>
+  <div class="perf" id="y3"><div class="pb"><i class="pf"></i><i class="pn" id="pn"></i></div><div class="pl"><span>굿데이 실적</span><span id="pt">60만까지 3.2만</span></div></div></div>
+ <div class="alt" id="alt"><div><span class="art a4"></span><b>지역화폐 7,500</b><em>공제 30%</em></div></div>
+ <p class="src" id="src">2026-10 상품설명서 기준 · 카드사 확인</p>
+ <div class="ask"><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0"/></svg>묻기</span><span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h8M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>적기</span><span class="cnt">확인 2</span></div>
+ <div class="pad" id="pad"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>00</span><span>0</span><span>‹</span></div>
+ <div class="use" id="use"><div class="bigart"></div><div class="bar" id="bar"></div><p>−1,750<small>쿠폰 먼저, 그다음 이 카드</small></p></div>
+</div>
+<div class="fg" id="fg"></div>
+</div><script src="rig.js"></script><script>
+const $=s=>document.querySelector(s);
+$('#clip').innerHTML=badgerSVG('pb',{vb:'-70 -200 400 440'});const b=B($('#clip'));b.shadow.style.display='none';
+$('#bar').innerHTML=Array.from({length:46},(_,i)=>`<i style="width:${[1,2,3,1,2][i*7%5]}px"></i>`).join('');
+const fg=$('#fg');async function tap(el,h=120){const r=el.getBoundingClientRect(),p=$('#ph').getBoundingClientRect();fg.style.left=(r.left-p.left+r.width/2)+'px';fg.style.top=(r.top-p.top+r.height/2)+'px';fg.classList.add('on');el.classList&&el.classList.add('pr');await sl(h);fg.classList.remove('on');el.classList&&el.classList.remove('pr')}
+const keys=[...document.querySelectorAll('.pad span')];const KEY=k=>keys.find(e=>e.textContent===k);
+const fmt=n=>n.toLocaleString('en-US');
+(async()=>{await sl(600);
+ // 1) 장소에 오면: 버저가 카드를 물고 기웃 + 핀
+ $('#ping').classList.add('on');await sl(300);$('#mini').classList.add('on');
+ b.a(b.rig,[{transform:'translateY(0)'},{transform:'translateY(-14px)'},{transform:'translateY(-8px)'}],500,EO);await C.look(b);await sl(300);
+ // 2) 누르면 시트: 장소는 이미 알고 있음
+ await tap($('#tile'));$('#led').classList.add('dim');$('#sh').classList.add('on');await sl(700);
+ // 3) 숫자 빠르게
+ let v='';for(const k of ['8','5','00']){await tap(KEY(k),90);v+=k;const n=+v;$('#amt').innerHTML=fmt(n)+'<small>원</small>';await sl(130)}
+ // 추천이 맞춰짐
+ $('#best').classList.remove('idle');await sl(150);$('#cp').classList.add('on');$('#pl').classList.add('on');
+ $('#sv').textContent='−1,750';$('#svs').textContent='아껴요';
+ for(const y of ['#y1','#y2','#y3']){$(y).classList.add('on');await sl(160)}
+ $('#pn').style.width='1.3%';$('#pt').textContent='60만까지 2.5만';$('#src').classList.add('on');await sl(300);
+ document.querySelectorAll('#alt div').forEach((e,i)=>setTimeout(()=>e.classList.add('on'),i*120));await sl(1600);
+ // 4) 고르면: 쿠폰 바코드 → 카드
+ await tap($('#best'),140);$('#use').classList.add('on');await sl(2600);
+ document.title='done'})();
+</script></body></html>

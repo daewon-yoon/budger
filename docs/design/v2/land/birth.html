@@ -1,0 +1,113 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><style>
+:root{--bg:#0b0b0c;--s1:#141416;--s2:#1c1c1f;--s3:#26262a;--hair:rgba(255,255,255,.07);--hair2:rgba(255,255,255,.12);--t1:#f4f4f5;--t2:#a1a1aa;--t3:#71717a;--eo:cubic-bezier(.23,1,.32,1)}
+*{box-sizing:border-box}body{margin:0;background:#000;font:500 15px/1.45 "SUIT",sans-serif;color:var(--t1)}
+.ph{width:390px;height:844px;position:relative;overflow:hidden;background:var(--bg)}
+h1{position:absolute;left:0;right:0;top:76px;margin:0;text-align:center;font-family:"Bricolage Grotesque","SUIT";font-size:25px;font-weight:800;letter-spacing:-.03em;white-space:nowrap}
+h1 span{display:inline-block;opacity:0;transform:translateY(12px) scale(.9);transition:all .55s cubic-bezier(.3,1.5,.5,1)}h1 span.in{opacity:1;transform:none}h1 span.dim{opacity:.35;filter:blur(1.5px)}
+.i{width:22px;height:22px}
+.drop{position:absolute;left:183px;top:-30px;width:24px;height:30px;background:#000;border-radius:50% 50% 50% 50%/60% 60% 40% 40%;box-shadow:0 0 0 3px #f4f4f5;z-index:5}
+.pud{position:absolute;left:195px;top:470px;width:0;height:0;border-radius:50%;background:#000;box-shadow:0 0 0 3px #f4f4f5;transform:translate(-50%,-50%);z-index:4}
+.spl{position:absolute;width:8px;height:8px;border-radius:50%;background:#f4f4f5;z-index:4}
+.free{position:absolute;width:150px;z-index:6}
+.rc{position:absolute;width:74px;padding:9px 9px 13px;background:#e9e9ec;color:#0b0b0c;border-radius:4px 4px 0 0;font-size:13px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;z-index:3;
+ -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - 5px) no-repeat,conic-gradient(from -45deg at bottom,#0000,#000 1deg 89deg,#0000 90deg) bottom/10px 5px repeat-x}
+.rc i{display:block;height:4px;width:60%;background:#c4c4c8;border-radius:2px;margin:0 0 6px auto}
+.ad{position:absolute;padding:10px 12px;border-radius:16px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--hair2);display:flex;gap:8px;align-items:center;color:var(--t3);font-weight:800;font-size:18px;z-index:3}
+.bur{position:absolute;left:70px;top:150px;width:250px;height:430px;border-radius:40px;background:var(--s1);box-shadow:inset 0 0 0 1.5px var(--hair2);opacity:0;transform:scale(.4);transform-origin:50% 100%;transition:all .7s cubic-bezier(.3,1.3,.5,1);z-index:1}.bur.in{opacity:1;transform:none}
+.hole{position:absolute;left:50%;bottom:-2px;width:150px;height:62px;margin-left:-75px;border-radius:75px 75px 0 0;background:#060607;box-shadow:inset 0 1.5px 0 var(--hair2)}
+.led{position:absolute;left:12px;right:12px;top:40px;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;align-items:center;gap:10px;height:44px;padding:0 12px;border-radius:14px;background:var(--s2);transform:translateY(30px) scale(.6);opacity:0;transition:all .5s cubic-bezier(.3,1.4,.5,1)}.row.in{transform:none;opacity:1}
+.row .tile{width:26px;height:26px;border-radius:8px;background:var(--s3);display:grid;place-items:center}.row .tile .i{width:16px;height:16px}.row b{margin-left:auto;font-size:14px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--t2)}.sk{height:7px;border-radius:4px;background:var(--s3)}
+.chk{width:18px;height:18px;border-radius:50%;background:var(--t1);color:#0b0b0c;display:grid;place-items:center}.chk .i{width:12px;height:12px}
+.lock{position:absolute;left:50%;top:132px;width:36px;height:36px;margin-left:-18px;border-radius:12px;background:var(--bg);box-shadow:inset 0 0 0 1.5px var(--hair2);display:grid;place-items:center;z-index:3;opacity:0;transform:translateY(-30px);transition:all .45s cubic-bezier(.3,1.5,.5,1)}.lock.in{opacity:1;transform:none}
+.lock .sh{transition:transform .3s cubic-bezier(.5,0,.4,1.6);transform:translateY(-4px)}.lock.shut .sh{transform:none}.lock.shut{animation:ring .7s var(--eo)}@keyframes ring{0%{box-shadow:inset 0 0 0 1.5px var(--hair2),0 0 0 0 rgba(255,255,255,.4)}100%{box-shadow:inset 0 0 0 1.5px var(--hair2),0 0 0 20px rgba(255,255,255,0)}}
+.trust{position:absolute;left:0;right:0;top:612px;display:flex;justify-content:center;gap:14px}
+.trust span{width:52px;height:52px;border-radius:17px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);display:grid;place-items:center;color:var(--t2);opacity:0;transform:translateY(10px) scale(.8);transition:all .5s cubic-bezier(.3,1.5,.5,1)}.trust span.in{opacity:1;transform:none}
+.cta{position:absolute;left:24px;right:24px;top:700px;height:58px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;justify-content:center;opacity:0;transform:translateY(12px);transition:all .5s var(--eo)}.cta.in{opacity:1;transform:none}.cta .i{width:24px;height:24px}.cta.press{transform:scale(.96);filter:brightness(.88)}
+body.emb{background:#0b0b0c}body.emb h1,body.emb .trust,body.emb .cta{visibility:hidden}
+</style></head><body><div class="ph" id="ph">
+<h1><span id="w1">Spend.</span> <span id="w2">Forget.</span> <span id="w3">Budger remembers.</span></h1>
+<div class="bur" id="bur"><div class="led" id="led"></div><div class="hole"></div></div>
+<div class="lock" id="lock"><svg viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px"><path class="sh" d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/><rect x="5.5" y="10.5" width="13" height="9.5" rx="2.5"/></svg></div>
+<div class="drop" id="drop"></div><div class="pud" id="pud"></div>
+<div class="free" id="free"></div>
+<div class="trust" id="trust">
+ <span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="3"/><rect x="9.2" y="11" width="5.6" height="4.6" rx="1.2"/><path d="M10.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11"/></svg></span>
+ <span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 9.5h18M6.5 14.5h4"/></svg></span>
+ <span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M8.5 7 3.5 12l5 5M15.5 7l5 5-5 5M13.5 5l-3 14"/></svg></span>
+ <span><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/><path d="M3.5 3.5l17 17"/></svg></span>
+</div>
+<div class="cta" id="cta"><svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7 10.5l5 5 5-5M5 19.5h14"/></svg></div>
+</div><script src="rig.js"></script><script>
+const $=s=>document.querySelector(s),ph=$('#ph');const EMB=location.search.includes('embed');if(EMB){document.body.classList.add('emb');new MutationObserver(ms=>ms.forEach(m=>parent.postMessage({id:m.target.id,cls:m.target.className},'*'))).observe(document.querySelector('h1'),{subtree:true,attributes:true,attributeFilter:['class']});new MutationObserver(()=>parent.postMessage({done:document.title},'*')).observe(document.querySelector('title')||document.head,{childList:true,subtree:true,characterData:true})}
+const IC={food:'<path d="M4 11.5h16a8 8 0 0 1-16 0z"/><path d="M9 8c0-1.6 1.4-1.6 1.4-3.2M13.6 8c0-1.6 1.4-1.6 1.4-3.2"/>',bus:'<rect x="5" y="3.5" width="14" height="14" rx="3.5"/><path d="M5 11h14M8.5 20.5v-3M15.5 20.5v-3"/>',cart:'<path d="M3.5 4.5h2.2l2 10.5h10.1l1.9-7.5H6.6"/><circle cx="9.3" cy="19" r="1.2"/><circle cx="16.3" cy="19" r="1.2"/>',ck:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',ad:'<path d="M4 10v4h3l6 4V6L7 10z"/><path d="M17 9.5a3.5 3.5 0 0 1 0 5"/>'};
+const ic=(k,w=1.75)=>`<svg class="i" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${IC[k]}</svg>`;
+const VB=[-90,-260,440,500];let W=150;
+const F=$('#free');F.innerHTML=badgerSVG('bb',{sticker:true,vb:VB.join(' ')});const b=B(F);b.shadow.style.display='none';b.root.querySelector('.dust').setAttribute('fill','#71717a');
+b.spark.setAttribute('stroke','#f4f4f5');F.style.visibility='hidden';b.coin.style.display='none';
+const U=()=>VB[2]/W;
+function place(x,y){const s=W/VB[2];F.style.width=W+'px';F.style.left=(x-(130-VB[0])*s)+'px';F.style.top=(y-(212-VB[1])*s)+'px'}
+function foot(){const s=W/VB[2];return [parseFloat(F.style.left)+(130-VB[0])*s,parseFloat(F.style.top)+(212-VB[1])*s]}
+function reset(){b.root.querySelectorAll('*').forEach(e=>e.getAnimations&&e.getAnimations().forEach(a=>a.cancel()));b.chL.style.transform=b.chR.style.transform='scale(0)'}
+const A=(el,kf,d,e=EO)=>el.animate(kf,{duration:d,easing:e,fill:'forwards'}).finished;
+async function leap(dxp,dyp,h=60,spin=0){const u=U(),dx=dxp*u,dy=dyp*u,ap=Math.min(dy,0)-h*u;
+ b.face('ec');await b.a(b.rig,[{transform:'none'},{transform:'scale(1.26,.7)'}],170);b.face('eo');
+ const up=[{transform:'scale(1.26,.7)'},{transform:`translate(${dx*.2}px,${ap*.45}px) scale(.62,1.48) rotate(${dx>0?10:-10}deg)`,offset:.28},{transform:`translate(${dx*.55}px,${ap}px) rotate(${spin}deg)`}];
+ b.gh.forEach((g,i)=>{g.animate(up,{duration:290,delay:(i+1)*35,easing:'cubic-bezier(.15,.85,.35,1)',fill:'forwards'});g.animate([{opacity:0},{opacity:g.dataset.o,offset:.15},{opacity:0}],{duration:400,delay:(i+1)*35,fill:'forwards'})});
+ b.a(b.earL,[{transform:'none'},{transform:'rotate(22deg) translateY(-10px)'}],320);b.a(b.earR,[{transform:'none'},{transform:'rotate(-22deg) translateY(-10px)'}],320);
+ await b.a(b.rig,up,290,'cubic-bezier(.15,.85,.35,1)');
+ await b.a(b.rig,[{transform:`translate(${dx*.55}px,${ap}px) rotate(${spin}deg)`},{transform:`translate(${dx}px,${dy}px) scale(.86,1.18) rotate(${spin*2}deg)`}],230,'cubic-bezier(.5,0,.9,.5)');
+ b.dust.forEach((d,i)=>{const s=i%2?1:-1;d.animate([{opacity:.9,transform:`translate(${dx}px,${dy}px) scale(.4)`},{opacity:0,transform:`translate(${dx+s*(30+i*8)}px,${dy-10-i*3}px) scale(1.4)`}],{duration:460,easing:EO,fill:'forwards'})});
+ b.a(b.earL,[{transform:'rotate(22deg)'},{transform:'rotate(-10deg)'},{transform:'none'}],500);b.a(b.earR,[{transform:'rotate(-22deg)'},{transform:'rotate(10deg)'},{transform:'none'}],500);
+ await b.a(b.rig,[{transform:`translate(${dx}px,${dy}px) scale(1.3,.7) rotate(${spin*2}deg)`},{transform:`translate(${dx}px,${dy}px) scale(.94,1.06)`,offset:.4},{transform:`translate(${dx}px,${dy}px)`}],400);
+ await sl(20);reset();F.style.left=(parseFloat(F.style.left)+dxp)+'px';F.style.top=(parseFloat(F.style.top)+dyp)+'px'}
+// 통통해지기: 너비를 키우고 발 위치 유지
+async function plump(w){const [x,y]=foot();const from=W;const t0=performance.now();await new Promise(r=>{(function f(){const k=Math.min(1,(performance.now()-t0)/380),e=1-Math.pow(1-k,3);W=from+(w-from)*e+Math.sin(k*Math.PI*3)*(1-k)*8;place(x,y);k<1?requestAnimationFrame(f):r()})()})}
+function receipt(x,y,amt){const r=document.createElement('div');r.className='rc';r.innerHTML=`<i></i>${amt}`;r.style.left=x+'px';r.style.top=y+'px';ph.appendChild(r);return r}
+(async()=>{
+ await sl(400);
+ // 1) 잉크 한 방울 → 버저 탄생
+ const d=$('#drop');await A(d,[{transform:'translateY(0) scaleY(1)'},{transform:'translateY(470px) scaleY(1.35)'}],620,'cubic-bezier(.55,0,1,.45)');
+ d.style.display='none';const p=$('#pud');
+ for(let i=0;i<6;i++){const s=document.createElement('div');s.className='spl';s.style.left='191px';s.style.top='466px';ph.appendChild(s);const a=(i/6)*Math.PI+Math.PI;
+  A(s,[{transform:'translate(0,0) scale(1)',opacity:1},{transform:`translate(${Math.cos(a)*60}px,${Math.sin(a)*46-10}px) scale(.3)`,opacity:0}],520)}
+ await A(p,[{width:'0px',height:'0px'},{width:'130px',height:'22px',offset:.5},{width:'96px',height:'18px'}],420);
+ await sl(250);await A(p,[{transform:'translate(-50%,-50%) scale(1,1)'},{transform:'translate(-50%,-50%) scale(.9,1.4)'},{transform:'translate(-50%,-50%) scale(1.05,.8)'},{transform:'translate(-50%,-50%) scale(1)'}],420,'ease-in-out');
+ place(195,478);F.style.visibility='visible';b.face('ec');b.stripe.style.opacity=0;
+ const grow=b.a(b.rig,[{transform:'scale(1.3,.05)'},{transform:'scale(.72,1.35)',offset:.45},{transform:'scale(1.14,.86)',offset:.75},{transform:'none'}],620,EO);
+ b.earL.animate([{transform:'scale(0)'},{transform:'scale(0)',offset:.5},{transform:'scale(1.3)',offset:.8},{transform:'none'}],{duration:700,fill:'forwards'});
+ b.earR.animate([{transform:'scale(0)'},{transform:'scale(0)',offset:.55},{transform:'scale(1.3)',offset:.85},{transform:'none'}],{duration:720,fill:'forwards'});
+ A(p,[{opacity:1},{opacity:0}],200);await grow;
+ b.stripe.style.opacity=1;await A(b.stripe,[{transform:'scaleY(0)',transformOrigin:'130px 40px'},{transform:'scaleY(1)',transformOrigin:'130px 40px'}],380);
+ await sl(200);b.face('eo');await b.a(b.eyes,[{transform:'scaleY(1)'},{transform:'scaleY(.1)'},{transform:'scaleY(1)'}],200);await sl(120);await b.a(b.eyes,[{transform:'scaleY(1)'},{transform:'scaleY(.1)'},{transform:'scaleY(1)'}],160);
+ await b.a(b.rig,[{transform:'none'},{transform:'translateY(-40px) scale(.9,1.12)',offset:.45},{transform:'scale(1.12,.88)',offset:.85},{transform:'none'}],460,'ease-in-out');reset();
+ // 2) Spend. 영수증이 날아오고  Forget. 흐려지며 떠내려감
+ $('#w1').classList.add('in');
+ const rs=[receipt(-80,250,'12,000'),receipt(-80,330,'1,500'),receipt(-80,210,'84,300')];const tx=[60,250,150],ty=[300,360,240];
+ rs.forEach((r,i)=>A(r,[{transform:'translate(0,0) rotate(-20deg)'},{transform:`translate(${tx[i]+80}px,${ty[i]-parseFloat(r.style.top)}px) rotate(${[8,-6,4][i]}deg)`}],900+i*150,'cubic-bezier(.2,.9,.3,1)'));
+ await sl(800);$('#w2').classList.add('in');
+ rs.forEach((r,i)=>r.animate([{transform:`translate(${tx[i]+80}px,${ty[i]-parseFloat(r.style.top)}px) rotate(${[8,-6,4][i]}deg)`,opacity:1},{transform:`translate(${tx[i]+80+[30,-20,10][i]}px,${ty[i]-parseFloat(r.style.top)-40}px) rotate(${[16,-14,10][i]}deg)`,opacity:.4}],{duration:900,easing:'ease-in-out',fill:'forwards'}));
+ await sl(300);
+ // 3) Budger remembers. 하나씩 받아먹고 통통
+ $('#w3').classList.add('in');$('#w1').classList.add('dim');$('#w2').classList.add('dim');
+ const ws=[170,190,210];const amts=[['food','−12,000'],['bus','−1,500'],['cart','−84,300']];
+ for(const i of [0,2,1]){const r=rs[i];const rr=r.getBoundingClientRect();const [fx,fy]=foot();const gx=rr.left+rr.width/2,gy=rr.bottom+16;
+  await leap(gx-fx,gy-fy,40,i==2?-8:8);r.getAnimations().forEach(a=>a.commitStyles&&a.commitStyles());r.getAnimations().forEach(a=>a.cancel());
+  A(r,[{opacity:1},{transform:r.style.transform+' translateY(50px) scale(.1)',opacity:0}],260,'cubic-bezier(.5,0,.9,.4)');
+  await Promise.race([C.eat(b),sl(650)]);reset();b.chL.style.transform=b.chR.style.transform='scale(1)';await plump(ws.shift())}
+ const [fx2,fy2]=foot();await leap(195-fx2,478-fy2,30);reset();
+ // 4) 광고가 슬쩍 → 퇴짜
+ const ad=document.createElement('div');ad.className='ad';ad.innerHTML=ic('ad')+'%';ad.style.left='400px';ad.style.top='380px';ph.appendChild(ad);
+ await A(ad,[{transform:'translateX(0)'},{transform:'translateX(-130px) rotate(-6deg)'}],600,'cubic-bezier(.3,1.4,.5,1)');
+ await C.no(b);reset();
+ b.a(b.rig,[{transform:'none'},{transform:'translateX(20px) rotate(14deg) scale(1.05,.95)'},{transform:'none'}],360);await sl(150);
+ await A(ad,[{transform:'translateX(-130px) rotate(-6deg)'},{transform:'translateX(220px) translateY(-160px) rotate(220deg)',opacity:0}],620,'cubic-bezier(.3,0,.6,1)');
+ // 5) 굴(폰)이 솟고, 기억한 것들이 줄로, 자물쇠 철컥
+ $('#bur').classList.add('in');await plump(150);const [fx3,fy3]=foot();await leap(195-fx3,578-fy3,40);reset();
+ for(const [k,a] of amts){const r=document.createElement('div');r.className='row';r.innerHTML=`<span class="tile">${ic(k)}</span><i class="sk" style="width:54px"></i><b>${a}</b><span class="chk">${ic('ck',3)}</span>`;$('#led').appendChild(r);requestAnimationFrame(()=>requestAnimationFrame(()=>r.classList.add('in')));await sl(220)}
+ $('#w1').classList.remove('dim');$('#w2').classList.remove('dim');
+ $('#lock').classList.add('in');await sl(400);$('#lock').classList.add('shut');C.bounce(b);await sl(600);
+ document.querySelectorAll('.trust span').forEach((e,i)=>setTimeout(()=>e.classList.add('in'),i*90));await sl(600);$('#cta').classList.add('in');await sl(700);
+ $('#cta').classList.add('press');await sl(160);$('#cta').classList.remove('press');await sl(1200);
+ document.title='done'})();
+</script></body></html>

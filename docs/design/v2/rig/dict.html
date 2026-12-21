@@ -1,0 +1,12 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><style>
+body{margin:0;background:#0b0b0c;font:700 15px "Pretendard Variable",sans-serif;color:#f4f4f5}
+.g{display:grid;grid-template-columns:repeat(4,220px);gap:12px;padding:16px;width:932px}
+.t{background:#f4f4f5;border-radius:26px;height:236px;position:relative;overflow:hidden}.t .bsvg{position:absolute;left:30px;top:36px;width:160px}
+.t p{position:absolute;left:16px;top:12px;margin:0;color:#0b0b0c;font-size:14px;font-weight:800}.t p small{display:block;color:#71717a;font-weight:600;font-size:11.5px}
+</style></head><body><div class="g" id="g"></div><script src="rig.js"></script><script>
+const L=[['idle','숨쉬기','깜빡·귀 쫑긋'],['look','두리번','눈·고개 따로'],['jump','쇼옹 점프','웅크림→홀쭉 발사+잔상→납작 착지'],['flip','공중 돌기','같은 점프 + 360°'],['dash','옆으로 쇼옹','가로로 늘어나 사라짐'],['eat','동전 먹기','볼 빵빵·오물오물'],['deflate','바람 빠짐','예산 넘었을 때'],['sleep','졸기','밤·오래 안 열었을 때'],['shy','숨었다 빼꼼','기록 지울 때'],['bounce','콩콩','목표 달성'],['no','도리도리','못 알아들었을 때'],['dizzy','어질','숫자가 안 맞을 때']];
+const g=document.getElementById('g');
+L.forEach(([k,t,s],i)=>{const d=document.createElement('div');d.className='t';d.innerHTML=`<p>${t}<small>${s}</small></p>`+badgerSVG('b'+i,{vb:"-90 -230 440 470"});g.appendChild(d);
+ const b=B(d);(async()=>{await sl(300+i*80);while(true){await (k=='jump'?C.jump(b,0,-140):k=='flip'?C.jump(b,0,-160,360):C[k](b));b.root.querySelectorAll('*').forEach(e=>e.getAnimations&&e.getAnimations().forEach(a=>{if(a.playState=='finished')a.cancel()}));b.chL.style.transform=b.chR.style.transform='scale(0)';await sl(700)}})()});
+setTimeout(()=>document.title='done',9000);
+</script></body></html>

@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="base.css"><style>
+body{width:1780px}
+.top{position:absolute;left:22px;right:22px;top:58px}.top p{margin:0;color:var(--t3);font-weight:700;font-size:13px}.top b{display:block;font:800 46px/1 var(--n);letter-spacing:-.04em;margin-top:6px}.top b small{font:700 17px SUIT;color:var(--t2);margin-left:4px;letter-spacing:0}.top .s{margin-top:8px;color:var(--t2);font-weight:650;font-size:13.5px}
+.cal{position:absolute;left:12px;right:12px;top:180px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .w{text-align:center;color:var(--t3);font:700 11px var(--n);height:18px}
+.cal .c{height:60px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--hair);padding:6px 5px;position:relative}.cal .c span{font:700 11px var(--n);color:var(--t3)}
+.cal .c .pr{position:absolute;left:4px;right:4px;bottom:5px;border-radius:7px;border:1.5px dashed #71717a;padding:2px 4px;font:800 11px var(--n);color:var(--t1);text-align:right}
+.cal .c.tx{box-shadow:inset 0 0 0 1.5px var(--sun)}.cal .c.tx span{color:var(--sun)}.cal .c.tx b{position:absolute;left:5px;right:4px;bottom:6px;font:750 10.5px/1.15 SUIT;color:var(--t1)}
+.cal .c.tx::after{content:"";position:absolute;inset:0;border-radius:12px;box-shadow:0 0 0 0 rgba(255,194,26,.5);animation:pu 8s ease-out infinite}@keyframes pu{0%,20%{box-shadow:0 0 0 0 rgba(255,194,26,.45)}34%,100%{box-shadow:0 0 0 10px rgba(255,194,26,0)}}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:300px;background:var(--s1);border-radius:30px 30px 0 0;box-shadow:0 -1px 0 var(--hair2);padding:12px 18px;transform:translateY(100%);animation:sh 8s var(--eo) infinite}@keyframes sh{0%,26%{transform:translateY(100%)}36%,100%{transform:none}}
+.sheet .gr{width:40px;height:4px;border-radius:2px;background:#3f3f46;margin:0 auto 14px}.sheet .k{color:var(--t3);font-weight:700;font-size:12.5px}
+.trow{display:flex;align-items:center;gap:12px;padding:13px 0;border-bottom:1px solid var(--hair)}.trow .d{width:44px;height:44px;border-radius:13px;box-shadow:inset 0 0 0 1.5px var(--sun);display:grid;place-items:center;font:800 13px/1.05 var(--n);color:var(--sun);text-align:center}
+.trow b{display:block;font-weight:750;font-size:15px}.trow p{margin:2px 0 0;color:var(--t2);font-size:12.5px;font-weight:650}.trow em{margin-left:auto;font:800 15px var(--n);font-style:normal;white-space:nowrap}
+.sec{position:absolute;left:18px;right:18px}.sec .k{color:var(--t3);font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}
+.lnb{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--hair);font-weight:700;font-size:14.5px;opacity:0;animation:li 8s var(--eo) infinite}.lnb em{margin-left:auto;font:800 15px var(--n);font-style:normal}.lnb .ok{color:var(--t1)}.lnb .no{color:var(--t3)}
+@keyframes li{0%,var(--a){opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.thr{margin-top:10px}.thr .tr{height:10px;border-radius:5px;background:#26262a;position:relative;margin-top:8px}.thr .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--t1);transform-origin:left;animation:gx 8s var(--eo) infinite}.thr .tr u{position:absolute;top:-5px;bottom:-5px;width:2px;background:var(--sun)}
+@keyframes gx{0%,6%{transform:scaleX(0)}22%,100%{transform:scaleX(1)}}
+.thr .nm{display:flex;justify-content:space-between;font-size:13px;font-weight:700;margin-top:14px}.thr .nm span{color:var(--t2);font-weight:650}
+.chip{display:inline-flex;height:24px;padding:0 8px;border-radius:7px;box-shadow:inset 0 0 0 1px var(--sun);color:var(--sun);font-weight:750;font-size:11.5px;align-items:center}
+.eq{display:grid;grid-template-columns:1fr auto;row-gap:8px;margin-top:10px;font-weight:700;font-size:14.5px}.eq em{font:800 15px var(--n);font-style:normal;text-align:right}.eq .t{border-top:1.5px solid var(--t1);padding-top:8px}
+.bx{border-radius:20px;background:var(--s1);padding:16px 18px;box-shadow:inset 0 0 0 1px var(--hair)}
+.bt2{display:inline-flex;height:34px;padding:0 14px;border-radius:10px;background:var(--t1);color:#0b0b0c;align-items:center;font-weight:750;font-size:13px}
+.seg{display:flex;gap:2px;height:10px;border-radius:5px;overflow:hidden;margin-top:12px}
+.tabs{display:flex;gap:8px;position:absolute;left:18px;top:168px}.tabs span{height:32px;padding:0 12px;border-radius:10px;box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;font-weight:700;font-size:13px;color:var(--t2)}.tabs span.on{background:var(--t1);color:#0b0b0c;box-shadow:none}
+.tip{position:absolute;left:16px;right:16px;border-radius:22px;background:var(--s1);padding:16px 18px;box-shadow:inset 0 0 0 1px var(--hair);opacity:0;animation:li 8s var(--eo) infinite}
+.tip .g{color:var(--t3);font-weight:700;font-size:11.5px}.tip b{display:block;font-weight:800;font-size:17px;line-height:1.3;margin-top:4px;letter-spacing:-.02em}.tip p{margin:8px 0 0;font-size:13.5px;font-weight:650;color:var(--t2)}.tip p u{text-decoration:none;color:var(--t1);font-weight:750}
+.tip .src{display:block;margin-top:8px;color:#52525b;font-size:11px;font-weight:650}
+.disc{position:absolute;left:16px;right:16px;bottom:30px;text-align:center;color:var(--t3);font-size:12px;font-weight:650}
+</style></head><body>
+<div class="hd"><b>F-2 · 세금도 달력 위에</b><span>연말정산·부가세·종소세·절세팁을 따로 메뉴로 두지 않고 날짜로</span></div>
+<p class="pitch">세금은 결국 "언제까지 뭘 하냐"라서 달력에 올라가요. 신고 날짜는 해바라기 테두리 칸으로 미리 떠 있고, 누르면 버저가 이미 계산해 둔 한 장이 열려요. 직장인은 연말정산 미리보기, 사업자는 부가세·종소세 추정과 홈택스에 옮길 표, 그리고 내 기록에 맞는 사람들의 절세팁만 뉴스 카드로 나와요.</p>
+<div class="row">
+<div class="col"><div class="ph"><div class="top"><p>2027년 1월</p><b>세금 날 2개</b><div class="s">버저가 미리 계산해 둠</div></div><div class="cal" id="cal"></div>
+<div class="sheet"><div class="gr"></div><div class="k">1월에 할 것</div>
+<div class="trow"><div class="d">1.15</div><div><b>연말정산 간소화 열림</b><p>● 나 · ○ 짝꿍 미리보기 준비됨</p></div><em>+23만</em></div>
+<div class="trow"><div class="d">1.25</div><div><b>부가세 2기 확정</b><p>사업자 · 홈택스에 옮길 표 준비됨</p></div><em>−182만</em></div>
+<div class="trow" style="border:0"><div class="d" style="color:#71717a;box-shadow:inset 0 0 0 1.5px #3f3f46">5.31</div><div><b>종합소득세</b><p>지금 기록대로면 추정 가능</p></div><em style="color:#a1a1aa">−96만</em></div></div>
+</div><p class="l">1 달력 · 신고 날짜 칸이 미리 떠 있고, 누르면 할 일 한 장</p></div>
+<div class="col"><div class="ph"><div class="top"><p>직장인 연말정산 미리보기 · 추정</p><b>+23<small>만 돌려받을 것 같아요</small></b><div class="s">12.19까지 기록 기준 · 1.15에 다시 맞춰요</div></div>
+<div class="sec" style="top:210px"><div class="k">카드 소득공제 문턱(총급여 25%)</div><div class="thr">
+<div class="nm"><b>● 나</b><span>넘었어요 · 이후 공제 중</span></div><div class="tr"><i style="width:100%"></i><u style="left:72%"></u></div>
+<div class="nm"><b>○ 짝꿍</b><span>문턱까지 61만</span></div><div class="tr"><i style="width:84%;animation-delay:.2s"></i><u style="left:100%;margin-left:-2px"></u></div></div></div>
+<div class="sec" style="top:390px"><div class="k">항목</div>
+<div class="lnb" style="--a:12%"><span>결혼세액공제 · 올해 혼인신고</span><em class="ok">50만</em></div>
+<div class="lnb" style="--a:18%"><span>카드 공제</span><em class="ok">31만</em></div>
+<div class="lnb" style="--a:24%"><span>의료비 · 총급여 3% 문턱 아래</span><em class="no">0</em></div>
+<div class="lnb" style="--a:30%"><span>월세 · 계약서 등록하면</span><span class="chip" style="margin-left:auto">확인 필요</span></div></div>
+<div class="disc">버저는 알려 드리기만 해요. 신고는 홈택스에서.</div></div><p class="l">2 직장인 · 둘의 공제 문턱과 항목별 추정</p></div>
+<div class="col"><div class="ph"><div class="top"><p>개인사업자 · 부가세 2기 확정 1.25</p><b>182<small>만 낼 듯</small></b><div class="s">추정 · 7~12월 버저 장부 기준</div></div>
+<div class="sec" style="top:210px"><div class="bx"><div class="k">부가세</div><div class="eq"><span>매출 세액</span><em>412만</em><span>매입 세액 · 사업용 카드·현금영수증</span><em>−230만</em><span class="t">낼 세금</span><em class="t">182만</em></div></div></div>
+<div class="sec" style="top:420px"><div class="bx"><div class="k">사업 지출 분류<span style="color:#f4f4f5;font:800 14px var(--n)">412건</span></div><b style="display:block;margin-top:4px;font-weight:750;font-size:15.5px">398건 버저가 나눠 둠</b><div class="seg"><i style="flex:62;background:#f4f4f5"></i><i style="flex:24;background:#a1a1aa"></i><i style="flex:11;background:#52525b"></i><i style="flex:3;background:repeating-linear-gradient(135deg,#ffc21a 0 2px,transparent 2px 5px)"></i></div><div style="margin-top:10px"><span class="chip">확인 필요 14건</span></div></div></div>
+<div class="sec" style="top:600px"><div class="bx" style="display:flex;align-items:center;justify-content:space-between"><div><div class="k">5월 종소세도 같은 장부로</div><b style="display:block;margin-top:4px;font-weight:750;font-size:15px">홈택스에 옮길 표 1장</b></div><span class="bt2">표 만들기</span></div></div>
+<div class="disc">버저는 알려 드리기만 해요. 신고는 홈택스에서.</div></div><p class="l">3 사업자 · 부가세 식, 지출 분류, 신고용 표</p></div>
+<div class="col"><div class="ph"><div class="top"><p>내 기록에 맞는 절세팁</p><b style="font:800 28px/1.2 SUIT;letter-spacing:-.03em">사람들은<br>이렇게 해요</b></div>
+<div class="tabs"><span class="on">연말정산</span><span>증여</span><span>사업자</span></div>
+<div class="tip" style="top:222px;--a:8%"><div class="g">연말정산 · 맞벌이</div><b>카드는 소득 적은 쪽 카드로 몰아 써요</b><p>짝꿍은 <u>61만</u>만 쓰면 문턱을 넘어요. 나는 이미 넘었어요.</p><span class="src">출처 · 카드고릴라 콘텐츠</span></div>
+<div class="tip" style="top:388px;--a:16%"><div class="g">연말정산 · 올해 혼인</div><b>결혼한 해엔 각자 50만 원씩 빠져요</b><p>2026년 혼인신고 → 둘이 합쳐 <u>최대 100만</u></p><span class="src">출처 · 카드고릴라 콘텐츠</span></div>
+<div class="tip" style="top:538px;--a:24%"><div class="g">사업자</div><b>거래처 경조사비는 청첩장 사진으로 20만 원까지</b><p>장부 12.06 축의금 10만 → <u>사진 붙이기</u></p><span class="src">출처 · 삼쩜삼 도움말</span></div>
+<div class="disc">내 기록에 맞을 때만 보여요 · 상품 가입 팁은 없어요</div></div><p class="l">4 절세팁 · 뉴스 카드, 내 숫자가 들어간 것만</p></div>
+</div>
+<div class="tools"><span><b>Schedule-X</b>신고일 칸</span><span><b>tax.js · biz.js rules-2026</b>추정 계산(기기 안)</span><span><b>tips-2026.json</b>절세팁 17개·주간 후보</span><span><b>Motion</b>시트 spring</span><span><b>NumberFlow</b>추정 금액 롤</span></div>
+<script>
+const cal=document.getElementById('cal');'월화수목금토일'.split('').forEach(w=>cal.insertAdjacentHTML('beforeend',`<div class="w">${w}</div>`));
+for(let i=0;i<4;i++)cal.insertAdjacentHTML('beforeend','<div></div>');
+const tx={15:'연말정산<br>간소화',25:'부가세<br>2기'},pr={25:'68.2',21:'1.4',27:'8.3'};
+for(let d=1;d<=31;d++){let h='';if(tx[d])h=`<b>${tx[d]}</b>`;else if(pr[d])h=`<div class="pr">${pr[d]}</div>`;cal.insertAdjacentHTML('beforeend',`<div class="c${tx[d]?' tx':''}"><span>${d}</span>${h}</div>`)}
+setTimeout(()=>document.title='done',8200)</script></body></html>

@@ -1,0 +1,99 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="base.css"><style>
+body{width:1760px}
+.sub{margin:30px 0 14px;display:flex;align-items:baseline;gap:12px}.sub b{font:800 22px SUIT;letter-spacing:-.02em}.sub span{color:var(--t3);font-weight:650;font-size:14px}
+.fr{width:390px;height:844px;border-radius:44px;overflow:hidden;position:relative}.fr iframe{position:absolute;border:0;pointer-events:none}
+.org{display:flex;gap:6px;margin:10px 2px 0}.org span{height:24px;min-width:24px;padding:0 7px;border-radius:7px;background:var(--t1);color:#0b0b0c;font:800 12px/24px var(--n);text-align:center}
+.col p.l{margin-top:8px}
+.ia{display:flex;gap:10px;margin:4px 0 8px;flex-wrap:wrap}.ia div{border-radius:14px;box-shadow:inset 0 0 0 1px var(--hair2);padding:10px 14px;font-size:13px;font-weight:650;color:var(--t2)}.ia b{color:var(--t1);margin-right:6px}
+/* home */
+.st{position:absolute;left:18px;right:18px;top:56px;height:46px;border-radius:15px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:750;font-size:14px}.st i{width:24px;height:24px;border-radius:50%;background:#0b0b0c;display:grid;place-items:center}.st em{margin-left:auto;font-style:normal;color:#52525b;font-size:12.5px;font-weight:700}
+.big{position:absolute;left:22px;top:124px}.big p{margin:0;color:var(--t3);font-weight:700;font-size:13px}.big b{display:block;font:800 64px/1 var(--n);letter-spacing:-.05em;margin-top:4px}.big b small{font:700 20px SUIT;color:var(--t2);margin-left:3px;letter-spacing:0}.big .s{margin-top:6px;color:var(--t2);font-size:13px;font-weight:650}.big .s u{text-decoration:none;border-bottom:1.5px dashed #71717a;color:var(--t1)}
+.cal{position:absolute;left:12px;right:12px;top:280px;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .w{text-align:center;color:var(--t3);font:700 10.5px var(--n);height:16px}
+.cal .c{height:56px;border-radius:11px;background:var(--s1);padding:5px;position:relative}.cal .c span{font:700 10.5px var(--n);color:var(--t3)}.cal .c em{position:absolute;right:5px;bottom:6px;font:800 12.5px var(--n);font-style:normal}
+.cal .c.td{box-shadow:inset 0 0 0 1.5px var(--sun)}.cal .c.td span{color:var(--sun)}.cal .c.f{background:none;box-shadow:inset 0 0 0 1px var(--hair)}
+.cal .c .pr{position:absolute;left:3px;right:3px;bottom:4px;border-radius:6px;border:1.5px dashed #71717a;padding:1px 3px;text-align:right;font:800 11px var(--n)}
+.nxt{position:absolute;left:18px;right:18px;top:636px;height:50px;border-radius:15px;box-shadow:inset 0 0 0 1.5px var(--sun);display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:700;font-size:13.5px}.nxt b{font:800 13px var(--n);color:var(--sun)}.nxt em{margin-left:auto;font:800 14px var(--n);font-style:normal}
+.dock{position:absolute;left:12px;right:12px;bottom:18px;height:84px;display:grid;grid-template-columns:1fr 1fr 96px 1fr;align-items:center;justify-items:center}
+.dock .t{width:48px;display:grid;place-items:center;gap:4px;color:var(--t3);font-size:10.5px;font-weight:700}.dock .t.on{color:var(--t1)}
+.dock .bz{width:76px;height:76px;border-radius:27px;background:var(--t1);display:grid;place-items:end center;overflow:hidden;position:relative}.dock .bz .bb{width:62px;transform-origin:50% 100%;animation:plump 8s var(--eo) infinite}.dock .bz svg{display:block;width:100%}
+@keyframes plump{0%,40%{transform:scale(1)}45%{transform:scale(1.16,.88)}52%,100%{transform:scale(1.06,1)}}
+.coin{position:absolute;left:182px;top:120px;width:22px;height:22px;border-radius:50%;background:var(--t1);box-shadow:inset 0 0 0 3px #a1a1aa;z-index:5;opacity:0;animation:drop 8s cubic-bezier(.55,0,1,.45) infinite}@keyframes drop{0%,22%{opacity:0;transform:translateY(0)}24%{opacity:1}42%{opacity:1;transform:translateY(640px)}44%,100%{opacity:0;transform:translateY(640px)}}
+.toast{position:absolute;left:50%;top:-40px;transform:translateX(-50%);white-space:nowrap}
+/* receipt */
+.slot{position:absolute;left:28px;right:28px;top:92px;height:22px;border-radius:11px;background:#000;box-shadow:inset 0 -2px 0 #3f3f46;z-index:3}
+.peek{position:absolute;left:150px;top:44px;width:90px;z-index:2;animation:pk 8s var(--eo) infinite}@keyframes pk{0%,8%{transform:translateY(40px)}16%,60%{transform:translateY(0)}70%,100%{transform:translateY(40px)}}
+.paper{position:absolute;left:40px;right:40px;top:103px;background:#ececef;color:#0b0b0c;padding:22px 20px 26px;z-index:1;animation:feed 8s var(--eo) infinite;transform-origin:top}
+@keyframes feed{0%,10%{clip-path:inset(0 0 100% 0)}40%,100%{clip-path:inset(0 0 0 0)}}
+.paper::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:linear-gradient(-45deg,transparent 7px,#ececef 0) 0 0/14px 10px,linear-gradient(45deg,transparent 7px,#ececef 0) 0 0/14px 10px}
+.paper .h{display:flex;justify-content:space-between;font:700 12px var(--n);color:#71717a}.paper .tt{font:800 40px/1 var(--n);letter-spacing:-.04em;margin:8px 0 14px}
+.paper .r{display:flex;justify-content:space-between;font-weight:750;font-size:14.5px;padding:7px 0 2px}.paper .r em{font:800 14.5px var(--n);font-style:normal}
+.paper .sb{display:flex;justify-content:space-between;font-size:12px;font-weight:650;color:#71717a;padding:1px 0 1px 10px}.paper .sb em{font:700 12px var(--n);font-style:normal}
+.paper .dash{border-top:1.5px dashed #a1a1aa;margin:12px 0}.paper .memo{font-size:12.5px;font-weight:700;color:#52525b}
+/* us */
+.ush{position:absolute;left:22px;top:58px}.ush p{margin:0;color:var(--t3);font-weight:700;font-size:13px}.ush b{display:block;font:800 52px/1 var(--n);letter-spacing:-.045em;margin-top:4px}.ush b small{font:700 18px SUIT;color:var(--t2);margin-left:3px;letter-spacing:0}
+.rc2{position:absolute;top:170px;width:166px;background:#ececef;color:#0b0b0c;padding:14px 14px 18px}.rc2::after{content:"";position:absolute;left:0;right:0;bottom:-9px;height:9px;background:linear-gradient(-45deg,transparent 6px,#ececef 0) 0 0/12px 9px,linear-gradient(45deg,transparent 6px,#ececef 0) 0 0/12px 9px}
+.rc2 .n{font-weight:800;font-size:13px}.rc2 b{display:block;font:800 30px/1 var(--n);letter-spacing:-.04em;margin:6px 0 10px}.rc2 b small{font:700 13px SUIT}.rc2 .r{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;padding:3px 0}.rc2 .r em{font:800 12.5px var(--n);font-style:normal}
+.xsaw{position:absolute;left:50%;top:520px;width:250px;margin-left:-125px;height:6px;border-radius:3px;background:var(--t1);animation:saw 8s ease-in-out infinite}@keyframes saw{0%,30%{transform:rotate(-7deg)}52%,100%{transform:rotate(0)}}
+.saw span{position:absolute;top:-28px;width:26px;height:26px;border-radius:50%}.saw .a{left:10px;background:var(--t1)}.saw .b{right:10px;box-shadow:inset 0 0 0 3px var(--t1)}
+.fulc{position:absolute;left:50%;top:528px;margin-left:-15px;border:15px solid transparent;border-bottom:24px solid #52525b;border-top:0}
+.settle{position:absolute;left:18px;right:18px;top:580px;height:56px;border-radius:16px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;justify-content:center;gap:8px;font-weight:750;font-size:14px;opacity:0;animation:so 8s var(--eo) infinite}.settle b{font:800 22px var(--n)}@keyframes so{0%,50%{opacity:0;transform:translateY(10px)}58%,100%{opacity:1;transform:none}}
+.ann{position:absolute;left:18px;right:18px;top:650px;height:46px;border-radius:14px;box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;gap:10px;padding:0 14px;font-weight:700;font-size:13.5px;color:var(--t2)}.ann b{color:var(--t1);font:800 13px var(--n)}
+.mt{border-radius:16px;background:var(--s1);padding:12px;box-shadow:inset 0 0 0 1px var(--hair)}.mt p{margin:0;color:var(--t3);font-size:11.5px;font-weight:700}.mt b{display:block;font:800 19px var(--n);margin-top:4px}
+.sl{position:absolute;left:18px;right:18px;border-radius:18px;background:var(--s1);padding:14px 16px;box-shadow:inset 0 0 0 1px var(--hair)}.sl .k{color:var(--t3);font-size:12px;font-weight:700}.sl b{display:block;font-weight:750;font-size:15px;margin-top:4px}.sl .tr{height:8px;border-radius:4px;background:#26262a;margin-top:10px;overflow:hidden}.sl .tr i{display:block;height:100%;background:var(--t1);border-radius:4px}.sl .sm{display:block;margin-top:6px;color:var(--t2);font-size:12px;font-weight:650}
+.mini{display:flex;align-items:center;margin-top:10px}.mini i{width:46px;height:30px;border-radius:6px;margin-right:-24px;box-shadow:0 0 0 2px #141416}.mini span{margin-left:36px;font-weight:700;font-size:13px;color:var(--t2)}
+</style></head><body>
+<div class="hd"><b>Budger 하나로 v2 · A+B+C+D+F+G + 기존 기능</b><span>익숙한 달력을 뼈대로, 각 안의 가장 좋은 한 수만 모았어요</span></div>
+<p class="pitch">앱 밖(D)에서 대부분 끝나고, 앱을 열면 "기록 끝 ✓"(C)과 남은 돈, 그리고 익숙한 달력(F)이 나와요. 하루를 누르면 영수증 한 장(A), 확인할 거는 밀어서(C), 우리는 두 영수증과 정산 한 줄(A), 재무는 카드 지갑(G), 세금은 달력 위 날짜와 한 장(F-2). 가운데 버저 버튼은 결제 추천이고, 앱을 열면 오늘 들어온 동전을 한 번에 받아먹고 통통해져요(B).</p>
+<div class="ia"><div><b>독</b>장부 · 우리 · [버저] · 재무 (솔로 3칸, 세금은 시즌·사업자일 때만)</div><div><b>앱 밖</b>잠금 알림 확인 · 홈 위젯 버저 · 일요일 편지</div><div><b>깊이</b>달력 → 하루 영수증 → 결제 한 건</div><div><b>뺀 것</b>E 줌, 시소, B의 굴 방(동전·통통만 남김), 화면마다 같은 카드 목록</div></div>
+<div class="sub"><b>매일</b><span>앱 밖에서 끝나거나, 열어도 3초</span></div>
+<div class="row">
+<div class="col"><div class="fr"><iframe src="D.html" style="left:-40px;top:-148px" width="1440" height="1180"></iframe></div><div class="org"><span>D</span></div><p class="l">0 앱 밖 · 결제하면 알림에서 확인 끝</p></div>
+<div class="col"><div class="ph">
+<div class="st"><i><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f4f4f5" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i>기록 끝<em>오늘 알림 3건 · 자동</em></div>
+<div style="position:absolute;right:20px;top:128px;height:30px;padding:0 10px;border-radius:9px;box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;font-weight:700;font-size:12.5px;color:var(--t2)">● 내 장부 ▾</div><div class="big"><p>12월 남은 돈</p><b>149<small>만</small></b><div class="s">쓴 돈 103.2만 · 앞으로 <u>88.6만</u> 예정</div></div>
+<div class="cal" id="cal"></div>
+<div class="nxt"><b>1.15</b>연말정산 간소화 · 미리보기<em>+23만</em></div>
+<div class="coin"></div>
+<div class="dock"><div class="t on"><svg width="22" height="22" viewBox="0 0 24 24" fill="#f4f4f5"><rect x="3" y="4" width="18" height="17" rx="4"/></svg>장부</div><div class="t"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg>우리</div><div class="bz"><span class="bb"></span></div><div class="t"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="6" width="18" height="12" rx="3"/><path d="M3 10h18"/></svg>재무</div></div>
+</div><div class="org"><span>C</span><span>F</span><span>F-2</span><span>B</span></div><p class="l">1 장부(첫 화면) · 기록 끝 ✓ + 남은 돈 + 달력, 동전 먹는 버저</p></div>
+<div class="col"><div class="ph"><div class="peek"><span class="bb"></span></div><div class="slot"></div>
+<div class="paper"><div class="h"><span>12.18 금</span><span>BUDGER</span></div><div class="tt">−76,700</div>
+<div class="r"><span>GS25</span><em>−48,500</em></div><div class="sb"><span>생수 2L ×6</span><em>5,400</em></div><div class="sb"><span>계란 30구</span><em>9,900</em></div><div class="sb"><span>기저귀</span><em>28,900</em></div><div class="sb"><span>쿠폰 · 외 2개</span><em>4,300</em></div>
+<div class="r"><span>국밥집 ○</span><em>−18,000</em></div><div class="sb"><span>짝꿍이 냈어요</span><em></em></div>
+<div class="r"><span>시장 반찬가게</span><em>−16,900</em></div><div class="sb"><span>지역화폐로 아낌</span><em>1,690</em></div>
+<div class="dash"></div><div class="memo">✎ 엄마 생신 장보기 · #엄마생신</div></div>
+</div><div class="org"><span>A</span><span>F</span></div><p class="l">2 하루 · 영수증 한 장, 품목·누구랑·메모는 버저가</p></div>
+<div class="col"><div class="fr"><iframe src="C.html" style="left:-458px;top:-148px" width="1440" height="1180"></iframe></div><div class="org"><span>C</span></div><p class="l">3 확인할 거 · 좌우로 밀어서 끝</p></div>
+</div>
+<div class="sub"><b>버저가 해 둔 일</b><span>사람이 하기 귀찮던 것 · 결제 직전 · 일요일</span></div>
+<div class="row">
+<div class="col"><div class="fr"><iframe src="F.html" style="left:-876px;top:-148px" width="1440" height="1180"></iframe></div><div class="org"><span>F</span></div><p class="l">잡일 · 환불·중복 결제·체험 종료·할부</p></div>
+<div class="col"><div class="fr"><iframe src="D.html" style="left:-458px;top:-148px" width="1440" height="1180"></iframe></div><div class="org"><span>D</span><span>기존 결제 추천</span></div><p class="l">버저 버튼 · 위젯이나 독 가운데서 결제 추천</p></div>
+<div class="col"><div class="fr"><iframe src="G.html" style="left:-876px;top:-148px" width="1440" height="1180"></iframe></div><div class="org"><span>G</span></div><p class="l">카드 계산 · 연회비 본전·안 쓰는 카드·다음 달 조합</p></div>
+<div class="col"><div class="fr"><iframe src="D.html" style="left:-876px;top:-148px" width="1440" height="1180"></iframe></div><div class="org"><span>D</span></div><p class="l">일요일 편지 · 이번 주 한 장</p></div>
+</div>
+<div class="sub"><b>탭</b><span>우리 · 재무 · 세금 · 당겨서 전체 장부</span></div>
+<div class="row"><div class="col"><div class="ph"><div class="ush"><p>12월 우리 돈</p><b>62.5<small>만</small></b></div>
+<div class="rc2" style="left:22px"><div class="n">● 나</div><b>44.6<small>만</small></b><div class="r"><span>장보기</span><em>18.2</em></div><div class="r"><span>외식</span><em>14.1</em></div><div class="r"><span>카페</span><em>6.3</em></div></div>
+<div class="rc2" style="right:22px"><div class="n">○ 짝꿍</div><b>17.9<small>만</small></b><div class="r"><span>교통</span><em>8.4</em></div><div class="r"><span>외식</span><em>6.0</em></div><div class="r"><span>기타</span><em>3.5</em></div></div>
+<div class="ann" style="top:430px;background:var(--s1)"><b>정산</b><span style="margin-left:auto;color:#71717a">열면 보여요 ›</span></div>
+<div class="ann" style="top:494px"><b>12.24</b>우리 기념일 · 공유 달력</div><div class="ann" style="top:550px">나만 보기 <b style="margin-left:2px">12건</b> · 우리 공유 <b>41건</b><span style="margin-left:auto;color:#71717a">공개 범위 ›</span></div><div class="ann" style="top:606px">궁금해요 요청 <b>1</b><span style="margin-left:auto;color:#71717a">›</span></div></div><div class="org"><span>A</span><span>기존</span></div><p class="l">우리 · 두 영수증, 정산은 열 때만, 공유 달력·공개 범위</p></div><div class="col"><div class="ph">
+<div class="ush"><p>순자산</p><b>412<small>만</small></b></div>
+<div style="position:absolute;left:22px;right:22px;top:134px;display:flex;height:10px;gap:2px;border-radius:5px;overflow:hidden"><i style="flex:525;background:#f4f4f5"></i><i style="flex:113;background:repeating-linear-gradient(135deg,#71717a 0 3px,transparent 3px 7px)"></i></div>
+<div style="position:absolute;left:22px;right:22px;top:150px;display:flex;justify-content:space-between;color:#a1a1aa;font-size:12px;font-weight:700"><span>가진 것 525만</span><span>빚 113만</span></div>
+<div style="position:absolute;left:18px;right:18px;top:190px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px">
+<div class="mt"><p>월급통장</p><b>182만</b></div><div class="mt"><p>비상금</p><b>120만</b></div><div class="mt"><p>지역화폐</p><b>9만</b></div></div>
+<div class="sl" style="top:292px"><div class="k">카드 3 · 받은 혜택 18,600 ›</div><div class="mini"><i style="background:#5b5b63"></i><i style="background:#71717a"></i><i style="background:#3f3f46"></i><span>굿데이 실적 56/60만</span></div></div>
+<div class="sl" style="top:382px"><div class="k">모으는 중 ›</div><b>제주 여행</b><div class="tr"><i style="width:41%"></i></div><span class="sm">62 / 150만 · 3월</span></div>
+<div class="sl" style="top:496px"><div class="k">갚는 중 ›</div><b>학자금 대출</b><div class="tr"><i style="width:64%;background:repeating-linear-gradient(135deg,#a1a1aa 0 3px,transparent 3px 7px)"></i></div><span class="sm">113만 남음 · 25일 8.3만</span></div>
+<div class="sl" style="top:610px"><div class="k">세금 ›</div><b>1.15 연말정산 미리보기 +23만</b></div>
+</div><div class="org"><span>기존 재무</span><span>G</span></div><p class="l">재무 · 순자산 → 내 돈 → 카드(G) → 목표 → 빚 → 세금</p></div><div class="col"><div class="fr"><iframe src="F2.html" style="left:-40px;top:-148px" width="1860" height="1180"></iframe></div><div class="org"><span>F-2</span></div><p class="l">세금 · 신고 날짜 → 연말정산·부가세·종소세·절세팁</p></div><div class="col"><div class="fr"><iframe src="C.html" style="left:-876px;top:-148px" width="1440" height="1180"></iframe></div><div class="org"><span>C</span><span>기존 내역</span></div><p class="l">당겨서 전체 장부 · 검색과 버저에게 묻기 한 곳</p></div></div>
+<div class="tools"><span><b>Motion</b>spring·drag·layout</span><span><b>NumberFlow</b>숫자 롤</span><span><b>Rive</b>버저 상태 머신(동전·통통·기웃)</span><span><b>Schedule-X</b>달력</span><span><b>Jetpack Glance · Live Updates</b>위젯·알림</span><span><b>Paper Shaders</b>영수증 종이 결</span><span><b>tesseract.js · pdf.js</b>영수증·설명서</span></div>
+<script src="rig.js"></script><script>
+const cal=document.getElementById('cal');'월화수목금토일'.split('').forEach(w=>cal.insertAdjacentHTML('beforeend',`<div class="w">${w}</div>`));cal.insertAdjacentHTML('beforeend','<div></div>');
+const past=[2.1,7.6,0.8,3.3,1.9,12.4,8.8,4.4,6.1,0,9.2,2.7,3.5,11.0,5.2,3.9,6.8,7.7,2.8];const fut={21:'1.4',25:'68.2',27:'8.3',30:'5.5',31:'18.4'};
+for(let d=1;d<=31;d++){let h='';if(d<=19)h=`<em>${past[d-1]||'—'}</em>`;else if(fut[d])h=`<div class="pr">${fut[d]}</div>`;cal.insertAdjacentHTML('beforeend',`<div class="c${d==19?' td':''}${d>19?' f':''}"><span>${d}</span>${h}</div>`)}
+document.querySelector('.dock .bb').outerHTML='<span class="bb">'+badgerSVG('h1',{vb:'-4 36 268 182'})+'</span>';
+document.querySelector('.peek .bb').outerHTML=badgerSVG('h2',{sticker:true,vb:'-20 20 300 210'});
+setTimeout(()=>document.title='done',8200)</script></body></html>
