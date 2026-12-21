@@ -3581,7 +3581,7 @@ function diagFail(text) { S.diag ||= {}; (S.diag.fails ||= []).push({ at: Date.n
 function diagErr(msg, src) {
   try { if (typeof S === 'undefined' || !S) return; S.diag ||= {}; const m = maskTxt(String(msg || '')).slice(0, 160);
     const L = (S.diag.errs ||= []), last = L[L.length - 1];
-    if (last && last.m === m && last.s === src) { last.n = (last.n || 1) + 1; last.at = Date.now(); } else L.push({ at: Date.now(), m, s: src, web: SWV || '' });
+    if (last && last.m === m && last.s === src) { last.n = (last.n || 1) + 1; last.at = Date.now(); } else L.push({ at: Date.now(), m, s: src, web: APPV + (SWV && SWV !== 'budger-' + APPV ? '/' + SWV : '') });
     S.diag.errs = L.slice(-20); clearTimeout(diagErr.t); diagErr.t = setTimeout(() => { try { save(false); } catch {} }, 1500);
   } catch {}
 }
@@ -3639,7 +3639,7 @@ function diagPayload() {
   const since = S.diag?.last || 0;
   const recs = S.txs.filter((t) => !t.deleted && !diagSkip(t) && (t.raw || t.fx || t.src === 'import' || t.source === 'import') && (t.status === 'inbox' || (t.updated || 0) - (t.created || 0) > 60000 || t.fx || (t.created || 0) > since - 7 * 864e5))
     .slice(-80).map((t) => ({ t: t.t, amt: t.amt, date: t.date, time: t.time, mer: t.merchant, cat: t.cat, st: t.status, src: t.src || t.source, acc: acc(t.acc)?.kind || '', big: t.askBig || undefined, edited: (t.updated || 0) - (t.created || 0) > 60000, fx: t.fx || undefined, memo: t.memo || undefined, raw: maskTxt(t.raw) }));
-  return { v: 1, dev: (S.diag.dev ||= uid().slice(0, 8)), at: new Date().toISOString(), web: SWV || '', app: apkVer(), src: apkSrc(), ua: navigator.userAgent.replace(/\([^)]*\)/, '(…)').slice(0, 160),
+  return { v: 1, dev: (S.diag.dev ||= uid().slice(0, 8)), at: new Date().toISOString(), web: APPV + (SWV && SWV !== 'budger-' + APPV ? '/' + SWV : ''), app: apkVer(), src: apkSrc(), ua: navigator.userAgent.replace(/\([^)]*\)/, '(…)').slice(0, 160),
     perms: pm, exp: expState().on ? expState().ev.slice(-120) : undefined, fpEval: S.fpEval?.length ? fpEvalSum() : undefined, counts: { txs: S.txs.length, inbox: inboxTx().length, mode: S.me.mode, linked: !!S.hh, shareAns: S.shareAns || '', forUs: S.txs.filter((t) => t.forUs && !t.deleted && !t.partner).length, usFix: S.usFixN || 0, pushed: S.sync?.pushed ? 1 : 0 }, shots: (S.shotLog || []).slice(-20), shotStat: S.shotStat || undefined, drops: drops.slice(-30).map((d) => ({ at: d.at, text: maskTxt(d.text) })), fails: S.diag.fails || [], errs: S.diag.errs || [], recs };
 }
 const b64e = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf)));
@@ -6421,20 +6421,33 @@ document.addEventListener('click', async (e) => {
 let deferredPrompt = null;
 window.addEventListener('appinstalled', () => { S.installed = true; save(false); instBar(); });
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferredPrompt = e; if ($('.welcome') && !$('.welcome [data-act=install-go]')) sheetWelcome(); });
-/* 버전 표시: 화면이 쓰는 셸 버전(서비스 워커) · 안드로이드 앱 버전 */
+/* 버전 표시: 지금 화면이 실제로 돌리는 코드 버전(APPV, sw.js의 V와 같이 올린다) · 안드로이드 앱 버전.
+   전엔 서비스 워커 버전만 보여 줘서, 화면은 옛 코드인데 'v122'로 보였음(사용자 12-22 "v122인데 GUI가 최신이 아냐") */
+const APPV = 'v123';
 let SWV = '';
-function verLine() { const apk = (navigator.userAgent.match(/BudgerApp\/([\w.]+)/) || [])[1]; return [SWV ? SWV.replace('budger-', '') : '', apk ? `앱 ${+apk < 14 ? '예전 빌드' : apk}` : ''].filter(Boolean).join(' · ') || '웹'; }
-function askSwVer() { const c = navigator.serviceWorker?.controller; if (!c) return; const ch = new MessageChannel(); ch.port1.onmessage = (e) => { SWV = e.data || ''; const el = $('.ver'); if (el) el.textContent = verLine(); }; c.postMessage('ver', [ch.port2]); }
+function verLine() { const apk = (navigator.userAgent.match(/BudgerApp\/([\w.]+)/) || [])[1], sw = SWV.replace('budger-', ''); return [APPV + (sw && sw !== APPV ? ` (새 버전 ${sw} 받는 중)` : ''), apk ? `앱 ${+apk < 14 ? '예전 빌드' : apk}` : ''].filter(Boolean).join(' · '); }
+function askSwVer() { const c = navigator.serviceWorker?.controller; if (!c) return; const ch = new MessageChannel(); ch.port1.onmessage = (e) => { SWV = e.data || ''; const el = $('.ver'); if (el) el.textContent = verLine(); if (SWV && SWV.replace('budger-', '') !== APPV) swFresh(); }; c.postMessage('ver', [ch.port2]); }
+/* 새 버전은 알아서 켠다: 앱이 며칠씩 켜진 채로 있어도(안드로이드 앱은 화면을 다시 안 불러옴) 돌아올 때마다 새 버전을 확인하고,
+   받았으면 쓰는 중이 아닐 때(시트·입력 없음) 바로, 아니면 화면을 떠날 때 다시 연다. 띠는 그 사이에만 보임 */
+let SW_WANT = false;
+const swBusy = () => !!$('#sheet.on') || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName || '');
+function swFresh() {
+  if (sessionStorage.getItem('ggb.swr') === SWV) return; // 같은 버전으로 두 번은 안 돌림(무한 새로 고침 막기)
+  SW_WANT = true;
+  if (document.visibilityState === 'hidden' || !swBusy()) { sessionStorage.setItem('ggb.swr', SWV); location.reload(); return; }
+  if ($('#newVer')) return;
+  const b = document.createElement('button'); b.id = 'newVer'; b.className = 'newver'; b.textContent = '새 버전이에요 · 다시 열기'; b.onclick = () => { sessionStorage.setItem('ggb.swr', SWV); location.reload(); };
+  document.body.appendChild(b);
+}
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
-  navigator.serviceWorker.register('sw.js').catch(() => {});
+  let reg = null;
+  navigator.serviceWorker.register('sw.js').then((r) => { reg = r; }).catch(() => {});
   askSwVer();
-  // 새 버전이 켜지면(배포 직후 첫 실행) 띠 하나: 다시 열면 새 화면
   let hadCtl = !!navigator.serviceWorker.controller;
-  navigator.serviceWorker.addEventListener('controllerchange', () => {
-    askSwVer(); if (!hadCtl) { hadCtl = true; return; }
-    if ($('#newVer')) return;
-    const b = document.createElement('button'); b.id = 'newVer'; b.className = 'newver'; b.textContent = '새 버전이에요 · 다시 열기'; b.onclick = () => location.reload();
-    document.body.appendChild(b);
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (!hadCtl) { hadCtl = true; askSwVer(); return; } askSwVer(); });
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') { try { reg?.update(); } catch (e) {} askSwVer(); }
+    else if (SW_WANT && SWV && sessionStorage.getItem('ggb.swr') !== SWV) { sessionStorage.setItem('ggb.swr', SWV); location.reload(); }
   });
 }
 
