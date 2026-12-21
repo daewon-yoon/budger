@@ -4,6 +4,7 @@
      busy()   다른 클립이 도는 중인가                 rm()                      움직임 줄이기 켜짐
      ctx()    { todo: 확인할 거 수, mood: 'good'|'ok'|'worry', sheet: 시트 열림, hour }
      todoEl() 확인할 거 줄(있으면 그쪽을 봄)          petEl()                   쓰다듬을 수 있는 곳(타일)
+     emoteSide() 머리 위가 말풍선으로 가려져 있으면 true → 기호를 왼쪽 옆에 띄움
      onPet()  쓰다듬기 시작(누르기·길게 누르기 취소용)   dozeAfter  이만큼(ms) 안 만지면 졸기(기본 낮 60초·밤 28초)
    하는 일: 숨·깜빡임·눈으로 손가락 따라가기·폰 기울기에 버티기·흔들면 어질·쓰다듬기·혼자 놀기(매번 다르게)·졸기/깨기·먼저 알려 주기·일에 맞춰 공감(feel) */
 window.BLife = (() => {
@@ -33,12 +34,13 @@ function css() {
 function emote(kind, n = 1, b) {
   b = b || H?.actor(); if (!b || !b.root.isConnected || H?.rm()) return;
   const r = b.root.getBoundingClientRect(); if (!r.width) return;
+  const aside = !!H?.emoteSide?.();
   for (let i = 0; i < n; i++) {
     const e = document.createElement('i'); e.className = 'bz-em'; e.setAttribute('aria-hidden', 'true');
     e.innerHTML = `<svg viewBox="0 0 24 24">${GLYPH[kind] || GLYPH.dot}</svg>`;
-    const side = n === 1 ? (kind === 'bang' || kind === 'quest' ? 0.78 : 0.5) : (i + 0.5) / n, x = r.left + r.width * (0.18 + side * 0.64), y = r.top + 2, sz = kind === 'z' ? 13 + i * 3 : rnd(15, 20);
+    const side = aside ? -0.1 - i * 0.12 : n === 1 ? (kind === 'bang' || kind === 'quest' ? 0.78 : 0.5) : (i + 0.5) / n, x = aside ? r.left - 12 - i * 9 : r.left + r.width * (0.18 + side * 0.64), y = aside ? r.top + r.height * 0.62 : r.top + 2, sz = kind === 'z' ? 13 + i * 3 : rnd(15, 20);
     e.style.width = e.style.height = sz + 'px'; document.body.appendChild(e);
-    const dx = rnd(-10, 10) + (side - 0.5) * 26, rise = kind === 'z' ? 30 + i * 12 : rnd(30, 46), rot = kind === 'bang' || kind === 'quest' ? 0 : rnd(-18, 18);
+    const dx = aside ? rnd(-14, -4) : rnd(-10, 10) + (side - 0.5) * 26, rise = aside ? rnd(20, 30) : kind === 'z' ? 30 + i * 12 : rnd(30, 46), rot = kind === 'bang' || kind === 'quest' ? 0 : rnd(-18, 18);
     const pop = kind === 'bang' || kind === 'quest';
     e.animate(pop
       ? [{ transform: `translate(${x}px,${y}px) scale(.3)`, opacity: 0 }, { transform: `translate(${x}px,${y - 16}px) scale(1.25)`, opacity: 1, offset: 0.22 }, { transform: `translate(${x}px,${y - 14}px) scale(1)`, opacity: 1, offset: 0.36 }, { transform: `translate(${x}px,${y - 14}px) scale(1)`, opacity: 1, offset: 0.8 }, { transform: `translate(${x}px,${y - 20}px) scale(.8)`, opacity: 0 }]
@@ -176,6 +178,7 @@ const FEEL = {
   hello: (d) => { const h = d?.hour ?? new Date().getHours(); return h >= 23 || h < 5 ? ['yawn', () => emote('z', 2)] : h < 10 ? ['stretch'] : d?.long ? ['startle', () => emote('bang')] : ['wink']; },
   tab: (d) => ['glance', null, null, [d?.dir || -1]],
   pay: () => ['perk'],
+  ask: () => ['perk'],                                    // 버저가 먼저 말을 꺼낼 때(말풍선이 뜰 때)
   mismatch: () => ['dizzy', () => emote('quest')],
 };
 let feelAt = {};

@@ -25,7 +25,7 @@ module.exports = async function owed(page, shot, step, sleep, reload) {
   await shot('o1-home');
   step('장부: 회사 몫은 쓴 돈에서 빠지고 받을 돈 한 줄', /28\.6/.test(home[0]) && /받을 돈/.test(home[1]) && /8\.9만/.test(home[1]), home);
   // 확인할 거 카드
-  await clk('.st'); const seen = [];
+  await ev((() => { const x = document.createElement('button'); x.dataset.act = 'todo'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); })); await sleep(900); const seen = [];
   for (let i = 0; i < 8; i++) { const c = await ev(() => { const g = (s) => document.querySelector(s)?.innerText || ''; return document.querySelector('.dk-card') ? [g('.dk-card .amt'), g('.dk-card .nm'), g('[data-dk=yes]')] : null; }); if (!c) break; seen.push(c.join(' | ')); if (i < 3) await shot('o2-card' + i);
     await sleep(350); await clk(/알려 줄게요|받는 법|부를래요|상품|이름/.test(c[2]) ? '[data-dk=no]' : '[data-dk=yes]'); }
   await clk('[data-act=deck-close]');
