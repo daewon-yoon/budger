@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="base.css"><style>
+.top{position:absolute;left:22px;right:22px;top:58px}.top p{margin:0;color:var(--t3);font-weight:700;font-size:13px}.top b{display:block;font:800 46px/1 var(--n);letter-spacing:-.04em;margin-top:6px}.top b small{font:700 17px SUIT;color:var(--t2);margin-left:4px;letter-spacing:0}.top .s{margin-top:8px;color:var(--t2);font-weight:650;font-size:13.5px}
+.stack{position:absolute;left:20px;right:20px;top:200px}
+.cd{position:absolute;left:0;right:0;height:214px;border-radius:22px;padding:18px 20px;box-shadow:0 -10px 30px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.12);color:#fff;overflow:hidden}
+.cd::before{content:"";position:absolute;inset:0;background:radial-gradient(90% 120% at 100% 0%,rgba(255,255,255,.18),transparent 60%)}
+.cd .h{display:flex;justify-content:space-between;align-items:center;position:relative}.cd .h b{font-weight:800;font-size:16px}.cd .h span{font:700 12px var(--n);opacity:.8}
+.cd .ring{position:absolute;right:18px;bottom:16px;width:74px;height:74px}.cd .rv{position:absolute;right:18px;bottom:16px;width:74px;height:74px;display:grid;place-items:center;font:800 15px var(--n)}
+.cd .bl{position:absolute;left:20px;bottom:18px}.cd .bl p{margin:0;font-size:12.5px;font-weight:650;opacity:.75}.cd .bl b{font:800 30px/1.1 var(--n);letter-spacing:-.03em}
+.c1{top:0;background:#3f3f46}.c2{top:62px;background:#71717a}.c3{top:124px;background:#5b5b63;animation:lift 8s var(--eo) infinite}
+@keyframes lift{0%,20%{transform:none}30%,70%{transform:translateY(-8px) scale(1.02)}80%,100%{transform:none}}
+.peek{position:absolute;left:20px;right:20px;top:568px;border-radius:20px;background:var(--s1);padding:16px 18px;box-shadow:inset 0 0 0 1px var(--hair);opacity:0;animation:pk 8s var(--eo) infinite}@keyframes pk{0%,30%{opacity:0;transform:translateY(12px)}38%,100%{opacity:1;transform:none}}
+.peek b{font-weight:750;font-size:15px}.peek p{margin:4px 0 0;color:var(--t2);font-weight:650;font-size:13px}
+.note{position:absolute;left:22px;right:22px;bottom:40px;color:var(--t3);font-weight:650;font-size:12.5px;text-align:center}
+/* detail */
+.hero{position:absolute;left:20px;right:20px;top:58px;height:150px;border-radius:22px;background:#5b5b63;padding:18px 20px;box-shadow:inset 0 0 0 1px rgba(255,255,255,.12)}.hero b{font-weight:800;font-size:17px}.hero p{margin:4px 0 0;font:700 12.5px SUIT;opacity:.8}
+.hero .due{position:absolute;left:20px;bottom:16px}.hero .due b{font:800 28px var(--n)}.hero .due span{font-size:12.5px;font-weight:650;opacity:.8;margin-left:6px}
+.sec{position:absolute;left:20px;right:20px}.sec .k{color:var(--t3);font-weight:700;font-size:12.5px;display:flex;justify-content:space-between}.sec .k b{color:var(--t1);font:800 15px var(--n)}
+.pbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:10px;background:#26262a;gap:2px}.pbar i{display:block;height:100%;transform-origin:left;animation:gx 8s var(--eo) infinite}@keyframes gx{0%,4%{transform:scaleX(0)}18%,100%{transform:scaleX(1)}}
+.pbar .ok{width:84%;background:var(--t1)}.pbar .ex{width:9%;background:repeating-linear-gradient(135deg,#71717a 0 3px,transparent 3px 7px);animation-delay:.3s}
+.why{margin-top:10px;border-radius:16px;background:var(--s1);padding:12px 14px;box-shadow:inset 0 0 0 1px var(--hair);font-size:13px;font-weight:650;color:var(--t2)}.why b{color:var(--t1)}.why .src{display:block;margin-top:6px;color:var(--t3);font-size:11.5px}
+.two{display:flex;gap:10px;margin-top:10px}.two div{flex:1;border-radius:18px;background:var(--s1);padding:14px;box-shadow:inset 0 0 0 1px var(--hair)}.two p{margin:0;color:var(--t3);font-weight:700;font-size:12px}.two b{display:block;font:800 26px var(--n);margin-top:4px;letter-spacing:-.03em}.two span{display:block;margin-top:4px;color:var(--t2);font-size:12px;font-weight:650}
+.two .miss b{color:var(--sun)}
+/* calc */
+.cl{position:absolute;left:16px;right:16px;border-radius:20px;background:var(--s1);padding:16px 18px;box-shadow:inset 0 0 0 1px var(--hair);opacity:0;animation:jb 8s var(--eo) infinite}
+@keyframes jb{0%,var(--a){opacity:0;transform:translateY(14px)}100%{opacity:1;transform:none}}
+.cl .k{color:var(--t3);font-weight:700;font-size:12.5px}.cl b.t{display:block;font-weight:750;font-size:16px;margin-top:4px}
+.meter{display:flex;align-items:center;gap:10px;margin-top:12px}.meter .tr{flex:1;height:8px;border-radius:4px;background:#26262a;position:relative}.meter .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--t1)}.meter .tr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--t2)}.meter em{font:800 14px var(--n);font-style:normal}
+.mix{margin-top:10px;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;font-size:13.5px;font-weight:700}.mix i{width:30px;height:20px;border-radius:4px;display:block}.mix span{color:var(--t2);font-weight:650}
+</style></head><body>
+<div class="hd"><b>G · 카드 지갑, 버저가 계산하는</b><span>사람들은 "카드별로" 생각해요. 설명서 읽기·실적 계산은 버저가</span></div>
+<p class="pitch">첫 화면은 내가 가진 카드 몇 장이에요. 실적에서 빠지는 결제를 걸러 내고, 받은/놓친 혜택을 계산하고, 연회비 본전을 따지는 일은 설명서를 다 읽어야 해서 아무도 안 하던 일이에요. 버저가 그걸 카드마다 해 둬요. 새 카드 권유는 하지 않고, 이미 가진 카드 안에서만 계산해요.</p>
+<div class="row">
+<div class="col"><div class="ph"><div class="top"><p>내 카드 3 · 12월</p><b>18,600<small>원 받은 혜택</small></b><div class="s">놓친 혜택 3,200 · 버저가 계산</div></div>
+<div class="stack"><div class="cd c1"><div class="h"><b>체크 B</b><span>12월 4.2만</span></div></div><div class="cd c2"><div class="h"><b>지역화폐</b><span>잔액 9만 · +10%</span></div></div>
+<div class="cd c3"><div class="h"><b>굿데이</b><span>25일 68.2만</span></div><div class="bl"><p>실적</p><b>56 / 60만</b></div><svg class="ring" viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" stroke="rgba(255,255,255,.25)" stroke-width="3.2" fill="none"/><circle cx="18" cy="18" r="15" stroke="#fff" stroke-width="3.2" fill="none" stroke-dasharray="94.2" stroke-dashoffset="6.3" stroke-linecap="round" transform="rotate(-90 18 18)"/></svg><div class="rv">93%</div></div></div>
+<div class="peek"><b>평소대로면 12.24쯤 실적이 채워져요</b><p>지난 3달 이 시기 결제로 예측 · 일부러 더 쓸 필요 없어요</p></div>
+<p class="note">새 카드 추천은 하지 않아요</p></div><p class="l">1 지갑 · 카드마다 실적 링, 예측은 "평소대로면"</p></div>
+<div class="col"><div class="ph"><div class="hero"><b>굿데이</b><p>편의점·카페 10% · 전월 실적 30만 이상</p><div class="due"><b>68.2만</b><span>12.25 결제</span></div></div>
+<div class="sec" style="top:236px"><div class="k">이번 달 실적<b>56 / 60만</b></div><div class="pbar"><i class="ok"></i><i class="ex"></i></div>
+<div class="why">빗금 <b>6.2만은 실적에서 빠져요</b>: 아파트 관리비 4.8만, 상품권 1.4만<span class="src">상품설명서 4쪽 '실적 제외' · 2026.12 기준</span></div></div>
+<div class="sec" style="top:420px"><div class="k">혜택</div><div class="two"><div><p>받았어요</p><b>12,400</b><span>GS25 6번 · 카페 4번</span></div><div class="miss"><p>놓쳤어요</p><b>3,200</b><span>월 한도 1만 넘은 뒤 결제 4건</span></div></div></div>
+<div class="sec" style="top:590px"><div class="why">한도 찬 뒤엔 <b>지역화폐</b>가 나았어요. 다음에 버저 버튼을 누르면 그때 알려 드려요.</div></div>
+</div><p class="l">2 카드 한 장 · 실적 제외를 빗금으로, 받은/놓친 혜택</p></div>
+<div class="col"><div class="ph"><div class="top"><p>버저가 해 둔 계산</p><b style="font:800 28px/1.2 SUIT;letter-spacing:-.03em">설명서 3권을<br>대신 읽었어요</b></div>
+<div class="cl" style="top:190px;--a:8%"><div class="k">연회비 본전 · 굿데이</div><b class="t">올해 받은 혜택이 연회비의 9.9배</b><div class="meter"><div class="tr"><i style="width:100%"></i><u style="left:10%"></u></div><em>148,200</em></div><span style="display:block;margin-top:6px;color:#71717a;font-size:12px;font-weight:650">세로 선 = 연회비 15,000</span></div>
+<div class="cl" style="top:356px;--a:18%"><div class="k">6달 안 쓴 카드</div><b class="t">체크 B는 연회비가 없어요 · 그대로 둬도 돼요</b></div>
+<div class="cl" style="top:460px;--a:28%"><div class="k">내 결제 패턴으로 본 1월 조합</div><div class="mix"><i style="background:#5b5b63"></i>편의점·카페 → 굿데이<i style="background:#71717a"></i>시장·동네 → 지역화폐<i style="background:#3f3f46"></i>나머지 → 체크 B</div><span style="display:block;margin-top:10px;font:800 15px var(--n)">지금보다 한 달 약 +4,100</span></div>
+<p class="note">가진 카드 안에서만 계산해요</p></div><p class="l">3 계산 · 연회비 본전, 안 쓰는 카드, 다음 달 조합(3층)</p></div>
+</div>
+<div class="tools"><span><b>pdf.js</b>상품설명서 읽기</span><span><b>Motion</b>지갑 카드 drag·layout</span><span><b>Paper Shaders</b>카드 면 빛</span><span><b>NumberFlow</b>혜택 롤</span><span><b>Rive</b>버저</span></div>
+<script>setTimeout(()=>document.title='done',8200)</script></body></html>

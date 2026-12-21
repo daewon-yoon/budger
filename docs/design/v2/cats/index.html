@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><title>Budger · 대신 낸 돈과 카테고리 다시 설계</title>
+<meta name="claude:search" content="Budger 가계부 앱의 설계 시안 보드. 회사 돈 대신 결제, 엔빵, 결제대행 이름, 카테고리 고르기와 통계를 다시 설계한 휴대폰 화면 목업을 어두운 바탕에 나란히 보여 준다. 디자인 리뷰 보드, 목업 모음.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="fonts/budger.css">
+<style>
+:root{--bg:#0c0b0e;--ink:#f3f2f5;--ink2:#aaa5b2;--ink3:#8d8896;--line:#262329;--surface:#18161c;--sun:#ffc21a;--font:"SUIT",system-ui,sans-serif;--num:"Bricolage Grotesque","SUIT",system-ui,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:#050506;color:var(--ink);font:15px/1.55 var(--font);letter-spacing:-.01em}
+.wrap{max-width:1560px;margin:0 auto;padding:56px 48px 80px}
+h1{font:800 44px/1.1 var(--font);letter-spacing:-.04em;margin:0 0 10px}
+.lead{color:var(--ink2);font-size:18px;max-width:900px;margin:0 0 8px}
+.rule{display:flex;gap:28px;margin:32px 0 8px;flex-wrap:wrap}
+.rule div{flex:1;min-width:260px;border-top:2px solid var(--ink);padding-top:12px}
+.rule b{display:block;font:800 18px var(--font);margin-bottom:4px}.rule p{margin:0;color:var(--ink2)}
+section{margin-top:84px}
+.sh{display:flex;align-items:baseline;gap:16px;margin-bottom:6px}.sh .n{font:800 15px var(--num);color:var(--sun)}
+h2{font:800 30px/1.2 var(--font);letter-spacing:-.03em;margin:0}
+.sd{color:var(--ink2);max-width:980px;margin:0 0 26px;font-size:16px}
+.row{display:flex;gap:30px;flex-wrap:wrap;align-items:flex-start}
+.cap{width:340px}.cap>p{margin:12px 4px 0;color:var(--ink2);font-size:14px}.cap>p b{color:var(--ink)}
+.ph{width:340px;height:720px;border-radius:40px;background:var(--bg);border:1px solid #222;overflow:hidden;position:relative;font-size:15px}
+.ph.shot{background:#000}.ph.shot img{width:100%;display:block}
+.bad{position:absolute;left:14px;right:14px;background:rgba(255,194,26,.96);color:#111;border-radius:14px;padding:9px 12px;font:700 13px/1.35 var(--font)}
+/* 앱 조각 */
+.top{padding:22px 22px 6px;display:flex;align-items:center}.top h3{margin:0;font:800 24px var(--font);letter-spacing:-.03em}
+.sheet{position:absolute;left:0;right:0;bottom:0;top:52px;background:#141217;border-radius:28px 28px 0 0;padding:14px 20px 20px;box-shadow:0 -10px 40px rgba(0,0,0,.6)}
+.sheet:before{content:"";display:block;width:38px;height:4px;border-radius:4px;background:#333;margin:0 auto 12px}
+.ttl{font:800 20px var(--font);margin:0 0 12px;letter-spacing:-.02em}
+.amt{font:800 46px/1 var(--num);letter-spacing:-.05em}.amt small{font:700 18px var(--font);margin-left:3px}
+.mer{font:700 16px var(--font);color:var(--ink2);margin-top:6px}
+.lbl{font:600 13px var(--font);color:var(--ink3);margin:16px 0 8px}
+.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i.s{width:16px;height:16px}
+.guess{display:flex;align-items:center;gap:12px;background:var(--ink);color:#111;border-radius:18px;padding:12px 14px}
+.guess .t{width:40px;height:40px;border-radius:12px;background:#111;color:#fff;display:grid;place-items:center}
+.guess b{font:800 17px var(--font);display:block}.guess small{font:600 12.5px var(--font);color:#55505d}
+.guess .ok{margin-left:auto;width:28px;height:28px;border-radius:50%;background:#111;color:#fff;display:grid;place-items:center}
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:10px}
+.quick button,.grid button{border:0;background:transparent;color:var(--ink2);display:flex;flex-direction:column;align-items:center;gap:5px;font:600 12px var(--font);padding:6px 0}
+.quick .tile,.grid .tile{width:46px;height:46px;border-radius:15px;background:var(--surface);display:grid;place-items:center;color:var(--ink)}
+.quick .on .tile{background:var(--ink);color:#111}.quick .on{color:var(--ink)}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.who button{border:1px solid var(--line);background:transparent;color:var(--ink2);border-radius:14px;padding:10px 0 8px;font:700 13px var(--font);display:flex;flex-direction:column;align-items:center;gap:3px}
+.who button small{font:600 10.5px var(--font);color:var(--ink3)}
+.who .on{background:var(--ink);color:#111;border-color:var(--ink)}.who .on small{color:#55505d}
+.btn{border:0;border-radius:16px;background:var(--ink);color:#111;font:800 16px var(--font);padding:15px;width:100%}
+.btn.g{background:var(--surface);color:var(--ink)}
+.foot{position:absolute;left:20px;right:20px;bottom:20px;display:grid;gap:8px}
+.foot.two{grid-template-columns:1fr 2fr}
+.say{display:flex;gap:10px;align-items:flex-start;margin-top:14px}
+.say img{width:44px;height:36px;object-fit:cover;object-position:center 30%;flex:none}
+.say p{margin:0;background:var(--surface);border-radius:4px 16px 16px 16px;padding:10px 12px;font:600 13.5px/1.45 var(--font);color:var(--ink)}
+.say p b{color:var(--sun)}
+.split{display:flex;align-items:center;justify-content:space-between;background:var(--surface);border-radius:18px;padding:14px 16px}
+.split .k{font:600 13px var(--font);color:var(--ink3)}.split .v{font:800 24px var(--num);letter-spacing:-.03em}
+.step{display:flex;gap:6px}.step button{flex:1;border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:12px;padding:10px 0;font:800 16px var(--num)}
+.step .on{background:var(--ink);color:#111;border-color:var(--ink)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;display:flex;margin:10px 0 6px}
+.bar i{display:block;height:100%}
+.legend{display:flex;justify-content:space-between;font:600 12.5px var(--font);color:var(--ink2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}.chip{border:1px solid var(--line);border-radius:999px;padding:6px 11px;font:700 13px var(--font);color:var(--ink2);background:transparent}
+.chip.on{background:var(--ink);color:#111;border-color:var(--ink)}
+/* 확인할 거 카드 */
+.dkh{display:flex;align-items:baseline;gap:6px;margin:26px 26px 14px;color:var(--ink3);font:700 13px var(--font)}.dkh b{margin-left:auto;color:var(--ink);font:800 20px var(--num)}
+.dk{position:absolute;left:18px;right:18px;top:64px;height:520px;border-radius:32px;background:var(--ink);color:#0b0b0c;padding:26px 24px}
+.dk .tag{display:inline-flex;gap:6px;align-items:center;font:800 12px var(--font);background:#111;color:#fff;border-radius:999px;padding:5px 10px}
+.dk .a{margin:18px 0 0;font:800 56px/.95 var(--num);letter-spacing:-.05em}.dk .a small{font:800 22px var(--font)}
+.dk .nm{margin:12px 0 0;font:800 19px var(--font)}.dk .sb{margin:5px 0 0;color:#52525b;font:650 13px var(--font)}
+.dk .ev{margin:18px 0 0;border-top:1px solid #d6d3da;padding-top:12px;display:grid;gap:7px}
+.dk .ev div{display:flex;justify-content:space-between;font:700 13.5px var(--font);color:#3f3f46}.dk .ev div b{font:800 14px var(--num);color:#111}
+.dk .why{position:absolute;left:24px;right:24px;bottom:84px;margin:0;color:#3f3f46;font:700 13px/1.45 var(--font)}
+.dk .bt{position:absolute;left:18px;right:18px;bottom:18px;display:grid;grid-template-columns:1fr 1.4fr;gap:8px}
+.dk .bt button{border:0;border-radius:16px;padding:14px 0;font:800 15px var(--font);background:#e7e5ea;color:#111}.dk .bt button.y{background:#111;color:#fff}
+.dk .opts{margin-top:16px;display:grid;gap:7px}
+.dk .opts button{display:flex;align-items:center;gap:10px;border:1px solid #d6d3da;background:#fff;border-radius:14px;padding:10px 12px;font:800 14.5px var(--font);color:#111;text-align:left}
+.dk .opts button small{margin-left:auto;font:650 12px var(--font);color:#71717a}
+.dk .opts button.on{border-color:#111;box-shadow:0 0 0 1.5px #111 inset}
+.peek{position:absolute;right:26px;top:36px;width:64px}
+/* 장부 조각 */
+.big{padding:6px 22px 0}.big .l{font:600 15px var(--font);color:var(--ink3)}.big .v{font:800 76px/1 var(--num);letter-spacing:-.05em}.big .v small{font:700 24px var(--font)}
+.owe{margin:16px 22px 0;display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.owe b{font:800 15px var(--font)}.owe .num{margin-left:auto;font:800 17px var(--num)}.owe small{color:var(--ink3);font:600 12.5px var(--font);display:block}
+.li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.li .t{width:38px;height:38px;border-radius:12px;background:var(--surface);display:grid;place-items:center;flex:none}
+.li .m{flex:1;min-width:0}.li .m b{display:block;font:700 15px var(--font)}.li .m small{color:var(--ink3);font:600 12.5px var(--font)}
+.li .r{text-align:right}.li .r b{font:800 15px var(--num);display:block}.li .r small{color:var(--ink3);font:600 12px var(--font)}
+.pg{display:flex;gap:3px;margin-top:5px}.pg i{width:16px;height:5px;border-radius:3px;background:var(--line)}.pg i.f{background:var(--ink)}
+.grp{font:800 13px var(--font);color:var(--ink3);margin:14px 0 4px;display:flex;justify-content:space-between}
+.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:2px}
+.srch{display:flex;align-items:center;gap:8px;background:var(--surface);border-radius:14px;padding:11px 12px;color:var(--ink);font:600 15px var(--font)}
+.srch .cur{width:2px;height:18px;background:var(--sun);margin-left:-6px}
+.make{margin-top:8px;display:flex;align-items:center;gap:10px;border:1.5px dashed #3a3640;border-radius:14px;padding:11px 12px;font:700 14px var(--font)}
+.make small{margin-left:auto;color:var(--ink3);font:600 12px var(--font)}
+/* 통계 */
+.sbar{display:flex;align-items:center;gap:10px;padding:10px 0}
+.sbar .n{width:64px;font:700 14.5px var(--font)}.sbar .b{flex:1;height:26px;border-radius:8px;background:var(--surface);position:relative;overflow:hidden}
+.sbar .b i{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:8px}
+.sbar .v{width:64px;text-align:right;font:800 15px var(--num)}
+.sbar.open .b i{background:var(--sun)}
+.subs{margin:-2px 0 6px 74px;display:grid;gap:4px}.subs div{display:flex;justify-content:space-between;font:600 13px var(--font);color:var(--ink2)}.subs b{font:800 13px var(--num);color:var(--ink)}
+.out{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font:600 13px/1.5 var(--font);color:var(--ink2)}
+.out b{color:var(--ink)}
+.mini{display:flex;align-items:flex-end;gap:7px;height:110px;margin-top:10px}
+.mini div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px;font:600 11px var(--font);color:var(--ink3)}
+.mini i{width:100%;border-radius:6px;background:#3a3640;display:block}.mini .now i{background:var(--ink)}
+.note{background:var(--surface);border-radius:16px;padding:12px 14px;font:600 13.5px/1.5 var(--font);color:var(--ink2);margin-top:12px}
+.note b{color:var(--ink)}
+.dec{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:1100px}
+.dec div{border:1px solid #2a2730;border-radius:20px;padding:18px 20px}.dec div.rec{border-color:var(--ink)}
+.dec b{font:800 17px var(--font);display:block;margin-bottom:6px}.dec p{margin:0;color:var(--ink2)}.dec em{font-style:normal;color:var(--sun);font:800 12px var(--font)}
+table.m{border-collapse:collapse;margin-top:8px;font-size:14px}table.m td{padding:7px 18px 7px 0;border-bottom:1px solid #222;color:var(--ink2);vertical-align:top}table.m td:first-child{color:var(--ink);font-weight:700;white-space:nowrap}
+</style></head>
+<body><div class="wrap">
+<h1>대신 낸 돈 · 엔빵 · 카테고리, 다시 설계</h1>
+<p class="lead">문제의 뿌리는 하나예요. 지금은 <b>'무엇에 썼나'(카테고리)</b>와 <b>'누구 돈이었나'</b>가 한 칸에 섞여 있어요. 그래서 회사 KTX는 '교통'이 아니라 '회사 돈'이 되고, 4명이 먹은 12만 원 고깃집은 통째로 내가 쓴 돈이 돼요.</p>
+<div class="rule">
+  <div><b>카테고리 = 무엇</b><p>식비·교통·모임비. 누가 냈는지는 여기 넣지 않아요.</p></div>
+  <div><b>주머니 = 누구 몫</b><p>우리 · 내 용돈 · 회사 · 나눠 냄. 쓴 돈에는 '내 몫'만 들어가요.</p></div>
+  <div><b>받을 돈 = 아직 열린 몫</b><p>돌려받을 금액만 따로 기억하고, 들어오면 버저가 알아서 닫아요.</p></div>
+  <div><b>버저가 먼저</b><p>화면에 메뉴를 늘리지 않아요. 짐작이 서는 순간에 확인할 거 카드 한 장으로 물어요.</p></div>
+</div>
+
+<section>
+<div class="sh"><span class="n">00</span><h2>지금 모습에서 걸리는 것</h2></div>
+<p class="sd">v110 앱을 예시 데이터로 띄워 찍었어요. 노란 쪽지가 문제예요.</p>
+<div class="row">
+  <div class="cap"><div class="ph shot"><img src="b1-tx2.png" style="margin-top:-60px"><div class="bad" style="top:405px">카테고리 26개가 한 벽에. 쓴 만큼 순서가 바뀌어 손이 위치를 못 외워요. 색 점은 흑백 원칙과도 어긋나요.</div><div class="bad" style="top:520px">버그: '기록 고치기'에서 저장 버튼이 둘째 줄로 밀려 다른 칸을 덮어요.</div></div><p><b>기록 시트.</b> '회사 돈'·'모임비'가 식비·교통과 같은 줄에 있어서 둘 중 하나만 고를 수 있어요.</p></div>
+  <div class="cap"><div class="ph shot"><img src="b2-cats.png" style="margin-top:-60px"><div class="bad" style="top:330px">✕는 '숨기기'인데 지우기처럼 보여요. 합치기·아이콘·순서 바꾸기가 없어요. 새로 만든 칸은 아이콘이 없어 '…'로 보여요.</div></div><p><b>카테고리 편집.</b> 이름 바꾸기·숨기기·이름만 적어 만들기가 전부예요.</p></div>
+  <div class="cap"><div class="ph shot"><img src="b3-stats.png" style="margin-top:-60px"><div class="bad" style="top:690px">4명이 나눠 낸 고깃집이 통째로 들어가서 '모임비 42%'가 1등이 됐어요. 실제 내 몫은 1/4이에요.</div></div><p><b>통계.</b> 칸이 20개 넘게 평평해서 '먹는 데 얼마'가 안 보여요. 결제대행 '나이스'는 '기타'에 묻혀요.</p></div>
+</div>
+</section>
+
+<section>
+<div class="sh"><span class="n">01</span><h2>기록할 때: 무엇 하나, 누구 몫 하나</h2></div>
+<p class="sd">카테고리는 버저 짐작 한 장 + 자주 쓰는 5칸(순서 고정)만 보여요. 그 아래 '누구 몫' 네 칸이 주머니 스위치를 대신해요. 회사·나눠 냄을 고르면 그 금액만 받을 돈으로 따로 떼요. 카테고리는 그대로 '교통', '식비'예요.</p>
+<div class="row">
+  <div class="cap"><div class="ph"><div class="sheet" style="top:20px">
+    <div class="amt">59,800<small>원</small></div><div class="mer">KTX 서울–부산 · 내 신용카드</div>
+    <div class="lbl">무엇</div>
+    <div class="guess"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="train"></svg></span><span><b>교통</b><small>코레일은 늘 교통이었어요</small></span><span class="ok"><svg class="i s" viewBox="0 0 24 24" data-i="check"></svg></span></div>
+    <div class="quick"><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_bowl"></svg></span>식비</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_cup"></svg></span>카페</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_cart"></svg></span>장보기</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="bag"></svg></span>쇼핑</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="dots"></svg></span>다른 칸</button></div>
+    <div class="lbl">누구 몫</div>
+    <div class="who"><button>우리<small>함께</small></button><button>내 용돈<small>나</small></button><button class="on">회사<small>돌려받음</small></button><button>나눠 냄<small>엔빵</small></button></div>
+    <div class="note"><b>59,800원 받을 돈</b>으로 둘게요. 쓴 돈·예산·통계에선 빠지고, 회사에서 들어오면 제가 닫을게요.</div>
+    <div class="foot two"><button class="btn g">지우기</button><button class="btn">저장</button></div>
+  </div></div><p><b>회사 돈 대신 결제.</b> 카테고리는 '교통'으로 남아서 나중에 '출장 교통비 얼마'도 볼 수 있어요. 지금의 '회사 돈' 카테고리는 이 칸으로 옮겨요.</p></div>
+
+  <div class="cap"><div class="ph"><div class="sheet" style="top:20px">
+    <div class="ttl">나눠 냄</div>
+    <div class="amt">120,000<small>원</small></div><div class="mer">을지로 고깃집 · 금 21:40</div>
+    <div class="lbl">몇 명이서</div>
+    <div class="step"><button>2</button><button>3</button><button class="on">4</button><button>5</button><button>6+</button></div>
+    <div class="bar"><i style="width:25%;background:var(--ink)"></i><i style="width:75%;background:repeating-linear-gradient(90deg,#3a3640 0 6px,transparent 6px 9px)"></i></div>
+    <div class="legend"><span>내 몫 30,000</span><span>받을 돈 90,000 · 3명</span></div>
+    <div class="lbl">누구한테 받나요 <span style="font-weight:600">(몰라도 돼요)</span></div>
+    <div class="chips"><span class="chip on">민수</span><span class="chip on">지현</span><span class="chip on">준호</span><span class="chip">+ 이름</span></div>
+    <div class="say"><img src="budger-peek-dark.svg"><p>3만 원씩 들어오면 하나씩 지울게요. 이름을 몰라도 <b>같은 금액</b>이면 알아봐요.</p></div>
+    <div class="foot"><button class="btn">내 몫 30,000원만 쓴 돈으로</button></div>
+  </div></div><p><b>엔빵.</b> '나눠 냄'을 누르면 이 시트. 사람 수만 고르면 끝이고, 금액이 딱 안 나뉘면 내 몫을 숫자로 바꿀 수 있어요. 지금의 '나누기'(프롬프트 창 두 번)도 이걸로 바꿔요.</p></div>
+
+  <div class="cap"><div class="ph"><div class="dkh">확인할 거 <b>1/2</b></div>
+    <div class="dk"><span class="tag"><svg class="i s" viewBox="0 0 24 24" data-i="b_us"></svg>엔빵이었나요?</span>
+      <p class="a">120,000<small>원</small></p><p class="nm">을지로 고깃집</p><p class="sb">금요일 밤 · 내 신용카드</p>
+      <div class="ev"><div><span>토 01:12 민수</span><b>+30,000</b></div><div><span>토 09:40 지현</span><b>+30,000</b></div><div><span>토 13:05 준호</span><b>+30,000</b></div></div>
+      <p class="why">결제 뒤 하루 안에 같은 금액이 3번 들어왔어요. 맞으면 내 몫 3만만 쓴 돈으로 두고, 들어온 9만은 수입에서 뺄게요.</p>
+      <div class="bt"><button>아니에요</button><button class="y">맞아요, 4명</button></div></div>
+  </div><p><b>미리 안 눌렀어도 괜찮아요.</b> 큰 결제 뒤 같은 금액 입금이 몰리면 버저가 엔빵을 알아채고 카드 한 장으로 물어요. 이게 대부분의 경우를 해결해요.</p></div>
+</div>
+</section>
+
+<section>
+<div class="sh"><span class="n">02</span><h2>받을 돈은 어떻게 닫히나</h2></div>
+<p class="sd">받을 돈이 있을 때만 장부 큰 숫자 아래 한 줄이 생겨요. 들어온 돈이 맞으면 버저가 묶고, 애매하면 카드로 물어요. 들어온 돈은 수입으로 세지 않아요(돌려받은 것뿐이니까).</p>
+<div class="row">
+  <div class="cap"><div class="ph"><div class="top"><h3>내 장부</h3></div>
+    <div class="big"><div class="l">12월 쓴 돈</div><div class="v">82<small>만</small></div></div>
+    <div class="owe"><svg class="i" viewBox="0 0 24 24" data-i="in"></svg><span><b>받을 돈</b><small>회사 2건 · 친구 1명</small></span><span class="num">11.9만</span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+    <div style="padding:0 22px"><div class="lbl" style="margin-top:22px">받을 돈</div>
+      <div class="li"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="laptop"></svg></span><span class="m"><b>회사</b><small>KTX · 택시 · 12월 9일부터</small></span><span class="r"><b>89,000</b><small>2건</small></span></div>
+      <div class="li"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="b_us"></svg></span><span class="m"><b>을지로 고깃집</b><small>준호 아직</small><div class="pg"><i class="f"></i><i class="f"></i><i></i></div></span><span class="r"><b>30,000</b><small>2/3 받음</small></span></div>
+    </div>
+    <div class="say" style="padding:0 22px"><img src="budger-peek-dark.svg"><p>회사 건은 <b>3주째</b>예요. 경비 청구했어요?</p></div>
+  </div><p><b>장부 한 줄 + 받을 돈 시트.</b> 친구 건은 받은 만큼 칸이 채워져요. 오래 열린 건은 버저가 딱 한 번만 짚어요(재촉 알림 없음).</p></div>
+
+  <div class="cap"><div class="ph"><div class="dkh">확인할 거 <b>1/1</b></div>
+    <div class="dk"><span class="tag"><svg class="i s" viewBox="0 0 24 24" data-i="in"></svg>돌려받은 돈 같아요</span>
+      <p class="a">+89,000<small>원</small></p><p class="nm">(주)버저랩 입금 · 내 월급통장</p><p class="sb">12월 24일 · 월급과 따로 들어옴</p>
+      <div class="ev"><div><span>12/9 KTX 서울–부산</span><b>59,800</b></div><div><span>12/10 카카오T</span><b>29,200</b></div></div>
+      <p class="why">대신 낸 2건 합계와 딱 맞아요. 닫으면 이 입금은 수입이 아니라 '돌려받음'이 돼요.</p>
+      <div class="bt"><button>다른 돈이에요</button><button class="y">둘 다 닫기</button></div></div>
+  </div><p><b>회사에서 들어오면.</b> 금액 합이 맞으면(여러 건 묶음도) 카드로 확인. 확실하면(같은 회사 이름이 전에도 닫은 적 있고 금액 일치) 묻지 않고 닫고 '버저가 해 둔 일'에 남겨요.</p></div>
+
+  <div class="cap"><div class="ph"><div class="sheet" style="top:150px">
+    <div class="ttl">회사 89,000원</div>
+    <div class="lbl" style="margin-top:4px">어떻게 받았어요?</div>
+    <div class="li"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="in"></svg></span><span class="m"><b>따로 들어왔어요</b><small>들어온 기록을 골라요</small></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+    <div class="li"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="down"></svg></span><span class="m"><b>월급에 같이 들어왔어요</b><small>월급에서 89,000원을 떼어 '돌려받음'으로</small></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+    <div class="li"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="cash"></svg></span><span class="m"><b>현금·법인카드로 정리</b><small>그냥 닫아요</small></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+    <div class="li" style="border:0"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="x"></svg></span><span class="m"><b>못 받았어요</b><small>내 돈으로 돌려요 (쓴 돈에 다시 들어가요)</small></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+  </div></div><p><b>직접 닫기.</b> 받을 돈 줄을 누르면 네 가지. 경비가 월급에 섞여 들어오는 회사도 '월급에 같이'로 처리돼요.</p></div>
+</div>
+</section>
+
+<section>
+<div class="sh"><span class="n">03</span><h2>'나이스' 같은 결제대행 이름</h2></div>
+<p class="sd">나이스페이먼츠·KG이니시스·토스페이먼츠·KCP·다날 같은 이름은 진짜 가게가 아니에요. 지금은 이 이름이 그대로 가게로 학습돼서, 한 번 '식비'로 고치면 다음 나이스 결제가 전부 식비로 가요. 바꿀 것:</p>
+<div class="row">
+  <div class="cap"><div class="ph"><div class="dkh">확인할 거 <b>2/3</b></div>
+    <div class="dk"><span class="tag"><svg class="i s" viewBox="0 0 24 24" data-i="search"></svg>어디였어요?</span>
+      <p class="a">32,000<small>원</small></p><p class="nm">나이스페이먼츠</p><p class="sb">결제대행 이름이라 가게를 몰라요 · 화 19:20</p>
+      <div class="opts"><button class="on"><svg class="i s" viewBox="0 0 24 24" data-i="b_spark"></svg>필라테스 원데이<small>지난달 같은 금액</small></button><button><svg class="i s" viewBox="0 0 24 24" data-i="bag"></svg>무신사<small>방금 앱 열림</small></button><button><svg class="i s" viewBox="0 0 24 24" data-i="plus"></svg>직접 적기</button></div>
+      <div class="bt"><button>나중에</button><button class="y">이걸로</button></div></div>
+  </div><p><b>가게를 묻는 카드.</b> 후보는 같은 대행사·같은 금액 지난 기록, 결제 직전 버저 버튼이나 열린 앱, 가게 지문(와이파이), 캡처 공유에서 와요.</p></div>
+  <div class="cap" style="width:520px"><table class="m">
+    <tr><td>알아보기</td><td>대행사 이름 목록(나이스·이니시스·토스페이먼츠·KCP·다날·KSNET·스마트로·페이코·카카오페이·네이버페이 결제 등)을 '가게 아님'으로 표시. 알림에 둘째 줄 가게 이름이 있으면 그걸 써요.</td></tr>
+    <tr><td>학습 막기</td><td>대행사 이름은 가게별 카테고리 규칙에 저장하지 않아요. 대신 '대행사 + 금액 + 매달 같은 날'이면 그 조합만 기억해요(구독·학원비).</td></tr>
+    <tr><td>짐작 순서</td><td>① 매달 같은 금액이면 지난번과 같은 가게 ② 결제 10분 안에 버저 버튼·열린 결제 앱 ③ 가게 지문 ④ 캡처 공유. 하나라도 확실하면 묻지 않음.</td></tr>
+    <tr><td>못 찾으면</td><td>카드 한 장. 그래도 '나중에'면 카테고리 '모름'으로 두고 통계에서 '어딘지 모름 3건'으로 따로 보여요('기타'에 섞지 않음).</td></tr>
+  </table></div>
+</div>
+</section>
+
+<section>
+<div class="sh"><span class="n">04</span><h2>카테고리 고르기 · 만들기 · 고치기</h2></div>
+<p class="sd">칸을 '큰 칸 8개와 그 안의 작은 칸'으로 묶어요. 고를 땐 작은 칸을 바로 누르고, 통계는 큰 칸부터 보여요. 만들기는 찾는 칸에 이름을 치면 바로. 고친 뒤엔 같은 가게 지난 기록도 같이 바꿀지 한 번만 물어요.</p>
+<div class="row">
+  <div class="cap"><div class="ph"><div class="sheet" style="top:30px">
+    <div class="srch"><svg class="i s" viewBox="0 0 24 24" data-i="search"></svg>필라<span class="cur"></span></div>
+    <div class="make"><svg class="i s" viewBox="0 0 24 24" data-i="plus"></svg>'필라테스' 새로 만들기<small>나 · 운동</small></div>
+    <div class="grp"><span>먹기</span></div>
+    <div class="grid"><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_bowl"></svg></span>식비</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_cup"></svg></span>카페</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="bag"></svg></span>배달</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_cart"></svg></span>편의점</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="cup"></svg></span>술</button></div>
+    <div class="grp"><span>생활 · 집</span></div>
+    <div class="grid"><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_cart"></svg></span>장보기</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_home"></svg></span>주거</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="phone"></svg></span>통신</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="drop"></svg></span>위생</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="bag"></svg></span>쇼핑</button></div>
+    <div class="grp"><span>이동</span></div>
+    <div class="grid"><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_bus"></svg></span>교통</button><button><span class="tile"><svg class="i" viewBox="0 0 24 24" data-i="b_plane"></svg></span>여행</button></div>
+    <div class="grp"><span>사람 · 즐거움 · 나 · 미래</span><span>4묶음 더</span></div>
+  </div></div><p><b>다른 칸.</b> 아이콘 격자가 큰 칸별로 고정 순서. 찾는 칸에 치면 바로 걸러지고, 없으면 첫 줄이 '새로 만들기'. 큰 칸과 아이콘은 이름으로 버저가 골라 두고(필라테스는 나·운동), 길게 눌러 바꿔요.</p></div>
+
+  <div class="cap"><div class="ph"><div class="sheet" style="top:240px">
+    <div class="amt" style="font-size:36px">5,600<small>원</small></div><div class="mer">스타벅스 · 카페에서 <b style="color:var(--ink)">식비</b>로 바꿈</div>
+    <div class="note" style="margin-top:16px"><b>스타벅스 지난 기록 12건</b>도 식비로 바꿀까요? 앞으로 스타벅스는 식비로 적을게요.</div>
+    <div class="foot two"><button class="btn g">이것만</button><button class="btn">12건 다 바꾸기</button></div>
+  </div></div><p><b>고친 뒤.</b> 지금은 조용히 규칙만 바뀌어서 지난 통계가 그대로 틀려 있어요. 바꾼 순간 한 번만 물어요. 되돌리기는 토스트로.</p></div>
+
+  <div class="cap"><div class="ph"><div class="top"><h3>카테고리</h3></div>
+    <div style="padding:0 22px">
+    <div class="grp"><span>먹기</span><span>이번 달 41만</span></div>
+    <div class="li"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="b_bowl"></svg></span><span class="m"><b>식비</b><small>23건 · 규칙 14개</small></span><span class="r"><b>18.2만</b></span></div>
+    <div class="li"><span class="t"><svg class="i" viewBox="0 0 24 24" data-i="b_cup"></svg></span><span class="m"><b>카페</b><small>31건</small></span><span class="r"><b>9.6만</b></span></div>
+    </div>
+    <div class="sheet" style="top:290px">
+      <div style="display:flex;align-items:center;gap:12px"><span class="tile" style="width:52px;height:52px;border-radius:16px;background:var(--surface);display:grid;place-items:center"><svg class="i" viewBox="0 0 24 24" data-i="b_cup"></svg></span><div><div class="ttl" style="margin:0">카페</div><small style="color:var(--ink3)">먹기 · 31건</small></div></div>
+      <div class="li"><span class="m"><b>이름 · 아이콘</b></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+      <div class="li"><span class="m"><b>큰 칸</b><small>먹기</small></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+      <div class="li"><span class="m"><b>다른 칸과 합치기</b><small>31건을 옮기고 이 칸은 없어져요</small></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+      <div class="li" style="border:0"><span class="m"><b>고를 때 안 보이기</b><small>예전 기록은 그대로</small></span><svg class="i s" viewBox="0 0 24 24" data-i="right"></svg></div>
+    </div>
+  </div><p><b>편집.</b> 줄마다 이번 달 금액과 건수라 '쓸모 없는 칸'이 보여요. 누르면 한 칸 시트: 이름·아이콘, 큰 칸, 합치기, 숨기기. ✕와 색 점은 없애요.</p></div>
+</div>
+</section>
+
+<section>
+<div class="sh"><span class="n">05</span><h2>통계: 내 몫만, 큰 칸부터</h2></div>
+<p class="sd">도넛 20조각 대신 큰 칸 막대 8줄. 누르면 그 안의 작은 칸이 펼쳐지고, 한 번 더 누르면 반년 흐름과 많이 간 가게. 회사·친구 몫은 뺀 금액이고, 뺀 돈은 맨 아래 한 줄.</p>
+<div class="row">
+  <div class="cap"><div class="ph"><div class="sheet" style="top:20px">
+    <div class="ttl" style="text-align:center">12월 어디에 썼나</div>
+    <div class="chips" style="margin-bottom:12px"><span class="chip on">전체</span><span class="chip">우리</span><span class="chip">용돈</span></div>
+    <div class="big" style="padding:0 0 6px"><div class="v" style="font-size:54px">82<small>만</small></div></div>
+    <div class="sbar open"><span class="n">먹기</span><span class="b"><i style="width:100%"></i></span><span class="v">41만</span></div>
+    <div class="subs"><div><span>식비</span><b>18.2만</b></div><div><span>카페</span><b>9.6만</b></div><div><span>배달</span><b>7.4만</b></div><div><span>모임비 (내 몫)</span><b>3만</b></div></div>
+    <div class="sbar"><span class="n">생활·집</span><span class="b"><i style="width:52%"></i></span><span class="v">21만</span></div>
+    <div class="sbar"><span class="n">이동</span><span class="b"><i style="width:24%"></i></span><span class="v">9.8만</span></div>
+    <div class="sbar"><span class="n">즐거움</span><span class="b"><i style="width:18%"></i></span><span class="v">7.2만</span></div>
+    <div class="out">회사 <b>8.9만</b>·친구 몫 <b>9만</b>은 뺐어요 · 받을 돈 11.9만 ›<br>어딘지 모름 <b>3건</b> ›</div>
+  </div></div><p><b>큰 칸 막대.</b> '먹는 데 41만'이 한눈에. 해바라기 색은 펼친 줄 하나에만. 모임비도 이제 내 몫 3만이에요.</p></div>
+  <div class="cap"><div class="ph"><div class="sheet" style="top:20px">
+    <div class="ttl">카페 <span style="color:var(--ink3);font-size:15px">· 12월 9.6만</span></div>
+    <div class="mini"><div><i style="height:52%"></i>7월</div><div><i style="height:60%"></i>8월</div><div><i style="height:48%"></i>9월</div><div><i style="height:66%"></i>10월</div><div><i style="height:70%"></i>11월</div><div class="now"><i style="height:92%"></i>12월</div></div>
+    <div class="say"><img src="budger-peek-dark.svg"><p>반년 중 제일 많아요. <b>스타벅스 18번</b>이 절반이에요.</p></div>
+    <div class="lbl">많이 간 곳</div>
+    <div class="li"><span class="m"><b>스타벅스</b><small>18번</small></span><span class="r"><b>5.1만</b></span></div>
+    <div class="li"><span class="m"><b>메가커피</b><small>9번</small></span><span class="r"><b>2.2만</b></span></div>
+    <div class="li" style="border:0"><span class="m"><b>블루보틀</b><small>2번</small></span><span class="r"><b>1.4만</b></span></div>
+  </div></div><p><b>한 칸 자세히.</b> 지금은 그 칸 기록 목록만 나와요. 반년 막대 + 버저 한 줄 + 많이 간 곳 3개로 바꾸고, 목록은 맨 아래로.</p></div>
+  <div class="cap" style="width:420px">
+    <p style="margin-top:0"><b>큰 칸 8개 (안)</b></p>
+    <table class="m">
+      <tr><td>먹기</td><td>식비 · 카페 · 배달 · 편의점 · 술</td></tr>
+      <tr><td>생활·집</td><td>장보기 · 쇼핑 · 주거·공과금 · 통신·구독 · 위생</td></tr>
+      <tr><td>이동</td><td>교통 · 여행</td></tr>
+      <tr><td>나</td><td>병원·약국 · 뷰티 · 교육</td></tr>
+      <tr><td>즐거움</td><td>문화·여가 · 데이트</td></tr>
+      <tr><td>사람</td><td>모임비 · 경조사·선물 · 육아 · 송금</td></tr>
+      <tr><td>미래</td><td>저축·투자 · 대출 이자</td></tr>
+      <tr><td>모름</td><td>기타 · 결제대행</td></tr>
+    </table>
+    <p>'회사 돈'은 카테고리에서 빠지고 '누구 몫'으로. 사용자가 만든 칸은 만들 때 큰 칸을 하나 골라요(버저가 이름으로 미리 고름).</p>
+  </div>
+</div>
+</section>
+
+<section>
+<div class="sh"><span class="n">06</span><h2>골라 주실 것</h2></div>
+<div class="dec">
+  <div class="rec"><em>추천</em><b>A. 전부: 누구 몫 + 받을 돈 + 큰 칸 8개</b><p>위 시안 전체. 기존 '회사 돈' 기록은 자동으로 '회사 · 받을 돈(닫힘)'으로 옮기고, 카테고리는 '기타'가 아니라 가게 이름으로 다시 짐작해요. 한 번에 v111~113 정도 분량이에요.</p></div>
+  <div><b>B. 돈 흐름만 먼저: 누구 몫 + 받을 돈 + 나이스</b><p>회사·엔빵·결제대행만 고치고, 카테고리 칸 구조(평평한 26개)는 그대로 두되 고르는 화면(짐작 + 자주 5칸 + 다른 칸)과 '지난 기록도 바꿀까요'만 넣어요. 큰 칸 묶음은 다음에.</p></div>
+</div>
+<p class="sd" style="margin-top:18px">어느 쪽이든 '기록 고치기' 저장 버튼 겹침 버그는 같이 고쳐요.</p>
+</section>
+</div>
+<script src="icons.js"></script>
+<script>document.querySelectorAll('svg[data-i]').forEach(s=>{s.innerHTML=window.P[s.dataset.i]||''})</script>
+</body></html>

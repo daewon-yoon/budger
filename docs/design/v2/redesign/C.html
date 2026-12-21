@@ -1,0 +1,51 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><link rel="stylesheet" href="../fonts/fonts.css"><link rel="stylesheet" href="base.css"><style>
+.date{position:absolute;left:26px;top:58px;color:var(--t3);font:700 13px var(--n);letter-spacing:.06em}
+.prog{position:absolute;left:26px;right:26px;top:84px;display:flex;gap:4px}.prog i{flex:1;height:3px;border-radius:2px;background:#26262a}.prog i.on{background:var(--t1)}
+.deck{position:absolute;left:18px;right:18px;top:108px;height:560px}
+.cd{position:absolute;inset:0;border-radius:36px;padding:30px 28px;overflow:hidden}
+.c1{background:var(--t1);color:#0b0b0c;z-index:3;animation:out 8s var(--eo) infinite}
+.c2{background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);z-index:2;transform:translateY(16px) scale(.94);animation:up 8s var(--eo) infinite}
+.c3{background:#101012;z-index:1;transform:translateY(30px) scale(.88)}
+@keyframes out{0%,38%{transform:none;opacity:1}48%,100%{transform:translateY(-700px) rotate(-8deg);opacity:1}}
+@keyframes up{0%,38%{transform:translateY(16px) scale(.94)}50%,100%{transform:none}}
+.k{font:700 12px var(--n);letter-spacing:.12em;text-transform:uppercase;color:#71717a}
+.huge{font:800 96px/.92 var(--n);letter-spacing:-.05em;margin:26px 0 0}
+.ring{position:absolute;right:26px;top:26px;width:56px;height:56px;border-radius:50%;background:#0b0b0c;color:var(--t1);display:grid;place-items:center}
+.bars{position:absolute;left:28px;right:28px;bottom:96px;display:flex;align-items:flex-end;gap:5px;height:90px}.bars i{flex:1;border-radius:4px;background:#0b0b0c}.bars i.n{background:#d4d4d8}
+.foot{position:absolute;left:28px;right:28px;bottom:32px;display:flex;justify-content:space-between;font:700 15px var(--n)}.foot span:first-child{color:#71717a;font-family:SUIT}
+.c2 .huge{color:var(--t1)}.c2 .k{color:var(--t3)}.days{position:absolute;left:28px;right:28px;bottom:40px;display:grid;grid-template-columns:repeat(31,1fr);gap:3px}.days i{height:34px;border-radius:3px;background:var(--t1)}.days i.f{background:#26262a}.days i.t{background:var(--sun)}
+.c2 p.s{color:var(--t2);font-weight:650;margin:12px 0 0}
+.btn{position:absolute;left:50%;bottom:44px;width:92px;height:92px;margin-left:-46px;border-radius:32px;background:var(--t1);display:grid;place-items:end center;overflow:hidden}.btn .bb{width:70px;margin-bottom:-6px}.btn .bb svg{display:block;width:100%}
+.hint{position:absolute;left:0;right:0;bottom:148px;text-align:center;color:var(--t3);font-size:12px;font-weight:650}
+.side{position:absolute;bottom:72px;width:44px;height:44px;border-radius:15px;box-shadow:inset 0 0 0 1px var(--hair2);display:grid;place-items:center;color:var(--t2)}
+/* C2 swipe confirm */
+.tx{position:absolute;left:30px;right:30px;top:200px;height:330px;border-radius:32px;background:var(--t1);color:#0b0b0c;padding:28px;animation:sw 8s var(--eo) infinite;z-index:2}@keyframes sw{0%,30%{transform:none}46%{transform:translateX(70px) rotate(6deg)}56%,100%{transform:translateX(420px) rotate(14deg)}}
+.tx .amt{font:800 60px/1 var(--n);letter-spacing:-.04em;margin:18px 0 8px}.tx p{margin:0;font-weight:700;font-size:20px}.tx small{display:block;color:#71717a;font-weight:650;font-size:13.5px;margin-top:6px}
+.tx .stamp{position:absolute;left:24px;top:24px;padding:6px 12px;border-radius:10px;border:3px solid #0b0b0c;font:800 18px var(--n);transform:rotate(-10deg);opacity:0;animation:st 8s infinite}@keyframes st{0%,36%{opacity:0}42%,100%{opacity:1}}
+.tx2{position:absolute;left:30px;right:30px;top:216px;height:330px;border-radius:32px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);transform:scale(.94);z-index:1;padding:28px}
+.tx2 .amt{font:800 60px/1 var(--n);letter-spacing:-.04em;margin:18px 0 8px;color:#3f3f46}
+.yn{position:absolute;left:30px;right:30px;top:580px;display:flex;justify-content:space-between}.yn span{height:58px;padding:0 22px;border-radius:20px;display:flex;align-items:center;gap:8px;font-weight:750}.yn .n{box-shadow:inset 0 0 0 1px var(--hair2);color:var(--t2)}.yn .y{background:var(--t1);color:#0b0b0c}
+.cnt{position:absolute;left:0;right:0;top:130px;text-align:center;font:800 18px var(--n)}.cnt span{color:var(--t3);font-family:SUIT;font-weight:650;font-size:14px}
+/* C3 archive */
+.pull{position:absolute;left:0;right:0;top:0;height:250px;background:var(--t1);color:#0b0b0c;border-radius:0 0 36px 36px;padding:60px 26px 0}.pull .huge{font-size:56px;margin:8px 0 0}.pull .grab{position:absolute;left:50%;bottom:12px;width:40px;height:5px;margin-left:-20px;border-radius:3px;background:#a1a1aa}
+.srch{position:absolute;left:18px;right:18px;top:270px;height:52px;border-radius:18px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);display:flex;align-items:center;padding:0 16px;color:var(--t3);gap:10px;font-weight:600}
+.lst{position:absolute;left:18px;right:18px;top:340px}.lst .d{display:flex;justify-content:space-between;color:var(--t3);font:700 12px var(--n);letter-spacing:.06em;margin:14px 4px 6px}.lst .r{display:flex;justify-content:space-between;padding:11px 4px;border-bottom:1px solid var(--hair);font-weight:650}.lst .r b{font:700 15px var(--n)}
+.q{position:absolute;left:18px;right:18px;bottom:30px;height:56px;border-radius:20px;background:var(--s2);display:flex;align-items:center;padding:0 8px 0 18px;color:var(--t3);font-weight:600}.q span{margin-left:auto;width:42px;height:42px;border-radius:14px;background:var(--t1);color:#0b0b0c;display:grid;place-items:center}
+</style></head><body>
+<div class="hd"><b>C · 답 한 장씩</b><span>탭·목록 대신 오늘의 카드 덱(스토리처럼)</span></div>
+<p class="pitch">앱을 열면 오늘 알아야 할 것만 카드 3~5장으로 나와요. 첫 장은 항상 "기록 끝"(다 적혔는지)이고, 그다음은 남은 돈, 확인할 거, 실적, 우리 정산, 절세팁 순이에요. 한 장에 숫자 하나만 크게 두고, 위로 넘겨요. 확인할 거는 좌우로 밀어 끝내요. 전체 장부는 맨 위에서 당겨야 나와요. 가운데 큰 버저 버튼이 결제 추천이에요.</p>
+<div class="row">
+<div class="col"><div class="ph"><span class="date">12.19 FRI</span><div class="prog"><i class="on"></i><i></i><i></i><i></i></div>
+<div class="deck"><div class="cd c3"></div><div class="cd c2"><p class="k">12월 남은 돈</p><p class="huge">149<span style="font-size:36px">만</span></p><p class="s">하루 약 11.4만 · 12일 남음</p><div class="days">${''}</div></div>
+<div class="cd c1"><p class="k">오늘</p><p class="huge">기록<br>끝.</p><span class="ring"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><div class="bars"><i style="height:30%"></i><i style="height:60%"></i><i style="height:22%"></i><i class="n" style="height:12%"></i><i class="n" style="height:8%"></i></div><div class="foot"><span>알림 3건 · 자동</span><span>−27,600</span></div></div></div>
+<p class="hint">위로 넘기기</p><span class="side" style="left:26px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="9" cy="12" r="5.5"/><circle cx="15" cy="12" r="5.5"/></svg></span><div class="btn"><div class="bb"></div></div><span class="side" style="right:26px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><path d="M4 19.5h16"/><rect x="5" y="11" width="3.6" height="5.5" rx="1.3"/><rect x="10.2" y="7" width="3.6" height="9.5" rx="1.3"/><rect x="15.4" y="4" width="3.6" height="12.5" rx="1.3"/></svg></span></div><p class="l">1 오늘 덱 · 첫 장은 언제나 "기록 끝"(완결성)</p></div>
+<div class="col"><div class="ph"><span class="date">확인할 거</span><p class="cnt">1 <span>/ 2</span></p><div class="tx2"><p class="amt">49,000</p></div><div class="tx"><span class="stamp">맞아요</span><p class="amt">12,500</p><p>스타벅스 역삼</p><small>12.18 · 18:40 · 알림은 왔는데 결제인지 몰라요</small></div>
+<div class="yn"><span class="n">← 아니에요</span><span class="y">맞아요 →</span></div></div><p class="l">2 확인할 거 · 오른쪽으로 밀면 끝</p></div>
+<div class="col"><div class="ph"><div class="pull"><p class="k">12월 장부</p><p class="huge">103.2<span style="font-size:24px">만 씀</span></p><div class="grab"></div></div><div class="srch"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4-4"/></svg>가게·금액·카드</div>
+<div class="lst"><div class="d"><span>오늘</span><span>−27,600</span></div><div class="r"><span>스타벅스</span><b>−13,800</b></div><div class="r"><span>시장 반찬가게</span><b>−13,800</b></div><div class="d"><span>어제</span><span>−76,700</span></div><div class="r"><span>시장 반찬가게</span><b>−16,900</b></div><div class="r"><span>김밥천국</span><b>−9,800</b></div><div class="r"><span>GS25</span><b>−48,500</b></div></div>
+<div class="q">버저에게 묻기 · 이번 달 카페 얼마?<span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 19V5M6 11l6-6 6 6"/></svg></span></div></div><p class="l">3 당기면 전체 장부 · 찾기와 묻기는 여기 한 곳에</p></div>
+</div>
+<div class="tools"><span><b>Motion</b>스와이프 덱 drag·spring</span><span><b>NumberFlow</b>큰 숫자 롤</span><span><b>Rive</b>버튼 속 버저 반응</span><span><b>Paper Shaders</b>첫 장 흰 카드 미세 grain</span></div>
+<script src="rig.js"></script><script>
+document.querySelector('.days').innerHTML=Array.from({length:31},(_,i)=>`<i class="${i<18?'':i==18?'t':'f'}" style="height:${i<19?[20,28,14,34,22,18,30,26,12,24,32,16,20,28,22,18,26,14,24][i]:34}px"></i>`).join('');
+document.querySelectorAll('.bb').forEach((e,i)=>e.innerHTML=badgerSVG('c'+i,{vb:'-4 36 268 182'}));setTimeout(()=>document.title='done',8200)</script></body></html>

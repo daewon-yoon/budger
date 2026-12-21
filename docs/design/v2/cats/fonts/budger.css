@@ -1,0 +1,4 @@
+/* Budger 글꼴(디자인 확정 B): 본문·한글 SUIT, 영문 한 줄·숫자·금액·로고 Bricolage Grotesque. 모두 OFL, 자체 호스팅 */
+@font-face{font-family:"SUIT";src:url(SUIT-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(bricolage-grotesque-latin-600-normal.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:"Bricolage Grotesque";src:url(bricolage-grotesque-latin-800-normal.woff2) format("woff2");font-weight:700 900;font-display:swap}

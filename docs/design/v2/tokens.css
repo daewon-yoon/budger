@@ -1,0 +1,38 @@
+/* Budger 디자인 토큰 v2 — 심플 이즈 베스트 / 여백 / 과감
+   색은 먹과 흰 두 가지가 전부. 강조는 크기로 한다. 다크는 반전(버저도 흰 덩어리 + 먹 줄로 뒤집힘). */
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#0c0b0e);
+  --ink:light-dark(#141217,#f3f2f5);          /* 글자, 버저 몸, 주 버튼 */
+  --ink2:light-dark(#55505d,#aaa5b2);         /* 보조 문장 (흰 바탕 7.6:1) */
+  --ink3:light-dark(#6f6a78,#8d8896);         /* 라벨·플레이스홀더 (5.2:1) */
+  --surface:light-dark(#f5f4f7,#18161c);      /* 꼭 필요할 때만 쓰는 면(답 카드) */
+  --line:light-dark(#ebe9ee,#262329);
+  --accent:light-dark(#b88200,#ffc21a);       /* 해바라기(사용자 선택 2026-12-10). 글자에만, 경고·강조일 때만, 아주 가끔. 밝은 바탕에선 큰 글자(24px 이상 굵게, 대비 3.4)에만 진한 톤, 어두운 바탕은 원색 #ffc21a. 채움·버튼·링크·탭·저금통엔 안 씀 */
+  --over:var(--accent);                       /* 예산 넘은 금액 글자 */
+  --badger:var(--ink);                         /* 버저 몸 */
+  --badger-stripe:var(--bg);                   /* 버저 흰 줄·눈 = 바탕색(다크에서 자동 반전) */
+
+  /* 글자: Pretendard Variable 한 가족. 화면당 큰 숫자 하나 */
+  --font:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+  --t-answer:800 76px/1 var(--font);           /* 답 숫자. letter-spacing -0.05em */
+  --t-title:800 34px/1.15 var(--font);         /* 질문형 제목(온보딩, 답 카드 결론). -0.04em */
+  --t-lead:500 18px/1.45 var(--font);          /* 답 아래 한 문장 */
+  --t-body:500 16px/1.5 var(--font);
+  --t-label:600 15px/1.3 var(--font);          /* "오늘 써도 되는 돈" 같은 질문 라벨 */
+  --t-caption:500 13px/1.35 var(--font);       /* 출처, 기준일. 13px 미만 금지 */
+
+  /* 간격: 4 단위, 여백은 넉넉하게 */
+  --s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:20px;--s6:28px;--s7:40px;--s8:64px;--s9:120px;
+  --gutter:28px;
+  --r-pill:999px;--r-card:22px;
+  --sh-bar:0 12px 30px -10px rgba(20,18,23,.4);     /* 떠 있는 입력창 하나에만 */
+
+  /* 모션 (Emil Kowalski): UI는 300ms 미만, ease-in 금지, transform·opacity만 */
+  --ease-out:cubic-bezier(.23,1,.32,1);
+  --ease-in-out:cubic-bezier(.77,0,.175,1);
+  --ease-drawer:cubic-bezier(.32,.72,0,1);
+  --ease-spring:linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 22.4%,1.095,1.1 26.5%,1.094,1.077 31.6%,1.019 40%,.996 47.2%,.99 55.2%,1.001 71.3%,1);
+  --d-press:120ms;--d-fast:160ms;--d-base:220ms;--d-number:420ms;--d-sheet:420ms;
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}

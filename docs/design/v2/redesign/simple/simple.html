@@ -1,0 +1,145 @@
+<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><title>Budger 단순하게 v3</title><link rel="stylesheet" href="../../fonts/fonts.css"><link rel="stylesheet" href="../base.css"><style>
+body{width:1760px}
+.rules{display:flex;gap:10px;margin:4px 0 26px;flex-wrap:wrap}.rules div{border-radius:14px;box-shadow:inset 0 0 0 1px var(--hair2);padding:10px 14px;font-size:13.5px;font-weight:650;color:var(--t2)}.rules b{color:var(--t1);margin-right:6px;font-family:var(--n)}
+.sub{margin:34px 0 14px;display:flex;align-items:baseline;gap:12px}.sub b{font:800 22px SUIT}.sub span{color:var(--t3);font-weight:650;font-size:14px}
+.row{gap:28px}.col p.l{margin:12px 2px 0;color:var(--t3);font-size:13px;font-weight:650}.col p.l b{color:var(--t1);margin-right:6px}
+.ph{overflow:hidden}
+.k{color:var(--t3);font-weight:700;font-size:13px}
+.hero{font:800 72px/1 var(--n);letter-spacing:-.05em}.hero small{font:700 22px SUIT;color:var(--t2);margin-left:4px;letter-spacing:0}
+.h2{font:800 30px/1.2 SUIT;letter-spacing:-.03em}
+.btn{height:54px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:grid;place-items:center;font-weight:800;font-size:16px}
+.btn.g{background:var(--s2);color:var(--t1)}
+.ab{position:absolute;left:24px;right:24px}
+.dock{position:absolute;left:12px;right:12px;bottom:20px;height:80px;display:grid;grid-template-columns:1fr 1fr 96px 1fr;align-items:center;justify-items:center}
+.dock .t{width:44px;height:44px;display:grid;place-items:center;color:var(--t3);position:relative}.dock .t.on{color:var(--t1)}.dock .t.on::after{content:"";position:absolute;bottom:-4px;width:4px;height:4px;border-radius:50%;background:var(--t1)}
+.dock .bz{width:72px;height:72px;border-radius:26px;background:var(--t1);display:grid;place-items:end center;overflow:hidden}.dock .bz .bb{width:60px;display:block}
+.dock.solo{grid-template-columns:1fr 96px 1fr}
+/* calendar dots */
+.cal{display:grid;grid-template-columns:repeat(7,1fr);grid-auto-rows:34px;row-gap:6px;justify-items:center;align-items:center}
+.cal i{width:var(--d);height:var(--d);border-radius:50%;background:var(--t1);display:block}
+.cal i.e{--d:5px;background:var(--s3)}.cal i.f{background:none;border:1.5px dashed #a1a1aa}.cal i.td{box-shadow:0 0 0 3px #0b0b0c,0 0 0 4.5px var(--sun)}
+.cal span{height:14px;font:700 11px var(--n);color:var(--t3)}
+.line{display:flex;justify-content:space-between;align-items:center;padding:15px 0;border-bottom:1px solid var(--hair);font-weight:700;font-size:16px}.line em{font:800 16px var(--n);font-style:normal}.line:last-child{border:0}
+.chev::after{content:"›";color:var(--t3);margin-left:8px;font-weight:600}
+.card{border-radius:22px;background:var(--s1);padding:22px}
+.bars{display:flex;align-items:flex-end;gap:10px;height:120px}.bars i{flex:1;border-radius:6px 6px 3px 3px;background:var(--t1)}.bars i.lo{background:var(--s3)}
+.ring{width:210px;height:210px;border-radius:50%;background:conic-gradient(var(--t1) 0 336deg,var(--s3) 0);display:grid;place-items:center;margin:0 auto}.ring div{width:184px;height:184px;border-radius:50%;background:var(--bg);display:grid;place-items:center;text-align:center}
+.chip{display:inline-flex;height:34px;align-items:center;padding:0 14px;border-radius:12px;background:var(--s2);font-weight:700;font-size:14px;margin-right:6px}
+.shape{font-size:13px;margin-right:6px}
+.paper{background:#ececef;color:#0b0b0c;padding:24px 22px 30px;position:relative}
+.paper::after{content:"";position:absolute;left:0;right:0;bottom:-10px;height:10px;background:linear-gradient(-45deg,transparent 7px,#ececef 0) 0 0/14px 10px,linear-gradient(45deg,transparent 7px,#ececef 0) 0 0/14px 10px}
+.paper .r{display:flex;justify-content:space-between;font-weight:750;font-size:16px;padding:9px 0}.paper .r em{font:800 16px var(--n);font-style:normal}
+.lock{background:radial-gradient(120% 70% at 50% 0%,#1c1c1f,#0b0b0c)}
+.nt{border-radius:22px;background:rgba(38,38,42,.85);padding:16px 18px;display:flex;align-items:center;gap:12px}.nt .bi{width:36px;height:36px;border-radius:11px;background:var(--t1);display:grid;place-items:end center;overflow:hidden}.nt .bi span{width:30px;display:block}
+.srch{height:50px;border-radius:16px;background:var(--s1);display:flex;align-items:center;padding:0 16px;color:var(--t3);font-weight:650;gap:10px}
+.fade{animation:fd .9s var(--eo) both}.fade.d2{animation-delay:.25s}.fade.d3{animation-delay:.5s}@keyframes fd{from{opacity:0;transform:translateY(10px)}}
+.metric{display:flex;gap:24px;margin:30px 0 0}.metric div{flex:1;border-radius:18px;background:var(--s1);padding:20px}.metric b{display:block;font:800 40px var(--n);letter-spacing:-.04em}.metric span{color:var(--t2);font-weight:650;font-size:14px}
+</style></head><body>
+<div class="hd"><b>Budger 단순하게 v3</b><span>간단한 21단계 여정 기준 · 화면 12장</span></div>
+<p class="pitch">합친 화면(merged-v2)에서 덜어냈어요. 기능은 그대로 두고, 한 화면에 보이는 것만 줄였어요. 뺀 것은 지우지 않고 한 번 누르거나 당기면 나와요.</p>
+<div class="rules"><div><b>1</b>화면마다 큰 것 하나</div><div><b>2</b>그 밖엔 세 덩어리까지</div><div><b>3</b>흰 버튼 하나</div><div><b>4</b>해바라기는 한 곳만</div><div><b>5</b>달력 칸엔 숫자 대신 점</div><div><b>6</b>독은 아이콘만</div></div>
+
+<div class="sub"><b>매일</b><span>대부분 앱 밖에서 끝나고, 열면 한눈에 보여요</span></div>
+<div class="row">
+<div class="col"><div class="ph lock">
+ <div class="ab" style="top:120px;text-align:center"><div class="k" style="color:var(--t2)">12월 19일 토요일</div><div style="font:800 88px/1 var(--n);letter-spacing:-.04em;margin-top:6px">22:24</div></div>
+ <div class="ab fade" style="top:330px;left:16px;right:16px"><div class="nt"><div class="bi"><span class="bb" data-b="1"></span></div><div><div style="font-weight:800;font-size:16px">오늘 3건 적었어요</div><div class="k" style="margin-top:2px">소리 없음</div></div></div></div>
+</div><p class="l"><b>01</b>잠금 화면 · 결제마다 알리지 않고 묶음 한 줄</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:800;font-size:15px">✓ 기록 끝</span><span class="k">● 내 장부</span></div>
+ <div class="ab fade" style="top:132px"><div class="k">12월 남은</div><div class="hero" style="margin-top:8px">149<small>만</small></div></div>
+ <div class="ab fade d2" style="top:300px"><div class="cal" id="cal"></div></div>
+ <div class="dock"><div class="t on">D1</div><div class="t">D2</div><div class="bz"><span class="bb" data-b="1"></span></div><div class="t">D4</div></div>
+</div><p class="l"><b>02</b>장부 · 남은 돈 하나 + 점 달력 (큰 점 = 많이 쓴 날, 점선 = 앞으로 나갈 돈)</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><span class="k">‹ 12월 18일</span></div>
+ <div class="ab fade" style="top:128px;left:30px;right:30px"><div class="paper"><div class="k" style="color:#71717a">GS25 · 18:40</div><div style="font:800 52px/1 var(--n);letter-spacing:-.04em;margin:10px 0 18px">48,500</div><div class="r"><span>생수 2L ×6</span><em>5,400</em></div><div class="r"><span>계란 30구</span><em>9,900</em></div><div class="r" style="color:#71717a"><span>그 외 2개</span><em>33,200</em></div></div></div>
+ <div class="ab fade d3" style="top:560px"><div class="k">메모</div><div style="font-weight:700;font-size:16px;margin-top:6px">엄마 생신 장보기</div></div>
+</div><p class="l"><b>03</b>하루 · 영수증 한 장, 품목은 세 줄까지</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><span class="k">확인할 거 2</span></div>
+ <div class="ab fade" style="top:150px"><div class="k">카드 알림은 왔는데 가게 이름이 없어요</div><div class="hero" style="margin-top:14px">12,500</div><div class="h2" style="margin-top:10px">스타벅스 역삼, 맞아요?</div></div>
+ <div class="ab" style="bottom:56px;display:grid;grid-template-columns:1fr 1fr;gap:10px"><div class="btn g">아니에요</div><div class="btn">맞아요</div></div>
+</div><p class="l"><b>04</b>확인 카드 · 한 장에 질문 하나, 밀면 다음</p></div>
+</div>
+
+<div class="sub"><b>버저가 해 둔 일</b><span>결제 직전, 귀찮던 일, 카드 계산, 일요일 편지</span></div>
+<div class="row">
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><span class="k">GS25 역삼 · 8,500원</span></div>
+ <div class="ab fade" style="top:150px"><div class="h2">굿데이로 내세요</div><div class="hero" style="margin-top:18px">−2,550</div><div class="k" style="margin-top:10px">편의점 30% · 이번 달 한도 남음</div></div>
+ <div class="ab fade d2" style="top:470px"><div class="k" style="margin-bottom:10px">다른 방법</div><span class="chip">지역화폐 −850</span><span class="chip">체크 B 0</span></div>
+ <div class="ab" style="bottom:56px"><div class="btn">굿데이 열기</div></div>
+</div><p class="l"><b>05</b>버저 버튼 · 답 하나 크게, 다른 방법은 칩 두 개</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px;display:flex;justify-content:space-between"><span class="k">버저가 찾은 것</span><span class="k">1 / 4</span></div>
+ <div class="ab fade" style="top:150px"><div class="h2">환불이<br>아직이에요</div><div class="hero" style="margin-top:22px">31,200</div><div class="k" style="margin-top:10px">12월 10일 쿠팡 반품 · 9일째</div></div>
+ <div class="ab" style="bottom:56px"><div class="btn">문의할 문장 복사</div></div>
+</div><p class="l"><b>06</b>귀찮던 일 · 네 개를 한 장씩 (환불·두 번 결제·체험 종료·할부)</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><span class="k">‹ 굿데이</span></div>
+ <div class="ab fade" style="top:150px"><div class="ring"><div><div><div style="font:800 46px/1 var(--n);letter-spacing:-.04em;white-space:nowrap">56<small style="font:700 18px SUIT;color:var(--t2)">/60만</small></div><div class="k" style="margin-top:8px">이번 달 실적 · 카드사 기준</div></div></div></div></div>
+ <div class="ab fade d2" style="top:430px;text-align:center"><div style="font-weight:800;font-size:18px">평소대로면 24일쯤 채워요</div></div>
+ <div class="ab fade d3" style="top:530px"><div class="line"><span>받은 혜택</span><em>18,600</em></div><div class="line chev"><span>연회비 본전</span><em style="margin-left:auto">9.9배</em></div></div>
+</div><p class="l"><b>07</b>카드 지갑 · 실적 링 하나, 계산은 두 줄</p></div>
+
+<div class="col"><div class="ph" style="background:#ececef;color:#0b0b0c">
+ <div class="ab" style="top:64px"><span class="k">12월 셋째 주 · 버저가</span></div>
+ <div class="ab fade" style="top:130px"><div class="h2">이번 주는<br>조용했어요.</div></div>
+ <div class="ab fade d2" style="top:290px"><div class="hero">21.4<small style="color:#71717a">만</small></div></div>
+ <div class="ab fade d3" style="top:410px"><div class="bars" style="--x:1"><i style="height:40%;background:#0b0b0c"></i><i style="height:55%;background:#0b0b0c"></i><i style="height:22%;background:#0b0b0c"></i><i style="height:90%;background:#0b0b0c"></i><i style="height:70%;background:#0b0b0c"></i><i style="height:48%;background:#0b0b0c"></i><i style="height:6%;background:#0b0b0c"></i></div></div>
+ <div class="ab" style="bottom:40px;right:28px;left:auto;width:90px"><span class="bb" data-b="2"></span></div>
+</div><p class="l"><b>08</b>일요일 편지 · 한 문장, 숫자 하나, 막대 일곱 개</p></div>
+</div>
+
+<div class="sub"><b>탭</b><span>우리 · 재무 · 세금 · 찾기</span></div>
+<div class="row">
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><span class="k">12월 우리</span></div>
+ <div class="ab fade" style="top:132px"><div class="hero">62.5<small>만</small></div></div>
+ <div class="ab fade d2" style="top:270px"><div class="line"><span><span class="shape">●</span>나</span><em>44.6만</em></div><div class="line"><span><span class="shape">○</span>짝꿍</span><em>17.9만</em></div></div>
+ <div class="ab fade d3" style="top:430px"><div class="line chev"><span>12.24 우리 기념일</span><span></span></div></div>
+ <div class="ab k" style="top:640px;text-align:center">당기면 정산 · 공개 범위</div>
+ <div class="dock"><div class="t">D1</div><div class="t on">D2</div><div class="bz"><span class="bb" data-b="1"></span></div><div class="t">D4</div></div>
+</div><p class="l"><b>09</b>우리 · 합계 하나, ●○ 두 줄, 기념일 한 줄</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><span class="k">순자산</span></div>
+ <div class="ab fade" style="top:100px"><div class="hero">412<small>만</small></div><div style="margin-top:22px;height:8px;border-radius:4px;background:linear-gradient(90deg,var(--t1) 0 82%,var(--s3) 0)"></div><div class="k" style="display:flex;justify-content:space-between;margin-top:8px"><span>가진 것 525만</span><span>빚 113만</span></div></div>
+ <div class="ab fade d2" style="top:300px"><div class="line chev"><span>내 돈</span><em style="margin-left:auto">311만</em></div><div class="line chev"><span>카드 3장</span><em style="margin-left:auto">혜택 1.8만</em></div><div class="line chev"><span>모으는 중</span><em style="margin-left:auto">42%</em></div><div class="line chev"><span>갚는 중</span><em style="margin-left:auto">113만</em></div></div>
+ <div class="dock"><div class="t">D1</div><div class="t">D2</div><div class="bz"><span class="bb" data-b="1"></span></div><div class="t on">D4</div></div>
+</div><p class="l"><b>10</b>재무 · 순자산 하나 + 네 줄 (세금은 달력과 시즌 독으로)</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><span class="k">다음 세금 날</span></div>
+ <div class="ab fade" style="top:132px"><div class="h2" style="color:var(--sun)">1월 15일</div><div class="h2">연말정산 열림</div></div>
+ <div class="ab fade d2" style="top:300px"><div class="hero">+23<small>만</small></div><div class="k" style="margin-top:10px">돌려받을 것 같아요 · 지금 기록 기준</div></div>
+ <div class="ab fade d3" style="top:470px"><div class="line chev"><span>부가세 2기 확정</span><span class="k" style="margin-left:auto">1.25</span></div><div class="line chev"><span>사람들의 절세팁</span><span class="k" style="margin-left:auto">3</span></div></div>
+ <div class="ab" style="bottom:116px"><div class="btn">미리 보기</div></div>
+ <div class="ab k" style="bottom:70px;text-align:center;font-size:11.5px">버저는 알려 드리기만 해요. 신고는 홈택스에서.</div>
+</div><p class="l"><b>11</b>세금 · 날짜 하나, 추정 하나, 두 줄</p></div>
+
+<div class="col"><div class="ph">
+ <div class="ab" style="top:64px"><div class="srch">⌕ 가게, 금액, 또는 버저에게 물어보기</div></div>
+ <div class="ab fade" style="top:150px"><div class="k" style="margin-bottom:4px">오늘</div><div class="line"><span>스타벅스</span><em>−13,800</em></div><div class="line"><span>시장 반찬가게</span><em>−13,800</em></div><div class="k" style="margin:18px 0 4px">어제</div><div class="line"><span>김밥천국</span><em>−9,800</em></div><div class="line"><span>GS25</span><em>−48,500</em></div></div>
+</div><p class="l"><b>12</b>찾기 · 장부를 당기면, 검색창과 목록만</p></div>
+</div>
+
+<div class="metric"><div><b>1,453 → 579</b><span>화면 12장에 보이는 글자 수 · −60%</span></div><div><b>323 → 109</b><span>글자 덩어리 수 · −66%</span></div><div><b>1</b><span>화면당 흰 버튼 최대 개수</span></div><div><b>0</b><span>빠진 기능 · 누르거나 당기면 나와요</span></div></div>
+<script src="../rig.js"></script><script>
+const ic={D1:'<svg width="24" height="24" viewBox="0 0 24 24" fill="FILL" stroke="currentColor" stroke-width="1.75"><rect x="4" y="4" width="16" height="16" rx="4"/></svg>',D2:'<svg width="26" height="24" viewBox="0 0 26 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="9.5" cy="12" r="6"/><circle cx="16.5" cy="12" r="6"/></svg>',D4:'<svg width="24" height="24" viewBox="0 0 24 24" fill="FILL" stroke="currentColor" stroke-width="1.75"><rect x="3" y="6" width="18" height="13" rx="3.5"/><path d="M3 10.5h18" stroke="#0b0b0c"/></svg>'};
+document.querySelectorAll('.dock .t').forEach(t=>{const k=t.textContent.trim();t.innerHTML=ic[k].replace('FILL',t.classList.contains('on')?'#f4f4f5':'none')});
+let n=0;document.querySelectorAll('.bb[data-b="1"]').forEach(e=>e.outerHTML='<span class="bb">'+badgerSVG('b'+(n++),{vb:'-4 36 268 182'})+'</span>');
+document.querySelectorAll('.bb[data-b="2"]').forEach(e=>e.innerHTML=badgerSVG('b'+(n++),{vb:'-20 20 300 210'}));
+// dot calendar: Dec 2026 starts Tuesday
+const amt=[0,2.1,7.6,0.8,3.3,1.9,12.4,8.8,4.4,6.1,0,9.2,2.7,3.5,11,5.2,3.9,6.8,7.7,2.8];const cal=document.getElementById('cal');
+let h='';'일월화수목금토'.split('').forEach(d=>h+=`<span>${d}</span>`);h+='<span></span><span></span>';
+for(let d=1;d<=31;d++){let c='',s=5;if(d<=19){const a=amt[d]||0;s=a?Math.round(8+Math.sqrt(a)*5):5;c=a?'':'e'}else c='e';
+ if([22,25,28].includes(d)){c='f';s=18} if(d===19)c+=' td';h+=`<i class="${c}" style="--d:${s}px"></i>`}
+cal.innerHTML=h;
+</script></body></html>
