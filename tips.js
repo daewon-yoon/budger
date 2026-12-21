@@ -105,6 +105,10 @@
     if (kids.some((p) => age(p) != null && age(p) >= 7 && age(p) <= 11)) push('child-credit-age');
     const monthly = salary.length ? sumOf(salary) / new Set(salary.map((t) => t.date.slice(0, 7))).size : 0;
     if (monthly > 0 && monthly <= 2.6e6 && !(me.gross > 3.7e7)) push('night-wage-nontax');
+    // 중소기업 취업자 감면: 회사·처음 취업 나이는 팁을 눌렀을 때만 묻는다(이 폰에만). 맞을 때만 내 팁, 안 물었으면 월급이 있을 때 '물어보기' 카드로
+    const sme = ctx.sme;
+    if (sme && sme.co === 'sme' && sme.young === true) push('sme-worker-exemption');
+    else if ((!sme || (sme.co === 'sme' && sme.young == null)) && salary.length) { const t = TIPS.find((x) => x.id === 'sme-worker-exemption'); if (t) out.push({ ...t, mine: '회사와 처음 취업할 때 나이, 두 가지만 알려 주면 맞는지 봐 드려요', at: T, ask: true }); }
     if (has(/안경|렌즈|산후조리/, yr.filter((t) => t.t === 'spend')).length) push('glasses-postnatal');
     // 먼저 알리지 않음: 내가 가족 정보를 바꾼 뒤 120일 동안만 목록에
     if (ctx.famChangedAt && dayNo(T) - dayNo(ctx.famChangedAt) <= 120) push('late-family-dependent', {}, ctx.famChangedAt);
@@ -115,7 +119,7 @@
   // 먼저 알림: 1층 팁만, 그 일이 생긴 날 한 번 (seen = 이미 알린 id)
   function firstNotice(tips, today, seen = []) {
     const quiet = (t) => t.id === 'late-family-dependent';
-    return tips.find((t) => t.layer === 1 && !quiet(t) && !seen.includes(t.id) && (t.win ? t.win[0] <= today && today <= t.win[1] : t.at === today)) || null;
+    return tips.find((t) => t.layer === 1 && !quiet(t) && !t.ask && !seen.includes(t.id) && (t.win ? t.win[0] <= today && today <= t.win[1] : t.at === today)) || null;
   }
   const GROUPS = ['연말정산', '증여', '가족 돈', '부부 자산', '투자', '부동산', '사업자'];
   const groupOf = (t) => (t.id === 'family-loan' || t.id === 'living-costs-ok' || t.id === 'no-take-back' ? '가족 돈' : t.group);

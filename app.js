@@ -801,7 +801,7 @@ function tipsCtx() {
   const y = today().slice(0, 4);
   return { today: today(), couple: couple(), me: { name: '나', gross: S.tax.gross || 0 }, partner: { name: pName(), gross: S.tax.pgross || 0 }, children: S.tax.children || 0, biz: S.biz, wedding: wed,
     family: S.family || [], txs: myTx().map((t) => ({ ...t, bizAcc: !!acc(t.acc)?.biz, accName: acc(t.acc)?.name || '' })), bizCost: S.biz?.on ? bizTx().filter((t) => t.t !== 'in' && t.date.slice(0, 4) === y).reduce((a, t) => a + t.amt, 0) : 0,
-    assets: (S.assets || []).map((a) => (a.kind ? a : { ...a, ...assetKind(a.name) })), ptx: couple() ? pTx() : [], famChangedAt: S.famChangedAt || null,
+    assets: (S.assets || []).map((a) => (a.kind ? a : { ...a, ...assetKind(a.name) })), ptx: couple() ? pTx() : [], famChangedAt: S.famChangedAt || null, sme: S.sme || null,
     hasMortgage: (S.loans || []).some((l) => !l.done && (l.kind === 'mortgage' || /주택|아파트|담보|주담대/.test(l.name || ''))),
     bizNoProof: S.biz?.on && window.GGBBiz ? (() => { try { return GGBBiz.proofList(myTx(), acc, bizR(), y).need.length; } catch { return 0; } })() : 0 };
 }
@@ -838,10 +838,20 @@ function sheetTip(id) {
   openSheet(`<p class="small muted">${esc(t.group)} · ${esc(t.who)}</p><h3 id="sheetTitle" class="tiphead">${esc(t.head)}</h3>
     ${t.mine ? `<p class="tipmine">${esc(t.mine)}</p>` : ''}
     ${(t.how || []).length ? `<ol class="tiphow">${t.how.map((h, i) => { const b = TIP_BTN.find(([re]) => re.test(h)); return `<li><span class="n">${i + 1}</span><span class="grow">${esc(h)}</span>${b ? `<button class="tipbtn" data-act="${b[1]}" data-tipid="${t.id}">${ic(b[2], 's')}${b[3]}</button>` : ''}</li>`; }).join('')}</ol>` : ''}
-    ${tipCalc(t)}
+    ${t.id === 'sme-worker-exemption' ? smeAsk() : ''}${tipCalc(t)}
     ${t.care ? `<p class="tipcare">${ic('alert', 's')}${esc(t.care)}</p>` : ''}
     <p class="tipsrc">${src ? `<a href="${esc(src)}" target="_blank" rel="noopener">${esc(srcName)}</a> · ` : ''}${GGBTips.AS_OF.slice(0, 7).replace('-', '.')}<button class="ib" data-act="tip-copy" data-tipid="${t.id}" aria-label="요약 복사">${ic('copy', 's')}</button></p>
     ${TIP_FOOT}`);
+}
+/* 중소기업 취업자 감면: 이 팁 안에서만 한 번 묻기(기획 specs/10 4.3). 답은 이 폰에만(나만) — AI·짝꿍 동기화 안 감 */
+function smeAsk() {
+  const a = S.sme || {}, chip = (k, v, l) => `<button class="chip" data-sme="${k}:${v}" aria-pressed="${a[k] === v}">${l}</button>`;
+  const edit = S.sme ? `<div class="row" style="gap:8px;margin-top:8px"><button class="btn ghost" data-act="sme-clear">${ic('trash', 's')}답 지우기</button></div>` : '';
+  if (a.co === 'unk') return `<div class="calc"><p>회사 인사팀에 물어보면 알려 줘요</p><div class="chips">${chip('co', 'sme', '중소기업')}${chip('co', 'no', '아니에요')}${chip('co', 'unk', '잘 몰라요')}</div>${edit}</div>`;
+  const res = a.co === 'sme' && a.young === true ? '<p class="tipmine">맞아요. 내 데이터에 맞는 팁이에요</p>' : a.co === 'no' || a.young === false ? '<p class="small muted">이 팁은 해당이 안 돼요</p>' : '';
+  return `<div class="calc"><p class="small muted">회사</p><div class="chips">${chip('co', 'sme', '중소기업')}${chip('co', 'no', '아니에요')}${chip('co', 'unk', '잘 몰라요')}</div>
+    <p class="small muted" style="margin-top:8px">처음 취업할 때 나이</p><div class="chips">${chip('young', true, '만 34세 이하')}${chip('young', false, '그 이상')}</div>
+    <p class="small muted">군 복무 기간은 빼고 세요. 답은 이 폰에만 있어요.</p>${res}${edit}</div>`;
 }
 /* 팁 안 계산기 (gift.js, 기기 안). 가족 금액은 서버·AI로 안 감 */
 const manW = (n) => (n >= 1e8 ? `${Math.round(n / 1e6) / 100}억` : n >= 1e4 ? `${Math.round(n / 1e4).toLocaleString('ko-KR')}만` : won(n));
@@ -5132,6 +5142,7 @@ document.addEventListener('click', async (e) => {
   if (d.key) { feedKey(d.key); return; }
   if (d.pkey) { payKey(d.pkey); return; }
   if (d.tipopen) { e.stopPropagation(); e.preventDefault(); sheetTip(d.tipopen); return; }
+  if (d.sme) { const [k, v] = d.sme.split(':'); S.sme = { ...(S.sme || {}), [k]: v === 'true' ? true : v === 'false' ? false : v, at: today() }; save(false); sheetTip('sme-worker-exemption'); return; }
   if (d.tip) { sheetTip(d.tip); return; }
   if (d.famrel) { famRead(); FM.rel = d.famrel; if (d.famrel === 'parent' || d.famrel === 'spouse' || d.famrel === 'childSpouse') FM.adult = true; sheetFamily($('[data-act=fam-add]')?.dataset.from); return; }
   if (d.famflag) { famRead(); FM[d.famflag] = !FM[d.famflag]; sheetFamily($('[data-act=fam-add]')?.dataset.from); return; }
@@ -5411,6 +5422,7 @@ document.addEventListener('click', async (e) => {
     case 'fam-add': { famRead(); if (!FM.name) { toast('호칭을 적어 주세요'); break; } const gd = $('#fmGd')?.value, gv = GGBCore.parseAmount($('#fmGa')?.value || ''), ga = gv ? gv.amt || gv : 0; const p = { rel: FM.rel, name: FM.name.slice(0, 12), adult: FM.adult, married: FM.married, weddingDate: FM.married ? FM.weddingDate || '' : '', ...(FM.birthYear ? { birthYear: FM.birthYear } : {}), gifts: gd && ga > 0 ? [{ date: gd, amount: ga }] : [] }; S.family.push(p); S.famChangedAt = today(); save(false); FM = null; toast(`${p.name} 넣었어요`); sheetFamily(el.dataset.from); break; }
     case 'fam-done': { const f = el.dataset.from; FM = null; if (f) sheetTip(f); else closeSheet(); render(); break; }
     case 'pgross-save': { const v = GGBCore.parseAmount($('#pgIn')?.value || ''); const n = v ? v.amt || v : 0; if (n > 0) { S.tax.pgross = n; save(false); sheetTips(); } else toast('금액을 적어 주세요'); break; }
+    case 'sme-clear': delete S.sme; save(false); sheetTip('sme-worker-exemption'); break;
     case 'tip-cal': { const t = GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); const gift = t && (t.group === '증여' || t.id === 'family-loan'); closeSheet(); EF = { id: uid(), title: (el.dataset.title || (t ? t.head : '')).slice(0, 30), date: el.dataset.date || today(), kind: 'plan', yearly: false, amt: 0, private: gift || undefined, _new: true, _keep: true }; sheetEvent(); break; }
     case 'tip-gifts': closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = '축의'; render(); break;
     case 'tip-famloan': { const fam = myTx().filter((x) => (x.t === 'in' || x.t === 'out') && GGBTips.FAMILY.test(x.merchant || '')); const names = [...new Set(fam.map((x) => x.merchant))]; S.famLoan = [...new Set([...(S.famLoan || []), ...names])]; let n = 0; for (const x of fam) if (!/가족 대출/.test(x.memo || '')) { x.memo = (x.memo ? x.memo + ' · ' : '') + '가족 대출'; x.updated = Date.now(); n++; } save(); toast(names.length ? `${names.join('·')} 이체에 '가족 대출' 꼬리표를 달았어요${n ? ` (${n}건)` : ''}` : '가족 이름 이체가 아직 없어요'); break; }

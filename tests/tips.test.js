@@ -33,4 +33,12 @@ const g = T.select({ today: '2026-12-20', me: {}, partner: {}, txs: [tx({ mercha
 assert.strictEqual(T.firstNotice(g.filter((t) => t.id === 'glasses-postnatal'), '2026-12-20'), null);
 const j = T.select({ today: '2027-01-15', me: {}, partner: {}, txs: [tx({ merchant: '안경나라' })], family: [], assets: [] });
 assert(T.firstNotice(j.filter((t) => t.id === 'glasses-postnatal'), '2027-01-15'));
+// 중소기업 감면: 월급 있으면 묻기 카드(먼저 알림 아님), 중소기업+34세 이하면 내 팁, 아니면·잘 몰라요면 숨김
+const pay = [tx({ t: 'in', cat: 'salary', amt: 3e6, merchant: '회사' })];
+const sAsk = T.select({ today: '2027-01-15', me: {}, partner: {}, txs: [{ ...pay[0], date: '2026-12-10' }], family: [], assets: [] }).find((t) => t.id === 'sme-worker-exemption');
+assert(sAsk && sAsk.ask && !T.firstNotice([sAsk], '2027-01-15'));
+assert(!ids({ txs: pay, sme: { co: 'unk' } }).includes('sme-worker-exemption'));
+assert(!ids({ txs: pay, sme: { co: 'no' } }).includes('sme-worker-exemption'));
+const sOk = T.select({ today: '2027-01-15', me: {}, partner: {}, txs: [], family: [], assets: [], sme: { co: 'sme', young: true } });
+assert(T.firstNotice(sOk.filter((t) => t.id === 'sme-worker-exemption'), '2027-01-15'));
 console.log('tips ok', T.TIPS.length);
