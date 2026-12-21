@@ -64,7 +64,7 @@ async function gemini(body) {
   const parts = [{ text: body.prompt }];
   for (const u of body.image_urls || []) { const m = String(u).match(/^data:(image\/[a-z]+);base64,(.+)$/); if (m) parts.push({ inline_data: { mime_type: m[1], data: m[2] } }); }
   try {
-    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${body.model && /^gemini-/.test(body.model) ? body.model : process.env.GEMINI_MODEL || 'gemini-3.8-flash'}:generateContent`, {
       method: 'POST', signal: AbortSignal.timeout(25000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify({ systemInstruction: { parts: [{ text: body.system_prompt }] }, contents: [{ role: 'user', parts }], generationConfig: { maxOutputTokens: body.max_tokens, temperature: body.temperature, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
     });
@@ -114,7 +114,10 @@ const ORIGINS = (process.env.AI_ORIGINS || 'https://daewon-yoon.github.io,https:
 module.exports = async (req, res) => {
   res.setHeader('cache-control', 'no-store');
   const o = req.headers.origin; if (o && ORIGINS.includes(o)) { res.setHeader('access-control-allow-origin', o); res.setHeader('access-control-allow-headers', 'content-type'); res.setHeader('vary', 'origin'); }
-  if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method === 'OPTIONS') { res.setHeader('access-control-allow-headers', 'content-type, x-anon'); return res.status(204).end(); }
+  const gop = req.method === 'GET' && (req.query?.op || new URL(req.url, 'http://x').searchParams.get('op'));
+  if (gop === 'cardinfo') return cardInfo(req, res);
+  if (gop === 'cardlist') return cardList(req, res);
   if (req.method !== 'POST') return res.status(405).json({ error: 'POST only' });
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { b = null; } }
@@ -201,3 +204,147 @@ async function special(b, anon, res) {
     return res.status(200).json({ fallback: 'err' });
   }
 }
+
+/* GET ?op=cardinfo&issuer=&name=&m=YYYY-MM (사용자 표시는 x-anon 머리글, 주소에 안 넣음)
+   카드 이름 하나로 혜택·전월 실적·월 한도·이번 달 행사를 구글 검색으로 찾아 cards.js 카탈로그 모양으로 돌려준다.
+   같은 카드·같은 달은 Vercel CDN이 한 달 캐시 → 여러 사람이 같은 카드를 써도 검색은 달마다 한 번. 실패는 캐시 안 함.
+   신규 발급·가입 유도 행사는 뺀다(이미 가진 사람이 받는 것만). 상한 1번 차감(캐시 적중이면 차감 없음). */
+// 카드 찾기 모델: 12-21 카드 4장 측정에서 혜택표는 3.8 Flash와 같고, 이번 달 카드사 이벤트는 4 Hydrogen이 3장에서 찾음(3.8은 2장). 카드당 약 70원, 달에 한 번
+const CARD_MODEL = process.env.CARD_MODEL || 'gemini-4-hydrogen';
+const OK_EXCL = ['discounted', 'giftcard', 'utility', 'insurance', 'loan', 'tuition', 'aptfee', 'fees'];
+const FIND_SYS = (m) => [
+  '너는 한국 카드 혜택을 조사하는 도구야. 기억으로 답하지 말고 반드시 구글 검색을 여러 번 해서 확인한 내용만 적어.',
+  '찾을 곳(이 순서로): 카드사 공식 상품 페이지, 상품설명서·약관(PDF), 카드고릴라. 이벤트는 카드사 이벤트 페이지.',
+  `적을 것: 1) 전월 실적 구간과 구간별 통합 월 할인 한도 2) 혜택마다 업종·가맹점·할인율(정액이면 금액)·1회 한도·월 횟수·시간대·요일·최소 결제 3) 실적 제외 항목 4) ${m}에 진행 중이고 이 카드를 이미 가진 사람이 받을 수 있는 이벤트(이름, 받는 것, 기간, 응모 필요 여부, 주소). 신규 발급 이벤트는 빼.`,
+  '항목마다 출처 주소를 붙이고, 찾지 못한 값은 "못 찾음"이라고 적어. 표 말고 줄글·목록으로.',
+].join('\n');
+const CARDINFO_SYS = (m) => [
+  '너는 조사 메모를 받아 한국 신용·체크카드 혜택표 JSON으로 옮기는 도구야. 메모에 있는 내용만 옮기고, 메모에 없는 건 null.',
+  `할 일 1) 이 카드의 지금 혜택: 전월 실적 구간, 구간별 통합 월 할인 한도, 혜택마다 업종·가맹점·할인율·조건. 2) ${m}에 진행 중인 카드사 이벤트 중 이 카드를 이미 가진 사람이 받을 수 있는 것(이 카드 전용 또는 그 카드사 카드 전체 대상).`,
+  'JSON 하나만 답해. 코드 블록 표시 없이.',
+  '{"found":true|false,"issuer":"카드사(예: 신한카드)","name":"정식 상품 이름","kind":"credit|check","asOf":"정보 기준일 YYYY-MM-DD",',
+  ' "tiers":[{"prev":전월 실적 하한 원,"cap":그 구간 통합 월 할인 한도 원(모르면 null, 한도 없음이면 0)}],',
+  ' "excludes":["실적 제외 항목 id: discounted(할인받은 결제), giftcard, utility(세금·공과금), insurance, loan, tuition, aptfee, fees"],',
+  ' "b":[{"cats":["업종 id 또는 *(어디서나)"],"merch":"특정 가맹점만일 때 이름을 |로 (예: 스타벅스|투썸)","rate":할인·적립률 0~1(포인트 1점=1원),"fixed":정액 할인 원(정액일 때만, 아니면 null),',
+  '   "minPrev":이 혜택이 켜지는 전월 실적 원,"capByTier":[구간별 이 혜택만의 월 한도 원],"perTxCap":1회 할인 상한 원|null,"minAmt":1회 최소 결제 원|null,"maxPerMonth":월 횟수|null,"online":온라인만이면 true,"hours":[시작시,끝시]|null,"weekend":주말만이면 true,"label":"짧은 한국어 설명(예: 커피 10% (월 5천 원))"}],',
+  ' "events":[{"title":"행사 이름","benefit":"받는 것 한 줄","until":"끝나는 날 YYYY-MM-DD 또는 null","apply":응모가 필요하면 true,"merch":"대상 가맹점 |로 또는 빈칸","url":"행사 페이지 주소"}]}',
+  `업종 id: ${CATS.filter((c) => !['send', 'loan', 'save', 'etc'].includes(c)).join(', ')}. (food 식당, cafe 카페, deliv 배달, groc 마트·장보기, conv 편의점, drink 술, shop 쇼핑·온라인몰, trans 교통·주유·택시, home 공과금·관리비, subs 통신·구독·OTT, health 병원·약국, beauty 뷰티, fun 영화·여가, edu 학원, kid 육아)`,
+  'merch에는 실제 가맹점 이름만(예: 스타벅스, 이마트). "식당", "카페", "해외 가맹점" 같은 업종 말은 merch에 넣지 말고 cats로.',
+  '해외 결제 혜택은 cats ["*"]에 "overseas":true. 리터당 할인(예: 리터당 60원)은 휘발유 1,700원 기준으로 rate 환산(60원이면 0.035), fixed는 쓰지 마.',
+  '통합 한도를 메모에서 직접 찾지 못했으면 혜택별 한도를 더해 만들지 말고 cap은 null.',
+  '찾은 내용만 적어. 모르는 값은 null. 지어내지 마. 같은 이름 카드가 여러 개면 가장 흔한 현재 발급 상품으로. 단종 카드도 혜택 표가 있으면 found=true.',
+  '신규 발급·신규 회원·카드 신청·다른 카드 가입을 권하는 이벤트, 대출·현금서비스·리볼빙 이벤트는 events에서 빼.',
+  '카드를 못 찾으면 {"found":false}. 카드번호·개인정보는 적지 마.',
+].join('\n');
+async function geminiSearch(system, prompt, model) {
+  const key = process.env.GEMINI_API_KEY; if (!key) return null;
+  try {
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model || CARD_MODEL}:generateContent`, {
+      method: 'POST', signal: AbortSignal.timeout(35000), headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({ systemInstruction: { parts: [{ text: system }] }, contents: [{ role: 'user', parts: [{ text: prompt }] }], tools: [{ google_search: {} }],
+        generationConfig: { maxOutputTokens: 6000, temperature: 0, thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'low' } } }),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) return null;
+    const c = j.candidates?.[0] || {};
+    const text = (c.content?.parts || []).map((x) => x.text || '').join('');
+    const src = (c.groundingMetadata?.groundingChunks || []).map((g) => g.web).filter((w) => w && /^https:\/\//.test(w.uri || '')).slice(0, 5).map((w) => ({ t: String(w.title || '').slice(0, 40), u: String(w.uri).slice(0, 400) }));
+    const u = j.usageMetadata || {};
+    return { text, src, usage: { in: u.promptTokenCount || 0, out: (u.candidatesTokenCount || 0) + (u.thoughtsTokenCount || 0), searches: (c.groundingMetadata?.webSearchQueries || []).length } };
+  } catch { return null; }
+}
+const int = (v, max = 1e8) => (v == null || v === '' || !Number.isFinite(+v) ? null : Math.max(0, Math.min(max, Math.round(+v))));
+const txt = (v, n) => String(v || '').replace(/\d[\d\s-]{8,}\d/g, '').replace(/[<>]/g, '').trim().slice(0, n);
+const merchOf = (v) => String(v || '').split(/[|,·/]/).map((x) => x.trim().replace(/[<>]/g, '').slice(0, 20)).filter(Boolean).slice(0, 15).map((x) => x.replace(/[.*+?^${}()[\]\\]/g, '\\$&')).join('|');
+function cleanCard(o) {
+  if (!o || o.found === false) return { found: false };
+  const CAT_OK = new Set([...CATS.filter((c) => !['send', 'loan', 'save', 'etc'].includes(c)), 'laundry']);
+  const tiers = (Array.isArray(o.tiers) ? o.tiers : []).map((t) => ({ prev: int(t?.prev) ?? 0, cap: t?.cap === 0 ? 0 : int(t?.cap) })).sort((a, b) => a.prev - b.prev).slice(0, 5);
+  const b = [];
+  for (const r of (Array.isArray(o.b) ? o.b : []).slice(0, 12)) {
+    const cats = (Array.isArray(r?.cats) ? r.cats : [r?.cats]).map(String).filter((c) => c === '*' || CAT_OK.has(c));
+    if (!cats.length) continue;
+    const x = { cats: cats.includes('*') ? ['*'] : cats.slice(0, 6), label: txt(r.label, 60) || '혜택' };
+    let rate = +r.rate; if (rate > 1 && rate <= 100) rate /= 100;
+    const fixed = int(r.fixed, 1e6);
+    if (fixed && /리터|ℓ|L당/i.test(String(r.label || ''))) x.rate = Math.round((fixed / 1700) * 1000) / 1000; // 리터당 정액 → 휘발유 1,700원 기준 비율
+    else if (fixed) { x.rate = 1; x.perTxCap = fixed; } else if (rate > 0 && rate <= 1) x.rate = Math.round(rate * 10000) / 10000; else continue;
+    const m = merchOf(r.merch); if (m) x.merch = m;
+    if (int(r.minPrev)) x.minPrev = int(r.minPrev);
+    if (Array.isArray(r.capByTier) && r.capByTier.length) x.capByTier = r.capByTier.slice(0, 5).map((v) => (v === 0 ? 0 : int(v)));
+    if (!x.perTxCap && int(r.perTxCap)) x.perTxCap = int(r.perTxCap);
+    if (x.rate === 1 && x.perTxCap && x.perTxCap <= 200 && /리터|ℓ|L당/i.test(x.label)) { x.rate = Math.round((x.perTxCap / 1700) * 1000) / 1000; delete x.perTxCap; }
+    if (int(r.minAmt)) x.minAmt = int(r.minAmt);
+    if (int(r.maxPerMonth, 100)) x.maxPerMonth = int(r.maxPerMonth, 100);
+    if (r.online === true) x.online = true;
+    if (r.weekend === true) x.weekend = true;
+    if (r.overseas === true || /해외/.test(String(r.label || '') + String(r.merch || ''))) { x.overseas = true; delete x.merch; }
+    if (x.merch) x.merch = x.merch.split('|').filter((v) => !/^(식당|음식점|식음료|카페|커피전문점|편의점|병원|약국|세탁소|택시|버스|지하철|주유소|충전소|학원|휘트니스센터|피트니스)$/.test(v)).join('|') || undefined;
+    if (x.merch === undefined) delete x.merch;
+    if (Array.isArray(r.hours) && r.hours.length === 2 && r.hours.every((h) => Number.isInteger(+h) && +h >= 0 && +h <= 24)) x.hours = r.hours.map(Number);
+    b.push(x);
+  }
+  const events = (Array.isArray(o.events) ? o.events : []).slice(0, 8).map((e) => ({
+    title: txt(e?.title, 50), benefit: txt(e?.benefit, 80), until: /^\d{4}-\d{2}-\d{2}$/.test(e?.until) ? e.until : null, apply: e?.apply === true,
+    merch: merchOf(e?.merch), url: /^https:\/\/[^\s"<>]+$/.test(e?.url || '') ? String(e.url).slice(0, 300) : '',
+  })).filter((e) => e.title && !/신규\s*(발급|회원|가입)|카드\s*신청|대출|현금서비스|리볼빙|카드론/.test(e.title + e.benefit));
+  return {
+    found: b.length > 0, issuer: txt(o.issuer, 20), name: txt(o.name, 40), kind: o.kind === 'check' ? 'check' : 'credit',
+    asOf: /^\d{4}-\d{2}(-\d{2})?$/.test(o.asOf) ? o.asOf : null,
+    tiers: tiers.length ? tiers : null, excludes: (Array.isArray(o.excludes) ? o.excludes : []).filter((x) => OK_EXCL.includes(x)), b, events,
+  };
+}
+/* 미리 만든 카드 DB(scripts/carddb.js가 매달 만든다): 있으면 검색 없이 바로 돌려준다. 없으면 아래 검색으로 */
+let CARDDB = null;
+try { CARDDB = require('./_carddb.json'); } catch { CARDDB = null; }
+const cardNorm = (s) => String(s || '').toLowerCase().replace(/\((visa|master|마스터|아멕스|amex|kb ?pay|global|play|스카이패스)[^)]*\)/g, '').replace(/[\s·™®&+()]/g, '').replace(/(신한|삼성|현대|kb국민|국민|롯데|하나|우리|nh농협|농협|bc|비씨|ibk|기업|카카오뱅크|토스뱅크|케이뱅크)?(카드)?/, '').replace(/(.{2,}?)((체크)?카드|체크)$/, '$1');
+const issuerNorm = (s) => String(s || '').replace(/\s/g, '').replace(/^KB/i, 'KB국민').replace(/카드$/, '').replace(/국민국민/, '국민');
+function dbFind(issuer, name) {
+  if (!CARDDB || !Array.isArray(CARDDB.cards)) return null;
+  const n = cardNorm(name), is = issuerNorm(issuer); if (n.length < 2) return null;
+  const pool = CARDDB.cards.filter((c) => !is || issuerNorm(c.issuer).includes(is) || is.includes(issuerNorm(c.issuer)));
+  const exact = pool.filter((c) => [c.name, ...(c.alias || [])].some((x) => cardNorm(x) === n));
+  if (exact.length === 1) return exact[0];
+  const near = pool.filter((c) => [c.name, ...(c.alias || [])].some((x) => { const k = cardNorm(x); return (k.includes(n) || n.includes(k)) && Math.min(k.length, n.length) / Math.max(k.length, n.length) >= 0.6; }));
+  return near.length === 1 ? near[0] : null;
+}
+/* GET ?op=cardlist: 카드 고르기 목록(카드사·이름·종류만). 앱이 이름 칸 아래 후보로 보여 준다. 개인정보 없음, 하루 캐시 */
+function cardList(req, res) {
+  const cards = (CARDDB?.cards || []).map((c) => ({ i: c.issuer, n: c.name, k: c.kind === 'check' ? 'c' : 'r', ...(c.alias?.length ? { a: c.alias } : {}) }));
+  res.setHeader('cache-control', 'public, max-age=3600, s-maxage=86400');
+  return res.status(200).json({ m: CARDDB?.m || null, cards });
+}
+async function cardInfo(req, res) {
+  const q = req.query && Object.keys(req.query).length ? req.query : Object.fromEntries(new URL(req.url, 'http://x').searchParams);
+  const issuer = txt(q.issuer, 20), name = txt(q.name, 40), m = /^\d{4}-\d{2}$/.test(q.m) ? q.m : day().slice(0, 7);
+  // 미리보기 배포에서만: 모델 비교용 model·anon 주소 인자, 캐시 안 함, 걸린 시간·토큰 돌려줌
+  const prev = process.env.VERCEL_ENV === 'preview';
+  const anon = String(req.headers['x-anon'] || (prev ? q.anon : '') || '').replace(/[^\w-]/g, '').slice(0, 64);
+  const model = prev && /^gemini-[\w.-]{3,40}$/.test(q.model || '') ? q.model : null;
+  if (name.length < 2 || !anon) return res.status(400).json({ error: 'bad request' });
+  const hit = dbFind(issuer, name);
+  if (hit && CARDDB.m >= m && !q.fresh) { // DB가 이번 달 것이면 검색·상한 차감 없이
+    const { alias, src, note, perks, owner, until, ...card } = hit;
+    res.setHeader('cache-control', 'public, max-age=0, s-maxage=86400');
+    return res.status(200).json({ m, q: { issuer, name }, found: true, ...card, note: note || '', perks: perks || [], src: (src || []).map((t) => ({ t, u: 'https://' + t })), db: CARDDB.m });
+  }
+  if (!process.env.GEMINI_API_KEY) return res.status(200).json({ fallback: 'off' });
+  const g = await take(anon).catch(() => 'total');
+  if (g !== 'ok') return res.status(200).json({ fallback: 'cap', scope: g === 'user' ? 'user' : 'total' });
+  const t0 = Date.now();
+  const found = await geminiSearch(FIND_SYS(m), `카드: ${issuer} ${name}\n이번 달: ${m}`, model);
+  if (!found?.text) return res.status(200).json({ fallback: 'err', ...(prev ? { ms: Date.now() - t0, model } : {}) });
+  const t1 = Date.now();
+  const json = await gemini({ system_prompt: CARDINFO_SYS(m), prompt: `카드: ${issuer} ${name}\n조사 메모:\n${found.text.slice(0, 12000)}`, max_tokens: 6000, temperature: 0, model: model || CARD_MODEL });
+  const out = json ? { text: json, src: found.src, usage: { ...found.usage, json: LAST_USAGE } } : null;
+  if (prev && !out) return res.status(200).json({ fallback: 'err', ms: Date.now() - t0, model });
+  const o = out && jsonObj(out.text);
+  if (!o) return res.status(200).json({ fallback: 'err' });
+  const card = cleanCard(o);
+  if (prev) return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src, ms: Date.now() - t0, msSearch: t1 - t0, model: model || CARD_MODEL, usage: out.usage, memo: found.text.slice(0, 1500) });
+  res.setHeader('cache-control', 'public, max-age=0, s-maxage=2592000');
+  res.setHeader('cdn-cache-control', 'max-age=2592000');
+  return res.status(200).json({ m, q: { issuer, name }, ...card, src: out.src });
+}
+module.exports._cleanCard = cleanCard;
+module.exports._card = { FIND_SYS, CARDINFO_SYS, cleanCard, jsonObj, dbFind, cardNorm, issuerNorm, CATS };

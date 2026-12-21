@@ -2,7 +2,7 @@
    카탈로그 = 기획팀 검수본 specs/catalog/cards-verified-2026-12.json (카드마다 asOf·원본). 확인 안 된 값은 null, 화면에 '카드사 확인'.
    스키마:
      tiers: [{prev, cap}] 전월실적 구간과 구간별 통합 월 한도 (cap null=확인 필요, 0=무제한)
-     b[]: {cats, merch, rate, hours, weekend, minPrev(이 혜택이 켜지는 전월실적), capByTier(이 혜택만의 구간별 한도),
+     b[]: {cats, merch, overseas(외화 결제만), rate, hours, weekend, minPrev(이 혜택이 켜지는 전월실적), capByTier(이 혜택만의 구간별 한도),
            perTxCap(1회 할인 상한), perTxBase(1회 할인 대상 금액 상한), minAmt(1회 최소 결제), maxPerMonth(월 횟수), online(온라인만), shareCapWith}
      excludes: 실적 제외 — discounted(이 카드로 할인받은 결제), giftcard, utility, insurance, loan, tuition, aptfee, fees
      verified:false = 원본에서 조건을 못 찾음 → 추천에 '카드사 확인' */
@@ -90,6 +90,7 @@
       if (r.online && !ONLINE_CATS.has(tx.cat)) continue;
       if (r.hours && !inHours(hourOf(tx.time), r.hours)) continue;
       if (r.weekend && !isWeekend(tx.date)) continue;
+      if (r.overseas && !tx.fx) continue; // 해외 결제 혜택은 외화 결제만
       if (r.minAmt && tx.amt < r.minAmt) continue;
       if (r.minPrev && prevSpent != null && prevSpent < r.minPrev) continue;
       out.push(r);
@@ -172,6 +173,27 @@
     }
     return { sum, by };
   }
-  const api = { CATALOG, AS_OF, SRC, byId, rule, matches, discount, tierOf, simulate, month, best, missed, excluded, staleness, prep, NO_BENEFIT, NO_PERF };
+  // 카드 이름(사용자가 붙인 계좌 이름, 캡처·사진에서 읽은 이름) → 찾을 카드사·상품 이름. 카드사만 있으면 null(사진 필요)
+  const ISSUERS = [[/신한/, '신한카드'], [/삼성/, '삼성카드'], [/현대/, '현대카드'], [/KB\s*국민|KB|국민/i, 'KB국민카드'], [/롯데|LOCA/i, '롯데카드'], [/하나/, '하나카드'], [/우리/, '우리카드'],
+    [/BC|비씨/i, 'BC카드'], [/NH|농협/i, 'NH농협카드'], [/IBK|기업/i, 'IBK기업은행'], [/씨티|citi/i, '씨티카드'], [/카카오/, '카카오뱅크'], [/토스/, '토스뱅크'], [/케이뱅크|K뱅크/i, '케이뱅크'],
+    [/수협/, '수협카드'], [/우체국/, '우체국카드'], [/새마을|MG/i, 'MG새마을금고'], [/신협/, '신협카드'], [/BNK|부산|경남/i, 'BNK경남·부산은행'], [/DGB|대구|iM/i, 'iM뱅크'], [/광주|전북|JB/i, 'JB카드'], [/제주/, '제주은행']];
+  const GENERIC = /^(신용|체크|개인|법인|가족|본인)?\s*(카드|card)?\s*(\(.*\))?$/i;
+  function query(nameRaw) {
+    const name = String(nameRaw || '').replace(/\d{3,}|[*()[\]]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!name) return null;
+    let issuer = '', rest = name;
+    for (const [rx, full] of ISSUERS) { const m = name.match(rx); if (m) { issuer = full; rest = name.replace(m[0], '').replace(/^(뱅크|은행|카드)\s*/, '').trim(); break; } }
+    rest = rest.replace(/^(내|나의|my|우리집)\s+/i, '').trim();
+    if (!rest || GENERIC.test(rest) || rest.length < 2) return null;
+    return { issuer, name: rest.replace(/\s*(신용|체크)?카드$/, '').trim() || rest };
+  }
+  const norm = (v) => String(v || '').toLowerCase().replace(/카드|card|[\s.()·:\-_]/g, '');
+  // 카탈로그에 같은 카드가 있으면 그 id (이름이 한쪽에 다 들어 있을 때만)
+  function findByName(nameRaw) {
+    const q = query(nameRaw); if (!q) return null; const n = norm(q.name); if (n.length < 2) return null;
+    const hit = CATALOG.filter((c) => { const cn = norm(c.name.replace(/\(.*\)/, '')); return (cn.includes(n) || n.includes(cn)) && Math.min(cn.length, n.length) / Math.max(cn.length, n.length) >= 0.6 && (!q.issuer || q.issuer === c.issuer); });
+    return hit.length === 1 ? hit[0].id : null;
+  }
+  const api = { query, findByName, ISSUERS, CATALOG, AS_OF, SRC, byId, rule, matches, discount, tierOf, simulate, month, best, missed, excluded, staleness, prep, NO_BENEFIT, NO_PERF };
   if (typeof module !== 'undefined') module.exports = api; else root.GGBCards = api;
 })(typeof window !== 'undefined' ? window : globalThis);
