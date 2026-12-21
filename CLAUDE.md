@@ -99,6 +99,7 @@ node tests/gift.test.js
 node tests/compliance.test.js        # 금지어('세무사' 등)
 node tests/settle.test.js            # 연말정산 미리보기
 node tests/tips.test.js              # 절세팁 조건
+node tests/life.test.js              # 버저 계절 꾸밈(철마다 2주)
 node tests/vinus.test.js
 node tests/cat-eval.js               # 분류 평가(합성)
 node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout)

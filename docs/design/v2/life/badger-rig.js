@@ -16,7 +16,7 @@ function badgerSVG(id,{sticker=false,vb="-70 -200 400 440",base=false}={}){ // b
   ${base?`<rect x="10" y="196" width="240" height="300" fill="${K}"/>`:''}
   <g class="ftL"><rect x="66" y="190" width="34" height="22" rx="11" fill="${K}"/></g><g class="ftR"><rect x="160" y="190" width="34" height="22" rx="11" fill="${K}"/></g>
   <g class="head">
-   <g class="earL"><circle cx="62" cy="62" r="18" fill="${K}"/></g><g class="earR"><circle cx="198" cy="62" r="18" fill="${K}"/></g>
+   <g class="earL"><circle cx="62" cy="62" r="18" fill="${K}"/><g class="acc a-muff" opacity="0"><circle cx="60" cy="64" r="22" fill="#c4c4c8" stroke="#8e8e96" stroke-width="3"/></g><g class="acc a-flower" opacity="0">${[0,72,144,216,288].map(d=>`<circle cx="52" cy="38" r="7.5" fill="${Wh}" stroke="#d4d4d8" stroke-width="2" transform="rotate(${d} 52 48)"/>`).join('')}<circle cx="52" cy="48" r="6" fill="#ffc21a"/></g><g class="acc a-snow" opacity="0"><path d="M45 56 Q47 41 62 41 Q77 41 79 56 Q70 50 62 52 Q54 50 45 56Z" fill="${Wh}" stroke="#d4d4d8" stroke-width="2"/></g></g><g class="earR"><circle cx="198" cy="62" r="18" fill="${K}"/><g class="acc a-muff" opacity="0"><circle cx="200" cy="64" r="22" fill="#c4c4c8" stroke="#8e8e96" stroke-width="3"/></g><g class="acc a-snow" opacity="0"><path d="M181 56 Q183 41 198 41 Q213 41 215 56 Q206 50 198 52 Q190 50 181 56Z" fill="${Wh}" stroke="#d4d4d8" stroke-width="2"/></g></g>
    <g class="chL" style="transform:scale(0)"><circle cx="34" cy="172" r="34" fill="${K}"/></g><g class="chR" style="transform:scale(0)"><circle cx="226" cy="172" r="34" fill="${K}"/></g>
    <path d="${DOME}" fill="${K}"/><path class="stripe" d="${STRIPE}" fill="${Wh}"/><ellipse class="nose" cx="130" cy="150" rx="11" ry="8" fill="${K}"/>
    <g class="blush" opacity="0" fill="${Wh}"><ellipse cx="74" cy="140" rx="12" ry="6.5" opacity=".2"/><ellipse cx="186" cy="140" rx="12" ry="6.5" opacity=".2"/></g>
@@ -31,24 +31,34 @@ function badgerSVG(id,{sticker=false,vb="-70 -200 400 440",base=false}={}){ // b
     <g class="e el" opacity="0" fill="${Wh}"><path d="M96 128c-9-6.5-13-11-13-16a7 7 0 0 1 13-3.6a7 7 0 0 1 13 3.6c0 5-4 9.5-13 16z"/><path d="M164 128c-9-6.5-13-11-13-16a7 7 0 0 1 13-3.6a7 7 0 0 1 13 3.6c0 5-4 9.5-13 16z"/></g>
     <g class="e ez" opacity="0" fill="${Wh}"><path d="M88.5 117a7.5 7.5 0 0 0 15 0zM156.5 117a7.5 7.5 0 0 0 15 0z"/></g>
     <g class="e eq" opacity="0"><circle cx="96" cy="118" r="7" fill="${Wh}"/><path d="M156 121q8-10 16 0" stroke="${Wh}" stroke-width="5" fill="none" stroke-linecap="round"/></g>
+    <g class="e eg" opacity="0"><rect x="72" y="103" width="116" height="30" rx="13" fill="${K}" stroke="${Wh}" stroke-width="5.5"/><path d="M86 125l13-14M104 125l8-9M150 125l13-14" stroke="${Wh}" stroke-width="4.5" stroke-linecap="round" opacity=".55"/></g>
     <g class="e eu" opacity="0"><path d="M88 123l16-7M172 123l-16-7" stroke="${Wh}" stroke-width="5" stroke-linecap="round"/></g>
    </g></g></g>
+   <g class="acc a-band" opacity="0"><path d="M60 46 Q130 -12 200 46" fill="none" stroke="#8e8e96" stroke-width="8" stroke-linecap="round"/></g>
+   <g class="acc a-snow a-snowcap" opacity="0"><path d="M88 66 Q92 40 130 37 Q168 40 172 66 Q160 55 146 59 Q130 50 114 59 Q100 55 88 66Z" fill="${Wh}" stroke="#d4d4d8" stroke-width="2"/></g>
+   <g class="acc a-leaf" opacity="0"><g transform="rotate(-14 130 46)"><path d="M130 50 C96 44 84 12 104 -4 C112 6 122 -2 130 -12 C138 -2 148 6 156 -4 C176 12 164 44 130 50Z" fill="#ffc21a"/><path d="M130 50V6M130 30l-16-12M130 30l16-12" fill="none" stroke="#b88200" stroke-width="3.5" stroke-linecap="round"/></g></g>
+   <g class="acc a-party" opacity="0"><path d="M104 52 L134 -6 L164 48 Q134 38 104 52Z" fill="#ffc21a"/><path d="M117 27l30 6M124 13l17 4" stroke="${K}" stroke-width="5" stroke-linecap="round"/><circle cx="134" cy="-6" r="9" fill="${Wh}" stroke="#d4d4d8" stroke-width="2"/></g>
+   <g class="acc a-santa" opacity="0"><path d="M84 62 C92 22 138 -6 176 6 C198 12 208 26 206 34 C192 24 180 32 174 58 Z" fill="#e5484d"/><path d="M82 64 Q128 44 176 58" fill="none" stroke="#d4d4d8" stroke-width="21" stroke-linecap="round"/><path d="M82 64 Q128 44 176 58" fill="none" stroke="${Wh}" stroke-width="16" stroke-linecap="round"/><circle cx="207" cy="35" r="11" fill="${Wh}" stroke="#d4d4d8" stroke-width="2.5"/></g>
   </g>
  </g></g></g></g>
+ <g class="wx" aria-hidden="true"></g>
  <g class="fx" font-family="SUIT,sans-serif" font-weight="800" fill="${K}">
   <text class="z z1" x="220" y="40" font-size="40" opacity="0">z</text><text class="z z2" x="250" y="10" font-size="30" opacity="0">z</text><text class="z z3" x="274" y="-14" font-size="22" opacity="0">z</text>
   <path class="sweat" d="M238 40c10 14 14 22 14 28a14 14 0 0 1-28 0c0-6 4-14 14-28z" fill="#9ad0ff" opacity="0"/>
   <g class="spark" opacity="0" stroke="${K}" stroke-width="6" stroke-linecap="round"><path d="M-10 60l-22-12M-14 100h-26M270 60l22-12M274 100h26"/></g>
+  <rect class="scanl" x="-6" y="40" width="272" height="7" rx="3.5" fill="${Wh}" opacity="0"/>
+  <g class="mag" opacity="0"><circle cx="0" cy="0" r="30" fill="${Wh}" fill-opacity=".16" stroke="${Wh}" stroke-width="9"/><path d="M22 22l26 26" stroke="${Wh}" stroke-width="12" stroke-linecap="round"/></g>
   <g class="coin" opacity="0"><circle cx="130" cy="-60" r="22" fill="#e4e4e7" stroke="${K}" stroke-width="5"/><path d="M130 -72v24" stroke="${K}" stroke-width="5" stroke-linecap="round"/></g>
  </g></svg>`}
 const EO='cubic-bezier(.23,1,.32,1)',SP='linear(0,.009,.035 2.1%,.141,.281 6.7%,.723 12.9%,.938 16.7%,1.017,1.077 22.4%,1.095,1.1 26.5%,1.094,1.077 31.6%,1.019 40%,.996 47.2%,.99 55.2%,1.001 71.3%,1)';
 const sl=ms=>new Promise(r=>setTimeout(r,ms));
 function B(root){const q=s=>root.querySelector(s),qa=s=>[...root.querySelectorAll(s)];
- const o={root,rig:q('.rig'),head:q('.head'),earL:q('.earL'),earR:q('.earR'),eyes:q('.eyes'),chL:q('.chL'),chR:q('.chR'),stripe:q('.stripe'),shadow:q('.shadow'),dust:qa('.dust circle'),lines:q('.lines'),gh:qa('.gh'),fx:q('.fx'),coin:q('.coin'),spark:q('.spark'),sweat:q('.sweat'),z:qa('.z'),ftL:q('.ftL'),ftR:q('.ftR'),tl:q('.tl'),br:q('.br'),gz:q('.gz'),blk:q('.blk'),blush:q('.blush'),nose:q('.nose')};
+ const o={root,rig:q('.rig'),head:q('.head'),earL:q('.earL'),earR:q('.earR'),eyes:q('.eyes'),chL:q('.chL'),chR:q('.chR'),stripe:q('.stripe'),shadow:q('.shadow'),dust:qa('.dust circle'),lines:q('.lines'),gh:qa('.gh'),fx:q('.fx'),coin:q('.coin'),spark:q('.spark'),sweat:q('.sweat'),z:qa('.z'),ftL:q('.ftL'),ftR:q('.ftR'),tl:q('.tl'),br:q('.br'),gz:q('.gz'),blk:q('.blk'),blush:q('.blush'),nose:q('.nose'),wx:q('.wx'),scanl:q('.scanl'),mag:q('.mag'),acc:qa('.acc')};
  const org=(el,x,y)=>{el.style.transformOrigin=`${x}px ${y}px`};
  org(o.rig,130,212);org(o.head,130,205);org(o.earL,62,78);org(o.earR,198,78);org(o.eyes,130,118);org(o.chL,60,172);org(o.chR,200,172);org(o.shadow,130,216);o.gh.forEach(g=>org(g,130,212));org(o.ftL,83,212);org(o.ftR,177,212);org(o.tl,130,212);org(o.br,130,212);org(o.blk,130,118);org(o.nose,130,150);
  o.chL.style.transform=o.chR.style.transform='scale(0)';
  o.a=(el,kf,d,e=EO,extra={})=>el.animate(kf,{duration:d,easing:e,fill:'forwards',...extra}).finished;
+ o.worn=[];o.wear=(names)=>{const w=[].concat(names||[]).flatMap(n=>n==='muff'?['muff','band']:[n]);o.worn=w;o.acc.forEach(g=>{const on=w.some(n=>g.classList.contains('a-'+n));g.setAttribute('opacity',on?1:0)})};
  o.face=(k)=>{root.querySelectorAll('.e').forEach(e=>e.setAttribute('opacity',e.classList.contains(k)?1:0))};
  return o}
 // ---------- clips ----------
@@ -198,12 +208,52 @@ async glance(b,dir=-1){b.face('eo');head(b,[N,`rotate(${dir*5}deg)`,`rotate(${di
  await eyes(b,[N,`translateX(${dir*11}px)`,`translateX(${dir*11}px)`,N],900,EO)},
 });
 
+/* ---------- 기다리는 동안(기능별) · 계절·날씨 클립 (2026-12-22, 사용자: "기능별로 로딩중 스캔중 그럴 때도", "계절이나 눈비 크리스마스") ----------
+   기다림 클립은 2초 안팎, 제자리에서 끝나 이어 붙여 되풀이할 수 있다 */
+const fxa=(el,kf,d,e=IO)=>el&&el.animate(kf,{duration:d,easing:e,fill:'forwards'});
+Object.assign(C,{
+// 읽는 중(캡처·영수증·파일): 빛줄기가 위에서 아래로 훑고, 눈이 줄을 따라 좌우로
+async scan(b){b.face('eo');fxa(b.scanl,[{opacity:0,transform:'translateY(0)'},{opacity:.95,offset:.12},{opacity:.95,offset:.88},{opacity:0,transform:'translateY(160px)'}],1900,'linear');
+ head(b,[N,'rotate(-3deg)','rotate(3deg)','rotate(-3deg)','rotate(3deg)',N],1900,IO);
+ await eyes(b,[N,'translate(-11px,-6px)','translate(11px,-3px)','translate(-11px,1px)','translate(11px,4px)','translate(-6px,7px)',N],1900,IO);
+ await b.a(b.eyes,[{transform:'scaleY(1)'},{transform:'scaleY(.1)'},{transform:'scaleY(1)'}],170,IO);await sl(160)},
+// 찾는 중(카드 알아보기·검색): 돋보기를 들고 킁킁 따라감
+async hunt(b){b.face('eo');fxa(b.mag,[{opacity:0,transform:'translate(250px,60px) scale(.6)'},{opacity:1,transform:'translate(214px,104px) scale(1)',offset:.14},{opacity:1,transform:'translate(60px,118px) rotate(-12deg)',offset:.5},{opacity:1,transform:'translate(200px,128px) rotate(8deg)',offset:.86},{opacity:0,transform:'translate(250px,60px) scale(.6)'}],2300);
+ head(b,[N,'rotate(5deg)','rotate(-6deg)','rotate(5deg)',N],2300,IO);eyes(b,[N,'translate(10px,2px)','translate(-10px,5px)','translate(10px,6px)',N],2300,IO);
+ for(let i=0;i<5;i++){await b.a(b.nose,[{transform:N},{transform:'scale(1.35,1.25) translateY(-2px)'},{transform:N}],200,IO);await sl(230)}await sl(140)},
+// 가져오는 중(연결·불러오기): 오소리답게 굴을 판다. 흙이 양옆으로 튐
+async dig(b){b.face('ec');ears(b,[N,'rotate(-14deg) translateY(6px)'],[N,'rotate(14deg) translateY(6px)'],200);
+ for(let i=0;i<5;i++){const s=i%2?1:-1;b.dust.slice(i%2?0:3,i%2?3:6).forEach((d,j)=>d.animate([{opacity:.95,transform:`translate(${s*10}px,4px) scale(.5)`},{opacity:.9,transform:`translate(${s*(54+j*22)}px,${-70-j*26}px) scale(1.1)`,offset:.55},{opacity:0,transform:`translate(${s*(84+j*30)}px,${-30-j*10}px) scale(.8)`}],{duration:520,delay:j*40,easing:'cubic-bezier(.2,.7,.4,1)',fill:'forwards'}));
+  await rig(b,[N,`translateY(12px) scale(1.07,.9) rotate(${s*5}deg)`,N],300,IO)}
+ b.face('eo');ears(b,['rotate(-14deg) translateY(6px)','rotate(-18deg) translateY(-9px)',N],['rotate(14deg) translateY(6px)','rotate(18deg) translateY(-9px)',N],520,EO);
+ await rig(b,[N,'translateY(-14px) scale(.96,1.06)',N],520,EO);await eyes(b,[N,'translateX(-8px)','translateX(8px)',N],420,IO)},
+// 세는 중(계산·정리): 동전이 하나씩 톡톡, 그때마다 끄덕
+async count(b){b.face('eo');for(let i=0;i<3;i++){const x=(i-1)*46;fxa(b.coin,[{opacity:0,transform:`translate(${x}px,40px) scale(.5)`},{opacity:1,transform:`translate(${x}px,-6px) scale(1)`,offset:.35},{opacity:1,transform:`translate(${x}px,8px) scale(1)`,offset:.7},{opacity:0,transform:`translate(${x}px,50px) scale(.7)`}],520,EO);
+  eyes(b,[N,`translate(${x*.2}px,-8px)`,N],520,IO);await head(b,[N,'translateY(8px)',N],520,IO)}
+ b.face('eh');await rig(b,[N,'scale(1.05,.95)',N],300,IO);b.face('eo');await sl(120)},
+// 가리는 중(카드번호 가리기): "안 볼게요" 눈을 꼭 감고 고개를 돌림. 한쪽 눈으로 살짝 봤다가 다시 감음
+async mask(b){b.face('ec');ears(b,[N,'rotate(-26deg) translateY(10px)'],[N,'rotate(26deg) translateY(10px)'],260);await head(b,[N,'rotate(-9deg)'],300,SP);await rig(b,[N,'scale(1.04,.96)'],240);await sl(620);
+ b.face('eq');await sl(300);b.face('ec');await rig(b,['scale(1.04,.96)','scale(1.08,.92)','scale(1.04,.96)'],220);await sl(380);
+ ears(b,['rotate(-26deg) translateY(10px)',N],['rotate(26deg) translateY(10px)',N],300);head(b,['rotate(-9deg)',N],300);await rig(b,['scale(1.04,.96)',N],300);b.face('eo')},
+// 부르르: 머리에 쌓인 눈·빗물을 턴다
+async shake(b){b.face('ec');await rig(b,[N,'scale(1.1,.9)'],160,EO);
+ b.dust.forEach((d,i)=>{const s=i%2?1:-1;d.animate([{opacity:1,transform:`translate(${s*-40}px,-150px) scale(.5)`},{opacity:0,transform:`translate(${s*(40+i*16)}px,${-190-i*8}px) scale(.9)`}],{duration:560,delay:120+i*20,easing:EO,fill:'forwards'})});
+ ears(b,[N,'rotate(26deg)','rotate(-26deg)','rotate(20deg)','rotate(-14deg)',N],[N,'rotate(26deg)','rotate(-26deg)','rotate(20deg)','rotate(-14deg)',N],620,IO);
+ await rig(b,['scale(1.1,.9)','rotate(-10deg)','rotate(10deg)','rotate(-8deg)','rotate(7deg)','rotate(-4deg)',N],620,IO);b.face('eh');await sl(360);b.face('eo')},
+// 톡: 빗방울·눈송이가 코에 떨어짐
+async drip(b){b.face('eo');eyes(b,[N,'translateY(-9px)'],200);await sl(260);b.face('ew');b.a(b.nose,[{transform:N},{transform:'scale(1.4,.7)'},{transform:N}],260,EO);
+ await rig(b,[N,'scale(1.06,.93)','scale(.97,1.04)',N],340,EO);await b.a(b.eyes,[{transform:'scaleY(1)'},{transform:'scaleY(.1)'},{transform:'scaleY(1)'},{transform:'scaleY(.1)'},{transform:'scaleY(1)'}],380,IO);b.face('eo');await sl(120)},
+// 여름: 선글라스 척
+async cool(b){b.face('eo');await head(b,[N,'translateY(8px)'],180,IO);b.face('eg');await head(b,['translateY(8px)','translateY(-4px) rotate(-6deg)'],300,SP);
+ ears(b,[N,'rotate(-12deg)',N],[N,'rotate(12deg)',N],500);await sl(1300);await head(b,['translateY(-4px) rotate(-6deg)',N],260);b.face('eo')},
+});
+
 /* ---------- 틀기 ----------
-   reset: 클립이 남긴 움직임을 지우고 기본 얼굴로. 숨(br)·깜빡임(blk)·시선(gz)·기울기(tl) 층은 그대로 둔다.
+   reset: 클립이 남긴 움직임을 지우고 기본 얼굴로. 숨(br)·깜빡임(blk)·시선(gz)·기울기(tl) 층과 내리는 눈·비(wx)는 그대로 둔다.
    play:  한 마리에 클립은 한 번에 하나. 새 클립이 오면 앞 클립은 그 자리에서 끝난다(끝까지 갔으면 true, 끊겼으면 false).
           끊긴 클립이 기다림(sl) 뒤에 얼굴·몸을 다시 건드리지 못하게, 클립에는 죽으면 아무것도 안 하는 손잡이(h)를 준다 */
 const NEVER=()=>new Promise(()=>{});
-function reset(b){if(b._cur)b._cur();const keep=[b.br,b.blk,b.gz,b.tl];b.root.querySelectorAll('*').forEach(e=>!keep.includes(e)&&e.getAnimations&&e.getAnimations().forEach(a=>a.cancel()));b.chL.style.transform=b.chR.style.transform='scale(0)';b.face('eo')}
+function reset(b){if(b._cur)b._cur();const keep=[b.br,b.blk,b.gz,b.tl];b.root.querySelectorAll('*').forEach(e=>!keep.includes(e)&&!(b.wx&&b.wx.contains(e))&&e.getAnimations&&e.getAnimations().forEach(a=>a.cancel()));b.chL.style.transform=b.chR.style.transform='scale(0)';b.face('eo')}
 function play(b,clip,...args){reset(b);return new Promise(res=>{let dead=false;const h=Object.create(b);
  h.a=(...x)=>dead?NEVER():b.a(...x).catch(()=>NEVER());h.face=k=>{dead||b.face(k)};
  const kill=()=>{dead=true;b._cur=null;res(false)};b._cur=kill;

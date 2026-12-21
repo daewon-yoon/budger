@@ -171,13 +171,22 @@ function tiltWatch() {
 }
 
 /* ── 계절·기념일·날씨 (사용자 12-22 "계절이나 눈비 크리스마스") ──
-   꾸밈(wear)은 타일 속 한 마리에게만. 날짜로 정하고, 날씨(눈·비)가 오면 그 위에 얹는다.
+   꾸밈(wear)은 타일 속 한 마리에게만. 날짜로 정하고(철마다 2주만), 날씨(눈·비)가 오면 그 위에 얹는다.
    눈·비·꽃잎·낙엽은 타일 안에서 버저 앞으로 내린다(검은 몸 위에서도, 흰 타일 위에서도 보이게 흰 알갱이에 회색 테) */
+/* 사용자 12-22: "크리스마스나 봄여름가을겨울은 2주 정도만". 일 년 내내 입고 있으면 꾸밈이 아니라 그냥 옷이 된다.
+   그 철이 한창인 2주만(14일씩) 입고, 나머지 날은 맨몸(null). 날씨(눈·비)는 철과 상관없이 온 날만 */
+const SEASON_DAYS = [   // [이름, 시작 월일, 끝 월일] 끝 날 포함
+  ['xmas', 1213, 1226],     // 크리스마스 앞 2주
+  ['newyear', 1231, 102],   // 새해 사흘(해를 넘김)
+  ['winter', 110, 123],     // 한겨울
+  ['spring', 328, 410],     // 벚꽃 철
+  ['summer', 720, 802],     // 한여름
+  ['autumn', 1020, 1102],   // 단풍 철
+];
 function seasonOf(d = new Date()) {
-  const m = d.getMonth() + 1, day = d.getDate();
-  if (m === 12 && day >= 18 && day <= 26) return 'xmas';
-  if ((m === 12 && day === 31) || (m === 1 && day <= 2)) return 'newyear';
-  return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
+  const md = (d.getMonth() + 1) * 100 + d.getDate();
+  for (const [k, a, z] of SEASON_DAYS) if (a <= z ? md >= a && md <= z : md >= a || md <= z) return k;
+  return null;
 }
 const SEASON = {
   xmas: { wear: ['santa'], fall: 'snow', rate: 0.5 }, newyear: { wear: ['party'] }, winter: { wear: ['muff'] },
@@ -195,7 +204,7 @@ function fallLoop() {
   clearTimeout(fallT);
   const b = H?.deco?.(), kind = WX.weather || SEASON[WX.season]?.fall;
   if (!on || !b || !b.wx || !kind || H.rm()) { if (b?.wx) b.wx.replaceChildren(); return; }
-  const heavy = !!WX.weather, rate = heavy ? (kind === 'rain' ? 7 : 2.6) : SEASON[WX.season].rate; // 1초에 몇 개
+  const heavy = !!WX.weather, rate = heavy ? (kind === 'rain' ? 7 : 2.6) : SEASON[WX.season]?.rate || 0.25; // 1초에 몇 개
   if (document.visibilityState === 'visible' && b.root.isConnected && b.wx.childElementCount < 26) {
     const [e, dur, drift, spin] = FALL[kind](), x = rnd(20, 240);
     b.wx.appendChild(e);
@@ -286,5 +295,5 @@ function start(host) {
   petWatch(); tiltWatch(); blink(); waitWatch(); setScene();
   idleT = setTimeout(tick, 2600);
 }
-return { start, feel, emote, gazeAt, setScene, seasonOf, waitHTML, get scene() { return { ...WX }; }, get dozing() { return dozing; } };
+return { start, feel, emote, gazeAt, setScene, seasonOf, SEASON_DAYS, waitHTML, get scene() { return { ...WX }; }, get dozing() { return dozing; } };
 })();

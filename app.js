@@ -5387,7 +5387,7 @@ function bzScene() {
 function sheetDeco() {
   const off = S.bzDeco === false, city = S.wxCity === undefined ? '서울' : S.wxCity, k = !off && S.wxc && S.wxc.city === city ? wxCodeKind(S.wxc.code) : null;
   openSheet(`<h3 id="sheetTitle">버저 계절·날씨</h3>
-    <p class="muted">철마다 버저 차림이 바뀌고, 눈·비가 오면 버저 머리 위에도 내려요.</p>
+    <p class="muted">철이 한창일 때 2주쯤 버저 차림이 바뀌고, 눈·비가 오면 버저 머리 위에도 내려요.</p>
     <div class="seg" style="margin:14px 0 18px"><button data-act="deco-set" data-v="1" aria-pressed="${!off}">켜기</button><button data-act="deco-set" data-v="0" aria-pressed="${off}">끄기</button></div>
     ${off ? '' : `<h2 style="margin:0 0 10px">어디 날씨로 할까요</h2>
     <div class="chips">${Object.keys(WX_CITY).map((c) => `<button class="chip" data-act="wx-city" data-v="${c}" aria-pressed="${c === city}">${c}</button>`).join('')}<button class="chip" data-act="wx-city" data-v="" aria-pressed="${!city}">날씨는 끄기</button></div>
