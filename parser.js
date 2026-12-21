@@ -58,11 +58,15 @@
     for (const blk of t.split(/\n\s*\n+/)) {
       let cur = [];
       const flush = () => { if (cur.length) out.push(cur.join('\n')); cur = []; };
-      for (const ln of blk.split('\n')) {
-        const l = ln.trim(); if (!l) continue;
+      const lns = blk.split('\n');
+      // 머리 줄처럼 보여도 뒤 몇 줄에 잔액 말고 금액이 없으면 새 문자가 아님: 은행 출금 문자 안의 '신한카드'(카드값 받는 곳) 한 줄 (12-21)
+      const ownAmt = (i) => { const seg = [lns[i]]; for (let j = i + 1; j < Math.min(lns.length, i + 4); j++) { const lj = lns[j].trim(); if (/^\[(?:web|국외|국제)발신\]/i.test(lj) || ISS_HEAD.test(lj)) break; seg.push(lj); }
+        return HAS_AMT.test(seg.join('\n').replace(/(누적|잔액|잔고|한도|이용가능)\s*:?\s*-?[\d,]+\s*원?/g, ' ')); };
+      for (let i = 0; i < lns.length; i++) {
+        const ln = lns[i], l = ln.trim(); if (!l) continue;
         const marker = /^\[(?:web|국외|국제)발신\]/i.test(l);
         const curTxt = cur.join('\n'), curHasAmt = HAS_AMT.test(curTxt), onlyMarker = cur.length === 1 && /^\[(?:web|국외|국제)발신\]$/i.test(cur[0].trim());
-        if (cur.length && (marker || (ISS_HEAD.test(l) && curHasAmt && !onlyMarker && !/^(누적|잔액|잔고)/.test(l)))) flush();
+        if (cur.length && (marker || (ISS_HEAD.test(l) && curHasAmt && !onlyMarker && !/^(누적|잔액|잔고)/.test(l) && ownAmt(i)))) flush();
         cur.push(ln);
       }
       flush();
@@ -171,7 +175,8 @@
     if (m && (t === 'in')) return m[1];
 
     const lines = s.split(/\n/).map(cleanLine).filter(Boolean);
-    const isJunk = (l) => NOISE.test(l) || /누적|잔액|잔고|한도|포인트|적립|문의|고객센터|www\.|http/.test(l) || MASKED.test(l);
+    const ACCT = /^\d{2,}[-\d*]*\*+[-\d*]*$|^\d{2,}-[\d*]+(-[\d*]+)*$/; // 계좌번호 줄(123-***-456, 123456**789)
+    const isJunk = (l) => NOISE.test(l) || /누적|잔액|잔고|한도|포인트|적립|문의|고객센터|www\.|http/.test(l) || MASKED.test(l) || ACCT.test(l);
     // 시간 뒤 같은 줄 텍스트
     for (const l of lines) {
       const tm0 = l.match(/\d{1,2}:\d{2}\s+(.+)$/);
@@ -198,7 +203,7 @@
     if (t === 'in' || t === 'out') {
       for (const l of lines) {
         if (/^[가-힣]{2,5}$/.test(l) && !/^(입금|출금|이체|잔액|송금|일시불|자동이체|자동납부|인터넷|모바일|타행|당행)$/.test(l) && !l.includes(issuerName)) return l;
-        const mm = l.match(/(?:입금|출금|이체)\s+[\d,]+\s*원?\s+([가-힣A-Za-z]{2,10})/);
+        const mm = l.match(/(?:입금|출금|이체)\s+[\d,]+\s*원?\s+(?:(?:자동납부|자동이체|인터넷|모바일|타행|당행|CMS|펌뱅킹|오픈뱅킹)\s*)*([가-힣A-Za-z]{2,10})/);
         if (mm) return mm[1];
       }
     }

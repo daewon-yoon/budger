@@ -577,6 +577,9 @@ main{transform:translateY(var(--pull,0px));transition:transform var(--d-fast) va
 .hints2{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -4px 8px;padding:0 4px}.hints2::-webkit-scrollbar{display:none}.hints2 .chip{flex:none;min-height:36px;font-size:14px;color:var(--ink2)}
 .bbar.in-sheet{position:sticky!important;bottom:0!important;left:auto;right:auto;padding:8px 0 4px;pointer-events:auto;background:var(--bg)!important}
 html.kb .bzbtn,html.kb .peek{display:none}
+/* 키보드: 시트를 키보드 위로 올리고, 아래 저장 줄은 붙박지 않아 입력칸을 가리지 않게 (12-21) */
+html.kb .sheet{bottom:var(--kb);max-height:calc(100dvh - var(--kb) - 8px)}html.kb .sheet .sticky-act{position:static;background:none}
+.field.ftime{flex:0 0 auto;min-width:132px;width:auto}.field.ftime .input{min-width:132px;padding-right:8px}
 @media (prefers-reduced-motion:reduce){.peek{animation:none}main{transition:none}}
 /* 해바라기 포인트 (사용자 요청 2026-12-10: 흑백만은 심심하다) — 채움은 --sun, 글자는 --accent */
 :root{--sun:#ffc21a;--on-sun:#141217}
@@ -1194,6 +1197,7 @@ body:has(.dock4) .bztile{transition:none}
 <script src="config.js"></script>
 <script src="mascot.js"></script>
 <script src="core.js"></script>
+<script src="ledger.js"></script>
 <script src="tax.js"></script>
 <script src="parser.js"></script>
 <script src="sync.js"></script>
