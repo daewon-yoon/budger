@@ -828,7 +828,7 @@ function cardPickHTML(text) {
   const ps = cardPicks(text);
   if (!ps.length) return '';
   const iss = cardIssuerOf(text), only = iss && ps.length > 1 && !cardKey(String(text).replace(/신한|삼성|현대|KB|국민|롯데|하나|우리|농협|NH|BC|비씨|카카오|토스|케이뱅크/gi, '').replace(/뱅크|은행/, ''));
-  return `${only ? `<p class="small muted" style="margin:8px 2px 4px">${esc(iss)} 중 어떤 카드예요?</p>` : ''}<div class="chips" style="margin-top:8px">${ps.map((c) => `<button class="chip" data-act="card-pick" data-i="${esc(c.issuer)}" data-n="${esc(c.name)}" data-id="${esc(c.id || '')}">${esc(c.name.startsWith(c.issuer.replace(/카드$/, '')) ? c.name : `${c.issuer.replace(/카드$/, '')} ${c.name}`)}${c.kind === 'check' ? ' <span class="muted">체크</span>' : ''}</button>`).join('')}</div>`;
+  return `${only ? `<p class="small muted" style="margin:8px 2px 4px">${esc(iss)} 중 어떤 카드예요?</p>` : ''}<div class="chips" style="margin-top:8px">${ps.map((c) => `<button class="chip" data-act="card-pick" data-i="${esc(c.issuer)}" data-n="${esc(c.name)}" data-id="${esc(c.id || '')}">${esc(c.name.startsWith(c.issuer.replace(/카드$/, '')) ? c.name : `${c.issuer.replace(/카드$/, '')} ${c.name}`)}${c.kind === 'check' && !/체크/.test(c.name) ? ' <span class="muted">체크</span>' : ''}</button>`).join('')}</div>`;
 }
 async function cardPickGo(issuer, name, id) {
   const nm = $('#aName'); if (!nm) return;
@@ -951,7 +951,7 @@ function cardAutoBox(a) {
     : [card.prev ? `전월 ${manOf(card.prev)}` : card.prev === 0 ? '실적 조건 없음' : '', cap ? `월 한도 ${manOf(cap)}` : cap === 0 ? '한도 없음' : ''].filter(Boolean).join(' · ');
   const when = (card.asOf || '').slice(0, 7).replace(/^(\d{4})-0?(\d+)$/, '$1년 $2월');
   const src = au?.src?.[0] && card.auto ? ` · <a href="${esc(au.src[0].u)}" target="_blank" rel="noopener" style="color:inherit">${esc(au.src[0].t || '출처')}</a>` : card.src && !card.mine ? ` · <a href="${esc(card.src)}" target="_blank" rel="noopener" style="color:inherit">출처</a>` : '';
-  return `<div class="card" style="padding:12px 14px"><b style="display:block">${esc(`${card.issuer} ${card.name}`.trim())}</b>${head ? `<span class="small muted">${esc(head)}</span>` : ''}
+  return `<div class="card" style="padding:12px 14px"><b style="display:block">${esc(card.name.includes(String(card.issuer || '').replace(/카드$/, '')) && card.issuer ? card.name : `${card.issuer} ${card.name}`.trim())}</b>${head ? `<span class="small muted">${esc(head)}</span>` : ''}
     <ul class="small" style="margin:8px 0 0;padding-left:18px">${card.b.slice(0, 6).map((r) => `<li>${esc(r.label)}</li>`).join('')}</ul>
     ${ev.length ? `<p class="small" style="margin:10px 0 2px"><b>이번 달 행사</b></p><ul class="small" style="margin:0;padding-left:18px">${ev.slice(0, 5).map((e) => `<li>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(e.title)}</a>` : esc(e.title)}${e.benefit ? ` · ${esc(e.benefit)}` : ''}${e.until ? ` <span class="muted">~${md(e.until)}</span>` : ''}${e.apply ? ' <span class="muted">(응모해야 받아요)</span>' : ''}</li>`).join('')}</ul>` : ''}
     <p class="small muted" style="margin:8px 0 0">${card.mine ? '직접 고친 혜택이에요' : `${when} 기준 · 버저가 매달 다시 확인해요`}${src}</p></div>`;
