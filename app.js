@@ -1313,8 +1313,13 @@ function homeLines(lead) {
   };
 }
 function completeness() {
-  return GGBCore.completenessCheck({ today: today(), txs: S.txs.filter((t) => !t.deleted), recur: S.recur, loans: S.loans, accs: S.accs, bal: balances(), quietOk: S.quietOk || {} });
+  const r = GGBCore.completenessCheck({ today: today(), txs: S.txs.filter((t) => !t.deleted), recur: S.recur, loans: S.loans, accs: S.accs, bal: balances(), quietOk: S.quietOk || {} });
+  // '나중에'·'안 나갔어요'로 답한 건 그 날까지 다시 안 셈(전엔 답해도 남아서 버저 배지 1이 안 사라졌음, 사용자 12-21)
+  const z = S.snz || {}, T = today(), items = r.items.filter((i) => !(z[snzKey(i)] >= T));
+  return { missing: items.length, items };
 }
+const snzKey = (i) => `${i.kind}:${i.id || ''}:${i.date || ''}`;
+function snooze(i, days) { const z = (S.snz ||= {}), T = today(); for (const k in z) if (z[k] < T) delete z[k]; z[snzKey(i)] = days >= 3650 ? '9999-12-31' : addDays(T, days); }
 function todayAnswer() {
   const T = today(), p = monthPlan(T), d = +T.slice(8);
   if (!p.M) return { kind: 'ask' };
@@ -1689,13 +1694,16 @@ function bookStatus0(cc) {
   if (lq) return `<button class="st" data-act="todo"><i>${ic('check', 's')}</i>기록 끝<em>물어볼 게 ${lq}개 ›</em></button>`;
   return `<div class="st"><i>${ic('check', 's')}</i>기록 끝<em>${auto ? `오늘 알림 ${auto}건 · 자동` : '오늘은 아직 없어요'}</em></div>`;
 }
+// 쓴 돈의 기간 이름: 달력 달이면 '12월 쓴 돈', 월급날 기준이면 '12/21부터 쓴 돈'. 장부 첫 화면과 당긴 전체 장부가 같은 말·같은 숫자를 쓰게(12-21)
+const calMonth = (p) => p.start.endsWith('-01') && ymShift(ymOf(p.start), 1) === ymOf(addDays(p.end, 1));
+const spentCap = (p) => calMonth(p) ? `${+p.ym.slice(5)}월 쓴 돈` : `${md(p.start)}부터 쓴 돈`;
 function bookBig(cc) {
   const p = monthPlan(), left = p.free - p.todayS, mo = +p.ym.slice(5) + '월', about = cc.missing ? '<span class="about">약 </span>' : '';
   const fut = p.futureFix > 0 ? `앞으로 <u>${wonMs(p.futureFix)}</u> 예정` : '';
   let cap, v, sub;
   if (p.M) { cap = `${mo} 남은 돈${p.base ? ' <small class="base">석 달 평균 기준</small>' : ''}`; v = left; sub = [`쓴 돈 ${wonMs(p.spent)}`, fut]; }
   else {
-    cap = `${mo} 쓴 돈`; v = p.spent;
+    cap = spentCap(p); v = p.spent;
     const lm = inMonth(myTx(), ymShift(p.ym, -1)).reduce((a, t) => a + spendVal(t), 0);
     sub = [lm > 0 ? `지난달은 ${wonMs(lm)} 썼어요` : `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건`, fut];
   }
@@ -1745,10 +1753,12 @@ function bookList(p) {
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
   const T = today(), mo = +UI.ym.slice(5);
   const mtot = bookSrc().filter((t) => ymOf(t.date) === UI.ym && t.date <= T).reduce((a, t) => a + spendVal(t), 0);
+  // 이번 달이면 첫 화면 큰 숫자와 같은 것(같은 기간·같은 계산)을 크게, 달력 달 합계는 작게
+  const cur = UI.ym === ymOf(T) && UI.lscope !== 'us', hv = cur ? p.spent : mtot, hcap = cur ? spentCap(p) : `${mo}월 전체`, hsub = cur && !calMonth(p) ? `${mo}월 1일부터 ${mtot ? wonMs(mtot) : '0원'}` : '';
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
   return `<div class="blist-h"><button class="bk" data-act="srch" aria-label="달력으로">${ic('left', 's')}</button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>${S.pullBack ? '' : '<p class="pullback">맨 위에서 한 번 더 당기면 달력으로 돌아가요</p>'}
-    ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : `<div class="lhead"><div class="mnav"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${UI.ym.slice(0, 4) == T.slice(0, 4) ? '' : UI.ym.slice(0, 4) + '년 '}${mo}월 전체</b><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div><p class="lbig num">${mtot ? wonMs(mtot) : '0'}<small>${mtot ? '씀' : '원'}</small></p><i class="grab" aria-hidden="true"></i></div>`}
+    ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : `<div class="lhead"><div class="mnav"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${UI.ym.slice(0, 4) == T.slice(0, 4) ? '' : UI.ym.slice(0, 4) + '년 '}${hcap}</b><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div><p class="lbig num">${hv ? wonMs(hv) : '0'}<small>${hv ? '씀' : '원'}</small></p>${hsub ? `<p class="lsub">${hsub}</p>` : ''}<i class="grab" aria-hidden="true"></i></div>`}
     <div class="tl">${tl}</div>
     <div class="askdock"><input id="askq" type="text" placeholder="버저에게 묻기 · ${mo}월 카페 얼마?" enterkeyhint="send" aria-label="버저에게 묻기"><button data-act="askq" aria-label="묻기">${ic('up', 's')}</button></div>
     <div class="bbar-sp"></div>`;
@@ -2783,6 +2793,8 @@ function apkLatest() {
   return c?.n || 0;
 }
 function apkStale() { const v = apkVer(); if (!v) return false; const L = apkLatest(); return v < 14 || (L && v < L); }
+// '나중에'를 누르면 그 최신 번호가 바뀔 때까지(더 새 빌드가 나올 때까지) 다시 안 물음
+function apkAsk() { return apkStale() && !(S.apkSkip && S.apkSkip >= (S.apkLatest?.n || 0) && S.apkSkipAt && Date.now() - S.apkSkipAt < 7 * 864e5); }
 /* 어디서 깔았나: 새 빌드는 UA에 BudgerSrc/play|other. 옛 빌드는 모름 → Play 먼저, APK는 보조 */
 function apkSrc() { const m = navigator.userAgent.match(/BudgerSrc\/(\w+)/); return m ? m[1] : ''; }
 const PLAY_STORE = 'https://play.google.com/store/apps/details?id=io.github.daewonyoon.budger';
@@ -2797,9 +2809,10 @@ function sheetApkUpdate() {
     </ol>
     <button class="btn block" data-act="backup-copy">${ic('copy', 's')}1. 전체 백업 복사</button>
     <a class="btn ${src === 'other' ? 'primary' : ''} block" style="margin-top:10px" href="${APK_DIRECT}" target="_blank" rel="noopener">2. 새 앱 받기 (APK)</a>`;
-  const playPart = `<p>Play 스토어에서 받은 앱이면 <b>Play 스토어 › 업데이트</b>만 누르면 돼요. 기록은 그대로 남아요.</p>
-    <a class="btn primary block" href="${PLAY_STORE}" target="_blank" rel="noopener">Play 스토어에서 업데이트</a>
-    <p class="small muted" style="margin-top:8px">업데이트 버튼이 안 보이면 새 버전이 Play 검토 중이에요. 보통 하루 안에 떠요.</p>`;
+  // 앱 안에서는 market:// 로 Play 앱을 바로 연다(https 주소는 브라우저로 갈 때가 있음). 업데이트가 안 보이면 Play가 목록을 아직 안 새로 고친 것 → 테스트 페이지에서 '업데이트' 버튼이 바로 보임
+  const playPart = `<p>Play 스토어에서 받은 앱이면 <b>업데이트</b>만 누르면 돼요. 기록은 그대로 남아요.</p>
+    <a class="btn primary block" href="${apkVer() ? PLAY_STORE.replace('https://play.google.com/store/apps/', 'market://') : PLAY_STORE}" target="_blank" rel="noopener">Play 스토어에서 업데이트</a>
+    <a class="btn block" style="margin-top:10px" href="https://play.google.com/apps/testing/io.github.daewonyoon.budger" target="_blank" rel="noopener">'열기'만 보이면 여기서 받기</a>`;
   openSheet(`<h3 id="sheetTitle" class="bigtitle">앱 업데이트</h3>
     <p class="muted">지금 앱은 ${v < 14 ? '예전 빌드(14번 이전)' : `${v}번 빌드`}예요${L ? `, 최신은 ${L}번이에요` : ''}. 예전 빌드는 사진이 앱으로 안 넘어오고, 카드사 앱 몇 곳의 결제 알림만 읽어요.</p>
     ${src === 'other' ? apkPart : src === 'play' ? playPart : `${playPart}<details style="margin-top:14px"><summary class="small muted">Play 말고 GitHub에서 받은 앱이라면</summary>${apkPart}</details>`}
@@ -3505,18 +3518,31 @@ function openSheet(html, onClose) {
   sheetBody.innerHTML = html;
   sheetOnClose = onClose || null;
   sheet.style.transform = '';
+  shPush();
   requestAnimationFrame(() => { sheet.classList.add('on'); scrim.classList.add('on'); });
   sheetBody.scrollTop = 0;
   const f = sheetBody.querySelector('[autofocus]');
   // 아이폰 Safari는 키보드가 시트를 덮고 화면을 밀어 올림 → 긴 입력칸(문자 붙여넣기)은 저절로 포커스하지 않는다
   if (f && !(f.tagName === 'TEXTAREA' && /iPhone|iPad|iPod/.test(navigator.userAgent))) setTimeout(() => f.focus({ preventScroll: true }), 380);
 }
-function closeSheet() {
+function closeSheet(fromBack) {
+  const was = sheet.classList.contains('on');
   sheet.classList.remove('on'); scrim.classList.remove('on');
   sheet.style.transform = '';
+  if (was && fromBack !== true) shPop();
   if (sheetOnClose) { const f = sheetOnClose; sheetOnClose = null; f(); }
 }
-scrim.addEventListener('click', closeSheet);
+/* 폰의 뒤로 버튼 = 시트 닫기 (사용자 12-21 "팝업 닫기 어려움"). 전엔 앱 웹뷰에 뒤로 갈 곳이 없어 앱이 꺼졌음.
+   시트를 열 때 기록 한 칸을 넣고, 뒤로 가면 그 칸이 빠지며 닫힘. 다른 방법으로 닫으면 그 칸을 조용히 뺀다 */
+let SH_HIST = false, SH_SKIP = 0;
+function shPush() { if (SH_HIST) return; try { history.pushState(history.state, '', location.href); SH_HIST = true; } catch (e) {} }
+function shPop() { if (!SH_HIST) return; SH_HIST = false; SH_SKIP++; try { history.back(); } catch (e) { SH_SKIP--; } }
+window.addEventListener('popstate', () => {
+  if (SH_SKIP) { SH_SKIP--; return; }
+  if (SH_HIST) { SH_HIST = false; if (sheet.classList.contains('on')) closeSheet(true); }
+});
+scrim.addEventListener('click', () => closeSheet());
+$('#sheetX')?.addEventListener('click', () => closeSheet());
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); if (e.key === 'Enter' && e.target.id === 'askq' && !e.isComposing) { e.preventDefault(); const v = e.target.value.trim(); if (v) badgerSay(v); } });
 // 손잡이 끌어서 닫기
 {
@@ -3529,6 +3555,26 @@ document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.cl
     if (dy > 120 || v > 0.6) closeSheet(); else sheet.style.transform = '';
   };
   grab.addEventListener('pointerup', end); grab.addEventListener('pointercancel', end);
+  // 내용이 맨 위일 때는 시트 어디서든 아래로 끌어 닫기(손잡이만 되던 것 12-21). 가로로 미는 카드·입력칸·가로 스크롤은 제외
+  let ty0 = null, tx0 = 0, tt0 = 0, tdy = 0, tdrag = false;
+  sheet.addEventListener('touchstart', (e) => {
+    ty0 = null; tdrag = false;
+    if (e.target.closest('#grab,input,textarea,select,[contenteditable],input[type=range],.nodrag') || sheetBody.scrollTop > 0) return;
+    for (let el = e.target; el && el !== sheet; el = el.parentElement) if (el.scrollWidth > el.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(el).overflowX)) return;
+    ty0 = e.touches[0].clientY; tx0 = e.touches[0].clientX; tt0 = performance.now(); tdy = 0;
+  }, { passive: true });
+  sheet.addEventListener('touchmove', (e) => {
+    if (ty0 == null) return;
+    const dy = e.touches[0].clientY - ty0, dx = e.touches[0].clientX - tx0;
+    if (!tdrag) { if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { ty0 = null; return; } if (dy < -4 || sheetBody.scrollTop > 0) { ty0 = null; return; } if (dy > 10) { tdrag = true; sheet.style.transition = 'none'; } else return; }
+    tdy = Math.max(0, dy - 10); sheet.style.transform = `translateY(${tdy}px)`; if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  const tend = () => {
+    if (!tdrag) { ty0 = null; return; } tdrag = false; ty0 = null; sheet.style.transition = '';
+    const v = tdy / Math.max(1, performance.now() - tt0);
+    if (tdy > 110 || v > 0.6) closeSheet(); else sheet.style.transform = '';
+  };
+  sheet.addEventListener('touchend', tend); sheet.addEventListener('touchcancel', tend);
 }
 
 let toastT;
@@ -3764,7 +3810,7 @@ function pocketAsks() {
   for (const t of myTx()) { if (t.date < since || !SPENDS.has(t.t) || !t.merchant || t.back) continue; const k = t.merchant.replace(/\s+/g, ''); if ((S.usmap && k in S.usmap) || S.pocketAsked?.[k]) continue; (m[k] ||= { k, name: t.merchant, n: 0, sum: 0 }).n++; m[k].sum += t.amt; }
   return Object.values(m).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n || b.sum - a.sum).slice(0, 2 - (S.pocketDay?.d === T ? S.pocketDay.n : 0)).map((x) => ({ kind: 'pocket', ...x }));
 }
-function extraAsks() { return [...owedAsks(), ...cardProdAsks(), ...pocketAsks(), ...(cashAsk() ? [{ kind: 'cashq' }] : []), ...radarAsks().map((g) => ({ kind: 'radar', g })), ...wishDue().slice(0, 2).map((w) => ({ kind: 'wish', id: w.id })), ...(apkStale() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : []), ...taxAsk()]; }
+function extraAsks() { return [...owedAsks(), ...cardProdAsks(), ...pocketAsks(), ...(cashAsk() ? [{ kind: 'cashq' }] : []), ...radarAsks().map((g) => ({ kind: 'radar', g })), ...wishDue().slice(0, 2).map((w) => ({ kind: 'wish', id: w.id })), ...(apkAsk() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : []), ...taxAsk()]; }
 function deckCard(it) {
   const SRC = { noti: '결제 알림', sms: '문자', share: '공유', paste: '붙여넣기', shot: '캡처', file: '내역 파일', shortcut: '단축어', codef: '카드사', recurring: '고정 지출' };
   if (it.kind === 'inbox') {
@@ -3823,8 +3869,11 @@ function deckAct(yes) {
     else if (t) { if (yes) confirmTx(t); else t.status = 'dismissed'; t.updated = Date.now(); save(); render(); } // 카드마다 토스트 안 띄움(카드를 가림). 끝에 몇 장 했는지 한 번
   } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
+  else if (it.kind === 'recur') { snooze(it, 3650); save(false); } // 안 나갔어요 = 그 날은 끝
+  else if (it.kind === 'loan' && !yes) { snooze(it, 3); save(false); }
+  else if (it.kind === 'gap' && !yes) { snooze(it, 7); save(false); }
   else if (['splitq', 'backin', 'pgq', 'sentq', 'owedold'].includes(it.kind)) { if (owedAct(it, yes)) return; SWEEP = 'x'; }
-  else if (it.kind === 'apk') { if (yes) { closeSheet(); sheetApkUpdate(); return; } }
+  else if (it.kind === 'apk') { S.apkSkip = S.apkLatest?.n || 1; S.apkSkipAt = Date.now(); save(false); if (yes) { closeSheet(); sheetApkUpdate(); return; } }
   else if (it.kind === 'pocket') {
     const us = !!yes; (S.usmap ||= {})[it.k] = us; (S.pocketAsked ||= {})[it.k] = 1;
     const T = today(); S.pocketDay = { d: T, n: (S.pocketDay?.d === T ? S.pocketDay.n : 0) + 1 };
@@ -4934,7 +4983,8 @@ function ensureTile() {
     if (RG) { T = RG.B(t.querySelector('.hole')); T.shadow.style.display = 'none'; }
   }
   const n = completeness().missing, c = t.querySelector('.cnt');
-  c.hidden = !n; c.textContent = n || '';
+  c.hidden = !n; c.textContent = n || ''; c.setAttribute('aria-hidden', 'true');
+  t.setAttribute('aria-label', n ? `확인할 거 ${n}개. 숫자를 누르면 확인, 타일을 누르면 뭘로 낼까 묻기` : '뭘로 낼까 묻기. 길게 누르면 버저와 이야기');
   t.classList.toggle('out', !!UI.bzOut);
   return t;
 }
@@ -5116,6 +5166,7 @@ function afterRender() {
 }
 document.addEventListener('click', async (e) => {
   if (UI.lp && e.target.closest('#bzTile')) { UI.lp = false; return; }
+  if (e.target.closest('#bzTile .cnt') && !UI.bzOut) { clearTimeout(UI.lpT); closeSheet(); if (UI.tab !== 'book') { UI.tab = 'book'; render(); } sheetDeck(); return; } // 배지 = 확인할 거 수 → 누르면 바로 확인할 거(전엔 결제 추천이 열려 배지를 지울 길이 안 보였음)
   const el = e.target.closest('[data-taxcheck],[data-tipopen],button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2,.ver[data-act]');
   if (!el) return;
   if (UI.bzOut && el.closest('#bzTarget')) setTimeout(() => bzIn(completeness().missing === 0), 120);
@@ -5236,7 +5287,7 @@ document.addEventListener('click', async (e) => {
   switch (act) {
     case 'cal': UI.cal = !UI.cal; render(); break;
     case 'findq': UI.tab = 'book'; UI.cal = false; UI.srch = true; UI.q = el.dataset.q || ''; closeSheet(); render(); scrollTo(0, 0); break;
-    case 'srch': UI.srch = !UI.srch; if (!UI.srch) UI.q = ''; render(); if (UI.srch) $('#q')?.focus(); break;
+    case 'srch': bookSwap(!UI.srch); if (UI.srch) $('#q')?.focus({ preventScroll: true }); break;
     case 'stats': sheetStats(d.ym); break;
     case 'st-prev': stMove(-1); break;
     case 'st-next': stMove(1); break;
@@ -6015,8 +6066,22 @@ document.addEventListener('touchend', () => {
   if (PULL.y0 == null) return; const m = $('main'); PULL.y0 = null;
   const open = PULL.dy * 0.45 >= 44; PULL.dy = 0;
   if (m) { m.style.transition = 'transform .32s cubic-bezier(.23,1,.32,1)'; m.style.transform = ''; }
-  if (open) { if (UI.srch) { UI.srch = false; UI.q = ''; if (!S.pullBack) { S.pullBack = true; save(false); } } else { UI.srch = true; UI.pulled = true; } render(); }
+  if (open) { if (UI.srch) { if (!S.pullBack) { S.pullBack = true; save(false); } bookSwap(false); } else { UI.pulled = true; bookSwap(true); } }
 });
+/* 달력 ↔ 전체 장부 바꿀 때 같은 숫자가 제자리에서 카드로 커지고(반대는 작아지고) 줄은 아래에서 차례로 올라온다.
+   전엔 화면이 통째로 갈아 끼워져서 '같은 걸 펼쳤다'는 느낌이 없었음(사용자 12-21) */
+function bookSwap(toList) {
+  const src = $(toList ? '.bbig' : '.lhead'), from = src?.getBoundingClientRect();
+  UI.srch = toList; if (!toList) UI.q = '';
+  render(); scrollTo(0, 0);
+  if (RM() || !from || !Element.prototype.animate) return;
+  const E = 'cubic-bezier(.23,1,.32,1)', dst = $(toList ? '.lhead' : '.bbig');
+  if (dst) { const r = dst.getBoundingClientRect(), sx = from.width / r.width, sy = from.height / r.height;
+    dst.animate(toList ? [{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px) scale(${sx},${sy})`, transformOrigin: 'left top', backgroundColor: 'rgba(244,244,245,0)', color: '#f4f4f5' }, { transform: 'none', transformOrigin: 'left top' }]
+      : [{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: E }); }
+  const rows = [...document.querySelectorAll(toList ? 'main .tl > *' : 'main .bcal2, main .nxt, main .chores, main .peekc')].slice(0, 10);
+  rows.forEach((el, i) => el.animate([{ transform: `translateY(${toList ? 28 : -18}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: 60 + i * 28, easing: E, fill: 'backwards' }));
+}
 function pullHint() {
   if (S.pullHint || UI.tab !== 'book' || UI.cal || !myTx().length || RM()) return;
   S.pullHint = true; save(false);
