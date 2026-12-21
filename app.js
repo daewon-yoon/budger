@@ -1721,7 +1721,7 @@ function viewBook() {
   const peek = pk && !(cc.missing && /놓친/.test(pk.say || '')) ? `<div class="peekc${pk.big ? ' pk2' : ''}" ${cc.missing ? '' : 'id="bzTarget"'}><button class="pk-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="pk-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="pk-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : esc(pk.text)}</button><button class="pk-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button></div>` : '';
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
   if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${cc.missing || extraAsks().length ? bookStatus(cc) : ''}${bookBig(cc)}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
-  if (UI.srch) return bookList(p);
+  if (UI.srch) return `${mv}${bookStatus(cc)}${bookBig(cc)}${bookList(p)}`;
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
   return `${mv}${bookStatus(cc)}${bookBig(cc)}${why}${owedRow()}${gapRow}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
@@ -1746,21 +1746,21 @@ function choresHTML() {
 }
 // 당겨서 여는 전체 장부: 찾기 + 목록 + 버저에게 묻기 (AI 없이 폰 안에서 찾음)
 function bookList(p) {
-  let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym || (t.date >= p.start && t.date <= p.end && UI.ym === ymOf(today())));
-  arr = [...new Map(arr.map((t) => [t.id, t])).values()];
+  // 달력과 같은 틀(같은 머리 줄·같은 달·같은 합계), 칸 대신 줄로만 바뀜 (사용자 12-22 "달력과 왔다 갔다 할 때 일관성")
+  let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym);
   if (UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = bookSrc().filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
   arr.sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
-  const T = today(), mo = +UI.ym.slice(5);
-  const mtot = bookSrc().filter((t) => ymOf(t.date) === UI.ym && t.date <= T).reduce((a, t) => a + spendVal(t), 0);
-  // 이번 달이면 첫 화면 큰 숫자와 같은 것(같은 기간·같은 계산)을 크게, 달력 달 합계는 작게
-  const cur = UI.ym === ymOf(T) && UI.lscope !== 'us', hv = cur ? p.spent : mtot, hcap = cur ? spentCap(p) : `${mo}월 전체`, hsub = cur && !calMonth(p) ? `${mo}월 1일부터 ${mtot ? wonMs(mtot) : '0원'}` : '';
+  const T = today(), [y, m] = UI.ym.split('-').map(Number);
+  const tot = bookSrc().filter((t) => ymOf(t.date) === UI.ym && t.date <= T).reduce((a, t) => a + spendVal(t), 0);
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
-  return `<div class="blist-h"><button class="bk" data-act="srch" aria-label="달력으로">${ic('left', 's')}</button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>${S.pullBack ? '' : '<p class="pullback">맨 위에서 한 번 더 당기면 달력으로 돌아가요</p>'}
-    ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : `<div class="lhead"><div class="mnav"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${UI.ym.slice(0, 4) == T.slice(0, 4) ? '' : UI.ym.slice(0, 4) + '년 '}${hcap}</b><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div><p class="lbig num">${hv ? wonMs(hv) : '0'}<small>${hv ? '씀' : '원'}</small></p>${hsub ? `<p class="lsub">${hsub}</p>` : ''}<i class="grab" aria-hidden="true"></i></div>`}
-    <div class="tl">${tl}</div>
-    <div class="askdock"><input id="askq" type="text" placeholder="버저에게 묻기 · ${mo}월 카페 얼마?" enterkeyhint="send" aria-label="버저에게 묻기"><button data-act="askq" aria-label="묻기">${ic('up', 's')}</button></div>
+  return `<section class="bcal2 blist" aria-label="${y}년 ${m}월 기록">
+    <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y === +T.slice(0, 4) ? '' : y + '년 '}${m}월</b><span class="num">${tot ? '−' + wonMs(tot) : ''}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
+    <div class="bcal-f"><button data-act="srch">${ic('calendar', 's')}<span>달력</span></button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>
+    ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : ''}
+    <div class="tl">${tl}</div></section>
+    <div class="askdock"><input id="askq" type="text" placeholder="버저에게 묻기 · ${m}월 카페 얼마?" enterkeyhint="send" aria-label="버저에게 묻기"><button data-act="askq" aria-label="묻기">${ic('up', 's')}</button></div>
     <div class="bbar-sp"></div>`;
 }
 /* 달력: 월요일 시작, 칸에 만 단위 금액, 오늘은 해바라기 테두리, 앞날은 나갈 돈 점선 상자 */
@@ -4983,8 +4983,7 @@ function ensureTile() {
     if (RG) { T = RG.B(t.querySelector('.hole')); T.shadow.style.display = 'none'; }
   }
   const n = completeness().missing, c = t.querySelector('.cnt');
-  c.hidden = !n; c.textContent = n || ''; c.setAttribute('aria-hidden', 'true');
-  t.setAttribute('aria-label', n ? `확인할 거 ${n}개. 숫자를 누르면 확인, 타일을 누르면 뭘로 낼까 묻기` : '뭘로 낼까 묻기. 길게 누르면 버저와 이야기');
+  c.hidden = true; c.textContent = ''; // 알림 표시는 장부 맨 위 '확인할 거' 한 곳만 (사용자 12-22 "알림이 2개"). n은 아래 동작용으로만 씀
   t.classList.toggle('out', !!UI.bzOut);
   return t;
 }
@@ -5166,7 +5165,6 @@ function afterRender() {
 }
 document.addEventListener('click', async (e) => {
   if (UI.lp && e.target.closest('#bzTile')) { UI.lp = false; return; }
-  if (e.target.closest('#bzTile .cnt') && !UI.bzOut) { clearTimeout(UI.lpT); closeSheet(); if (UI.tab !== 'book') { UI.tab = 'book'; render(); } sheetDeck(); return; } // 배지 = 확인할 거 수 → 누르면 바로 확인할 거(전엔 결제 추천이 열려 배지를 지울 길이 안 보였음)
   const el = e.target.closest('[data-taxcheck],[data-tipopen],button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2,.ver[data-act]');
   if (!el) return;
   if (UI.bzOut && el.closest('#bzTarget')) setTimeout(() => bzIn(completeness().missing === 0), 120);
@@ -6071,16 +6069,12 @@ document.addEventListener('touchend', () => {
 /* 달력 ↔ 전체 장부 바꿀 때 같은 숫자가 제자리에서 카드로 커지고(반대는 작아지고) 줄은 아래에서 차례로 올라온다.
    전엔 화면이 통째로 갈아 끼워져서 '같은 걸 펼쳤다'는 느낌이 없었음(사용자 12-21) */
 function bookSwap(toList) {
-  const src = $(toList ? '.bbig' : '.lhead'), from = src?.getBoundingClientRect();
   UI.srch = toList; if (!toList) UI.q = '';
-  render(); scrollTo(0, 0);
-  if (RM() || !from || !Element.prototype.animate) return;
-  const E = 'cubic-bezier(.23,1,.32,1)', dst = $(toList ? '.lhead' : '.bbig');
-  if (dst) { const r = dst.getBoundingClientRect(), sx = from.width / r.width, sy = from.height / r.height;
-    dst.animate(toList ? [{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px) scale(${sx},${sy})`, transformOrigin: 'left top', backgroundColor: 'rgba(244,244,245,0)', color: '#f4f4f5' }, { transform: 'none', transformOrigin: 'left top' }]
-      : [{ transform: `translate(${from.left - r.left}px,${from.top - r.top}px)`, opacity: 0.4 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: E }); }
-  const rows = [...document.querySelectorAll(toList ? 'main .tl > *' : 'main .bcal2, main .nxt, main .chores, main .peekc')].slice(0, 10);
-  rows.forEach((el, i) => el.animate([{ transform: `translateY(${toList ? 28 : -18}px)`, opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 380, delay: 60 + i * 28, easing: E, fill: 'backwards' }));
+  const y0 = scrollY; render(); scrollTo(0, Math.min(y0, scrollY));
+  if (RM() || !Element.prototype.animate) return;
+  // 위(기록 상태·큰 숫자·달 머리 줄)는 그대로, 칸 ↔ 줄만 바뀜: 새 몸통이 머리 줄 아래에서 펼쳐짐
+  const E = 'cubic-bezier(.23,1,.32,1)', body = toList ? [...document.querySelectorAll('main .blist .bcal-f, main .blist .tl > *')].slice(0, 12) : [...document.querySelectorAll('main .bcal2 .g, main .bcal2 .bcal-f')];
+  body.forEach((el, i) => el.animate([{ transform: `translateY(${toList ? -10 : 10}px) scaleY(.96)`, transformOrigin: 'top', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 320, delay: i * 22, easing: E, fill: 'backwards' }));
 }
 function pullHint() {
   if (S.pullHint || UI.tab !== 'book' || UI.cal || !myTx().length || RM()) return;
