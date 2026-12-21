@@ -131,5 +131,9 @@ eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22'
   eq('취소 → 원래 결제 찾기(금액·가게)', C.findCancelTarget({ t: 'refund', amt: 12500, date: '2026-12-11', merchant: '스타벅스강남R' }, L) === L[0], true);
   eq('다른 금액 취소는 못 찾음', C.findCancelTarget({ t: 'refund', amt: 5000, date: '2026-12-11', merchant: '스타벅스' }, L), null);
 }
+{ // 화면 코드 버전(APPV)과 서비스 워커 버전은 같이 올린다 (다르면 폰이 한 번 더 새로 고침)
+  const fs = require('fs'), R = __dirname + '/../';
+  eq('app.js APPV = sw.js V', (fs.readFileSync(R + 'app.js', 'utf8').match(/const APPV = '(v\d+)'/) || [])[1], (fs.readFileSync(R + 'sw.js', 'utf8').match(/const V = 'budger-(v\d+)'/) || [])[1]);
+}
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);

@@ -42,7 +42,7 @@
 | `tax.js`, `biz.js`, `gift.js`, `tips.js`, `tax/rules-2026.json` | 세금 추정·사업자·증여 계산·절세팁 |
 | `vinus.js` | VinUS(와인 셀러 앱) 술 구매 연동 |
 | `mascot.js`, `badger-rig.js`, `mascot/`, `lottie/` | 버저 캐릭터 리그·포즈 |
-| `sw.js` | 서비스 워커. **배포 때마다 `V = 'budger-vNN'` 올리기**(설정 맨 아래 버전 표시·새 버전 띠가 이걸 봄) |
+| `sw.js` | 서비스 워커. **배포 때마다 `V = 'budger-vNN'`과 `app.js`의 `APPV = 'vNN'`을 같이 올리기**(둘이 다르면 폰이 새 버전으로 보고 스스로 다시 엶, `tests/core.test.js`가 같은지 확인) |
 | `changelog.json` | 월별 '반영된 의견'(README '의견과 월별 반영') |
 | `config.js` | 공개 설정만(aiOrigin, shortcutUrl, captureUrl, vinusOrigin). 키 없음 — 클라이언트 Supabase 키는 `/api/config`로 받음 |
 | `api/badger.js` | AI 함수: 질문·`op=cat`(가게 분류)·`op=vision`(캡처)·`op=cardid`(카드 앞면)·`op=drinks`(술 영수증). PR #13에 `op=cardinfo`·`op=cardlist`(카드 혜택 DB), PR #9에 `op=rows`(캡처 줄 다시 읽기). Gemini 직접 호출(`GEMINI_API_KEY`) |
@@ -67,7 +67,7 @@
 
 ## 3. 배포·릴리스
 ### 웹
-1. 코드 수정 → `sw.js`의 `V` 올리기(예: `budger-v82`) → 필요하면 `changelog.json`.
+1. 코드 수정 → `sw.js`의 `V`와 `app.js`의 `APPV` 같이 올리기(예: `budger-v82`·`v82`) → 필요하면 `changelog.json`.
 2. `main`에 머지/푸시 → Vercel 자동 배포. (옛 Pages 쓰면 `git push origin main:gh-pages`)
 3. 다른 세션이 `main`에 먼저 넣는 일이 잦았음 → **푸시 전 항상 `origin/main` 확인**.
 
@@ -161,7 +161,7 @@ node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout
 6. **VinUS 배포 주의** — VinUS(비공개 `daewon-yoon/vinus`)는 오너 PC에서 Vercel CLI로 배포, PC `main`에 GitHub에 없는 커밋이 있음. 운영본은 GitHub 브랜치 `deploy/pc-2026-12-19`. PC main에서 다시 배포하기 전에 합치지 않으면 Budger 연결이 운영에서 빠짐. VinUS 자체 작업은 VinUS 쪽에서(이 저장소는 연동만).
 
 ### 화면·숫자 문제 (12-21 캡처 점검, main에 남은 것)
-- 폰이 옛 코드로 도는 이유: `sw.js`가 app.js를 캐시 먼저 주고, '새 버전이에요 · 다시 열기' 띠를 눌러야 바뀜. 설정의 버전 줄은 SW 버전이라 실제 app.js와 다를 수 있음.
+- 폰이 옛 코드로 돌던 이유(v123에서 고침): `sw.js`가 app.js를 캐시 먼저 주고 띠를 눌러야 바뀌었음, 안드로이드 앱은 화면을 다시 안 불러와 새 버전 확인도 안 함. 이제 돌아올 때마다 확인(`reg.update()`)하고 쓰는 중이 아니면 스스로 다시 엶(`swFresh`). 설정의 버전 줄은 화면이 실제로 돌리는 `APPV`.
 - 고칠 거리: 키보드가 열리면 sticky 버튼이 입력칸 가림, 시간 칸 `width:120px` 고정(큰 글씨에서 잘림), 홈 'N월 쓴 돈'은 월급날 기간인데 '지난달'·달력은 달력 달 기준, `spendVal`이 출금·저축·투자도 쓴 돈에 넣음, 적금 계좌 종류 없음, 입금만 있는 날 하루 영수증이 '0', 예산·연말정산 총급여를 기록으로 미리 안 채움.
 
 ### 기능 상태 요약
