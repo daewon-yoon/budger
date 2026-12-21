@@ -818,7 +818,11 @@ function cardPicks(text, n = 6) {
   const k = cardKey(rest.replace(/^\s*(뱅크|은행)/, ''));
   const sameIss = (c) => !iss || cardIssuerOf(c.issuer) === iss;
   if (!k) return iss ? uniq.filter(sameIss).slice(0, 12) : [];
-  return uniq.filter((c) => sameIss(c) && [c.name, ...c.alias].some((x) => cardKey(x).includes(k) || cardKey(c.issuer + x).includes(k))).slice(0, n);
+  const hit = uniq.filter((c) => sameIss(c) && [c.name, ...c.alias].some((x) => cardKey(x).includes(k) || cardKey(c.issuer + x).includes(k)));
+  if (hit.length) return hit.slice(0, n);
+  // 띄어 말한 조각이 모두 들어 있으면 ("원더 리빙" → '원더카드 리빙')
+  const toks = rest.replace(/^\s*(뱅크|은행)/, '').split(/\s+/).map(cardKey).filter((t) => t.length >= 2);
+  return toks.length > 1 ? uniq.filter((c) => sameIss(c) && [c.name, ...c.alias].some((x) => { const kk = cardKey(c.issuer + x); return toks.every((t) => kk.includes(t)); })).slice(0, n) : [];
 }
 function cardPickHTML(text) {
   const ps = cardPicks(text);
@@ -837,6 +841,85 @@ async function cardPickGo(issuer, name, id) {
   await p; if (bx && document.body.contains(bx)) bx.innerHTML = cardAutoBox(tmp);
   if (tmp.auto) PEND_AUTO = tmp.auto;
 }
+/* 버저와 말로 카드 등록 (12-21 사용자 "버저가 묻고, 스캔·카메라·카드명 말해서 티키타카로 등록, 캡처 단서로 역으로 묻고").
+   "카드 등록", "메리어트 카드 있어", 카드 앞면 사진 → 버저가 DB 후보를 칩으로 묻고, 고르면 계좌를 만들거나(같은 카드사 이름만 있는 계좌가 하나면 거기에 붙여) 혜택을 바로 채운다.
+   캡처·알림에 카드사 이름만 보이는 카드는 확인할 거에서 버저가 먼저 "어떤 카드예요?"라고 묻는다. 카드번호는 묻지도 저장하지도 않는다 */
+const CARD_REG_WORDS = /(?:신용|체크)?카드|등록|추가|넣어\s*줘|넣을래|넣어|새로|발급\s*받았|받았|생겼|있어요|있어|있음|있는데|가지고\s*있|쓰고\s*있|바꿨|만들었|찍을게|사진|내\s|제\s|나\s|저\s|하나\s*더|할래|할게|하자|해\s*줘|하고\s*싶어|싶어|좀|이에요|예요|이야|요$|[?.!,~]/g;
+function cardRegRest(q) { return String(q || '').replace(CARD_REG_WORDS, ' ').replace(/\s+/g, ' ').trim(); }
+const onlyIssuer = (s) => { const iss = cardIssuerOf(s); if (!iss) return ''; let r = String(s); for (const [rx] of window.GGBCards.ISSUERS) r = r.replace(rx, ''); return cardKey(r.replace(/뱅크|은행/, '')) ? '' : iss; };
+/* 카드사 이름만 있고 상품을 모르는 내 카드 (캡처·알림 단서로 생긴 '하나카드' 같은 것) */
+const vagueCards = () => liveAccs().filter((a) => a.kind === 'card' && !a.partner && !a.product && !a.cardQ && !a.customCard && (a.askProd || a.askName || onlyIssuer(a.name)));
+function cardRegPicks(q, a) {
+  const rest = cardRegRest(q);
+  const iss = a ? (onlyIssuer(a.name) || cardIssuerOf(a.name)) : '';
+  const ps = cardPicks(rest ? (iss && !cardIssuerOf(rest) ? `${iss} ${rest}` : rest) : iss, 8).slice(0, 8);
+  return ps.map((c) => ({ i: c.issuer, n: c.name, id: c.id || '', k: c.kind === 'check' ? 'c' : '' }));
+}
+function badgerCardAsk(accId) {
+  const a = acc(accId); if (!a) return;
+  const m = { id: uid(), who: 'b', kind: 'cardreg', at: Date.now(), q: '', accId, auto: true, picks: cardRegPicks(onlyIssuer(a.name) || a.name, a) };
+  S.chat = S.chat.filter((x) => !(x.kind === 'cardreg' && x.accId === accId)); S.chat.push(m); save(false);
+  sheetBadger();
+  if (!CARD_LIST) cardListLoad().then(() => { m.picks = cardRegPicks(onlyIssuer(a.name) || a.name, a); save(false); if ($('.bsheet')) sheetBadger(); });
+}
+const pickLabel = (p) => { const iS = p.i.replace(/카드$/, ''); return p.n.includes(iS) ? p.n : `${iS} ${p.n}`; };
+function cardRegReply(m) {
+  const a = m.accId ? acc(m.accId) : null;
+  if (m.accId && (!a || a.product || a.cardQ)) return `<p>${a ? `${esc(a.name)} 카드는 등록돼 있어요.` : '그 카드는 이제 없어요.'}</p>`;
+  const nTx = a ? [...myTx(), ...inboxTx()].filter((t) => t.acc === a.id).length : 0;
+  const rest = cardRegRest(m.q), iss = a ? (onlyIssuer(a.name) || cardIssuerOf(a.name)) : onlyIssuer(rest);
+  const head = m.shot ? `<p>사진으로 보니 <b>${esc(m.shot)}</b> 같아요. 맞아요?</p>`
+    : a && !rest ? `<p>${a.thumb ? `<img src="${esc(a.thumb)}" alt="" style="height:22px;border-radius:4px;vertical-align:middle;margin-right:6px">` : ''}캡처에서 <b>${esc(a.askName ? '이 그림의 카드' : a.name)}</b>를 봤어요${nTx ? ` (기록 ${nTx}건)` : ''}. 어떤 카드예요?</p>`
+    : !rest ? '<p>어떤 카드예요? 이름 몇 글자만 말해 주세요. 예: "원더 리빙", "트래블로그". 카드 앞면을 찍어도 돼요.</p>'
+    : m.picks?.length ? `<p>${iss && m.picks.length > 1 ? `${esc(iss)} 중 어떤 카드예요?` : '이 중에 있어요?'}</p>`
+    : `<p>'${esc(rest)}'는 제 카드 목록에서 못 찾았어요. 이 이름으로 등록하면 혜택을 찾아볼게요.</p>`;
+  const chips = (m.picks || []).map((p) => `<button class="chip" data-act="bz-card" data-i="${esc(p.i)}" data-n="${esc(p.n)}" data-id="${esc(p.id)}" data-ac="${esc(m.accId || '')}">${esc(pickLabel(p))}${p.k === 'c' && !/체크/.test(p.n) ? ' <span class="muted">체크</span>' : ''}</button>`).join('');
+  const raw = !m.picks?.length && rest && !iss ? `<button class="chip" data-act="bz-card" data-i="${esc(cardIssuerOf(rest))}" data-n="${esc(rest.slice(0, 30))}" data-id="" data-ac="${esc(m.accId || '')}">'${esc(rest.slice(0, 20))}'로 등록</button>` : '';
+  const shot = `<label class="chip" style="display:inline-flex;gap:6px;align-items:center">${ic('camera', 's')}카드 앞면 찍기<input type="file" accept="image/*" capture="environment" hidden data-bzcardshot="${esc(m.id)}"></label>`;
+  return `${head}${m.status ? `<p class="small muted">${esc(m.status)}</p>` : ''}<div class="chips" style="margin-top:8px">${chips}${raw}${shot}</div>
+    ${m.picks?.length ? '<p class="small muted" style="margin-top:6px">없으면 이름을 조금 더 말해 주세요. 카드번호는 묻지 않아요.</p>' : ''}`;
+}
+async function bzCardReg(issuer, name, id, accId) {
+  const ok = { id: uid(), who: 'b', kind: 'cardok', at: Date.now() };
+  let a = accId ? acc(accId) : null, joined = false;
+  if (!a) { const vs = vagueCards().filter((x) => { const xi = onlyIssuer(x.name) || cardIssuerOf(x.name); return xi && cardIssuerOf(issuer) === xi; }); if (vs.length === 1) { a = vs[0]; joined = true; } }
+  else joined = true;
+  const issS = issuer.replace(/카드$/, ''), bare = name.replace(issuer, '').trim() || name;
+  const label = (bare.startsWith(issS) ? bare : `${issS} ${bare}`).trim().slice(0, 20).trim();
+  if (!a) { a = { id: 'a_' + uid().slice(0, 8), name: label, kind: 'card', owner: 'me', share: 'full', init: 0, added: Date.now() }; S.accs.push(a); }
+  else if (a.askName || onlyIssuer(a.name) || !a.name) a.name = label;
+  if (id) { a.product = id; delete a.cardQ; } else a.cardQ = { issuer, name };
+  if (/체크/.test(name)) a.cardType = 'debit';
+  delete a.askProd; delete a.askName; a.updated = Date.now();
+  ok.accId = a.id; ok.joined = joined; ok.nTx = joined ? [...myTx(), ...inboxTx()].filter((t) => t.acc === a.id).length : 0;
+  S.chat = S.chat.filter((x) => !(x.kind === 'cardreg' && (x.accId === a.id || (!x.accId && x.at > Date.now() - 36e5))));
+  S.chat.push(ok); save(); render(); if ($('.bsheet')) sheetBadger();
+  if (!id) { const p = cardAuto(a, { force: true }); if ($('.bsheet')) sheetBadger(); await p; }
+  if ($('.bsheet')) sheetBadger();
+}
+function cardOkReply(m) {
+  const a = acc(m.accId); if (!a) return '<p>카드를 등록했어요.</p>';
+  const busy = CARD_BUSY.has(a.id), card = cardOfAcc(a);
+  const tiers = (card?.tiers || []).filter((t) => t.prev > 0), top = (card?.b || []).slice(0, 3);
+  return `<p><b>${esc(a.name)}</b> 등록했어요.${m.joined && m.nTx ? ` 그동안 이 카드로 들어온 기록 ${m.nTx}건도 이 카드로 볼게요.` : ''}</p>
+    ${busy ? `<p class="small muted">${ic('search', 's')} 혜택·실적을 찾는 중이에요…</p>`
+      : card ? `<p class="small">${tiers.length ? `전월 ${esc(wonShort(tiers[0].prev))}부터` : '실적 조건 없음'}${top.length ? ` · ${top.map((r) => esc(String(r.label || '').replace(/\s*\(.*\)$/, ''))).join(' · ')}` : ''}</p>`
+      : '<p class="small muted">혜택은 아직 못 찾았어요. 다음 달에 다시 찾아볼게요.</p>'}
+    <div class="chips" style="margin-top:8px"><button class="chip" data-say="카드 하나 더 등록">다른 카드도 있어요</button><button class="chip" data-acc="${esc(a.id)}">자세히·고치기</button></div>`;
+}
+document.addEventListener('change', async (e) => {
+  const inp = e.target.closest?.('[data-bzcardshot]'); if (!inp) return;
+  const f = inp.files?.[0]; inp.value = ''; if (!f) return;
+  const m = S.chat.find((x) => x.id === inp.dataset.bzcardshot); if (!m) return;
+  const say = (t) => { m.status = t; if ($('.bsheet')) sheetBadger(); };
+  const j = await cardIdentify(f, say); m.status = '';
+  if (!j) { if ($('.bsheet')) sheetBadger(); return; }
+  const cc = j.id ? GGBCards.byId(j.id) : null, iss = cc ? cc.issuer : j.issuer, nm = cc ? cc.name.replace(/\s*\(.*\)$/, '') : j.name;
+  const more = cardPicks(`${iss} ${nm}`, 4).map((c) => ({ i: c.issuer, n: c.name, id: c.id || '', k: c.kind === 'check' ? 'c' : '' }));
+  const first = { i: iss, n: nm, id: j.id || '', k: /체크/.test(nm) ? 'c' : '' };
+  const r = { id: uid(), who: 'b', kind: 'cardreg', at: Date.now(), q: '', accId: m.accId || '', shot: pickLabel(first), picks: [first, ...more.filter((p) => cardKey(p.i + p.n) !== cardKey(first.i + first.n))].slice(0, 5) };
+  S.chat.push(r); save(false); if ($('.bsheet')) sheetBadger();
+});
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'aName' || sheet.dataset.akind !== 'card') return;
   const pk = $('#aPick'); if (!pk) return;
@@ -1559,6 +1642,7 @@ function classifyIntent(q) {
   if (/대출|빚|주담대/.test(s) && /얼마|남았|언제|갚/.test(s)) return 'loanq';
   if (/순자산|자산|재산/.test(s)) return 'worth';
   if (/공제|연말\s*정산|세금|13월|절세|환급|세무/.test(s)) return 'tax';
+  if (/카드/.test(s) && /등록|추가|넣어|넣을|새로|발급|생겼|있어|있음|있는데|가지고|쓰고\s*있|바꿨|만들었|찍을게|사진/.test(s) && !/추천|뭘로|쓸까|골라|얼마/.test(s)) return 'cardreg';
   if (/카드\s*(?:추천|뭐|뭘|어떤|어느|쓸까|골라)|어떤\s*카드|무슨\s*카드|뭘로\s*(?:결제|계산|낼)|실적|혜택/.test(s)) return 'card';
   if (/얼마\s*(?:썼|씀|나갔|들었)|얼마야|합계|총\s*얼마/.test(s) && !GGBCore.parseAmount(s)) return 'query';
   if (/정산|얼마\s*보내|시소/.test(s) && !GGBCore.parseAmount(s)) return 'settle';
@@ -1570,8 +1654,11 @@ function classifyIntent(q) {
 function badgerSay(q) {
   q = maskNums(q.trim()); if (!q) return;
   S.chat.push({ id: uid(), who: 'me', text: q, at: Date.now() });
-  const intent = classifyIntent(q);
-  const m = { id: uid(), who: 'b', kind: intent, at: Date.now(), q };
+  const lastB = S.chat.filter((x) => x.who === 'b').pop();
+  // 버저가 '어떤 카드예요?'라고 물은 바로 뒤의 짧은 말은 카드 이름 대답으로 (티키타카)
+  const follow = lastB?.kind === 'cardreg' && Date.now() - lastB.at < 15 * 6e4 && !GGBCore.parseAmount(q) && classifyIntent(q) === 'unknown';
+  const intent = follow ? 'cardreg' : classifyIntent(q);
+  const m = { id: uid(), who: 'b', kind: intent, at: Date.now(), q, ...(follow && lastB.accId ? { accId: lastB.accId } : {}) };
   if (intent === 'record') {
     const rs = GGBCore.parseNL(q, { today: today(), accs: S.accs, partnerWords: [pName(), '와이프', '아내', '남편', '신랑', '여보', '자기'].filter(Boolean) });
     const ok = rs.filter((r) => r.ok), bad = rs.filter((r) => !r.ok);
@@ -1586,6 +1673,7 @@ function badgerSay(q) {
       if (!bad.length) { save(false); if (sheet.classList.contains('on') && $('.bsheet')) sheetBadger(); return; }
     }
   }
+  if (intent === 'cardreg') { m.picks = cardRegPicks(q, m.accId ? acc(m.accId) : null); if (!CARD_LIST) cardListLoad().then(() => { m.picks = cardRegPicks(q); save(false); if ($('.bsheet')) sheetBadger(); }); }
   if (intent === 'loan') m.loan = GGBCore.parseLoan(q);
   if (intent === 'buy') { const a = GGBCore.parseAmount(q); m.amt = a.amt; m.what = (q.slice(0, a.start) + q.slice(a.end)).replace(/사도\s*돼\??|살까\??|사고\s*싶어|지를까\??|질러도\s*돼\??|이거|원|\?/g, ' ').replace(/\s+/g, ' ').trim(); }
   if (intent === 'query') {
@@ -1642,6 +1730,8 @@ function badgerReply(m) {
         ${also.map((x) => `<p class="small" style="margin-top:6px">그리고 ${esc(x.line)}${x.big ? ` · <b class="num">${esc(x.big)}</b>` : ''}</p>`).join('')}
         <div class="act"><button class="btn" data-act="${top.act === 'proof' ? 'proof' : 'stl-open'}">자세히</button></div>${disc}`;
     }
+    case 'cardreg': return cardRegReply(m);
+    case 'cardok': return cardOkReply(m);
     case 'card': {
       const e = taxEst(); const loc = S.accs.find((a) => a.kind === 'local');
       return `<p>${esc(GGBTax.payAdvice(e, !!loc))}</p>
@@ -3878,7 +3968,8 @@ function radarAsks() {
   return GGBCore.radar(myTx(), today(), known).filter((r) => !(S.radarSeen || []).includes(r.key) && !(LOANISH.test(r.merchant) && r.amt >= 5e4)).slice(0, 3);
 }
 const wishDue = () => (S.wish || []).filter((w) => !w.state && Date.now() - w.added >= 864e5);
-const cardProdAsks = () => liveAccs().filter((a) => (a.askProd || a.askName) && a.kind === 'card' && !a.deleted).slice(0, 2).map((a) => ({ kind: 'cardprod', id: a.id }));
+// 카드 상품을 모르는 내 카드(캡처 단서로 생긴 것, 카드사 이름만 있는 것): 버저가 먼저 묻는다. '나중에'면 2주 뒤 다시
+const cardProdAsks = () => vagueCards().filter((a) => !a.deleted && !(a.prodAskAt && diffDays(a.prodAskAt, today()) < 14) && (a.askProd || a.askName || [...myTx(), ...inboxTx()].some((t) => t.acc === a.id))).slice(0, 2).map((a) => ({ kind: 'cardprod', id: a.id }));
 /* 우리/용돈 나누기: 자주 가는 가게부터 한 장씩(하루 2장). 정하면 S.usmap에 남아 앞으로 이 가게는 알아서 나뉜다 */
 function pocketAsks() {
   if (!couple() || !S.onboarded || S.sample) return [];
@@ -3900,7 +3991,7 @@ function deckCard(it) {
   }
   if (['splitq', 'backin', 'pgq', 'sentq', 'owedold'].includes(it.kind)) return owedCard(it);
   if (it.kind === 'pocket') return { amt: '', name: it.name, sub: `최근 두 달 ${it.n}번 · ${won(it.sum)}`, why: S.hh && S.shareAns === 'us' ? `${usName()} 돈으로 두면 ${pName()}님에게도 보여요` : '정해 두면 앞으로 이 가게는 알아서 나눠요. 보여 주기는 따로예요', yes: `${usName()} 돈`, no: '내 용돈' };
-  if (it.kind === 'cardprod') { const a = acc(it.id); if (!a) return null; const n = [...myTx(), ...inboxTx()].filter((t) => t.acc === a.id).length; return { amt: '', thumb: a.thumb || '', name: a.askName ? '이 카드 이름이 뭐예요?' : a.name, sub: `캡처에서 찾은 카드${a.askName ? ' (그림)' : ''} · 기록 ${n}건`, why: a.askName ? '같은 그림의 결제를 한 카드로 묶어 뒀어요. 이름·상품을 알려 주면 실적·혜택과 결제 추천에 써요' : '어떤 카드 상품인지 알려 주면 실적·혜택을 챙기고 결제할 때 추천에 써요', yes: a.askName ? '이름 정하기' : '상품 고르기', no: '나중에' }; }
+  if (it.kind === 'cardprod') { const a = acc(it.id); if (!a) return null; const n = [...myTx(), ...inboxTx()].filter((t) => t.acc === a.id).length; return { amt: '', thumb: a.thumb || '', name: a.askName ? '이 카드는 어떤 카드예요?' : onlyIssuer(a.name) ? `${a.name} 중 어떤 카드예요?` : `'${a.name}' 어떤 카드예요?`, sub: `캡처·알림에서 찾은 카드${a.askName ? ' (그림)' : ''} · 기록 ${n}건`, why: '이름 몇 글자나 카드 앞면 사진이면 돼요. 알려 주면 실적·혜택을 채우고 결제할 때 추천에 써요', yes: '버저에게 알려 주기', no: '나중에' }; }
   if (it.kind === 'apk') { const v = apkVer(), L = S.apkLatest?.n || 0, play = apkSrc() !== 'other'; return { amt: L ? L + '번' : '새 버전', name: play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요', sub: `${v < 14 ? '예전 빌드' : `지금 ${v}번 빌드`}${L ? ` · 최신 ${L}번` : ''}`, why: '사진 올리기·결제 알림 인식이 고쳐졌어요.', yes: '받는 법', no: '나중에' }; }
   if (it.kind === 'inboxg') { const ts = it.ids.map((id) => S.txs.find((x) => x.id === id)).filter(Boolean); if (!ts.length) return null; const t = ts[0], ds = ts.map((x) => x.date).sort();
     return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + ts.reduce((a, x) => a + x.amt, 0).toLocaleString('ko-KR'), name: `${t.merchant} · ${ts.length}건`, sub: [acc(t.acc)?.name || '', cat(t.cat).name, `${md(ds[0])}~${md(ds[ds.length - 1])}`].filter(Boolean).join(' · '), why: '처음 보는 가게라 한 번에 물어요', yes: '다 맞아요', no: '하나씩 볼게요' }; }
@@ -3954,7 +4045,7 @@ function deckAct(yes) {
     for (const t of S.txs) if (!t.deleted && !t.partner && t.merchant && t.merchant.replace(/\s+/g, '') === it.k && t.forUs !== us) { t.forUs = us; t.share = us ? 'full' : defaultShare(t.cat, t.acc); t.updated = Date.now(); }
     save(); render();
   }
-  else if (it.kind === 'cardprod') { const a = acc(it.id); if (a) { delete a.askProd; delete a.askName; save(false); if (yes) { closeSheet(); setTimeout(() => sheetAcc(a.id), 250); return; } } }
+  else if (it.kind === 'cardprod') { const a = acc(it.id); if (a) { a.prodAskAt = today(); save(false); if (yes) { closeSheet(); setTimeout(() => badgerCardAsk(a.id), 250); return; } } }
   else if (it.kind === 'radar') { const c = it.g; if (yes) { const tpl = { t: c.t, amt: c.amt, merchant: c.merchant, cat: c.cat, acc: c.acc, forUs: false, share: defaultShare(c.cat, c.acc), memo: '', time: '' }; (S.recur ||= []).push({ id: uid(), rule: { freq: 'm', day: c.day }, last: c.lastDate, auto: false, tpl }); } else (S.radarSeen ||= []).push(c.key); save(false); }
   else if (it.kind === 'wish') { const w = (S.wish || []).find((x) => x.id === it.id); if (w) { w.state = yes ? 'buy' : 'skip'; w.decided = Date.now(); save(false); if (yes) { closeSheet(); setTimeout(() => sheetTx(null, { amt: w.amt, cat: 'shop' }), 300); return; } } }
   else if (it.kind === 'cashq') { const W = S.payWait; S.payWait = null; save(false);
@@ -5542,6 +5633,7 @@ document.addEventListener('click', async (e) => {
     case 'accs': sheetAccs(d.kind); break;
     case 'card-shot': sheetCardShot(); break;
     case 'card-pick': cardPickGo(d.i, d.n, d.id); break;
+    case 'bz-card': bzCardReg(d.i, d.n, d.id, d.ac); break;
     case 'card-ok': { const j = CSHOT; if (!j) break; const cc = j.id ? GGBCards.byId(j.id) : null;
       const a = { id: 'a_' + uid().slice(0, 8), kind: 'card', owner: 'me', share: 'full', init: 0, added: Date.now(), name: (cc ? `${cc.issuer.replace(/카드$/, '')} ${cc.name}` : `${j.issuer.replace(/카드$/, '')} ${j.name}`).trim().slice(0, 20) };
       if (cc) a.product = cc.id; S.accs.push(a); save(false); closeSheet(); render();
