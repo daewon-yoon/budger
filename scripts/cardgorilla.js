@@ -13,6 +13,16 @@ const OUT = path.join(__dirname, '..', 'data', 'carddb', `${M}.jsonl`);
 const read = (f) => fs.readFileSync(f, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 
 const ISSUER = { 'BC': 'BC카드', 'BC 바로카드': 'BC카드', 'KB국민카드': 'KB국민카드', '국민카드': 'KB국민카드', 'NH농협카드': 'NH농협카드', '농협카드': 'NH농협카드', 'BC카드': 'BC카드', '비씨카드': 'BC카드', 'IBK기업은행': 'IBK기업은행' };
+// 읽기 도우미가 앱 목록 밖 이름(mart·travel 등)을 쓴 적이 있어 앱 업종으로 옮김(모르는 이름은 cleanCard가 버림)
+function catMap(c, label) {
+  const l = label || '';
+  if (c === 'mart') return 'groc';
+  if (c === 'med') return 'health';
+  if (c === 'culture') return 'fun';
+  if (c === 'travel') return /호텔|숙박|리조트|여행사|투어|면세/.test(l) ? 'fun' : 'trans';
+  if (c === 'life') return /미용|헤어|뷰티|네일/.test(l) ? 'beauty' : /세탁/.test(l) ? 'laundry' : /배달/.test(l) ? 'deliv' : 'home';
+  return c;
+}
 const key = (issuer, name) => issuerNorm(issuer) + '|' + cardNorm(name);
 
 function convert(o) {
@@ -27,6 +37,7 @@ function convert(o) {
   }).map((r) => {
     const x = { ...r };
     delete x.check;
+    if (Array.isArray(r.cats)) x.cats = [...new Set(r.cats.map((c) => catMap(c, r.label)))];
     // 해외만 받는 혜택인지는 글로 다시 판단(읽을 때 '국내외'·'스타벅스'에도 overseas가 붙은 적 있음)
     if (/국내\s*[외·\/,]\s*(해외)?|국내외/.test(r.label || '') || !/해외|직구|일본|외화/.test(r.label || '')) delete x.overseas;
     if (+r.cap > 0) x.capByTier = [Math.round(+r.cap)];
