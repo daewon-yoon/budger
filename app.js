@@ -1913,11 +1913,30 @@ function widgetTake() {
 window.addEventListener('budger-native', () => { try { widgetTake(); } catch (e) {} });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { widgetTake(); } catch (e) {} } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(widgetT); widgetPush(); } });
-// 장부에서 바로 넣기: '적기'(문자 붙여넣기·한 줄·칸 채우기)와 캡처·파일 중 마지막에 쓴 것. 늘 이름과 함께 보인다
-// (사용자 12-20 "설정까지 안 가도 되게", 12-24 "입력할 공간도 없네" — 그림만 있는 버튼은 못 찾음)
-const LASTIN = { shot: { ic: 'camera', t: '캡처로 채우기' }, import: { ic: 'share', t: '파일로 채우기' } };
-function bookIn() { const k = LASTIN[S.lastIn] ? S.lastIn : 'shot', L = LASTIN[k];
-  return `<div class="bcal-f bcal-in"><button data-act="paste">${ic('plus', 's')}<span>적기</span></button><button data-act="${k}">${ic(L.ic, 's')}<span>${L.t}</span></button></div>`; }
+// 장부에서 바로 넣기: 달력 위 한 줄. 캡처 단추 + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
+// (사용자 12-20 "설정까지 안 가도 되게", 12-24 "입력할 공간도 없네" → "캡처랑 대화창에 복붙하거나 타이핑해서 입력되게")
+const inLooksMsg = (v) => /발신\]|승인|일시불|할부|누적|잔액|입금|출금|결제|취소|이체|송금|충전|\d\*|\d:\d\d/.test(v);
+function bookIn() {
+  return `<form class="bookin" id="inForm" autocomplete="off"><button type="button" data-act="shot" aria-label="캡처로 채우기">${ic('camera')}</button><textarea id="inTxt" rows="1" enterkeyhint="send" placeholder="문자 붙여넣기 · 점심 김밥 4,500" aria-label="문자를 붙여넣거나 쓴 돈을 적기">${esc(UI.inTxt || '')}</textarea><button type="submit" class="go${UI.inTxt ? ' on' : ''}" aria-label="${UI.inTxt ? '넣기' : '칸 채워서 적기'}">${ic(UI.inTxt ? 'up' : 'plus')}</button></form>`;
+}
+function inSend(raw) {
+  const v = String(raw || '').trim(); if (!v) { sheetPaste(); return; }
+  const clear = () => { UI.inTxt = ''; const el = $('#inTxt'); if (el) { el.value = ''; el.blur(); inBtn(el); } };
+  if (inLooksMsg(v) && SmsParser.parseMessages(v).length) { clear(); sheetPaste(v, true); return; }
+  const nl = classifyIntent(v) === 'record' || SmsParser.findFx(v) ? handNL(v).filter((x) => x.ok) : [];
+  if (nl.length) { const txs = nl.map(draftToTx); clear(); addToInbox(txs, 'manual'); confirmMany(txs, txs.length === 1 ? `${txs[0].merchant || TYPE[txs[0].t].l} ${txs[0].fx ? '약 ' : ''}${won(txs[0].amt)} 기록했어요` : `${txs.length}건 기록했어요`); return; }
+  clear(); if (inLooksMsg(v) || v.includes('\n')) sheetPaste(v, true); else badgerSay(v); // 못 읽은 문자는 적기 창에서, 나머지는 버저에게 묻는 말
+}
+function inBtn(el) {
+  el.style.height = 'auto'; el.style.height = Math.min(120, el.scrollHeight) + 'px';
+  const on = !!el.value.trim(), b = $('#inForm .go'); if (!b || b.classList.contains('on') === on) return;
+  b.classList.toggle('on', on); b.innerHTML = ic(on ? 'up' : 'plus'); b.setAttribute('aria-label', on ? '넣기' : '칸 채워서 적기');
+}
+document.addEventListener('input', (e) => { if (e.target.id !== 'inTxt') return; UI.inTxt = e.target.value; inBtn(e.target); });
+document.addEventListener('keydown', (e) => { if (e.target.id === 'inTxt' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); inSend(e.target.value); } });
+// 카드 문자를 붙여넣으면 보내기를 안 눌러도 바로 읽는다
+document.addEventListener('paste', (e) => { if (e.target.id !== 'inTxt') return; setTimeout(() => { const v = e.target.value; if (inLooksMsg(v) && SmsParser.parseMessages(v).length) inSend(v); }, 0); });
+document.addEventListener('submit', (e) => { if (e.target.id === 'inForm') { e.preventDefault(); inSend($('#inTxt').value); } });
 // 쓴 돈의 기간 이름: 달력 달이면 '12월 쓴 돈', 월급날 기준이면 '12/21부터 쓴 돈'. 장부 첫 화면과 당긴 전체 장부가 같은 말·같은 숫자를 쓰게(12-21)
 const calMonth = (p) => p.start.endsWith('-01') && ymShift(ymOf(p.start), 1) === ymOf(addDays(p.end, 1));
 const spentCap = (p) => calMonth(p) ? `${+p.ym.slice(5)}월 쓴 돈` : `${md(p.start)}부터 쓴 돈`;
@@ -1944,11 +1963,11 @@ function viewBook() {
   const gapRow = UI.lscope === 'us' ? '' : cumGaps().slice(0, 1).map((g) => `<button class="todo-row" data-act="cum-shot" data-cumacc="${g.id}"><span class="tile dsh">${ic('camera')}</span><span class="tn"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b><small>이용내역 캡처 한 장이면 채워요</small></span>${ic('right', 's')}</button>`).join('');
   UI._pk = peekLine(); const peek = ''; // 버저의 한마디도 아래 말풍선(bzAsk)에서
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${bookBig(cc)}${gapRow}${peek}${fillInHTML()}<div class="bbar-sp"></div>`;
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${bookBig(cc)}${gapRow}${peek}${bookIn()}${fillInHTML()}<div class="bbar-sp"></div>`;
   if (UI.srch) return `${mv}${bookBig(cc)}${bookList(p)}`;
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
-  return `${mv}${bookBig(cc)}${why}${owedRow()}${gapRow}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
+  return `${mv}${bookBig(cc)}${why}${owedRow()}${gapRow}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
 }
 /* F '버저가 해 둔 일': 사람이 챙기기 귀찮던 것 (곧 나갈 고정 지출·할부 남은 돈·두 번 결제 같은 것·지역화폐 잔액). 있는 것만, 4줄까지 */
 function choresHTML() {
@@ -2008,7 +2027,7 @@ function bookCal(nx) {
   return `<section class="bcal2" aria-label="${y}년 ${m}월 달력">
     <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y === +T.slice(0, 4) ? '' : y + '년 '}${m}월</b><span class="num">${tot ? '−' + wonMs(tot) : ftot ? `<i class="pr">나갈 돈 ${wonMs(ftot)}</i>` : ''}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
     <div class="g">${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
-    <div class="bcal-f"><button data-act="srch">${ic('list', 's')}<span>전체 기록 · 찾기</span></button>${tot ? `<button data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>어디에 썼나</span></button>` : ''}</div>${UI.lscope === 'us' ? '' : bookIn()}</section>`;
+    <div class="bcal-f"><button data-act="srch">${ic('list', 's')}<span>전체 기록 · 찾기</span></button>${tot ? `<button data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>어디에 썼나</span></button>` : ''}</div></section>`;
 }
 /* 하루 = 영수증 한 장 (A). 품목이 없으면 품목 줄은 숨김. 줄을 누르면 그 기록 */
 function sheetDay(ds) {
@@ -4348,7 +4367,7 @@ function doParse() {
   const txt = $('#pText').value;
   const r0 = SmsParser.parseMessages(txt), r = [];
   // 결제 문자처럼 생기지 않은 짧은 글은 사람이 적은 것: "점심 김밥 4,500"
-  const byHand = !/발신\]|승인|일시불|할부|누적|잔액|입금|출금|결제|취소|이체|송금|충전|\d\*|\d:\d\d/.test(txt) && txt.trim().split('\n').every((l) => l.length <= 40);
+  const byHand = !inLooksMsg(txt) && txt.trim().split('\n').every((l) => l.length <= 40);
   if (byHand) {
     const nl = handNL(txt).filter((x) => x.ok);
     if (nl.length) { const txs = nl.map(draftToTx); addToInbox(txs, 'manual'); closeSheet(); confirmMany(txs, `${txs.length}건 기록했어요`); return; }
