@@ -44,7 +44,7 @@
     if (!cur) return null;
     const amt = parseFloat(String(v).replace(/,/g, '')); if (!(amt > 0)) return null;
     const rate = FX[cur] || 0;
-    return { cur, amt, rate, krw: rate ? Math.round(amt * rate) : 0 };
+    return { cur, amt, rate, krw: rate ? Math.round(amt * rate) : 0, src: m[0].replace(/^[^A-Z\d¥￥€£$]+/, '') };
   }
 
   // 한 줄이 새 문자의 시작처럼 보이나: [Web발신]·[KB]·[토스] 같은 머리표, 또는 카드사·은행 이름으로 시작(뒤에 카드/은행/체크/숫자/괄호/공백)

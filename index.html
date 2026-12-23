@@ -266,6 +266,7 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.45}
 .amtin:focus-within{border-color:var(--ink)}
 .amtin input{font-family:var(--num);border:0;background:none;outline:none;font-size:36px;font-weight:750;letter-spacing:-.03em;width:100%;font-variant-numeric:tabular-nums;padding:0}
 .amtin span{font-size:22px;font-weight:700;color:var(--ink2)}
+.amtin .cur{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--ink2)}.amtin .cur select{appearance:none;-webkit-appearance:none;border:0;background:none;outline:none;color:var(--ink2);font:700 22px var(--font);padding:8px 0;min-height:44px;max-width:8em;text-align:right}.amtin .cur option{color:#111;background:#fff}
 .amtword{font-size:13px;color:var(--ink2);min-height:20px;margin-top:4px}
 .types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
 .types button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 2px;font-size:13px;font-weight:650;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px;transition:transform .14s var(--ease-out)}
@@ -978,7 +979,7 @@ html,body{overflow-x:clip}
 .catlist .li{gap:10px;padding:4px 12px;min-height:52px}.catlist .input{background:transparent;border:0;box-shadow:none;padding:0 2px;min-height:44px;font-size:15px}.catlist .input:focus{background:var(--s2)}.catlist .ib{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--t3);display:grid;place-items:center}.catlist .li.off{opacity:.45}
 .st-pk{margin:0 0 6px}
 .bbig .cap .okc{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:var(--t2);font:700 12px var(--font)}.bbig .cap .okc svg{width:13px;height:13px}
-.bcal-f .bcf-in{flex:none;width:44px;padding:0}
+.bcal-f.bcal-in{margin-top:8px}.bcal-f.bcal-in button{height:44px;color:var(--t1)}
 .strow{display:flex;gap:8px;align-items:center;margin-top:8px}.strow>.st{flex:1;min-width:0;width:auto;margin-top:0}
 .st-in{flex:none;width:48px;height:48px;border:0;border-radius:15px;background:var(--s2);color:var(--t1);display:grid;place-items:center}.st-in:active{transform:scale(.94)}
 .bbig{position:relative;margin:22px 4px 0;cursor:pointer}
