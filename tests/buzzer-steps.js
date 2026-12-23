@@ -19,6 +19,11 @@ module.exports = async function buzzer(page, shot, step, sleep, reload) {
   await page.fill('#bIn', '[Web발신]\n신한카드(1234)승인 홍*동 9,900원(일시불)12/01 08:30 샘플문구 누적1,234,500원'); await page.press('#bIn', 'Enter'); await sleep(900);
   step('같은 문자 두 번이면 또 안 넣음', await ev(() => JSON.parse(localStorage.getItem('ggb.v1')).txs.filter((t) => t.amt === 9900 && !t.deleted).length) === 1, 0);
   await page.keyboard.press('Escape'); await sleep(600);
+  await sleep(3000); await shot('b0-gap');
+  const cam = await ev(() => { const M = document.querySelector('main'), path = document.querySelector('#inForm [data-act=shot] svg').innerHTML; return { n: [...M.querySelectorAll('svg')].filter((x) => x.innerHTML === path && x.getClientRects().length).length, gap: document.querySelector('#inForm .in-gap')?.innerText.replace(/\s+/g, ' ') || '' }; });
+  step('빠진 내역이 있어도 장부의 카메라는 하나', cam.n === 1 && /빠졌어요/.test(cam.gap), cam);
+  const fc = page.waitForEvent('filechooser', { timeout: 4000 }).catch(() => null); await page.click('#inForm .in-gap'); step('빠졌어요 줄을 누르면 바로 캡처 고르기', !!(await fc), 0); await sleep(700);
+  await page.keyboard.press('Escape'); await sleep(600);
   await ev(() => { const x = document.createElement('button'); x.dataset.act = 'pay'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await sleep(900); await shot('b1-answer');
   const a1 = await ev(() => ({ head: document.querySelector('#pyHead')?.innerText.replace(/\s+/g, ' '), name: document.querySelector('.py-name')?.innerText, go: document.querySelector('[data-act="pay-go"]')?.innerText, top: !!document.querySelector('.pay-top'), keys: document.querySelectorAll('[data-pkey]').length }));
   step('결제 추천 시트는 답 먼저(숫자판·묻기 줄 없음)', !!a1.name && /낼게요/.test(a1.go || '') && !a1.top && a1.keys === 0, a1);

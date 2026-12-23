@@ -1927,10 +1927,13 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 // 장부에서 바로 넣기: 달력 위 한 줄. 캡처 단추 + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
 // (사용자 12-20 "설정까지 안 가도 되게", 12-24 "입력할 공간도 없네" → "캡처랑 대화창에 복붙하거나 타이핑해서 입력되게")
 const inLooksMsg = (v) => /발신\]|승인|일시불|할부|누적|잔액|입금|출금|결제|취소|이체|송금|충전|\d\*|\d:\d\d/.test(v);
-function inBar(form, id, v, ph) {
-  return `<form class="bookin" id="${form}" autocomplete="off"><button type="button" data-act="shot" data-pick="1" aria-label="캡처·사진 넣기">${ic('camera')}</button><textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="${v ? '보내기' : '칸 채워서 적기'}">${ic(v ? 'up' : 'plus')}</button></form>`;
+function inBar(form, id, v, ph, top = '') {
+  return `<form class="bookin" id="${form}" autocomplete="off">${top}<button type="button" data-act="shot" data-pick="1" aria-label="캡처·사진 넣기">${ic('camera')}</button><textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="${v ? '보내기' : '칸 채워서 적기'}">${ic(v ? 'up' : 'plus')}</button></form>`;
 }
-const bookIn = () => inBar('inForm', 'inTxt', UI.inTxt, '문자 붙여넣기 · 점심 김밥 4,500');
+/* 빠진 카드 내역 알림은 따로 카드로 띄우지 않고 입력줄 윗줄에 글로만. 장부의 카메라는 입력줄 하나뿐
+   (사용자 12-24 "카메라 표시의 것들이 최대 3개나 나오는데 하나로 합치는건"). 누르면 그 카드로 맞춰 캡처를 고른다 */
+const gapLine = () => cumGaps().slice(0, 1).map((g) => `<button type="button" class="in-gap" data-act="cum-shot" data-cumacc="${g.id}"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b><small>이용내역 캡처 넣기</small></button>`).join('');
+const bookIn = () => inBar('inForm', 'inTxt', UI.inTxt, '문자 붙여넣기 · 점심 김밥 4,500', gapLine());
 /* 입력 채널은 둘뿐(사용자 12-24 "단순하고 명료하게 1~2개만, 대신 강력하게"): ① 저절로(알림·공유·연결) ② 이 입력줄(문자·글·사진).
    입력줄은 장부와 버저 대화 두 자리에 있지만 같은 것. 새 입력 화면을 따로 만들지 말고 이 줄이 알아듣게 할 것 */
 /* 장부 입력줄: 한 줄로 적은 돈은 그 자리에서 기록만 하고, 문자·묻는 말은 버저 대화로 이어진다 */
@@ -2014,14 +2017,13 @@ function viewBook() {
   const cc = completeness();
   const p = monthPlan(), left = p.free - p.todayS;
   const why = UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈 <small>이체·저축·카드값·환불 뺌</small></dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd>${p.paid ? `<dt>갚은 원금</dt><dd>−${won(p.paid)}</dd>` : ''}<dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
-  const gapRow = UI.lscope === 'us' ? '' : cumGaps().slice(0, 1).map((g) => `<button class="todo-row" data-act="cum-shot" data-cumacc="${g.id}"><span class="tile dsh">${ic('camera')}</span><span class="tn"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b><small>이용내역 캡처 한 장이면 채워요</small></span>${ic('right', 's')}</button>`).join('');
   UI._pk = peekLine(); const peek = ''; // 버저의 한마디도 아래 말풍선(bzAsk)에서
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${bookBig(cc)}${gapRow}${peek}${bookIn()}${fillInHTML()}<div class="bbar-sp"></div>`;
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${bookBig(cc)}${peek}${bookIn()}${fillInHTML()}<div class="bbar-sp"></div>`;
   if (UI.srch) return `${mv}${bookBig(cc)}${bookList(p)}`;
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
-  return `${mv}${bookBig(cc)}${why}${owedRow()}${gapRow}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
+  return `${mv}${bookBig(cc)}${why}${owedRow()}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
 }
 /* F '버저가 해 둔 일': 사람이 챙기기 귀찮던 것 (곧 나갈 고정 지출·할부 남은 돈·두 번 결제 같은 것·지역화폐 잔액). 있는 것만, 4줄까지 */
 function choresHTML() {
@@ -5916,7 +5918,7 @@ document.addEventListener('click', async (e) => {
       break; }
     case 'tax-pick': sheetTaxPick(); break;
     case 'tips': sheetTips(); break;
-    case 'cum-shot': sheetShot(el.dataset.cumacc); break;
+    case 'cum-shot': sheetShot(el.dataset.cumacc); if (el.classList.contains('in-gap')) $('#shotFile')?.click(); break;
     case 'imp-fix': { const d = IMPD[+el.dataset.i]; if (!d) break; d.h.amt = d.x.amt; d.h.updated = Date.now();
       if (d.h.fx && d.x.fx) { d.h.fx = { ...d.h.fx, rate: Math.round((d.x.amt / d.h.fx.amt) * 1000) / 1000, settled: true }; d.h.memo = [fxMemo(d.h.fx), ...String(d.h.memo || '').split(' · ').filter((v) => v && !/^[A-Z]{3} [\d,.]+$|기준\(청구 때 확정\)|원화 확정/.test(v))].join(' · '); } save(); el.closest('.recon-diff')?.remove(); toast(`${d.h.merchant} 금액을 ${won(d.x.amt)}으로 고쳤어요`); render(); break; }
     case 'family': FM = null; sheetFamily(); break;
