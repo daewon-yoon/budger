@@ -16,11 +16,10 @@ const step = (name, pass, info) => { R.steps.push({ name, pass, info }); if (!pa
   await p.goto(B + '/'); await p.waitForTimeout(3000); await p.screenshot({ path: 'out/wk-02-ledger.png' });
   // 문자 붙여넣기
   await act('paste'); await p.waitForTimeout(800);
-  await p.fill('#pText', '[Web발신]\n신한카드(1234)승인 홍*동 12,500원(일시불)12/19 13:20 스타벅스강남 누적1,234,000원\n\n[Web발신]\n삼성1111해외승인 홍*동\nUSD 110.00\n12/19 22:19 EXAMPLE,INC');
-  await act('parse'); await p.waitForTimeout(800); await p.screenshot({ path: 'out/wk-03-paste.png' });
-  const out = await p.$eval('#pOut', (e) => e.innerText);
+  await p.fill('#bIn', '[Web발신]\n신한카드(1234)승인 홍*동 12,500원(일시불)12/19 13:20 스타벅스강남 누적1,234,000원\n\n[Web발신]\n삼성1111해외승인 홍*동\nUSD 110.00\n12/19 22:19 EXAMPLE,INC');
+  await p.press('#bIn', 'Enter'); await p.waitForTimeout(1200); await p.screenshot({ path: 'out/wk-03-paste.png' });
+  const out = await p.$eval('.bchat', (e) => e.innerText);
   step('문자 2건 읽기(국내+해외)', /12,500원/.test(out) && /EXAMPLE/.test(out), out.slice(0, 200));
-  await act('parse-save'); await p.waitForTimeout(1200);
   let t = await txs(); step('붙여넣기 → 장부', t.some((x) => x.amt === 12500) && t.some((x) => x.fx?.cur === 'USD'), t);
   // 캡처 올리기: 카드사 이용내역처럼 생긴 그림을 폰 안에서 읽기
   await act('shot'); await p.waitForTimeout(800); await p.screenshot({ path: 'out/wk-04-shot.png' });
