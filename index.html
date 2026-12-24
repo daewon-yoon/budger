@@ -1219,46 +1219,47 @@ body:has(.dock4) .bztile{transition:none}
 .stb-s button b{color:var(--t1);font-weight:800}.stb-s button em{font-style:normal;font-size:12px;color:var(--t3)}.stb-s small{color:var(--t3);font-size:11.5px}.stb-s .i{color:var(--t3)}
 .st-out{display:grid;gap:2px;margin:4px 0 14px;border-top:1px solid var(--hair);padding-top:10px}.st-out button{border:0;background:none;color:var(--t2);font:600 13px/1.5 var(--font);text-align:left;padding:4px}.st-out b{color:var(--t1)}.st-out .i{vertical-align:-3px;color:var(--t3)}
 .stm{display:flex;align-items:flex-end;gap:7px;height:110px;margin:8px 2px 14px}.stm div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.stm i{display:block;width:100%;border-radius:6px;background:var(--hair2)}.stm .now i{background:var(--t1)}.stm small{font-size:11px;font-weight:600;color:var(--t3)}
-/* ───── 색 문법(v132, 사용자 12-24 "너무 흑과 백이야" → "C1·C2·B2 조합으로 문법, 더 심플해도 돼") ─────
-   색은 넷: 검정(바탕) + 노랑 --sun > 부드러운 노랑 --soft > 크림 --cream. 진할수록 먼저 볼 것.
-   노랑 = 나 · 지금 누를 것 · 제일 많은 것 / 부드러운 노랑 = 우리 · 그다음 / 크림 = 짝꿍 · 종이 · 글자
-   보조 글자·칸은 회색만. 갈색·초록·주황은 쓰지 않음. 노랑·크림 위 글자는 --in, 보조는 --in2 */
-:root{--soft:#ffdf87;--cream:#fff6df;--in:#191406;--in2:#5a4205;
-  --s1:#151516;--s2:#1f1f21;--s3:#2b2b2e;--t1:#fffaf0;--t2:#b4b4ba;--t3:#8b8b93;--me:var(--sun);--us:var(--soft);--you:var(--cream)}
+/* ───── 색(v132, 사용자 12-24 "너무 흑과 백이야" → 시안 '다듬은 A') ─────
+   검정·하양·노랑만 섞는다. 초록·주황 같은 새 색은 넣지 않는다.
+   노랑 --sun = 나 · 누를 것 · 제일 많은 것 / 하양 = 짝꿍 · 종이 · 글자 / 옅은 노랑 --butter = 우리(둘을 섞은 색) · 버저가 묻는 카드 · 나머지 막대
+   달력은 많이 쓴 날일수록 진하게: --am1 → --am2 → --sun. 노랑·옅은 노랑 위 글자는 --in, 보조는 --in2 */
+:root{--butter:#ffe08c;--am1:#2e2006;--am2:#6b4900;--am3:#8f6200;--paper:#fffdf7;--in:#191406;--in2:#5a4205;
+  --s1:#151516;--s2:#1f1f21;--s3:#2b2b2e;--t1:#fff;--t2:#b4b4ba;--t3:#8b8b93;--me:var(--sun);--us:var(--butter);--you:#fff}
 /* 누를 것 */
 .btn.primary,.feedsheet .go,.fbform .send,.askbz,.bookin .put,.dk-yn .y,.newver{background:var(--sun);color:var(--in);box-shadow:none}
 .btn.primary:disabled{background:var(--s2);color:#77777f}
 .dock4 .tb[aria-current=page] svg{color:var(--sun)}
-/* 장부: 많이 쓴 며칠 = 노랑 칸, 그다음 = 부드러운 노랑 숫자, 보통 = 크림 숫자 */
-.bbig .scope::first-letter{color:var(--sun)}.bbig .scope{display:block}.bbig .s u{color:var(--soft);border-color:currentColor}
-.bcal2 .c.l3 em{color:var(--soft)}.bcal2 .c.l4{background:var(--sun);color:var(--in)}.bcal2 .c.l4>span{color:var(--in2)}.bcal2 .c .yo{box-shadow:inset 0 0 0 1.5px currentColor}
-.bcal2 .c.td,.bcal2 .c.td.m{box-shadow:inset 0 0 0 2px var(--cream)}.bcal2 .c.td>span{color:var(--cream)}.bcal2 .c.td.l4{box-shadow:inset 0 0 0 2px var(--cream),inset 0 0 0 4px var(--in)}.bcal2 .c.td.l4>span{color:var(--in)}
-.nxt b{color:var(--soft)}
-.tile{color:var(--soft)}
+/* 장부 */
+.bbig .scope::first-letter{color:var(--sun)}.bbig .scope{display:block}.bbig .s u{color:var(--butter);border-color:currentColor}
+.bcal2 .c.l2{background:var(--am1)}.bcal2 .c.l3{background:var(--am2)}.bcal2 .c.l4{background:var(--sun);color:var(--in)}.bcal2 .c.l2>span{color:#c9b98f}.bcal2 .c.l3>span{color:#f0dcae}.bcal2 .c .pr{border-color:var(--am3);color:var(--butter)}.bcal2 .c.l4>span{color:var(--in2)}.bcal2 .c .yo{box-shadow:inset 0 0 0 1.5px currentColor}
+.bcal2 .c.td,.bcal2 .c.td.m{box-shadow:inset 0 0 0 2px #fff}.bcal2 .c.td>span{color:#fff}.bcal2 .c.td.l4{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px var(--in)}.bcal2 .c.td.l4>span{color:var(--in)}
+.nxt b{color:var(--sun)}
+.cal .c{background:var(--s2)}.cal .c.l2{background:var(--am1)}.cal .c.l3{background:var(--am2)}.cal .c.l4{background:var(--sun);color:var(--in)}.cal .c i.mens,.legend i.mens{border-radius:50%;background:currentColor}.cal .c i.pms,.legend i.pms{border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+.tile{background:var(--am1);color:var(--butter)}.todo-row .tile.dsh{background:transparent}
 .lhead{background:var(--sun);color:var(--in)}.lhead .mnav b,.lhead .mnav button,.lhead .lsub{color:var(--in2)}.lhead .grab{background:var(--in2)}
-/* 종이: 영수증 = 크림, 내 영수증 = 노랑, 하루 합계 = 형광펜 */
-.rcpt .paper,.rc2{--p:var(--cream);background:var(--p);color:var(--in)}
+/* 종이: 영수증 = 하양, 내 영수증 = 노랑, 하루 합계 = 형광펜 */
+.rcpt .paper,.rc2{--p:var(--paper);background:var(--p);color:var(--in)}
 .rcpt .paper::after{background:linear-gradient(-45deg,transparent 7px,var(--p) 0) 0 0/14px 10px,linear-gradient(45deg,transparent 7px,var(--p) 0) 0 0/14px 10px}
 .rcpt .tt{width:max-content;max-width:100%;margin-left:-4px;padding:0 8px 0 4px;background:linear-gradient(transparent 52%,var(--sun) 52% 94%,transparent 94%)}
 .rcpt .h,.rcpt .sb,.rcpt .r small{color:#6b624c}
 .rc2.me{--p:var(--sun)}.rc2::after{background:linear-gradient(-45deg,transparent 6px,var(--p) 0) 0 0/12px 9px,linear-gradient(45deg,transparent 6px,var(--p) 0) 0 0/12px 9px}.rc2 .r.z{color:var(--in2)}
-.usbig .n{color:var(--soft)}
+.usbig .n{color:var(--butter)}
 /* 버저가 묻는 카드 */
-.dk-card{background:var(--soft);color:var(--in)}.dk-back{background:var(--sun)}.dk-stack::before{background:var(--cream);opacity:1}.dk-card .sb,.dk-card .why{color:var(--in2)}
-.bzask,.bzask::after{background:var(--soft)}.bzask .ba-top small,.bzask .ba-all,.bzask .ba-x,.bzask .ba-s,.bzask .ba-w,.bzask.line small,.bzask.line small i,.bzask.line .ba-open>svg,.bzask .ba-l small,.bzask .ba-r i,.bzask .ba-r em.sun{color:var(--in2)}
-.bzask .ba-yn button:not(.y,.ba-ed){background:var(--cream)}.bzask .ba-yn .ba-ed{box-shadow:inset 0 0 0 1px #c9a84d}
+.dk-card{background:var(--butter);color:var(--in)}.dk-back{background:var(--sun)}.dk-stack::before{background:#fff;opacity:1}.dk-card .sb,.dk-card .why{color:var(--in2)}
+.bzask,.bzask::after{background:var(--butter)}.bzask .ba-top small,.bzask .ba-all,.bzask .ba-x,.bzask .ba-s,.bzask .ba-w,.bzask.line small,.bzask.line small i,.bzask.line .ba-open>svg,.bzask .ba-l small,.bzask .ba-r i,.bzask .ba-r em.sun{color:var(--in2)}
+.bzask .ba-yn button:not(.y,.ba-ed){background:#fff}.bzask .ba-yn .ba-ed{box-shadow:inset 0 0 0 1px #c9a84d}
 body:has(.dock4) .bztile .cnt{background:var(--sun);color:var(--in)}
-/* 막대: 제일 많은 것·지금 = 노랑, 나머지 = 부드러운 노랑 */
-.stb-r .b i,.where .wr i,.stm i{background:var(--soft)}.stb-r.on .b i,.where .wr:first-of-type i,.stm .now i,.li .t i.bar i,.pips i.f,.sbar2 i,.fx-bar .a,.fx-goal .track i,.bar i,.fx-lg span:first-child i{background:var(--sun)}.wring circle.on{stroke:var(--sun)}
+/* 막대: 제일 많은 것·지금 = 노랑, 나머지 = 옅은 노랑 */
+.stb-r .b i,.where .wr i{background:var(--butter)}.stm i{background:var(--am2)}.stb-r.on .b i,.where .wr:first-of-type i,.stm .now i,.li .t i.bar i,.pips i.f,.sbar2 i,.fx-bar .a,.fx-goal .track i,.bar i,.fx-lg span:first-child i{background:var(--sun)}.wring circle.on{stroke:var(--sun)}
 /* 재무·설정·고르기 */
-.fx-w>svg,.list .li>svg:first-child{color:var(--soft)}.fx-art,.pay-alt .fx-art{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.fx-art.loc{background:var(--soft)}
+.fx-w>svg,.list .li>svg:first-child{color:var(--sun)}.fx-art,.pay-alt .fx-art{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.fx-art.loc{background:var(--butter)}
 .me-av{background:var(--sun);color:var(--in)}
 .cquick button[aria-pressed=true] .tile,.cgrid button[aria-pressed=true] .tile,.who4 button[aria-pressed=true],.icgrid button[aria-pressed=true],.stepn button[aria-pressed=true]{background:var(--sun);color:var(--in)}.who4 button[aria-pressed=true] small{color:var(--in2)}
 .py-save{color:var(--sun)}
-/* 몸 리듬: 적힌 생리 = 노랑, 예상 = 부드러운 노랑 점선, 가임기 = 크림 밑줄, 배란 = 크림 고리 */
-.cy-g .rec>span{background:var(--sun);color:var(--in)}.cy-g .pred>span{border-color:var(--soft);color:var(--soft)}.cy-g .fert>span::after{background:var(--cream);opacity:.55}.cy-g .ov>span::before{box-shadow:inset 0 0 0 1.5px var(--cream)}
+/* 몸 리듬: 적힌 생리 = 노랑, 예상 = 옅은 노랑 점선, 가임기 = 어두운 노랑 밑줄, 배란 = 옅은 노랑 고리 */
+.cy-g .rec>span{background:var(--sun);color:var(--in)}.cy-g .pred>span{border-color:var(--butter);color:var(--butter)}.cy-g .fert>span::after{background:var(--am3)}.cy-g .ov>span::before{box-shadow:inset 0 0 0 1.5px var(--butter)}
 .cy-g .td:not(.rec)>span{color:var(--sun)}.cy-g .td.rec>span{color:var(--in)}
-.cy-lg .a,.cy-bars u i{background:var(--sun)}.cy-lg .b{border-color:var(--soft)}.cy-lg .c{background:var(--cream);opacity:.55}.cy-lg .d{box-shadow:inset 0 0 0 1.5px var(--cream)}
+.cy-lg .a,.cy-bars u i{background:var(--sun)}.cy-lg .b{border-color:var(--butter)}.cy-lg .c{background:var(--am3)}.cy-lg .d{box-shadow:inset 0 0 0 1.5px var(--butter)}
 </style>
 </head>
 <body>
