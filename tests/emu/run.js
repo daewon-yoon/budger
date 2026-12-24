@@ -21,6 +21,11 @@ let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass,
   // 첫 실행 건너뛰기: 솔로 장부로 시작
   await page.evaluate(() => { localStorage.setItem('ggb.v1', JSON.stringify({ onboarded: true, welcomed: true, me: { name: '테스트', mode: 'solo' } })); location.reload(); });
   await sleep(6000); page = await wv.page();
+  // 가끔 첫 실행 화면이 닫히며 빈 장부로 덮어써서 시작 화면에 머묾(run 31) → 넘어갔는지 보고 다시
+  for (let i = 0; i < 3 && !(await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('ggb.v1')).onboarded === true; } catch (e) { return false; } })); i++) {
+    await page.evaluate(() => { localStorage.setItem('ggb.v1', JSON.stringify({ onboarded: true, welcomed: true, me: { name: '테스트', mode: 'solo' } })); location.reload(); }); await sleep(6000); page = await wv.page();
+  }
+  step('첫 실행 넘김', await page.evaluate(() => JSON.parse(localStorage.getItem('ggb.v1') || '{}').onboarded === true));
   const perms = await page.evaluate(() => { try { return JSON.parse(window.BudgerNative.perms()); } catch (e) { return { err: String(e) }; } });
   step('알림 읽기 권한 켜짐', !!perms.noti, perms);
   step('문자 권한 켜짐(direct)', !!perms.sms, perms);
@@ -60,6 +65,14 @@ let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass,
     try { const b = await page.$('[data-act="parse-save"], [data-act="save-tx"]'); if (b) { await b.click(); r = await waitTx((t) => t.amt === 4500, 8000); } } catch (e) {}
   }
   step('문자 공유 → 장부', r.ok, r.last);
+  // 6.5) 미리 알림(몸 리듬): 20초 뒤로 맞추면 알림이 뜨고, 비운 것은 안 뜸
+  try {
+    const posted = () => sh('adb shell dumpsys notification --noredact').includes('시험 미리 알림');
+    await page.evaluate(() => window.BudgerNative.remind(JSON.stringify([{ at: Date.now() + 15000, t: '지운 알림', s: '안 떠야 함' }]))); await sleep(500);
+    await page.evaluate(() => window.BudgerNative.remind(JSON.stringify([{ at: Date.now() + 20000, t: '시험 미리 알림', s: '미리 챙겨 둘 게 있는지 봐요' }])));
+    let on = false; for (let i = 0; i < 30 && !on; i++) { await sleep(3000); on = posted(); }
+    const d = sh('adb shell dumpsys notification --noredact'); step('미리 알림이 때맞춰 뜸', on && !d.includes('지운 알림'), { on }); sh('adb shell cmd statusbar expand-notifications'); await sleep(1500); await shot('05-remind'); sh('adb shell cmd statusbar collapse'); await sleep(800);
+  } catch (e) { step('미리 알림이 때맞춰 뜸', false, e.message); }
   // 7) 알림 점검 화면
   try { await page.evaluate(() => { const x = document.createElement('button'); x.dataset.act = 'noti-check'; document.body.appendChild(x); x.click(); }); await sleep(1500); await shot('06-noti-check');
     const txt = await page.evaluate(() => document.querySelector('#sheet')?.innerText || ''); step('알림 점검 화면', /알림 점검/.test(txt), txt.slice(0, 300)); } catch (e) { step('알림 점검 화면', false, e.message); }
