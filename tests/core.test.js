@@ -169,5 +169,14 @@ eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22'
   eq('방금 말한 기록이 후보에 있으면 그것', ed('스타벅스 6000원으로 바꿔줘', { lastId: 's2' }), 'set|amt|6000|s2|');
   eq('이어서 "아니 …"', ed('아니 5,500원으로 바꿔줘', { lastId: 'k1' }), 'set|amt|5500|k1|');
 }
+{ // 달력 농도
+  const L = C.dayLevels, mk = (a) => Object.fromEntries(a.map((v, i) => ['d' + i, v]));
+  const r = L(mk([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
+  eq('달력 농도: 많이 쓸수록 진하게', Object.values(r).join(''), '1111223334');
+  eq('달력 농도: 가장 많이 쓴 날은 4, 가장 적은 날은 1', [r.d9, r.d0].join(), '4,1');
+  eq('달력 농도: 모두 같으면 튀는 날 없음', [...new Set(Object.values(L(mk([5, 5, 5, 5, 5, 5]))))].join(), '1');
+  eq('달력 농도: 쓴 날이 적으면 견주지 않음', Object.values(L(mk([1, 100, 3]))).join(), '1,1,1');
+  eq('달력 농도: 안 쓴 날·환불만 있는 날은 없음', Object.keys(L({ a: 0, b: -500, c: 10 })).join(), 'c');
+}
 console.log(fail ? `${fail}/${n} failed` : `all ${n} passed`);
 process.exit(fail ? 1 : 0);

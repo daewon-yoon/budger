@@ -1328,8 +1328,8 @@ const man = (n) => { const v = Math.round(n / 1e4); return v.toLocaleString('ko-
 const manOf = (n) => (Math.abs(n) >= 1e4 ? `${man(n)}만` : won(n));
 function accUsed(a) { return !!(+a.init || a.balAt || a.product || a.customCard || a.added || a.biz || S.txs.some((t) => !t.deleted && (t.acc === a.id || t.to === a.id))); }
 // 카드 색 조각은 회색 톤만(재설계 12-19: 흑백 기본). 카드사마다 밝기만 달라 구별돼요
-const CARD_ART = { 신한: '#3f3f46,#5b5b63', KB: '#52525b,#71717a', 국민: '#52525b,#71717a', 삼성: '#27272a,#46464d', 현대: '#1f1f22,#3a3a3f', 롯데: '#5b5b63,#8a8a93', 하나: '#46464d,#66666e', 우리: '#2f2f34,#55555c', BC: '#66666e,#9a9aa2', NH: '#3a3a3f,#61616a' };
-function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#2a2a2e,#4a4a50'; return `<span class="fx-art" style="background:linear-gradient(135deg,${g})" aria-hidden="true"></span>`; }
+const CARD_ART = { KB: '#ffc21a', 국민: '#ffc21a', 우리: '#ffc21a', 삼성: '#fffdf7', 롯데: '#fffdf7', 하나: '#fffdf7', 현대: '#52525b', BC: '#a1a1aa', NH: '#a1a1aa' };
+function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#ffe08c'; return `<span class="fx-art" style="background:${g}" aria-hidden="true"></span>`; }
 function ring(pct, done) {
   const C = 94.2, off = C * (1 - Math.max(0, Math.min(1, pct)));
   return `<svg class="fx-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" stroke="var(--line)" stroke-width="4" fill="none"/>${done ? `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none"/><path d="M12.5 18.5l3.5 3.5 7-7.5" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 18 18)"/>`}</svg>`;
@@ -2259,11 +2259,12 @@ function bookCal(nx) {
   const by = {}, yo = new Set(); for (const t of src) if (t.date <= T) { by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
   const fut = UI.lscope === 'us' ? {} : futureByDay(P);
   const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
+  const lv = GGBCore.dayLevels(by); // 많이 쓴 날일수록 노랑이 진해짐
   let cells = ''; for (let i = 0; i < first; i++) cells += '<span class="c e"></span>';
   for (let k = 0; k < n; k++) {
     const ds = addDays(P.start, k), m = +ds.slice(5, 7), d = +ds.slice(8), v = by[ds] || 0, f = fut[ds], future = ds > T;
     const amt = v > 0 ? `<em class="num">${calAmt(v)}</em>` : f ? `<i class="pr num">${calAmt(f.v)}</i>` : '';
-    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${nx && nx.on === ds ? ' tx' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${amt}</button>`;
+    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${nx && nx.on === ds ? ' tx' : ''}${lv[ds] > 1 ? ' l' + lv[ds] : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${amt}</button>`;
   }
   const tot = Object.values(by).reduce((a, v) => a + v, 0), ftot = Object.values(fut).reduce((a, f) => a + f.v, 0);
   return `<section class="bcal2" aria-label="${bookName(P)} 달력">
@@ -2524,14 +2525,14 @@ function viewStats() {
   const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
   const byDay = {}, whoDay = {};
   for (const t of all) { const d = +t.date.slice(8); byDay[d] = (byDay[d] || 0) + spendVal(t); (whoDay[d] ||= new Set()).add(t.forUs ? 'us' : t.partner ? 'you' : 'me'); }
-  const dmax = Math.max(1, ...Object.values(byDay));
+  const lv = GGBCore.dayLevels(byDay); // 장부 달력과 같은 농도
   const cy = S.cycle.on ? cycleInfo() : null;
   let cal = DOW.map((d) => `<div class="h">${d}</div>`).join('') + '<div></div>'.repeat(first);
   for (let d = 1; d <= days; d++) {
-    const v = Math.max(0, byDay[d] || 0), a = v / dmax;
+    const v = Math.max(0, byDay[d] || 0);
     const ds = `${ym}-${pad(d)}`;
     const ph = S.cycle.on ? cycleInfo(ds) : null;
-    cal += `<div class="c ${ds === today() ? 't' : ''}" style="background:color-mix(in srgb,var(--ink) ${Math.round(a * 70)}%,var(--bg2));color:${a > 0.45 ? 'var(--bg)' : 'var(--ink)'}" title="${d}일 ${won(v)}"><b>${d}</b>${v ? `<span style="font-size:9.5px">${wonShort(v)}</span>` : ''}${ph && ph.phase === 'mens' ? '<i style="background:var(--me)"></i>' : ph && ph.pms ? '<i style="background:var(--warn)"></i>' : ''}</div>`;
+    cal += `<div class="c${ds === today() ? ' t' : ''}${lv[d] > 1 ? ' l' + lv[d] : ''}" title="${d}일 ${won(v)}"><b>${d}</b>${v ? `<span style="font-size:9.5px">${wonShort(v)}</span>` : ''}${ph && ph.phase === 'mens' ? '<i class="mens"></i>' : ph && ph.pms ? '<i class="pms"></i>' : ''}</div>`;
   }
   // 상위 가게
   const shops = {};
@@ -2551,7 +2552,7 @@ function viewStats() {
   ${cats.some(([k]) => cat(k).budget) ? `<h2>예산과 비교 <small>세로선은 예산</small></h2>${cats.filter(([k]) => cat(k).budget).map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:var(--t1)"></i><u style="left:${(c.budget / max) * 100}%"></u></span><b class="${v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('')}` : ''}
   <h2>지출 달력 <small>${m}.1~${m}.${days}${couple() ? ' · 짝꿍 기록 포함' : ''}</small></h2>${S.payday ? `<p class="small muted" style="margin:-4px 2px 10px">1일부터 말일까지예요. 장부 달력은 월급날부터라 합계가 다를 수 있어요.</p>` : ''}
   <div class="cal">${cal}</div>
-  ${S.cycle.on ? '<div class="legend"><span><i style="background:var(--me)"></i>생리 기간</span><span><i style="background:var(--warn)"></i>PMS 예상</span></div>' : ''}
+  ${S.cycle.on ? '<div class="legend"><span><i class="mens"></i>생리 기간</span><span><i class="pms"></i>PMS 예상</span></div>' : ''}
   ${S.cycle.on ? cycleInsight() : ''}
   ${couple() && top.length ? `<h2>둘이 많이 쓴 곳</h2>${top.map(([n, v], i) => `<div class="cbar"><span style="grid-column:1/3">${i + 1}. ${esc(n)}</span><b>${won(v)}</b></div>`).join('')}` : ''}
   ${(() => { const k = [['지역화폐 인센티브', localSaved(ym)], ['24시간 장바구니로 참음', wishSaved()]].filter(([, v]) => v > 0); return k.length ? `<h2>아낀 돈</h2><div class="kpis" style="grid-template-columns:repeat(${k.length},minmax(0,1fr))">${k.map(([l, v]) => `<div class="kpi"><span>${l}</span><b>${won(v)}</b></div>`).join('')}</div>` : ''; })()}`;
@@ -2586,7 +2587,7 @@ function viewTogether() {
   // 재설계(merged-v2): 큰 숫자 하나 + 두 영수증(나·짝꿍 많이 쓴 곳 3) + 정산은 열 때만 + 기념일·공개 범위 줄. 시소 없음
   const top3 = (list) => { const by = {}; for (const t of list) { const v = spendVal(t); if (v > 0) { const k = cat(t.cat).name.split('·')[0]; by[k] = (by[k] || 0) + v; } } return Object.entries(by).sort((x, y) => y[1] - x[1]).slice(0, 3); };
   const mineUs = inMonth(myTx(), ym).filter((t) => t.forUs), yourUs = inMonth(pTx(), ym).filter((t) => t.forUs);
-  const rc = (who, nm, v, list, none) => `<div class="rc2"><p class="n">${who} ${esc(nm)}</p><p class="v num">${bigNum(v)}</p>${list.length ? top3(list).map(([k, x]) => `<p class="r"><span>${esc(k)}</span><em class="num">${calAmt(x)}</em></p>`).join('') : `<p class="r z">${none}</p>`}</div>`;
+  const rc = (who, nm, v, list, none) => `<div class="rc2${who === '●' ? ' me' : ''}"><p class="n">${who} ${esc(nm)}</p><p class="v num">${bigNum(v)}</p>${list.length ? top3(list).map(([k, x]) => `<p class="r"><span>${esc(k)}</span><em class="num">${calAmt(x)}</em></p>`).join('') : `<p class="r z">${none}</p>`}</div>`;
   const ev = upcoming(60).find((e) => !e.goal);
   const nPriv = inMonth(myTx(), ym).filter((t) => t.share === 'private').length, nShare = inMonth(myTx(), ym).length - nPriv;
   const paid = `<section class="usbig"><p class="cap">${+ym.slice(5)}월 ${esc(usName())} 돈</p><p class="n num">${bigNum(st.total)}</p></section>
