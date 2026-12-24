@@ -2122,7 +2122,7 @@ function bookBig(cc) {
   }
   if (!cc.missing && !extraAsks().length && myTx().length) cap += ` <span class="okc">${ic('check', 's')}기록 끝</span>`;
   const tog = couple() ? `<button class="scope" data-act="lscope" aria-label="장부 바꾸기">${UI.lscope === 'us' ? '◐ ' + esc(usName()) + ' 장부' : '● 내 장부'} ▾</button>` : '';
-  return `<section class="bbig" data-act="exact" role="button" aria-label="계산 근거 보기">
+  return `<section class="bbig"${couple() && UI.lscope === 'us' ? '' : ' data-act="exact" role="button" aria-label="계산 근거 보기"'}>
     ${tog}<p class="cap">${cap}</p><p class="n ${p.M && left < 0 ? 'over' : ''}" data-roll="${p.M ? 'left' : 'spent'}" data-v="${v}">${about}${bigNum(v)}</p>
     <p class="s">${sub.filter(Boolean).join(' · ')}</p></section>`;
 }
