@@ -59,7 +59,7 @@ public class Remind extends BroadcastReceiver {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("remind", "미리 알림", NotificationManager.IMPORTANCE_DEFAULT));
         Intent open = new Intent(c, MainActivity.class).putExtra("open", "cycle").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        nm.notify(32, new Notification.Builder(c, "remind").setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(text).setAutoCancel(true)
+        nm.notify(32, new Notification.Builder(c, "remind").setSmallIcon(R.drawable.ic_noti).setContentTitle(title).setContentText(text).setAutoCancel(true)
             .setVisibility(Notification.VISIBILITY_PRIVATE)
             .setContentIntent(PendingIntent.getActivity(c, 33, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE)).build());
     }

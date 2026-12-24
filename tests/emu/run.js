@@ -21,6 +21,11 @@ let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass,
   // 첫 실행 건너뛰기: 솔로 장부로 시작
   await page.evaluate(() => { localStorage.setItem('ggb.v1', JSON.stringify({ onboarded: true, welcomed: true, me: { name: '테스트', mode: 'solo' } })); location.reload(); });
   await sleep(6000); page = await wv.page();
+  // 가끔 첫 실행 화면이 닫히며 빈 장부로 덮어써서 시작 화면에 머묾(run 31) → 넘어갔는지 보고 다시
+  for (let i = 0; i < 3 && !(await page.evaluate(() => { try { return JSON.parse(localStorage.getItem('ggb.v1')).onboarded === true; } catch (e) { return false; } })); i++) {
+    await page.evaluate(() => { localStorage.setItem('ggb.v1', JSON.stringify({ onboarded: true, welcomed: true, me: { name: '테스트', mode: 'solo' } })); location.reload(); }); await sleep(6000); page = await wv.page();
+  }
+  step('첫 실행 넘김', await page.evaluate(() => JSON.parse(localStorage.getItem('ggb.v1') || '{}').onboarded === true));
   const perms = await page.evaluate(() => { try { return JSON.parse(window.BudgerNative.perms()); } catch (e) { return { err: String(e) }; } });
   step('알림 읽기 권한 켜짐', !!perms.noti, perms);
   step('문자 권한 켜짐(direct)', !!perms.sms, perms);

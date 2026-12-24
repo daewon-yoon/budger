@@ -119,7 +119,7 @@ final class Shop {
     static void post(Context c, String ch, int id, String title, String text) {
         if (Build.VERSION.SDK_INT >= 33 && !Exp.has(c, android.Manifest.permission.POST_NOTIFICATIONS)) return;
         channels(c);
-        Notification n = new Notification.Builder(c, ch).setSmallIcon(R.mipmap.ic_launcher).setContentTitle(title).setContentText(text)
+        Notification n = new Notification.Builder(c, ch).setSmallIcon(R.drawable.ic_noti).setContentTitle(title).setContentText(text)
             .setAutoCancel(true).setContentIntent(openPay(c)).setTimeoutAfter(15 * 60_000L).build();
         c.getSystemService(NotificationManager.class).notify(id, n);
     }
@@ -163,7 +163,7 @@ final class Shop {
         @Override public IBinder onBind(Intent i) { return null; }
         @Override public int onStartCommand(Intent i, int flags, int id) {
             channels(this);
-            Notification n = new Notification.Builder(this, "watch").setSmallIcon(R.mipmap.ic_launcher).setContentTitle("단골 가게 근처").setContentText("10분 동안 결제 앱이 열리면 알려 드려요").build();
+            Notification n = new Notification.Builder(this, "watch").setSmallIcon(R.drawable.ic_noti).setContentTitle("단골 가게 근처").setContentText("10분 동안 결제 앱이 열리면 알려 드려요").build();
             try {
                 if (Build.VERSION.SDK_INT >= 34) startForeground(32, n, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
                 else startForeground(32, n);
