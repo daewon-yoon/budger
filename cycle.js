@@ -49,6 +49,19 @@
     return { fert: x.fertile, ov: date === x.ov, pms: x.pms };
   }
 
+  /* 미리 알림: 고른 날 수(rem = [7, 3, 1, 0])만큼 앞선 날짜. 다음 예정일 한 번 것만 — 예정일이 지났거나 기록이 끊기면 없음 */
+  function reminders(c, today) {
+    const x = info(c, today, today); if (!x || !(c.rem || []).length || x.late > 0) return [];
+    return [...new Set(c.rem)].map((n) => ({ n, on: add(x.next, -n) })).filter((r) => r.on >= today).sort((a, b) => (a.on < b.on ? -1 : 1));
+  }
+  /* 고른 날에 가장 있을 법한 한 가지: 'end'(시작 뒤 열흘 안), 'start', ''(할 것 없음) */
+  function next1(c, d, today) {
+    if (d > today) return '';
+    const s = startsOf(c).filter((x) => x <= d).pop(), n = s ? diff(s, d) : 99;
+    if (n > 9) return 'start';
+    return n === 0 && d !== today || (c.ends || {})[s] === d || (d === today && (c.ends || {})[s]) ? '' : 'end';
+  }
+
   /* 고치기: 새 c를 돌려준다(되돌리기는 옛 c로). 열흘 안에 이미 시작일이 있으면 새로 만들지 않고 그 날짜를 옮긴다 */
   const copy = (c) => ({ ...c, starts: [...(c.starts || [])], ends: { ...(c.ends || {}) }, log: { ...(c.log || {}) } });
   function start(c, d, today) {
@@ -104,11 +117,12 @@
     if (/지워|삭제|취소|고쳐|바꿔|아니야|아니었/.test(s)) return { op: 'open' };
     if (/언제|며칠|몇\s*일|예정|다음|주기|\?\s*$|할까|올까|알려/.test(s)) return { op: 'ask', what: 'next' };
     if (/안\s*(?:해|했|왔|와|끝|시작)|아직|못|늦|않/.test(s)) return { op: 'ask', what: 'next' };
+    if (/(?:생리|월경)\s*(?:양|혈)/.test(s)) return { op: 'log', k: 'f', v: /적|조금|약간|줄/.test(s) ? 1 : /많|심|늘/.test(s) ? 3 : 2, date: dateOf(s, today) };
     if (/생리통|월경통/.test(s)) return { op: 'log', k: 'p', v: /없/.test(s) ? 0 : /심|너무|엄청|많이|죽/.test(s) ? 3 : /조금|약간|살짝|덜/.test(s) ? 1 : 2, date: dateOf(s, today) };
     if (/끝/.test(s)) return { op: 'end', date: dateOf(s, today) };
     if (/시작|터졌|터짐|했어|했다|왔|(?:생리|월경)\s*(?:함|해|중)?\s*[.!~]*$/.test(s)) return /중\s*[.!~]*$/.test(s) ? { op: 'open' } : { op: 'start', date: dateOf(s, today) };
     return { op: 'open' };
   }
-  const api = { stats, staleOf, info, mark, start, end, unstart, unend, log, report, say, add, diff };
+  const api = { stats, staleOf, info, mark, start, end, unstart, unend, log, reminders, next1, report, say, add, diff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GGBCycle = api;
 })(typeof window !== 'undefined' ? window : globalThis);

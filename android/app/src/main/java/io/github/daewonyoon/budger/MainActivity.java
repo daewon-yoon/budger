@@ -240,10 +240,10 @@ public class MainActivity extends Activity {
         return HOME;
     }
 
-    /** 위젯·바로가기에서 바로 열 화면: pay(버저 결제 추천, pay.cafe = 그 곳으로) · add(적기) · todo(확인할 거) · srch(전체 기록) · tx.<id>(그 기록) */
+    /** 위젯·바로가기에서 바로 열 화면: pay(버저 결제 추천, pay.cafe = 그 곳으로) · add(적기) · todo(확인할 거) · srch(전체 기록) · cycle(몸 리듬) · tx.<id>(그 기록) */
     private static String openOf(Intent i) {
         String o = i == null ? null : i.getStringExtra("open");
-        return o != null && o.matches("pay|add|todo|srch|(pay|tx)\\.[A-Za-z0-9_-]{1,64}") ? o : null;
+        return o != null && o.matches("pay|add|todo|srch|cycle|(pay|tx)\\.[A-Za-z0-9_-]{1,64}") ? o : null;
     }
 
     @Override protected void onNewIntent(Intent i) {
@@ -288,6 +288,8 @@ public class MainActivity extends Activity {
         @JavascriptInterface public void widget(String json) { if (ours()) BudgerWidget.save(MainActivity.this, json); }
         /** 위젯에서 누른 분류·빨리 적기·되돌리기 (가져가면 비움) */
         @JavascriptInterface public String widgetTake() { return ours() ? BudgerWidget.take(MainActivity.this) : "{}"; }
+        /** 미리 알림(몸 리듬) 날짜 목록. 이 폰 안에만 */
+        @JavascriptInterface public void remind(String json) { if (ours()) Remind.set(MainActivity.this, json); }
         @JavascriptInterface public String drain() { return ours() ? Inbox.drain(MainActivity.this) : "[]"; }
         @JavascriptInterface public String perms() {
             if (!ours()) return "{}";

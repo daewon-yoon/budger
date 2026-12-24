@@ -304,6 +304,7 @@ function save(doSync = true) {
   if (doSync) { clearTimeout(saveT); saveT = setTimeout(() => syncNow(false), 1500); }
   aiCatSoon();
   try { vnSoon(); } catch {} // 부팅 중(아직 정의 전)엔 건너뜀
+  try { remindPush(); } catch {}
 }
 
 /* 조회 헬퍼 */
@@ -2015,6 +2016,14 @@ function widgetPush() {
   const B = window.BudgerNative; if (!B || typeof B.widget !== 'function' || !S.onboarded) return;
   try { const d = widgetData(), sig = JSON.stringify({ ...d, at: 0 }); if (sig === widgetSig) return; widgetSig = sig; B.widget(JSON.stringify(d)); } catch (e) {}
 }
+/* 미리 알림(몸 리듬): 안드로이드 앱에 날짜와 조용한 말만 건넨다. 남이 봐도 무슨 날인지 모르게 '생리'라고 쓰지 않는다 */
+let remSig = null;
+const remOk = () => typeof window.BudgerNative?.remind === 'function', REM_T = (n) => (n ? `${n}일 남았어요` : '오늘쯤이에요'), REM_S = '미리 챙겨 둘 게 있는지 봐요';
+function remindPush() {
+  if (!remOk()) return;
+  try { const j = JSON.stringify(GGBCycle.reminders(S.cycle, today()).map((r) => { const d = parseD(r.on); d.setHours(9); return { at: d.getTime(), t: REM_T(r.n), s: REM_S }; })); if (j === remSig) return; window.BudgerNative.remind(j); remSig = j; } catch (e) {}
+}
+window.addEventListener('budger-native', () => { if (cyOpen()) sheetCycle(true); }); // 알림 허락 창에서 돌아온 뒤
 function widgetSoon() { if (!window.BudgerNative || typeof window.BudgerNative.widget !== 'function') return; clearTimeout(widgetT); widgetT = setTimeout(widgetPush, 1200); }
 // 위젯에서 누른 것 받아 오기: 분류 답 · 빨리 적기 · 되돌리기
 function widgetTake() {
@@ -2184,6 +2193,7 @@ function bodyRows() {
   const two = (t, s, act, l) => `<div class="ch-r body-r two"><button class="ch-m" data-act="cycle"><span class="ch-i">${ic('drop', 's')}</span><span class="ch-t"><b>${t}</b><small>${s}</small></span></button><button class="btn" data-act="${act}">${l}</button></div>`;
   if (cy && cy.late !== null) out.push(two(cy.late ? `생리 예정일이 ${cy.late}일 지났어요` : '오늘쯤 생리 예정이에요', '시작하면 눌러 주세요 · 이 폰에만', 'cy-start', '시작했어요'));
   else if (cy && cy.phase === 'mens' && !cy.ended) out.push(two(`생리 ${cy.day}일째`, `보통 ${GGBCycle.stats(S.cycle, T).plen}일 · 이 폰에만`, 'cy-end', '끝났어요'));
+  else if (cy && cy.phase !== 'mens' && diffDays(T, cy.next) <= 3) out.push(two(`${cy.day}일차 · 다음 생리 ${md(cy.next)}`, `D-${diffDays(T, cy.next)} · PMS 예상 기간, 사고 싶은 건 하루 두고 봐요`, 'cy-start', '시작했어요'));
   else if (cy) {
     const s = cy.phase === 'mens' ? '생리 마지막 날 · 이 폰에만' : cy.pms ? 'PMS 예상 기간 · 사고 싶은 건 하루 두고 봐요' : cy.fertile ? `가임기 ${md(cy.fertileFrom)}~${md(cy.fertileTo)}` : T < cy.fertileFrom ? `가임기는 ${md(cy.fertileFrom)}부터 · 이 폰에만` : '몸 리듬 · 이 폰에만';
     out.push(row('button data-act="cycle"', 'drop', `${cy.day}일차 · 다음 생리 ${md(cy.next)}`, s, `<em class="num">D-${diffDays(T, cy.next)}</em>`));
@@ -3058,7 +3068,7 @@ function payWifi() {
 }
 window.__budgerLoc = () => payWifi();
 // 앱 아이콘·위젯에서 바로: pay(버저 결제 추천) · add(적기) · todo(확인할 거)
-window.__budgerOpen = (w) => { if (!S.onboarded || (S.pin && !sessionStorage.getItem('ggb.unlocked'))) return; try { widgetTake(); } catch {} w = String(w || ''); const [w0, arg] = w.split('.'); if (w0 === 'pay' && arg && GGBAdvisor.placeOf(arg)) { closeSheet(); sheetPay({ place: arg }); return; } if (w0 === 'tx' && arg) { const t = S.txs.find((x) => x.id === arg && !x.deleted); closeSheet(); if (t) sheetTx(t); return; } if (w === 'pay') { closeSheet(); sheetPay(); } else if (w === 'add') { closeSheet(); sheetTx(null, {}); } else if (w === 'todo') { closeSheet(); UI.tab = 'book'; render(); sheetDeck(); } else if (w === 'srch') { closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = ''; render(); } };
+window.__budgerOpen = (w) => { if (!S.onboarded || (S.pin && !sessionStorage.getItem('ggb.unlocked'))) return; try { widgetTake(); } catch {} w = String(w || ''); const [w0, arg] = w.split('.'); if (w0 === 'pay' && arg && GGBAdvisor.placeOf(arg)) { closeSheet(); sheetPay({ place: arg }); return; } if (w0 === 'tx' && arg) { const t = S.txs.find((x) => x.id === arg && !x.deleted); closeSheet(); if (t) sheetTx(t); return; } if (w === 'pay') { closeSheet(); sheetPay(); } else if (w === 'add') { closeSheet(); sheetTx(null, {}); } else if (w === 'cycle') { closeSheet(); CY = null; sheetCycle(); } else if (w === 'todo') { closeSheet(); UI.tab = 'book'; render(); sheetDeck(); } else if (w === 'srch') { closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = ''; render(); } };
 function payHead() {
   const h = $('#pyHead'); if (!h || !PY) return;
   const P = GGBAdvisor.placeOf(PY.place);
@@ -4866,13 +4876,15 @@ document.addEventListener('change', (e) => {
   else if (e.target.id === 'cyLen' || e.target.id === 'cyP') { const len = e.target.id === 'cyLen', n = Math.round(+e.target.value), ok = len ? n >= 15 && n <= 60 : n >= 1 && n <= 14;
     if (ok) cySet({ ...S.cycle, [len ? 'len' : 'plen']: n }, ''); else { e.target.value = S.cycle[len ? 'len' : 'plen']; toast(len ? '15일에서 60일 사이로 적어 주세요' : '1일에서 14일 사이로 적어 주세요'); } }
 });
+const cyChips = (g, d) => { const e = (S.cycle.log || {})[d] || {}; return `<div class="chips">${CY_LOG[g][1].map(([v, l]) => `<button class="chip" data-cylog="${g}:${v}" data-cyon="${d}" aria-pressed="${g === 's' ? (e.s || []).includes(v) : e[g] === v}">${l}</button>`).join('')}</div>`; };
 function cyHero(ci, st) {
-  const T = today(), hero = (cap, n, unit, s) => `<div class="cy-hero"><p class="cap">${cap}</p><p class="n">${n}${unit ? `<small>${unit}</small>` : ''}</p><p class="s">${s}</p></div>`, go = (act, l) => `<button class="btn primary block cy-go" data-act="${act}">${l}</button>`;
-  if (!ci) return `<div class="cy-hero"><p class="q">${S.cycle.starts.length ? '기록이 두 달 넘게 비었어요.<br>' : ''}마지막 생리는 언제<br>시작했어요?</p></div><div class="row" style="gap:8px;margin-top:16px"><input class="input grow" type="date" id="cyDate" max="${T}" value="${T}" aria-label="생리 시작일"><button class="btn primary" data-act="cy-add">시작일 기록</button></div>`;
+  const T = today(), hero = (cap, n, unit, s) => `<div class="cy-hero"><p class="cap">${cap}</p><p class="n">${n}${unit ? `<small>${unit}</small>` : ''}</p><p class="s">${s}</p></div>`, k = GGBCycle.next1(S.cycle, CY.d, T), go = k ? `<button class="btn primary block cy-go" data-act="${k === 'end' ? 'cy-dend' : 'cy-dstart'}">${CY.d === T ? '오늘' : md(CY.d)} ${k === 'end' ? '끝났어요' : '시작했어요'}</button>` : '';
+  if (!ci) return `<div class="cy-hero"><p class="q">${S.cycle.starts.length ? '기록이 두 달 넘게 비었어요.<br>' : ''}마지막 생리는 언제<br>시작했어요?</p><p class="s">아래 달력에서 날을 누르고 단추를 누르면 끝이에요.</p></div>${go}`;
+  const quick = `<div class="cy-q">${['f', 'p'].map((g) => `<div><span>오늘 ${CY_LOG[g][0]}</span>${cyChips(g, T)}</div>`).join('')}</div>`;
   const near = st.wobble ? `${md(addDays(ci.next, -st.wobble))}~${md(addDays(ci.next, st.wobble))} 사이` : `${md(ci.next)}쯤`, base = st.guess ? ` · 아직 기본 주기 ${st.len}일로 셌어요` : '';
-  if (ci.late !== null) return hero(ci.late ? '예정일이 지났어요' : '다음 생리', ci.late || '오늘', ci.late ? '일' : '쯤', `${md(ci.due)} ${ci.late ? '예정이었어요' : '예정이에요'}${st.wobble ? ` · 주기가 앞뒤로 ${st.wobble}일쯤 달라요` : ''}${base}`) + go('cy-start', '오늘 시작했어요');
-  if (ci.phase === 'mens') return hero('생리', ci.day, '일째', ci.ended ? `다음 생리는 ${near}${base}` : `${st.pguess ? '기본' : '보통'} ${st.plen}일 · 다음 생리는 ${near}`) + (ci.ended ? '' : go('cy-end', '오늘 끝났어요'));
-  return hero('다음 생리까지', diffDays(T, ci.next), '일', `${near} · 오늘 ${ci.day}일차 ${PHASE[ci.phase]}${ci.pms ? ' · PMS 예상' : ''}${base}`) + (ci.day > 10 ? go('cy-start', '오늘 시작했어요') : '');
+  if (ci.late !== null) return hero(ci.late ? '예정일이 지났어요' : '다음 생리', ci.late || '오늘', ci.late ? '일' : '쯤', `${md(ci.due)} ${ci.late ? '예정이었어요' : '예정이에요'}${st.wobble ? ` · 주기가 앞뒤로 ${st.wobble}일쯤 달라요` : ''}${base}`) + go;
+  if (ci.phase === 'mens') return hero('생리', ci.day, '일째', ci.ended ? `다음 생리는 ${near}${base}` : `${st.pguess ? '기본' : '보통'} ${st.plen}일 · 다음 생리는 ${near}`) + go + quick;
+  return hero('다음 생리까지', diffDays(T, ci.next), '일', `${near} · 오늘 ${ci.day}일차 ${PHASE[ci.phase]}${ci.pms ? ' · PMS 예상' : ''}${base}`) + go;
 }
 function cyCal() {
   const T = today(), [y, m] = CY.ym.split('-').map(Number), n = new Date(y, m, 0).getDate(), first = (new Date(y, m - 1, 1).getDay() + 6) % 7, log = S.cycle.log || {};
@@ -4890,10 +4902,10 @@ function cyDay() {
   const d = CY.d, T = today(), i = cycleInfo(d), e = (S.cycle.log || {})[d] || {}, k = GGBCycle.mark(S.cycle, d, T), dw = '일월화수목금토'[parseD(d).getDay()];
   const head = `<h4>${d === T ? '오늘' : `${md(d)} ${dw}`}${i ? `<small>${i.phase === 'late' ? `${i.day}일차` : `${i.day}일차 · ${k.pred ? '생리 예상' : k.ov ? '배란 예상일' : k.fert ? '가임기' : PHASE[i.phase]}`}</small>` : ''}</h4>`;
   if (d > T) return `<section class="cy-day">${head}<p class="small muted" style="margin:0">아직 오지 않은 날이라 예상만 보여요.</p></section>`;
-  const rowOf = (g) => `<div class="cy-r"><p>${CY_LOG[g][0]}</p><div class="chips">${CY_LOG[g][1].map(([v, l]) => `<button class="chip" data-cylog="${g}:${v}" aria-pressed="${g === 's' ? (e.s || []).includes(v) : e[g] === v}">${l}</button>`).join('')}</div></div>`;
+  const rowOf = (g) => `<div class="cy-r"><p>${CY_LOG[g][0]}</p>${cyChips(g, d)}</div>`, atTop = d === T && i && i.phase === 'mens'; // 생리 중인 오늘의 양·통증은 큰 단추 바로 아래에
   const more = CY.more || e.m || e.s || e.x || e.n;
   return `<section class="cy-day">${head}<div class="cy-two"><button class="chip" data-act="cy-dstart" aria-pressed="${S.cycle.starts.includes(d)}">시작한 날</button><button class="chip" data-act="cy-dend" aria-pressed="${Object.values(S.cycle.ends || {}).includes(d)}">끝난 날</button></div>
-    ${rowOf('f')}${rowOf('p')}${more ? `${rowOf('m')}${rowOf('s')}${rowOf('x')}<div class="cy-r"><p>메모</p><input class="input" id="cyMemo" maxlength="200" value="${esc(e.n || '')}" placeholder="약, 병원, 몸 상태"></div>` : `<button class="btn ghost block" style="margin-top:12px" data-act="cy-more">기분·몸·메모도 적기</button>`}</section>`;
+    ${atTop ? '' : rowOf('f') + rowOf('p')}${more ? `${rowOf('m')}${rowOf('s')}${rowOf('x')}<div class="cy-r"><p>메모</p><input class="input" id="cyMemo" maxlength="200" value="${esc(e.n || '')}" placeholder="약, 병원, 몸 상태"></div>` : `<button class="btn ghost block" style="margin-top:12px" data-act="cy-more">기분·몸·메모도 적기</button>`}</section>`;
 }
 function cyReport(ci) {
   const r = GGBCycle.report(S.cycle, today()), T = today(), max = Math.max(35, ...r.rows.map((x) => x.len));
@@ -4904,6 +4916,13 @@ function cyReport(ci) {
     ${r.top.length ? `<p class="small muted" style="margin:12px 2px 0">최근 여섯 달에 자주 적은 것: ${r.top.map(([s, n]) => `${CY_SX[s] || s} ${n}번`).join(' · ')}</p>` : ''}
     <p class="small muted" style="margin:12px 2px 0">예상일은 적은 날로 셈한 거라 다를 수 있어요. 피임 방법으로 쓰지 마세요.</p>`;
 }
+/* 생리 전 알림: 안드로이드 앱에서만. 없는 곳에서는 안 된다고 그대로 말한다 */
+function cyRem(ci) {
+  const r = S.cycle.rem || [], list = remOk() ? GGBCycle.reminders(S.cycle, today()) : []; let ok = true; try { ok = window.BudgerNative.notiPostOn(); } catch (e) {}
+  if (!remOk()) return `<h2>생리 전 알림</h2><p class="small muted" style="margin:0 2px">${NATIVE() ? '안드로이드 앱을 새 버전으로 받으면 켤 수 있어요.' : '안드로이드 앱에서만 켤 수 있어요. 여기서는 장부 달력 아래에서 며칠 남았는지 보여 드려요.'}</p>`;
+  return `<h2>생리 전 알림 <small>아침 9시쯤</small></h2><div class="chips">${[7, 3, 1, 0].map((n) => `<button class="chip" data-act="cy-rem" data-n="${n}" aria-pressed="${r.includes(n)}">${n ? n + '일 전' : '예정일'}</button>`).join('')}</div>
+    <p class="small muted" style="margin:10px 2px 0">${!r.length ? '고르면 그날 알려 드려요. ' : !ok ? '폰에서 Budger 알림이 막혀 있어요. 폰 설정에서 허용해 주세요. ' : list.length ? `다음 알림 ${md(list[0].on)}. ` : ci ? '이번 예정일 알림은 지나갔어요. 시작일을 적으면 다음 것이 잡혀요. ' : '시작일을 적으면 날짜가 잡혀요. '}남이 봐도 모르게 "${REM_T(3)} · ${REM_S}"라고만 떠요.</p>`;
+}
 function sheetCycle(keep) {
   const c = S.cycle, T = today(), ci = cycleInfo(), y = keep ? sheetBody.scrollTop : 0; CY ||= { ym: ymOf(T), d: T, more: false };
   const sw = `<div class="row card" style="margin-top:14px"><span class="grow"><b style="display:block">사용하기</b><span class="small muted">생리 시작일만 기록하면 주기를 계산해요. 이 기록은 이 폰에만 있고 어디에도 보내지 않아요.</span></span><button class="switch" role="switch" aria-checked="${c.on}" data-act="cy-on" aria-label="몸 리듬 사용"></button></div>`;
@@ -4912,6 +4931,7 @@ function sheetCycle(keep) {
     ${cyCal()}${cyDay()}
     ${c.starts.length ? cyReport(ci) : ''}
     ${c.starts.length ? `<h2>시작한 날 <small>누르면 지워요</small></h2><div class="chips">${[...c.starts].sort().reverse().slice(0, 8).map((s) => `<button class="chip" data-cydel="${s}" aria-label="${s} 삭제">${md(s)} ${ic('trash', 's')}</button>`).join('')}</div>` : ''}
+    ${cyRem(ci)}
     <h2>설정</h2><div class="row" style="gap:8px"><label class="field grow" style="margin:0"><span>기본 주기 (일)</span><input class="input" id="cyLen" inputmode="numeric" value="${c.len}"></label><label class="field grow" style="margin:0"><span>기본 생리 기간 (일)</span><input class="input" id="cyP" inputmode="numeric" value="${c.plen}"></label></div>
     ${couple() ? `<div class="row card" style="margin-top:14px"><span class="grow"><b style="display:block">컨디션 케어 신호 보내기</b><span class="small muted">${esc(pName())}님에게 생리 예정 앞뒤 '컨디션 케어 주간' 날짜만 알려요. 주기·증상은 보내지 않아요.</span></span><button class="switch" role="switch" aria-checked="${c.shareCare}" data-act="cy-care" aria-label="케어 신호"></button></div>` : ''}${sw}`}</div>`);
   sheetBody.scrollTop = y;
@@ -6023,7 +6043,7 @@ document.addEventListener('click', async (e) => {
   if (d.cydel) { cySet(GGBCycle.unstart(S.cycle, d.cydel), `${md(d.cydel)} 시작 기록을 지웠어요`); return; }
   if (d.cyday) { CY.d = d.cyday; sheetCycle(true); return; }
   if (d.cyundo) { const m = S.chat.find((x) => x.id === d.cyundo); if (m) cyUndo(m); return; }
-  if (d.cylog) { const [k, v] = d.cylog.split(':'); cyLog(CY.d, k, k === 's' ? v : +v); return; }
+  if (d.cylog) { const [k, v] = d.cylog.split(':'); cyLog(d.cyon || CY.d, k, k === 's' ? v : +v); return; }
   if (d.gdel) { const g = S.goals.find((x) => x.id === d.gdel); g.deleted = true; g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }
   if (d.gadd) { const g = S.goals.find((x) => x.id === d.gadd); const was = (g.saved || 0) >= (g.target || Infinity); g.saved = (g.saved || 0) + +d.v; if (!was && g.target && g.saved >= g.target) setTimeout(() => bzPlay('flip', T), 400); g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }
   if (d.smode) { readSettleInputs(); S.settle.mode = d.smode; sheetSettle(); return; }
@@ -6272,7 +6292,7 @@ document.addEventListener('click', async (e) => {
     case 'dsr': sheetDsr(); break;
     case 'cy-on': S.cycle.on = !S.cycle.on; save(); sheetCycle(true); render(); break;
     case 'cy-care': S.cycle.shareCare = !S.cycle.shareCare; save(); sheetCycle(true); break;
-    case 'cy-add': cyStart($('#cyDate')?.value || today()); break;
+    case 'cy-rem': { const n = +el.dataset.n, on = (S.cycle.rem || []).includes(n); S.cycle.rem = on ? S.cycle.rem.filter((x) => x !== n) : [...(S.cycle.rem || []), n]; save(false); sheetCycle(true); if (!on) try { if (!window.BudgerNative.notiPostOn()) window.BudgerNative.askNotiPost(); } catch (e) {} break; }
     case 'cy-start': cyStart(today()); break;
     case 'cy-end': cyEnd(today()); break;
     case 'cy-dstart': if (S.cycle.starts.includes(CY.d)) cySet(GGBCycle.unstart(S.cycle, CY.d), `${md(CY.d)} 시작 기록을 지웠어요`); else cyStart(CY.d); break;
@@ -6817,11 +6837,12 @@ load();
 /* 둘러보기 주소: ?try=1 (처음이면 예시 데이터로 바로 시작) &tab=fin|us &act=paste|shot|pay|badger|auto — 시뮬레이터 점검·미리보기용 */
 { const q = new URL(location.href).searchParams;
   if (q.get('try') === '1' && !S.onboarded) { S.me.name = '버저'; S.me.mode = q.get('mode') === 'solo' ? 'solo' : 'couple'; S.onboarded = true; S.welcomed = true; makeSample(); localStorage.setItem('ggb.web', '1'); save(false); }
-  if (/^(pay|add|todo|srch)$|^(pay|tx)\.[\w-]+$/.test(q.get('open') || '') && S.onboarded) setTimeout(() => window.__budgerOpen(q.get('open')), 900);
+  if (/^(pay|add|todo|srch|cycle)$|^(pay|tx)\.[\w-]+$/.test(q.get('open') || '') && S.onboarded) setTimeout(() => window.__budgerOpen(q.get('open')), 900);
   if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (q.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('day'))) setTimeout(() => sheetDay(q.get('day')), 900); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust', 'todo', 'srch'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
 materialize();
 materializeLoans();
 try { taxMoment(); } catch {}
+remindPush();
 render();
 if (S.usFixN > 0 && !S.usFixShown) { S.usFixShown = 1; save(false); setTimeout(() => toast(`자동으로 '우리'가 됐던 기록 ${S.usFixN}건을 내 기록으로 돌렸어요`), 1400); }
 handleIncoming();

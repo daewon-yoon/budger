@@ -39,4 +39,11 @@ for (const [q, w] of [['오늘 생리 시작', 'start:2026-12-24'], ['어제 생
   ['생리 끝났어', 'end:2026-12-24'], ['그제 생리 끝남', 'end:2026-12-22'], ['다음 생리 언제야?', 'ask:next'], ['생리 예정일', 'ask:next'], ['생리 아직 안 했어', 'ask:next'], ['배란일 언제야', 'ask:fert'], ['가임기 알려줘', 'ask:fert'], ['생리 기록 지워줘', 'open:'], ['생리 끝', 'end:2026-12-24']]) assert.equal(op(q), w, q);
 assert.deepEqual([say('생리통 심해').v, say('생리통 조금').v, say('어제 생리통').date], [3, 1, '2026-12-23']);
 for (const q of ['생리대 5,900원', '생리대 샀어', '생리통약 4500', '점심 김밥 4,500', '생리컵 3만원', '스타벅스 식비로 바꿔줘']) assert.equal(say(q), null, q);
+assert.deepEqual([say('생리양 많아').k, say('생리 양 많아').v, say('생리 양 적어').v], ['f', 3, 1]);
+// 미리 알림: 고른 날만, 지난 것·늦은 때는 없음
+c = mk({ starts: ['2026-12-01'], rem: [7, 3, 1, 0] }); assert.deepEqual(C.reminders(c, T).map((r) => [r.n, r.on]), [[3, '2026-12-26'], [1, '2026-12-28'], [0, '2026-12-29']]);
+assert.deepEqual(C.reminders({ ...c, starts: ['2026-11-22'] }, T), []); assert.deepEqual(C.reminders({ ...c, on: false }, T), []); assert.deepEqual(C.reminders({ ...c, rem: undefined }, T), []);
+// 큰 단추 하나가 고른 날에 맞는 일을
+c = mk({ starts: ['2026-11-24', '2026-12-20'], ends: { '2026-11-24': '2026-11-28' } });
+assert.deepEqual([T, '2026-12-20', '2026-12-18', '2026-11-28', '2026-11-27', '2026-12-25'].map((d) => C.next1(c, d, T)), ['end', '', 'start', '', 'end', '']); assert.equal(C.next1(base, T, T), 'start');
 console.log('cycle ok');
