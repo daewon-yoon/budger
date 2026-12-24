@@ -28,5 +28,14 @@ module.exports = async (page, shot, step, sleep) => {
   step('칸 채워 달러로 적기', t?.fx?.amt === 12.5 && t.amt > 10000 && /USD 12.5/.test(t.memo) && !('_cur' in t), t); await esc();
   await open(); await page.fill('#fAmt', '7000'); await page.fill('#fMer', '원화가게'); await page.click('[data-act=save-tx]'); await sleep(900); t = await find('원화가게');
   step('원화 칸 적기 그대로', t?.amt === 7000 && !t.fx, t); await esc();
+  // 전체 기록에서도 같은 입력줄
+  await page.click('[data-act=srch]'); await sleep(800); await page.fill('.askdock #inTxt', '목록라면 3,300'); await page.press('.askdock #inTxt', 'Enter'); await sleep(900); t = await find('목록라면');
+  step('전체 기록의 입력줄도 같은 줄(적기)', t?.amt === 3300, t); await page.evaluate(() => scrollTo(0, 0)); await page.click('[data-act=srch]'); await sleep(700);
+  // 앱에서 알림 읽기가 꺼져 있으면 입력줄 윗줄로 알리고, 켜고 돌아오면 사라진다
+  await ev(() => { window.__n = false; window.BudgerNative = { drain: () => '[]', perms: () => JSON.stringify({ noti: window.__n }), openNotiSettings: () => { window.__n = true; } }; });
+  await page.click('[data-act="ym-1"]'); await sleep(400); await page.click('[data-act="ym+1"]'); await sleep(500); await shot('add-6-notioff');
+  const off = await ev(() => document.querySelector('#inForm .in-gap')?.innerText || ''); await page.click('#inForm .in-gap'); await ev(() => window.dispatchEvent(new Event('budger-native'))); await sleep(700);
+  step('알림 읽기 꺼짐 → 장부에서 한 번에 켜기', /꺼져/.test(off) && await ev(() => !/꺼져/.test(document.querySelector('#inForm .in-gap')?.innerText || '')), off);
+  await ev(() => { delete window.BudgerNative; });
   return page;
 };
