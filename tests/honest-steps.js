@@ -32,8 +32,16 @@ module.exports = async (page, shot, step, sleep, reload) => {
   await ev((o) => { const S = JSON.parse(localStorage.getItem('ggb.v1')); S.txs.push(o); localStorage.setItem('ggb.v1', JSON.stringify(S)); }, tx('h3', { t: 'out', acc: 'a_bank', amt: 700000, merchant: '시험옛출금', date: `${+T.slice(0, 4) - 1}-01-05`, created: Date.now() })); await reload(); await press({ tab: 'fin' });
   step('지난 내역을 나중에 넣어도 잔액이 안 흔들림', /320 ?만/.test(n1) && n1 === await txt('.fx-hero'), [n1, await txt('.fx-hero')]);
 
-  await set({ payday: { day: 1 }, txs: one, recur: [] }); const big = await txt('.bbig'), br = await say('오늘 요약'), q = await say('얼마 썼어?');
-  step('요약·얼마 썼어·첫 화면이 같은 숫자', /10만/.test(big) && /100,000원/.test(br) && /10% 썼어요/.test(br) && /100,000원/.test(q), [big, br, q]);
+  // 월급날 = 오늘 → 어제 쓴 20만은 지난 기간이라 어디서도 안 세야 함
+  const yd = await ev(() => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; });
+  await set({ payday: +T.slice(8), paydayShift: false, txs: [...one, tx('h4', { amt: 200000, date: yd })], recur: [] }); const big = await txt('.bbig'), br = await say('오늘 요약'), q = await say('얼마 썼어?');
+  step('요약·얼마 썼어·첫 화면이 같은 숫자', /10만/.test(big) && !/NaN/.test(big) && /100,000원/.test(br) && /10% 썼어요/.test(br) && /100,000원/.test(q), [big, br, q]);
   const buy = await say('시험가방 5만원 사도 돼?'); step('사라 마라 하지 않고 남는 돈만', /남은 돈이 85만/.test(buy) && !/사도 돼요|빠듯/.test(buy), buy);
+  const chips = await ev(() => [...document.querySelectorAll('.bsheet [data-say]')].map((e) => e.dataset.say)); step("늘 되묻던 '이거 사도 돼?' 단추 없음", chips.length > 2 && !chips.some((q) => /사도 돼/.test(q)), chips);
+  await page.keyboard.press('Escape'); await sleep(400);
+  await press({ act: 'stats' }); const sts = await txt('#sheet'); step("'어디에 썼나'에 달력이 또 나오지 않음", /어디에 썼나/.test(sts) && /많이 쓴 곳/.test(sts) && !/지출 달력/.test(sts), sts.slice(0, 200)); await shot('honest-stats');
+  await page.keyboard.press('Escape'); await sleep(400);
+  await set({ biz: { ...((await get()).biz || {}), on: true } }); const dock = await txt('.dock4'); step('메뉴는 사업자여도, 세금 철에도 그대로', /재무/.test(dock) && !/세금/.test(dock), dock);
+  await press({ act: 'tax-go' }); step('세금은 재무 안에 그대로', /세금/.test(await txt('#finTax')), await txt('#finTax')); await shot('honest-tax');
   return page;
 };

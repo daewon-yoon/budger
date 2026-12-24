@@ -589,7 +589,7 @@ function sheetBadger(prefill) {
     <div class="bhead"><span class="mascot${RG ? ' rigm' : ''}">${RG ? RG.badgerSVG('sheetb', { sticker: true, vb: VB.join(' ') }) : (window.BADGER || {})[S.chat.length ? 'thinking' : 'default'] || ''}</span><h3 id="sheetTitle">버저</h3></div>
     <div class="bchat">${msgs || '<p class="quiet">카드 문자나 캡처를 넣거나, 쓴 돈을 말로 적거나, "방금 거 5,500원이야"처럼 고치거나, 물어보세요.</p>'}</div>
     ${chatAsk()}
-    <div class="hints2">${[['뭘로 낼까?'], ['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '뭐 놓친 거 없어?'], ['연말정산 얼마나 받을까?']].map(([q]) => `<button class="chip" data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>
+    <div class="hints2">${[['뭘로 낼까?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '뭐 놓친 거 없어?'], ['연말정산 얼마나 받을까?']].map(([q]) => `<button class="chip" data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     ${inBar('bForm', 'bIn', prefill, '적기 · 묻기')}
   </div>`);
   if (RG) { const m = $('.bhead .rigm'); if (m) { Sb = RG.B(m); Sb.shadow.style.display = 'none'; } }
@@ -1649,7 +1649,7 @@ function okAnswer() {
 }
 
 /* ───── 버저 (첫 화면: 말하면 기록·세무·카드·비서) ───── */
-const BADGER_EX = ['점심 12000 카드', '에어팟 35만 사도 돼?', '연말정산 얼마나 받을까?', '이번 달 카페 얼마 썼어?'];
+const BADGER_EX = ['점심 12000 카드', '연말정산 얼마나 받을까?', '이번 달 카페 얼마 썼어?'];
 const mascot = (k = 'default', cls = '') => `<span class="mascot ${cls}">${(window.BADGER || {})[k] || ''}</span>`;
 function taxCtx() {
   const year = new Date().getFullYear();
@@ -1941,7 +1941,7 @@ function viewBadger() {
     ${top}
     <div class="perch ${a.neg ? 'onbar' : ''} ${last ? 'low' : ''}" aria-hidden="true">${(window.BADGER || {})[pose] || ''}</div>
     <div class="water"></div>
-    ${!last && a.kind !== 'ask' ? `<div class="hints">${[['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '하루 얼마 써도 돼?']].map(([q]) => `<button data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
+    ${!last && a.kind !== 'ask' ? `<div class="hints">${[[couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '하루 얼마 써도 돼?']].map(([q]) => `<button data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -2485,20 +2485,6 @@ function viewStats() {
   const max = Math.max(1, ...cats.map(([k, v]) => Math.max(v, cat(k).budget || 0)));
   const s = monthSums(ym), p = monthSums(ymShift(ym, -1));
   const tot = s.me + s.us + (couple() ? s.you : 0), ptot = p.me + p.us + (couple() ? p.you : 0);
-  // 달력
-  const [y, m] = ym.split('-').map(Number);
-  const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
-  const byDay = {}, whoDay = {};
-  for (const t of all) { const d = +t.date.slice(8); byDay[d] = (byDay[d] || 0) + spendVal(t); (whoDay[d] ||= new Set()).add(t.forUs ? 'us' : t.partner ? 'you' : 'me'); }
-  const dmax = Math.max(1, ...Object.values(byDay));
-  const cy = S.cycle.on ? cycleInfo() : null;
-  let cal = DOW.map((d) => `<div class="h">${d}</div>`).join('') + '<div></div>'.repeat(first);
-  for (let d = 1; d <= days; d++) {
-    const v = Math.max(0, byDay[d] || 0), a = v / dmax;
-    const ds = `${ym}-${pad(d)}`;
-    const ph = S.cycle.on ? cycleInfo(ds) : null;
-    cal += `<div class="c ${ds === today() ? 't' : ''}" style="background:color-mix(in srgb,var(--ink) ${Math.round(a * 70)}%,var(--bg2));color:${a > 0.45 ? 'var(--bg)' : 'var(--ink)'}" title="${d}일 ${won(v)}"><b>${d}</b>${v ? `<span style="font-size:9.5px">${wonShort(v)}</span>` : ''}${ph && ph.phase === 'mens' ? '<i style="background:var(--me)"></i>' : ph && ph.pms ? '<i style="background:var(--warn)"></i>' : ''}</div>`;
-  }
   // 상위 가게
   const shops = {};
   for (const t of all) if (isSpendTx(t) && t.merchant && !t.hidden) shops[t.merchant] = (shops[t.merchant] || 0) + t.amt;
@@ -2515,9 +2501,6 @@ function viewStats() {
     return top.length ? `<h2>${couple() ? '내가 ' : ''}많이 쓴 곳</h2><div class="rank">${top.map(([k, v]) => `<button data-q="${esc(k)}"><span>${esc(k)}</span><b class="num">${wonK(v)}</b></button>`).join('')}</div>
     <h2>${couple() ? '내 ' : ''}계좌·카드별</h2><div class="rank">${accs.map(([k, v]) => `<div><span>${esc(acc(k)?.name || '기타')}</span><b class="num">${wonK(v)}</b></div>`).join('')}</div>` : ''; })()}
   ${cats.some(([k]) => cat(k).budget) ? `<h2>예산과 비교 <small>세로선은 예산</small></h2>${cats.filter(([k]) => cat(k).budget).map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:var(--t1)"></i><u style="left:${(c.budget / max) * 100}%"></u></span><b class="${v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('')}` : ''}
-  <h2>지출 달력</h2>
-  <div class="cal">${cal}</div>
-  ${S.cycle.on ? '<div class="legend"><span><i style="background:var(--me)"></i>생리 기간</span><span><i style="background:var(--warn)"></i>PMS 예상</span></div>' : ''}
   ${S.cycle.on ? cycleInsight() : ''}
   ${couple() && top.length ? `<h2>둘이 많이 쓴 곳</h2>${top.map(([n, v], i) => `<div class="cbar"><span style="grid-column:1/3">${i + 1}. ${esc(n)}</span><b>${won(v)}</b></div>`).join('')}` : ''}
   ${(() => { const k = [['지역화폐 인센티브', localSaved(ym)], ['24시간 장바구니로 참음', wishSaved()]].filter(([, v]) => v > 0); return k.length ? `<h2>아낀 돈</h2><div class="kpis" style="grid-template-columns:repeat(${k.length},minmax(0,1fr))">${k.map(([l, v]) => `<div class="kpi"><span>${l}</span><b>${won(v)}</b></div>`).join('')}</div>` : ''; })()}`;
@@ -2911,12 +2894,11 @@ function bookHero() {
 }
 const BZ_TILE = `<svg class="bb" viewBox="-10 20 280 200"><g class="body"><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><circle cx="62" cy="62" r="18" fill="#0b0b0c"/><circle cx="198" cy="62" r="18" fill="#0b0b0c"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="#0b0b0c"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="#f4f4f5"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="#0b0b0c"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="#f4f4f5"/><circle cx="164" cy="118" r="7" fill="#f4f4f5"/></g></g></svg>`;
 const BZ_FREE = `<svg viewBox="-30 0 320 240"><g class="body"><g stroke="#f4f4f5" stroke-width="22" stroke-linejoin="round" fill="#f4f4f5"><rect x="66" y="190" width="34" height="22" rx="11"/><rect x="160" y="190" width="34" height="22" rx="11"/><circle cx="62" cy="62" r="18"/><circle cx="198" cy="62" r="18"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z"/><rect x="70" y="150" width="120" height="50"/></g><g class="ft l"><rect x="66" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><g class="ft r"><rect x="160" y="190" width="34" height="22" rx="11" fill="#0b0b0c"/></g><circle cx="62" cy="62" r="18" fill="#0b0b0c"/><circle cx="198" cy="62" r="18" fill="#0b0b0c"/><path d="M10 200 C10 104 60 44 130 44 C200 44 250 104 250 200Z" fill="#0b0b0c"/><path class="slot" d="M130 44 C142 44 148 60 148 84 L146 132 C146 146 140 156 130 156 C120 156 114 146 114 132 L112 84 C112 60 118 44 130 44Z" fill="#f4f4f5"/><ellipse cx="130" cy="150" rx="11" ry="8" fill="#0b0b0c"/><g class="eyes"><circle cx="96" cy="118" r="7" fill="#f4f4f5"/><circle cx="164" cy="118" r="7" fill="#f4f4f5"/></g></g></svg>`;
-function taxSeason() { const m = +today().slice(5, 7); return !!S.biz?.on || m <= 2 || m === 5; }
-// 독(재설계): 장부 · 우리 · 재무 (+ 세금은 시즌·사업자일 때만) · [버저]. 버저 타일(#bzTile)은 body에 있고 가운데 빈칸(.bzslot) 위에 놓인다
+// 독(재설계): 장부 · 우리 · 재무 · [버저]. 세금은 메뉴에 두지 않는다(재무 안에 있고, 때가 되면 버저가 먼저 말함). 버저 타일(#bzTile)은 body에 있고 가운데 빈칸(.bzslot) 위에 놓인다
 function dockHTML() {
   const b = (id, i, l) => `<button class="tb tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''} aria-label="${l}">${ic(UI.tab === id ? i + '_f' : i)}<span>${l}</span></button>`;
   // 버저는 맨 오른쪽 끝(사용자 12-19: 오른손 엄지가 바로 닿게)
-  const items = [b('book', 'b_ledger', '장부'), ...(couple() ? [b('us', 'b_us', '우리')] : []), b('fin', 'b_money', '재무'), ...(taxSeason() ? [`<button class="tb tab" data-act="tax-go" aria-label="세금">${ic('receipt')}<span>세금</span></button>`] : []), '<span class="bzslot" aria-hidden="true"></span>'];
+  const items = [b('book', 'b_ledger', '장부'), ...(couple() ? [b('us', 'b_us', '우리')] : []), b('fin', 'b_money', '재무'), '<span class="bzslot" aria-hidden="true"></span>'];
   return `<nav class="tabs dock dock4" aria-label="메뉴" style="grid-template-columns:${items.map((x) => (x.includes("bzslot") ? "88px" : "1fr")).join(' ')}">${items.join('')}</nav>`;
 }
 function placeTile() { const s = $('.dock .bzslot'), t = $('#bzTile'), d = $('.dock4'); if (!s || !t) return; const r = s.getBoundingClientRect(); t.style.left = Math.round(r.left + r.width / 2 - t.offsetWidth / 2) + 'px'; if (d) { const q = d.getBoundingClientRect(); t.style.bottom = Math.round(innerHeight - q.bottom + (q.height - t.offsetHeight) / 2) + 'px'; } }
