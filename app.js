@@ -4243,7 +4243,7 @@ function deckDraw() {
   box.innerHTML = `<p class="dk-h"><span>확인할 거</span><b class="num">${DK.i + 1}</b><span class="num">/ ${n}</span></p>
     <div class="dk-stack">${DK.i + 1 < n ? '<div class="dk-back"></div>' : ''}<div class="dk-card" id="dkCard"><span class="stamp y">${esc(c.yes)}</span><span class="stamp n">${esc(c.no)}</span>
       ${c.thumb ? `<img class="dk-thumb${c.thumbWide ? ' wide' : ''}" src="${esc(c.thumb)}" alt="${c.thumbWide ? '캡처의 그 줄' : '카드 그림'}">` : ''}${c.amt && c.amt !== '0' ? `<p class="amt num">${esc(c.amt)}</p>` : ''}<p class="nm">${esc(c.name)}</p><p class="sb">${esc(c.sub)}</p>${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}
-      ${c.edit ? `<button class="ed" data-ibedit="${c.edit}">${ic('gear', 's')}고치기</button>` : ''}</div></div>
+      ${c.edit ? `<button class="ed" data-ibedit="${c.edit}">${ic('pencil', 's')}고치기</button>` : ''}</div></div>
     <div class="dk-yn"><button data-dk="no">← ${esc(c.no)}</button><button class="y" data-dk="yes">${esc(c.yes)} →</button></div>`;
   deckBind();
 }
@@ -4302,13 +4302,22 @@ function askNow() {
   return { it, c, items };
 }
 const askBody = (it, c) => `<p class="ba-q">${c.amt && c.amt !== '0' ? `<em class="num">${esc(c.amt)}</em>` : ''}<b>${esc(c.name)}</b></p>${c.sub ? `<p class="ba-s">${esc(c.sub)}</p>` : ''}${c.why ? `<p class="ba-w">${esc(c.why)}</p>` : ''}
-    <div class="ba-yn"><button data-bask="no">${esc(c.no)}</button><button class="y" data-bask="yes">${esc(c.yes)}</button>${c.edit ? `<button class="ba-ed" data-ibedit="${c.edit}" aria-label="고치기">${ic('gear', 's')}</button>` : ''}</div>`;
+    <div class="ba-yn"><button data-bask="no">${esc(c.no)}</button><button class="y" data-bask="yes">${esc(c.yes)}</button>${c.edit ? `<button class="ba-ed" data-ibedit="${c.edit}" aria-label="고치기">${ic('pencil', 's')}</button>` : ''}</div>`;
+/* 말풍선은 평소 한 줄(12-24 시안 2: 달력을 가리지 않게). 이름과 한마디만 보고 답해도 되는 것만 그 자리에서 답하고,
+   두 번 결제·큰 결제·못 읽은 이름·앱 받기처럼 까닭을 읽어야 하는 건 '보기'로 펼친 뒤에 답한다 */
+function askLine(it, c) {
+  const t = it.kind === 'inbox' ? S.txs.find((x) => x.id === it.id) : null;
+  if (t) return c.yes === '맞아요' && c.why === '처음 보는 가게예요' && t.cat !== 'unk' ? { s: `${cat(t.cat).name} 맞아요?`, yes: c.yes } : { s: c.why };
+  if (it.kind === 'recur') return { s: `${md(it.date)} 나갔나요?`, yes: c.yes };
+  if (it.kind === 'quiet') return { s: c.sub, yes: c.yes };
+  return { s: c.sub };
+}
 /* 대화창 맨 아래에 말풍선의 질문이 이어진다(사용자 12-24 "그래"). 내가 방금 말을 걸었으면 그 대답을 안 가리게 한 줄로만 */
 function chatAsk() {
   if (!S.onboarded) return ''; const { it, c, items } = askNow(); if (!it) return '';
   const n = items.length, last = S.chat[S.chat.length - 1];
-  if (last && last.at > (UI.bzAskAt || 0)) return `<button class="bqmini" data-act="ask-chat"><span>물어볼 게 <b class="num">${n}</b>개 있어요</span>${ic('right', 's')}</button>`;
-  return `<div class="bzask inchat" data-k="${esc(JSON.stringify(it))}" data-at="${Date.now()}"><div class="ba-top"><small>${n > 1 ? `물어볼 게 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}</div>${askBody(it, c)}</div>`;
+  if (last && last.at > (UI.bzAskAt || 0)) return `<button class="bqmini" data-act="ask-chat"><span>확인할 거 <b class="num">${n}</b>개 있어요</span>${ic('right', 's')}</button>`;
+  return `<div class="bzask inchat" data-k="${esc(JSON.stringify(it))}" data-at="${Date.now()}"><div class="ba-top"><small>${n > 1 ? `확인할 거 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}</div>${askBody(it, c)}</div>`;
 }
 function bzAsk() {
   // 장부·재무·우리 어디서나 같은 말풍선(사용자 12-22 "재무나 우리 탭에도"). 그 탭에 맞는 질문을 먼저. 전체 기록(목록) 화면은 아래 묻기 칸이 있어 쉼
@@ -4317,20 +4326,23 @@ function bzAsk() {
   const { it, c, items } = askNow();
   const pk = !it && UI.tab === 'book' ? UI._pk : null; // 물어볼 게 없으면 버저의 한마디(하루 한 번)
   if (!it && !pk) return bzAskOff();
-  const n = items.length, mini = !!(it && UI.askHide);
-  const sig = JSON.stringify(it ? [it, n, c.name, c.amt, mini] : ['pk', pk.text, pk.big || '']);
+  if (!it || UI.askTab !== UI.tab) { UI.askOpen = false; UI.askTab = UI.tab; } // 펼친 건 그 탭에서 답하는 동안만
+  const n = items.length, line = !!(it && !UI.askOpen);
+  const sig = JSON.stringify(it ? [it, n, c.name, c.amt, line] : ['pk', pk.text, pk.big || '']);
   let el = $('#bzAsk');
   if (!el) { el = document.createElement('div'); el.id = 'bzAsk'; el.setAttribute('role', 'status'); document.body.appendChild(el); }
   const r = $('#bzTile')?.getBoundingClientRect(); el.style.bottom = (r ? innerHeight - r.top + 12 : 112) + 'px';
   if (sig === ASKSIG && el.innerHTML) return; const fresh = !ASKSIG; ASKSIG = sig;
-  if (fresh && !mini) setTimeout(() => feel('ask'), 120); // 말을 꺼낼 때 번쩍
-  el.className = 'bzask' + (mini ? ' mini' : it ? '' : ' say');
-  if (mini) el.innerHTML = `<button data-act="ask-open">물어볼 게 <b class="num">${n}</b>개</button>`;
-  else if (it) el.innerHTML = `<div class="ba-top"><small>${n > 1 ? `물어볼 게 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}<button class="ba-x" data-act="ask-x" aria-label="나중에">${ic('x', 's')}</button></div>${askBody(it, c)}`;
+  if (fresh) setTimeout(() => feel('ask'), 120); // 말을 꺼낼 때 번쩍
+  el.className = 'bzask' + (line ? ' line' : it ? '' : ' say');
+  if (line) {
+    const L = askLine(it, c), amt = /^\+?[\d,]+$/.test(c.amt || '') && c.amt !== '0' ? c.amt : '';
+    el.innerHTML = `<button class="ba-open" data-act="ask-open" aria-expanded="false" aria-label="${esc(c.name)} ${esc(amt)}, 펼쳐 보기">${ic('b_chev', 's')}<span><span class="ba-q"><b>${esc(c.name)}</b>${amt ? `<em class="num">${esc(amt)}</em>` : ''}</span><small><span>${esc(L.s || '')}</span>${n > 1 ? `<i class="num">${n - 1}개 더</i>` : ''}</small></span></button>${L.yes ? `<button class="y" data-bask="yes">${esc(L.yes)}</button>` : '<button class="y" data-act="ask-open">보기</button>'}`;
+  } else if (it) el.innerHTML = `<div class="ba-top"><small>${n > 1 ? `확인할 거 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}<button class="ba-all" data-act="ask-fold" aria-expanded="true">접기</button></div>${askBody(it, c)}`;
   else el.innerHTML = `<button class="ba-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="ba-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="ba-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : `<b>${esc(pk.text)}</b>`}</button><button class="ba-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button>`;
   el.dataset.k = it ? JSON.stringify(it) : ''; el.dataset.at = Date.now();
   // 말풍선에 가린 맨 아래 내용도 끝까지 올릴 수 있게 그만큼 여백
-  requestAnimationFrame(() => { if (el.isConnected) document.body.style.setProperty('--ask-h', (mini ? 0 : el.offsetHeight + 10) + 'px'); });
+  requestAnimationFrame(() => { if (el.isConnected) document.body.style.setProperty('--ask-h', (el.offsetHeight + 10) + 'px'); });
   if (!RM()) el.animate(fresh ? [{ transform: 'translateY(14px) scale(.96)', opacity: 0 }, { transform: 'none', opacity: 1 }] : [{ opacity: 0.2, transform: 'translateX(10px)' }, { opacity: 1, transform: 'none' }], { duration: fresh ? 420 : 260, easing: 'cubic-bezier(.34,1.4,.64,1)' });
 }
 document.addEventListener('click', (e) => {
@@ -5546,8 +5558,8 @@ function bzIdleLoop() {
   if (!window.BLife) { setInterval(() => { if (!BUSY && T && !UI.bzOut && !RM() && document.visibilityState === 'visible') bzPlay('idle', T); }, 5600); return; }
   BLife.start({
     actor: bzActor, play: bzPlay, busy: () => BUSY > 0 || COIN_BUSY, rm: RM,
-    ctx: () => ({ todo: $('#bzAsk.mini') ? 1 : 0, mood: S.onboarded ? bzMood() : 'ok', sheet: !!$('#sheet.on'), hour: new Date().getHours() }),
-    todoEl: () => $('#bzAsk.mini'),               // 접어 둔 말풍선('물어볼 게 N개')이 있으면 가끔 그쪽을 빼꼼 본다
+    ctx: () => ({ todo: $('#bzAsk.line') ? 1 : 0, mood: S.onboarded ? bzMood() : 'ok', sheet: !!$('#sheet.on'), hour: new Date().getHours() }),
+    todoEl: () => $('#bzAsk.line'),               // 한 줄 말풍선이 있으면 가끔 그쪽을 빼꼼 본다
     emoteSide: () => !!$('#bzAsk, #payPeek') && bzActor() === T, // 머리 위에 말풍선이 떠 있으면 기호는 타일 왼쪽으로
     petEl: () => $('#bzTile'),
     deco: () => T, decoOff: () => S.bzDeco === false,
@@ -5900,9 +5912,9 @@ document.addEventListener('click', async (e) => {
     case 'exact': UI.exact = !UI.exact; render(); break;
     case 'badger': UI.bzAskAt = Date.now() + 1; sheetBadger(); break;
     case 'todo': sheetDeck(); break;
-    case 'ask-x': UI.askHide = true; ASKSIG = ''; bzAsk(); break; // 접으면 작은 알약 하나만 남음
+    case 'ask-fold': UI.askOpen = false; bzAsk(); break;
     case 'ask-chat': UI.bzAskAt = Date.now() + 1; sheetBadger(); break;
-    case 'ask-open': UI.askHide = false; ASKSIG = ''; bzAsk(); break;
+    case 'ask-open': UI.askOpen = true; bzAsk(); break;
     case 'share-ask': sheetShareAsk(); break;
     case 'exp-open': sheetExp(); break;
     case 'ver-tap': { // 안드로이드 개발자 옵션처럼: 3번째부터 남은 횟수, 7번째에 열림, 열린 뒤엔 바로 실험 칸
