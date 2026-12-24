@@ -361,6 +361,10 @@
     return rows;
   }
   const sum = (a, k) => a.reduce((x, r) => x + r[k], 0);
+  // 앞으로 1년 동안 갚을 원리금. 만기에 한 번에 갚는 대출은 이자만(원금까지 세면 만기 있는 해에 비율이 터무니없이 커짐)
+  const loanYear = (L) => { const rows = L.bal > 0 ? loanSchedule({ ...L, months: Math.max(1, L.months || 1) }).slice(0, 12) : []; return sum(rows, L.method === 'bullet' ? 'int' : 'pay'); };
+  // DSR = 1년 원리금 / 세전 연 소득(%). 소득을 모르면 null(0%라고 하지 않음)
+  const dsrOf = (loans, gross) => { const pay = loans.reduce((a, l) => a + loanYear(l), 0); return { pay, total: loans.reduce((a, l) => a + (l.bal || 0), 0), pct: gross > 0 ? Math.round((pay / gross) * 1000) / 10 : null }; };
   // 중도상환: mode 'term'(기간 단축, 월 납입 유지) | 'pay'(월 납입 감소, 기간 유지)
   function loanPrepay(loan, amount, mode = 'term', feeRate = 0) {
     const base = loanSchedule(loan);
@@ -497,7 +501,7 @@
     return `${n.toLocaleString('ko-KR')}원`;
   }
 
-  const api = { catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, parseEdit, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
+  const api = { catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, parseEdit, loanPayment, loanSchedule, loanYear, dsrOf, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);
