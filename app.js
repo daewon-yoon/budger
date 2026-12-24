@@ -4924,7 +4924,7 @@ function cyHero(ci, st) {
   if (!ci) return `<div class="cy-hero"><p class="q">${S.cycle.starts.length ? '기록이 두 달 넘게 비었어요.<br>' : ''}마지막 생리는 언제<br>시작했어요?</p><p class="s">아래 달력에서 날을 누르고 단추를 누르면 끝이에요.</p></div>${go}`;
   const quick = `<div class="cy-q">${['f', 'p'].map((g) => `<div><span>오늘 ${CY_LOG[g][0]}</span>${cyChips(g, T)}</div>`).join('')}</div>`;
   const near = st.wobble ? `${md(addDays(ci.next, -st.wobble))}~${md(addDays(ci.next, st.wobble))} 사이` : `${md(ci.next)}쯤`, base = st.guess ? ` · 아직 기본 주기 ${st.len}일로 셌어요` : '';
-  if (ci.late !== null) return hero(ci.late ? '예정일이 지났어요' : '다음 생리', ci.late || '오늘', ci.late ? '일' : '쯤', `${md(ci.due)} ${ci.late ? '예정이었어요' : '예정이에요'}${st.wobble ? ` · 주기가 앞뒤로 ${st.wobble}일쯤 달라요` : ''}${base}`) + go;
+  if (ci.late !== null) return hero(ci.late ? '예정일이 지났어요' : '다음 생리', ci.late || '오늘', ci.late ? '일' : '쯤', `${md(ci.due)} ${ci.late ? '예정이었어요' : '예정이에요'}${st.wobble ? ` · 앞뒤로 ${st.wobble}일쯤 다를 수 있어요` : ''}${base}`) + go;
   if (ci.phase === 'mens') return hero('생리', ci.day, '일째', ci.ended ? `다음 생리는 ${near}${base}` : `${st.pguess ? '기본' : '보통'} ${st.plen}일 · 다음 생리는 ${near}`) + go + quick;
   return hero('다음 생리까지', diffDays(T, ci.next), '일', `${near} · 오늘 ${ci.day}일차 ${PHASE[ci.phase]}${ci.pms ? ' · PMS 예상' : ''}${base}`) + go;
 }
@@ -4952,9 +4952,10 @@ function cyDay() {
 function cyReport(ci) {
   const r = GGBCycle.report(S.cycle, today()), T = today(), max = Math.max(35, ...r.rows.map((x) => x.len));
   const ov = ci && (ci.ov < T ? addDays(ci.ov, ci.len) : ci.ov);
-  return `<h2>내 주기</h2><div class="cy-nums"><div>${r.guess ? '기본 주기' : '평균 주기'}<b>${r.len}일</b>${r.guess ? '두 번 적으면 평균' : `최근 ${r.n}번`}</div><div>${r.pguess ? '기본 기간' : '생리 기간'}<b>${r.plen}일</b>${r.pguess ? '끝난 날을 적으면 평균' : '평균'}</div>${ov ? `<div>배란 예상<b>${md(ov)}</b>가임 ${md(addDays(ov, -5))}~${md(addDays(ov, 1))}</div>` : ''}</div>
+  return `<h2>내 주기</h2><div class="cy-nums"><div>${r.guess ? '기본 주기' : '평균 주기'}<b>${r.mean}일</b>${r.guess ? '두 번 적으면 평균' : `최근 ${r.n}번`}</div><div>${r.pguess ? '기본 기간' : '생리 기간'}<b>${r.plen}일</b>${r.pguess ? '끝난 날을 적으면 평균' : '평균'}</div>${ov ? `<div>배란 예상<b>${md(ov)}</b>가임 ${md(addDays(ov, -5))}~${md(addDays(ov, 1))}</div>` : ''}</div>
     ${r.rows.length ? `<div class="cy-bars">${r.rows.map((x) => `<div><span>${md(x.from)}</span><u style="width:${(x.len / max) * 100}%"><i style="width:${((x.plen || r.plen) / x.len) * 100}%;${x.plen ? '' : 'opacity:.45'}"></i></u><em>${x.len}일</em></div>`).join('')}</div>` : ''}
-    ${r.wobble ? `<p class="small muted" style="margin:12px 2px 0">주기가 ${r.min}일에서 ${r.max}일까지 달라서, 예정일도 앞뒤로 ${r.wobble}일쯤 다를 수 있어요.</p>` : ''}
+    ${r.guess ? '' : `<p class="small muted" style="margin:12px 2px 0">이번 주기는 ${r.len}일로 봐요. ${r.wobble ? `${r.n < 3 ? '아직 기록이 적어서' : `그동안 ${r.min}일에서 ${r.max}일까지 달라서`} 예정일이 앞뒤로 ${r.wobble}일쯤 다를 수 있어요.` : '많은 사람의 주기와 내 기록을 함께 본 값이에요.'}</p>`}
+    ${r.rows.some((x) => x.skip) ? `<p class="small muted" style="margin:12px 2px 0">${r.rows.filter((x) => x.skip).map((x) => x.len + '일').join(', ')} 간격은 한 번 빠뜨린 것 같아서 평균에서 뺐어요.</p>` : ''}
     ${r.top.length ? `<p class="small muted" style="margin:12px 2px 0">최근 여섯 달에 자주 적은 것: ${r.top.map(([s, n]) => `${CY_SX[s] || s} ${n}번`).join(' · ')}</p>` : ''}
     <p class="small muted" style="margin:12px 2px 0">예상일은 적은 날로 셈한 거라 다를 수 있어요. 피임 방법으로 쓰지 마세요.</p>`;
 }
@@ -4996,7 +4997,7 @@ function cyUndo(m) { if (!m.was || JSON.stringify(S.cycle) !== m.now) { toast('�
 function cyReply(m) {
   const ci = cycleInfo(), st = GGBCycle.stats(S.cycle, today()), open = (l) => `<button class="btn" data-act="cycle">${l}</button>`, act = (s) => `<div class="act">${s}</div>`;
   const nx = !ci ? '마지막 생리 시작일을 알려 주면 셈해 드려요.' : ci.late !== null ? (ci.late ? `예정일(${md(ci.due)})이 ${ci.late}일 지났어요.` : '오늘쯤이에요.') : `다음 생리는 <b>${md(ci.next)}</b>쯤, ${diffDays(today(), ci.next)}일 남았어요.`;
-  const how = ci && (st.guess ? `아직 기본 주기 ${st.len}일로 셌어요.` : `최근 평균 주기 ${st.len}일로 셌어요.${st.wobble ? ` 앞뒤로 ${st.wobble}일쯤 다를 수 있어요.` : ''}`), small = (t) => t ? `<p class="small muted">${t}</p>` : '';
+  const how = ci && (st.guess ? `아직 기본 주기 ${st.len}일로 셌어요.` : `내 기록을 보고 이번 주기를 ${st.len}일로 셌어요.${st.wobble ? ` 앞뒤로 ${st.wobble}일쯤 다를 수 있어요.` : ''}`), small = (t) => t ? `<p class="small muted">${t}</p>` : '';
   if (m.st === 'sex') return '<p>몸 리듬이 꺼져 있어요.</p>' + small('설정에서 성별을 여성으로 두면 켤 수 있어요. 아무것도 적지 않았어요.');
   if (m.st === 'off') return '<p>몸 리듬이 꺼져 있어서 적지 않았어요.</p>' + small('켜면 이 폰에만 적어 둬요.') + act(open('켜러 가기'));
   if (m.st === 'undone') return '<p>되돌렸어요.</p>';
