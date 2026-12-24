@@ -3,7 +3,7 @@ module.exports = async (page, shot, step, sleep) => {
   const ev = (f, a) => page.evaluate(f, a), txs = () => ev(() => JSON.parse(localStorage.getItem('ggb.v1')).txs.filter((t) => !t.deleted));
   const find = async (m) => (await txs()).find((t) => (t.merchant || '').includes(m));
   const d = new Date(), md = `${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')}`;
-  const open = async () => { await page.fill('#inTxt', ''); await page.click('#inForm .go'); await sleep(700); }; // 빈 칸이면 칸 채우기
+  const open = async () => { await page.fill('#inTxt', ''); await page.click('#inForm [data-act=put]'); await sleep(600); await page.click('.putpick [data-act=add]'); await sleep(700); }; // 넣기 → 직접 적기
   const esc = async () => { await page.keyboard.press('Escape'); await sleep(700); };
   await shot('add-0-book');
   const pos = await ev(() => ({ in: document.querySelector('#inForm')?.getBoundingClientRect().bottom, cal: document.querySelector('.bcal2')?.getBoundingClientRect().top, wide: document.documentElement.scrollWidth > innerWidth }));
