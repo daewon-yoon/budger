@@ -53,6 +53,7 @@ if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length);
 { const F = [['[Web발신]\n삼성1111해외승인 홍*동\nUSD 110.00\n12/04 22:19 EXAMPLE,INC', 'USD', 110, 'EXAMPLE,INC'],
     ['[Web발신]\n삼성2222해외승인 홍*동\nUSD 2,000.00\n12/08 18:41 SAMPLESHOPLABS', 'USD', 2000, 'SAMPLESHOPLABS'],
     ['[Web발신]\n신한카드(3333)해외승인 홍*동 JPY 3,500 12/01 10:00 LAWSON', 'JPY', 3500, 'LAWSON'],
+    ['SAMPLEYAKINIKU\nJPY 9,120 해외승인 홍*동\n나무 롯데카드 1*2* 일시불\n12/03 22:26 ', 'JPY', 9120, 'SAMPLEYAKINIKU'], // 가게 먼저·머리표 없음
     ['[Web발신]\n현대카드 해외승인 홍*동 25.90 EUR 12/02 09:10 CAFE PARIS', 'EUR', 25.9, null]];
   for (const [txt, cur, a, mer] of F) { const r = parseMessages(txt, now)[0];
     const want = Math.round(a * require('../parser.js').FX[cur]);

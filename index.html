@@ -266,6 +266,7 @@ textarea.input{min-height:120px;resize:vertical;line-height:1.45}
 .amtin:focus-within{border-color:var(--ink)}
 .amtin input{font-family:var(--num);border:0;background:none;outline:none;font-size:36px;font-weight:750;letter-spacing:-.03em;width:100%;font-variant-numeric:tabular-nums;padding:0}
 .amtin span{font-size:22px;font-weight:700;color:var(--ink2)}
+.amtin .cur{flex:none;display:inline-flex;align-items:center;gap:2px;color:var(--ink2)}.amtin .cur select{appearance:none;-webkit-appearance:none;border:0;background:none;outline:none;color:var(--ink2);font:700 22px var(--font);padding:8px 0;min-height:44px;max-width:8em;text-align:right}.amtin .cur option{color:#111;background:#fff}
 .amtword{font-size:13px;color:var(--ink2);min-height:20px;margin-top:4px}
 .types{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:14px}
 .types button{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:9px 2px;font-size:13px;font-weight:650;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px;transition:transform .14s var(--ease-out)}
@@ -978,7 +979,8 @@ html,body{overflow-x:clip}
 .catlist .li{gap:10px;padding:4px 12px;min-height:52px}.catlist .input{background:transparent;border:0;box-shadow:none;padding:0 2px;min-height:44px;font-size:15px}.catlist .input:focus{background:var(--s2)}.catlist .ib{flex:none;width:36px;height:36px;border:0;border-radius:10px;background:none;color:var(--t3);display:grid;place-items:center}.catlist .li.off{opacity:.45}
 .st-pk{margin:0 0 6px}
 .bbig .cap .okc{display:inline-flex;align-items:center;gap:3px;margin-left:8px;color:var(--t2);font:700 12px var(--font)}.bbig .cap .okc svg{width:13px;height:13px}
-.bcal-f .bcf-in{flex:none;width:44px;padding:0}
+.bookin .in-gap{flex:1 0 100%;width:100%;height:auto;min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-radius:14px 14px 0 0;box-shadow:0 1px 0 var(--hair);text-align:left;font:600 14.5px/1.35 var(--font);word-break:keep-all}.bookin .in-gap b{min-width:0}.bookin .in-gap small{flex:none;color:var(--t2);font-size:12.5px}.bookin:has(.in-gap){flex-wrap:wrap}
+.bookin{display:flex;align-items:flex-end;gap:4px;margin:14px 0 4px;padding:4px;border-radius:18px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2)}.bookin:focus-within{box-shadow:inset 0 0 0 1px var(--t2)}.bookin button{flex:none;width:44px;height:44px;border:0;border-radius:14px;background:none;color:var(--t1);display:grid;place-items:center}.bookin .go.on{background:var(--t1);color:var(--bg)}.bookin textarea{flex:1;min-width:0;border:0;outline:none;background:none;color:var(--t1);font:500 16px/24px var(--font);padding:10px 4px;height:44px;max-height:120px;resize:none}.bookin textarea::placeholder{color:var(--t3);white-space:nowrap}
 .strow{display:flex;gap:8px;align-items:center;margin-top:8px}.strow>.st{flex:1;min-width:0;width:auto;margin-top:0}
 .st-in{flex:none;width:48px;height:48px;border:0;border-radius:15px;background:var(--s2);color:var(--t1);display:grid;place-items:center}.st-in:active{transform:scale(.94)}
 .bbig{position:relative;margin:22px 4px 0;cursor:pointer}
@@ -1128,9 +1130,8 @@ body:has(.dock4) .bztile{transition:none}
 .blist .bcal-f{display:flex;gap:8px;align-items:center}.blist .bcal-f>button{flex:none;width:auto;padding:0 14px;height:44px}.blist .bcal-f .pullq{flex:1;margin:0;height:44px}.blist .tl{margin-top:14px}.blist .askbz{margin-top:12px}
 .lhead .lsub{margin:-2px 0 4px;color:#71717a;font:650 12.5px var(--font)}
 .lhead .grab{display:block;width:34px;height:4px;border-radius:3px;background:#a1a1aa;margin:4px auto 0}
-.askdock{position:sticky;bottom:calc(104px + var(--safe-b,0px));z-index:5;display:flex;align-items:center;gap:6px;margin:16px 0 0;padding:6px 6px 6px 16px;border-radius:18px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--hair2),0 8px 24px rgba(0,0,0,.4)}
-.askdock input{flex:1;min-width:0;height:40px;border:0;background:none;color:var(--t1);font:650 14.5px var(--font);outline:none}
-.askdock button{width:40px;height:40px;border:0;border-radius:13px;background:var(--t1);color:#0b0b0c;display:grid;place-items:center}
+.askdock{position:sticky;bottom:calc(104px + var(--safe-b,0px));z-index:5;margin:16px 0 0}.askdock .bookin{margin:0;background:var(--s2);box-shadow:inset 0 0 0 1px var(--hair2),0 8px 24px rgba(0,0,0,.4)}
+.sticky-act .btn{white-space:nowrap}
 .dk-back{transform:translate(-16px,8px) rotate(-5deg) scale(.95)}
 .dk-stack::before{content:"";position:absolute;inset:0;border-radius:32px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair);transform:translate(-28px,16px) rotate(-9deg) scale(.9);opacity:.6}
 .dk-stack:has(.dk-back)::before{display:block}.dk-stack:not(:has(.dk-back))::before{display:none}
