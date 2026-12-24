@@ -1155,9 +1155,15 @@ body:has(.dock4) .bztile{transition:none}
 .dk-card .dk-thumb{display:block;width:56px;height:78px;border-radius:8px;object-fit:cover;margin:10px 0 0;box-shadow:0 2px 8px rgba(0,0,0,.25)}
 .dk-card .dk-thumb.wide{width:100%;max-width:300px;height:auto;object-fit:contain;background:#fff;border-radius:10px}
 /* v114 누구 몫 · 받을 돈 · 큰 칸 */
-.cguess{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:18px;background:var(--t1);color:#0b0b0c;padding:11px 14px;text-align:left;font:inherit}
-.cguess .tile{background:#0b0b0c;color:#fff;width:40px;height:40px}.cguess .tn{flex:1;min-width:0}.cguess b{display:block;font-size:17px;font-weight:800}.cguess small{display:block;font-size:12.5px;font-weight:600;color:#55505d;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.cguess>i{width:28px;height:28px;border-radius:50%;background:#0b0b0c;color:#fff;display:grid;place-items:center;flex:none}
+.tx-t{font-size:14px!important;font-weight:700;color:var(--t2);margin:0 0 6px}
+.tx-mer{display:block;width:100%;height:40px;margin-top:6px;padding:0;border:0;outline:none;background:none;color:var(--t1);font:750 20px var(--font)}.tx-mer::placeholder{color:var(--t3)}
+.amtin.tx-amt{border:0;padding:0;align-items:baseline}.amtin.tx-amt input{font-size:52px;font-weight:800;letter-spacing:-.05em;line-height:1.1;field-sizing:content;width:auto;min-width:1ch;max-width:calc(100% - 30px)}.amtin.tx-amt .cur select{field-sizing:content}.amtin.tx-amt:focus-within{box-shadow:0 1px 0 var(--hair2)}
+@supports not (field-sizing:content){.amtin.tx-amt input{width:100%}}
+.txrows{margin:10px 0 14px;border-bottom:1px solid var(--hair)}.txr{border-top:1px solid var(--hair)}
+.txr-h{display:flex;align-items:center;gap:12px;width:100%;min-height:54px;padding:6px 0;border:0;background:none;color:var(--t1);text-align:left;font:inherit}.txr-h>span{flex:none;width:68px;color:var(--t2);font:650 13.5px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.txr-v{flex:1;min-width:0;display:flex;align-items:center;gap:7px;font:700 16px/1.35 var(--font)}.txr-v>svg{flex:none;width:19px;height:19px}.txr-v>span{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.txr-v small{flex:0 2 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:600 12.5px var(--font);color:var(--t3)}
+.txr-h>i{flex:none;display:grid;color:var(--t3);transition:transform .2s var(--ease-out)}.txr.on .txr-h>i{transform:rotate(180deg)}
+.txr-b{padding:2px 0 14px}.txr-b[hidden]{display:none}.txr-b .cquick{margin-top:0}.txr-b .types{margin-top:0}.txr-b .btn.block{margin:0 0 12px}.tx-del{padding:0!important;display:grid;place-items:center;color:var(--t2)}
 .cquick,.cgrid{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
 .cquick button,.cgrid button{border:0;background:none;color:var(--t2);font:inherit;display:flex;flex-direction:column;align-items:center;gap:5px;padding:6px 0;border-radius:14px;min-width:0}
 .cquick button small,.cgrid button small{font-size:12px;font-weight:600;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

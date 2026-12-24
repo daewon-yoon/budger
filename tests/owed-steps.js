@@ -44,9 +44,9 @@ module.exports = async function owed(page, shot, step, sleep, reload) {
   await ev(() => document.querySelector('#scrim')?.click()); await sleep(700);
   // 기록 시트
   await clk('[data-act=srch]'); await clk('[data-tx]', '김밥천국'); await shot('o5-tx');
-  const sheet = await ev(() => ({ guess: document.querySelector('.cguess')?.innerText.replace(/\s+/g, ' '), quick: document.querySelectorAll('.cquick button').length, who: [...document.querySelectorAll('[data-who]')].map((b) => b.innerText.split('\n')[0]), save: (() => { const s = document.querySelector('[data-act=save-tx]').getBoundingClientRect(), d = document.querySelector('[data-act=del-tx]').getBoundingClientRect(); return Math.abs(s.top - d.top) < 4; })() }));
-  step('기록 시트: 짐작 한 장 + 자주 쓰는 칸 + 누구 몫, 저장 버튼 한 줄', /식비/.test(sheet.guess || '') && sheet.quick === 5 && sheet.who.includes('회사') && sheet.who.includes('나눠 냄') && sheet.save, sheet);
-  await clk('[data-who=split]'); await clk('[data-splitn="3"]'); await shot('o6-split'); await clk('[data-act=split-ok]');
+  const sheet = await ev(() => ({ guess: document.querySelector('[data-r=cat] .txr-v')?.innerText.replace(/\s+/g, ' '), quick: document.querySelectorAll('.cquick button').length, who: [...document.querySelectorAll('[data-who]')].map((b) => b.firstChild.textContent), save: (() => { const s = document.querySelector('[data-act=save-tx]').getBoundingClientRect(), d = document.querySelector('[data-act=del-tx]').getBoundingClientRect(); return Math.abs(s.top - d.top) < 4; })() }));
+  step('기록 시트: 줄마다 지금 값 + 자주 쓰는 칸 + 누구 몫, 저장 버튼 한 줄', /식비/.test(sheet.guess || '') && sheet.quick === 5 && sheet.who.includes('회사') && sheet.who.includes('나눠 냄') && sheet.save, sheet);
+  await clk('[data-txrow=who]'); await clk('[data-who=split]'); await clk('[data-splitn="3"]'); await shot('o6-split'); await clk('[data-act=split-ok]');
   await clk('[data-act=cat-grid]'); await page.fill('#catQ', '필라테스'); await sleep(400); await shot('o7-grid'); await clk('[data-act=cat-make]'); await clk('[data-act=save-tx]'); await sleep(600);
   S = await st(); const kb = S.txs.find((t) => t.merchant === '김밥천국' && t.back), nc = S.cats.find((c) => c.name === '필라테스');
   step('나눠 냄 3명 + 찾는 칸에서 새 칸 만들기', !!kb && kb.back.n === 3 && kb.back.amt > 0 && !!nc && nc.grp === 'me' && kb.cat === nc.id, [kb && kb.back, nc]);
