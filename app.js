@@ -1917,14 +1917,27 @@ function dedBar() {
 /* ───── 장부 첫 화면 (재설계 12-19, design/v2/redesign/merged-v2): ✓ 기록 끝 → 남은 돈(또는 쓴 돈) → 달력(칸에 금액, 앞날은 점선) → 다음 세금 날.
    전체 목록·찾기는 위에서 당기거나 달력 아래 '전체 기록' */
 const calAmt = (v) => (v >= 1e6 ? String(Math.round(v / 1e4)) : String(Math.max(0.1, Math.round(v / 1e3) / 10)));
-// 앞으로 나갈 돈(날짜별): 고정 지출·대출 상환·앞날짜 기록
-function futureByDay(ym) {
-  const T = today(), [y, m] = ym.split('-').map(Number), end = `${ym}-${String(new Date(y, m, 0).getDate()).padStart(2, '0')}`, out = {};
+/* 장부가 보여 주는 기간: 첫 화면 큰 숫자와 달력·전체 기록이 같은 기간·같은 범위라 합계가 늘 같다(12-24 시안 1).
+   월급날을 정했으면 월급날부터 다음 월급날 전날까지, 아니면 달력 달. UI.bref = 넘겨 본 기간의 하루(null = 오늘이 든 기간) */
+const bookPeriod = () => S.payday ? period(UI.bref || today()) : period(UI.ym === ymOf(today()) ? today() : UI.ym + '-01');
+function bookGo(dir) {
+  if (!S.payday) { UI.ym = ymShift(UI.ym, dir); return; }
+  const p = bookPeriod(), n = period(addDays(dir < 0 ? p.start : p.end, dir)), now = n.start <= today() && today() <= n.end;
+  UI.bref = now ? null : n.start; UI.ym = now ? ymOf(today()) : ymOf(n.start);
+}
+const dot = (d) => `${+d.slice(5, 7)}.${+d.slice(8)}`;
+const bookName = (p) => { const Y = today().slice(0, 4); return calMonth(p) ? `${p.start.slice(0, 4) === Y ? '' : p.start.slice(0, 4) + '년 '}${+p.start.slice(5, 7)}월` : `${p.end.slice(0, 4) < Y ? p.start.slice(0, 4) + '년 ' : ''}${dot(p.start)} – ${dot(p.end)}`; };
+// 기간 합계 + 그중 짝꿍이 쓴 '우리' 몫
+function bookSum(p) { let v = 0, you = 0; const T = today(); for (const t of bookSrc()) if (t.date >= p.start && t.date <= p.end && t.date <= T) { const x = spendVal(t); v += x; if (t.partner) you += x; } return { v, you }; }
+const bookHead = (p, more = '') => { const { v, you } = bookSum(p); return `<div class="bcal-h"><button data-act="ym-1" aria-label="이전 ${calMonth(p) ? '달' : '기간'}">${ic('left', 's')}</button><b>${bookName(p)}</b>${you ? `<small><i class="yo" aria-hidden="true"></i>${esc(pName())} ${wonMs(you)} 포함</small>` : ''}<span class="num">${v ? (v < 0 ? '+' : '−') + wonMs(Math.abs(v)) : more}</span><button data-act="ym+1" aria-label="다음 ${calMonth(p) ? '달' : '기간'}">${ic('right', 's')}</button></div>`; };
+// 앞으로 나갈 돈(날짜별): 고정 지출·대출 상환·앞날짜 기록. 첫 화면 '앞으로 N 예정'(monthPlan)과 같은 규칙
+function futureByDay(p) {
+  const T = today(), end = p.end, out = {};
   if (end <= T) return out;
-  const add = (d, v, n) => { if (d > T && ymOf(d) === ym && v > 0) { const o = (out[d] ||= { v: 0, n: [] }); o.v += v; o.n.push(n); } };
+  const add = (d, v, n) => { if (d > T && d >= p.start && d <= end && v > 0) { const o = (out[d] ||= { v: 0, n: [] }); o.v += v; o.n.push(n); } };
   for (const r of (S.recur || []).filter((r) => !r.off && r.tpl.t !== 'in')) for (const d of GGBCore.dueDates(r.rule, r.last, end)) add(d, r.tpl.amt, r.tpl.merchant || '고정 지출');
   for (const L of (S.loans || []).filter((l) => !l.done && l.bal > 0)) add(loanNext(L), loanRow(L).pay, L.name);
-  for (const t of myTx().filter((t) => t.date > T && SPENDS.has(t.t))) add(t.date, t.amt, t.merchant || '예정');
+  for (const t of bookSrc()) if (t.date > T) add(t.date, Math.max(0, spendVal(t)) + (t.t === 'repay' ? t.amt : 0), t.hidden ? '비공개' : t.merchant || '예정');
   return out;
 }
 // 다음 세금 날: 사업자면 신고 일정, 아니면 연말정산 간소화(1.15). 90일 안만
@@ -2096,14 +2109,16 @@ function payReply(m) {
 const calMonth = (p) => p.start.endsWith('-01') && ymShift(ymOf(p.start), 1) === ymOf(addDays(p.end, 1));
 const spentCap = (p) => calMonth(p) ? `${+p.ym.slice(5)}월 쓴 돈` : `${md(p.start)}부터 쓴 돈`;
 function bookBig(cc) {
-  const p = monthPlan(), left = p.free - p.todayS, mo = +p.ym.slice(5) + '월', about = cc.missing ? '<span class="about">약 </span>' : '';
+  const T = today(), p = monthPlan(), left = p.free - p.todayS, mo = +p.ym.slice(5) + '월', about = cc.missing ? '<span class="about">약 </span>' : '';
   const fut = p.futureFix > 0 ? `앞으로 <u>${wonMs(p.futureFix)}</u> 예정` : '';
   let cap, v, sub;
-  if (p.M) { cap = `${mo} 남은 돈${p.base ? ' <small class="base">석 달 평균 기준</small>' : ''}`; v = left; sub = [`쓴 돈 ${wonMs(p.spent)}`, fut]; }
+  if (couple() && UI.lscope === 'us') { // 우리 장부는 둘이 '우리'로 쓴 돈만(달력과 같은 범위)
+    const s = bookSum(p); cap = `${esc(usName())} ${spentCap(p)}`; v = s.v; sub = [`내가 ${wonMs(s.v - s.you)}`, `${esc(pName())} ${wonMs(s.you)}`]; p.M = 0;
+  } else if (p.M) { cap = `${calMonth(p) ? mo : md(p.end) + '까지'} 남은 돈${p.base ? ' <small class="base">석 달 평균 기준</small>' : ''}`; v = left; sub = [`쓴 돈 ${wonMs(p.spent)}`, fut]; }
   else {
     cap = spentCap(p); v = p.spent;
     const pp = period(addDays(p.start, -1)), lm = spentIn(pp.start, pp.end);
-    sub = [lm > 0 ? `${calMonth(pp) ? '지난달은' : `지난 ${md(pp.start)}~${md(pp.end)}은`} ${wonMs(lm)} 썼어요` : `${myTx().filter((t) => t.date >= p.start && t.date <= p.end).length}건`, fut];
+    sub = [lm > 0 ? `${calMonth(pp) ? '지난달은' : `지난 ${md(pp.start)}~${md(pp.end)}은`} ${wonMs(lm)} 썼어요` : `${bookSrc().filter((t) => t.date >= p.start && t.date <= T).length}건`, fut];
   }
   if (!cc.missing && !extraAsks().length && myTx().length) cap += ` <span class="okc">${ic('check', 's')}기록 끝</span>`;
   const tog = couple() ? `<button class="scope" data-act="lscope" aria-label="장부 바꾸기">${UI.lscope === 'us' ? '◐ ' + esc(usName()) + ' 장부' : '● 내 장부'} ▾</button>` : '';
@@ -2114,7 +2129,7 @@ function bookBig(cc) {
 function viewBook() {
   const cc = completeness();
   const p = monthPlan(), left = p.free - p.todayS;
-  const why = UI.exact ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈 <small>이체·저축·카드값·환불 뺌</small></dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd>${p.paid ? `<dt>갚은 원금</dt><dd>−${won(p.paid)}</dd>` : ''}<dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
+  const why = UI.exact && !(couple() && UI.lscope === 'us') ? `<dl class="why">${p.M ? `<dt>한 달 생활비</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈 <small>이체·저축·카드값·환불 뺌</small></dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd>${p.paid ? `<dt>갚은 원금</dt><dd>−${won(p.paid)}</dd>` : ''}<dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
   UI._pk = peekLine(); const peek = ''; // 버저의 한마디도 아래 말풍선(bzAsk)에서
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
   if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${bookBig(cc)}${peek}${bookIn()}${fillInHTML()}<div class="bbar-sp"></div>`;
@@ -2125,7 +2140,7 @@ function viewBook() {
 }
 /* F '버저가 해 둔 일': 사람이 챙기기 귀찮던 것 (곧 나갈 고정 지출·할부 남은 돈·두 번 결제 같은 것·지역화폐 잔액). 있는 것만, 4줄까지 */
 function choresHTML() {
-  if (UI.lscope === 'us' || UI.ym !== ymOf(today())) return '';
+  { const p = bookPeriod(); if (UI.lscope === 'us' || p.start > today() || p.end < today()) return ''; }
   const T = today(), rows = [];
   const fl = S.flowLog; if (fl && !fl.seen) rows.push({ ic: 'swap', t: `쓴 돈 계산을 바로잡았어요 · ${fl.n}건`, s: '카드값·적금·투자 이체·ATM 인출·적금 만기는 쓴 돈·수입이 아니에요', v: wonMs(fl.amt), act: 'flowlog' });
   for (const o of (S.owedLog || []).filter((o) => o.d >= addDays(T, -1)).slice(-2).reverse()) rows.push({ ic: 'in', t: o.text, s: '받을 돈 · 버저가 알아서', v: '', act: 'owed' });
@@ -2145,16 +2160,15 @@ function choresHTML() {
 // 당겨서 여는 전체 장부: 찾기 + 목록 + 버저에게 묻기 (AI 없이 폰 안에서 찾음)
 function bookList(p) {
   // 달력과 같은 틀(같은 머리 줄·같은 달·같은 합계), 칸 대신 줄로만 바뀜 (사용자 12-22 "달력과 왔다 갔다 할 때 일관성")
-  let arr = bookSrc().filter((t) => ymOf(t.date) === UI.ym);
+  const P = bookPeriod(); let arr = bookSrc().filter((t) => t.date >= P.start && t.date <= P.end);
   if (UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = bookSrc().filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
   arr.sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
-  const T = today(), [y, m] = UI.ym.split('-').map(Number);
-  const tot = bookSrc().filter((t) => ymOf(t.date) === UI.ym && t.date <= T).reduce((a, t) => a + spendVal(t), 0);
+  const m = +(P.start <= today() && today() <= P.end ? today() : P.start).slice(5, 7);
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
-    + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : '이 달은 기록이 없어요'}</b></div>` : '');
-  return `<section class="bcal2 blist" aria-label="${y}년 ${m}월 기록">
-    <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y === +T.slice(0, 4) ? '' : y + '년 '}${m}월</b><span class="num">${tot ? '−' + wonMs(tot) : ''}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
+    + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : calMonth(P) ? '이 달은 기록이 없어요' : '이 기간엔 기록이 없어요'}</b></div>` : '');
+  return `<section class="bcal2 blist" aria-label="${bookName(P)} 기록">
+    ${bookHead(P)}
     <div class="bcal-f"><button data-act="srch">${ic('calendar', 's')}<span>달력</span></button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>
     ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : ''}
     <div class="tl">${tl}</div></section>
@@ -2163,30 +2177,29 @@ function bookList(p) {
 }
 /* 달력: 월요일 시작, 칸에 만 단위 금액, 오늘은 해바라기 테두리, 앞날은 나갈 돈 점선 상자 */
 function bookCal(nx) {
-  const [y, m] = UI.ym.split('-').map(Number);
-  const first = (new Date(y, m - 1, 1).getDay() + 6) % 7, n = new Date(y, m, 0).getDate();
-  const src = bookSrc().filter((t) => ymOf(t.date) === UI.ym);
+  const P = bookPeriod(), n = diffDays(P.start, P.end) + 1, first = (parseD(P.start).getDay() + 6) % 7;
+  const src = bookSrc().filter((t) => t.date >= P.start && t.date <= P.end);
   const T = today();
   // 오늘 뒤 날짜(앞으로 나갈 할부 등)는 쓴 돈이 아니라 점선(fut)으로만
-  const by = {}; for (const t of src) if (t.date <= T) by[t.date] = (by[t.date] || 0) + spendVal(t);
-  const fut = UI.lscope === 'us' ? {} : futureByDay(UI.ym);
+  const by = {}, yo = new Set(); for (const t of src) if (t.date <= T) { by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
+  const fut = UI.lscope === 'us' ? {} : futureByDay(P);
   const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
   let cells = ''; for (let i = 0; i < first; i++) cells += '<span class="c e"></span>';
-  for (let d = 1; d <= n; d++) {
-    const ds = `${UI.ym}-${String(d).padStart(2, '0')}`, v = by[ds] || 0, f = fut[ds], future = ds > T;
+  for (let k = 0; k < n; k++) {
+    const ds = addDays(P.start, k), m = +ds.slice(5, 7), d = +ds.slice(8), v = by[ds] || 0, f = fut[ds], future = ds > T;
     const amt = v > 0 ? `<em class="num">${calAmt(v)}</em>` : f ? `<i class="pr num">${calAmt(f.v)}</i>` : '';
-    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${nx && nx.on === ds ? ' tx' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}"><span class="num">${d}</span>${amt}</button>`;
+    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${nx && nx.on === ds ? ' tx' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${amt}</button>`;
   }
   const tot = Object.values(by).reduce((a, v) => a + v, 0), ftot = Object.values(fut).reduce((a, f) => a + f.v, 0);
-  return `<section class="bcal2" aria-label="${y}년 ${m}월 달력">
-    <div class="bcal-h"><button data-act="ym-1" aria-label="이전 달">${ic('left', 's')}</button><b>${y === +T.slice(0, 4) ? '' : y + '년 '}${m}월</b><span class="num">${tot ? '−' + wonMs(tot) : ftot ? `<i class="pr">나갈 돈 ${wonMs(ftot)}</i>` : ''}</span><button data-act="ym+1" aria-label="다음 달">${ic('right', 's')}</button></div>
+  return `<section class="bcal2" aria-label="${bookName(P)} 달력">
+    ${bookHead(P, ftot ? `<i class="pr">나갈 돈 ${wonMs(ftot)}</i>` : '')}
     <div class="g">${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
-    <div class="bcal-f"><button data-act="srch">${ic('list', 's')}<span>전체 기록 · 찾기</span></button>${tot ? `<button data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>어디에 썼나</span></button>` : ''}</div></section>`;
+    <div class="bcal-f"><button data-act="srch">${ic('list', 's')}<span>전체 기록 · 찾기</span></button>${tot ? `<button data-act="stats" data-ym="${UI.ym}">${ic('chart', 's')}<span>${calMonth(P) ? '' : +UI.ym.slice(5) + '월 '}어디에 썼나</span></button>` : ''}</div></section>`;
 }
 /* 하루 = 영수증 한 장 (A). 품목이 없으면 품목 줄은 숨김. 줄을 누르면 그 기록 */
 function sheetDay(ds) {
   const list = bookSrc().filter((t) => t.date === ds).sort(sortTx);
-  const fut = (UI.lscope === 'us' ? {} : futureByDay(ymOf(ds)))[ds];
+  const fut = (UI.lscope === 'us' ? {} : futureByDay({ start: ds, end: ds }))[ds];
   const tot = list.reduce((a, t) => a + spendVal(t), 0), inc = list.reduce((a, t) => a + incVal(t), 0);
   const dw = '일월화수목금토'[new Date(ds + 'T00:00:00').getDay()];
   const rows = list.map((t) => {
@@ -2204,7 +2217,7 @@ function sheetDay(ds) {
     ${rows || `<p class="none">${ds > today() ? '아직 오지 않은 날이에요' : '이날은 기록이 없어요'}</p>`}
     ${fut ? `<div class="dash"></div>${fut.n.map((n, i) => `<div class="r f"><span>${esc(n)} <small>예정</small></span><em class="num"></em></div>`).join('')}<div class="sb"><span>나갈 돈</span><em class="num">${fut.v.toLocaleString('ko-KR')}</em></div>` : ''}
   </div></div>
-  <div class="rcpt-act"><button class="btn" data-act="add" data-date="${ds}">${ic('plus', 's')}이날 적기</button>${ds <= today() && !list.length ? `<button class="btn" data-quiet="${ds}">안 쓴 날 맞아요</button>` : ''}</div>`);
+  <div class="rcpt-act"><button class="btn" data-act="add" data-date="${ds}">${ic('plus', 's')}이날 적기</button>${ds <= today() && !list.some((t) => !t.partner) ? `<button class="btn" data-quiet="${ds}">안 쓴 날 맞아요</button>` : ''}</div>`);
 }
 /* 버저 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
 function piggy(r, over) {
@@ -2216,8 +2229,8 @@ function piggy(r, over) {
     <rect class="pw" x="45.5" y="14" width="9" height="36" rx="4.5"/><rect class="pw slot" x="46.5" y="16" width="7" height="9" rx="3"/><g class="eyes">${eyes}</g><ellipse class="pb" cx="50" cy="47" rx="3.4" ry="2.5"/>
     <rect class="pb" x="24" y="64" width="14" height="9" rx="4"/><rect class="pb" x="62" y="64" width="14" height="9" rx="4"/></g></svg></div>`;
 }
-// 내 장부 = 내 기록 전부(공유 여부와 무관). 우리 장부 = 둘의 '우리' 기록만.
-function bookSrc() { return couple() && UI.lscope === 'us' ? [...myTx().filter((t) => t.forUs), ...pTx().filter((t) => t.forUs)] : couple() ? myTx() : myTx(); }
+// 내 장부 = 내 기록 전부 + 짝꿍이 쓴 '우리' 몫(첫 화면 쓴 돈·남은 돈과 같은 범위, monthPlan). 우리 장부 = 둘의 '우리' 기록만.
+function bookSrc() { return couple() ? [...(UI.lscope === 'us' ? myTx().filter((t) => t.forUs) : myTx()), ...pTx().filter((t) => t.forUs)] : myTx(); }
 function viewToday() {
   const T = today();
   const src = bookSrc(); const list = src.filter((t) => t.date === T).sort(sortTx);
@@ -5819,8 +5832,8 @@ document.addEventListener('click', async (e) => {
     case 'st-prev': stMove(-1); break;
     case 'st-next': stMove(1); break;
     case 'st-back': UI.st.cat = null; stRender(); break;
-    case 'ym-1': UI.ym = ymShift(UI.ym, -1); render(); break;
-    case 'ym+1': UI.ym = ymShift(UI.ym, 1); render(); break;
+    case 'ym-1': if (UI.tab === 'book') bookGo(-1); else UI.ym = ymShift(UI.ym, -1); render(); break;
+    case 'ym+1': if (UI.tab === 'book') bookGo(1); else UI.ym = ymShift(UI.ym, 1); render(); break;
     case 'add': sheetTx(null, d.date ? { date: d.date } : {}); break;
     case 'lscope': UI.lscope = UI.lscope === 'us' ? 'me' : 'us'; render(); break;
     case 'tax-go': closeSheet(); UI.tab = 'fin'; render(); setTimeout(() => { const el = $('#finTax'); if (!el) { sheetTaxPick(); return; } scrollTo({ top: el.getBoundingClientRect().top + scrollY - 70, behavior: RM() ? 'auto' : 'smooth' }); }, 60); break;
@@ -5868,7 +5881,7 @@ document.addEventListener('click', async (e) => {
       if (a.kind === 'house' || a.kind === 'stock') { const c = GGBCore.parseAmount(prompt('산 값은요? 모르면 비워 두세요 (절세팁을 맞추는 데만 써요)') || ''); if (c) a.cost = c.amt; }
       (S.assets ||= []).push(a); save(false); render(); break; }
     case 'payday': sheetPayday(); break;
-    case 'payday-save': { S.payday = Math.min(31, Math.max(0, parseInt($('#pdDay').value, 10) || 0)); S.paydayShift = $('#pdShift').getAttribute('aria-checked') === 'true'; save(false); closeSheet(); render(); toast(S.payday ? '월급날부터 새 달로 셀게요' : '달력 기준으로 셀게요'); break; }
+    case 'payday-save': { UI.bref = null; UI.ym = ymOf(today()); S.payday = Math.min(31, Math.max(0, parseInt($('#pdDay').value, 10) || 0)); S.paydayShift = $('#pdShift').getAttribute('aria-checked') === 'true'; save(false); closeSheet(); render(); toast(S.payday ? '월급날부터 새 달로 셀게요' : '달력 기준으로 셀게요'); break; }
     case 'pin': sheetPin(); break;
     case 'pin-on': { const v = ($('#pinIn').value || '').trim(); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 입력해 주세요'); break; } S.pin = await pinHash(v); sessionStorage.setItem('ggb.unlocked', '1'); save(false); closeSheet(); render(); toast('다음에 열 때부터 잠가요'); break; }
     case 'pin-off': S.pin = null; save(false); closeSheet(); render(); toast('잠금을 껐어요'); break;
