@@ -91,7 +91,7 @@ module.exports = async function calc(page, shot, step, sleep, reload) {
   await click('.dock4 [data-tab=book]'); await sleep(900);
   // C7 월급날 기준: 큰 숫자 이름·지난 기간
   const d = new Date(); const pd = d.getDate() > 3 ? d.getDate() - 2 : 28; // 오늘이 새 기간 안에 들도록
-  await load({ payday: pd, paydayShift: false });
+  await load({ monthBase: 'pay', payday: pd, paydayShift: false });
   const b2 = await ev(() => ({ cap: document.querySelector('.bbig .cap')?.innerText, sub: document.querySelector('.bbig .s')?.innerText, v: +document.querySelector('.bbig .n')?.dataset.v }));
   await shot('c7-payday');
   step('C7 월급날 기준이면 "M/D부터 쓴 돈" + 지난 기간 이름', /부터 쓴 돈/.test(b2.cap || '') && (/지난 \d+\/\d+~\d+\/\d+은/.test(b2.sub || '') || !/지난달은/.test(b2.sub || '')), b2);

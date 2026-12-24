@@ -194,6 +194,7 @@ function defaultState() {
     tax: { gross: 0, children: 0 },
     loans: [],
     payday: 0,
+    monthBase: 'cal', // 한 달을 세는 기준: 'cal' 1일~말일(기본) / 'pay' 월급날~다음 월급날 전날
     pin: null,
     cycle: { on: false, starts: [], len: 28, plen: 5, shareCare: false },
     recur: [],
@@ -528,14 +529,21 @@ function pingAfter(list) {
 }
 
 
+// 월급날 짐작: 최근 월급 기록 세 번 중 가장 늦은 날(주말·공휴일이면 앞당겨 들어오니까). 기록이 없으면 0
+function paydayGuess() { const d = myTx().filter((t) => t.t === 'in' && t.cat === 'salary' && t.date <= today()).map((t) => t.date).sort().slice(-3).map((x) => +x.slice(8)); return d.length ? Math.max(...d) : 0; }
 function sheetPayday() {
-  const day = S.payday || 25, sh = S.paydayShift !== false;
+  const guess = S.payday ? 0 : paydayGuess(), day = S.payday || guess || 25, sh = S.paydayShift !== false, pay = !!payBase();
   const why = (ym) => { const raw = GGBCore.clampDay(ym, day), eff = GGBCore.paydayFor(ym, day, sh); if (eff === raw) return ''; const dw = DOW[parseD(eff).getDay()], rdw = DOW[parseD(raw).getDay()]; return `${+ym.slice(5)}월은 ${+eff.slice(8)}일(${dw}), ${+raw.slice(8)}일이 ${GGBCore.KR_HOLIDAYS.has(raw) ? '공휴일' : rdw + '요일'}이라서요`; };
   const ym = ymOf(today()), notes = [why(ym), why(ymShift(ym, 1))].filter(Boolean);
-  openSheet(`<h3 id="sheetTitle">월급날</h3>
-    <div class="row" style="align-items:baseline;gap:8px;margin:6px 0 14px"><span style="font:800 40px/1 var(--font);letter-spacing:-.03em">매달</span><input class="input" id="pdDay" inputmode="numeric" value="${S.payday || ''}" placeholder="25" style="width:90px;font:800 40px/1 var(--font);text-align:center;padding:6px"><span style="font:800 40px/1 var(--font)">일</span></div>
+  openSheet(`<h3 id="sheetTitle">한 달 기준</h3>
+    <div class="seg" id="mbSeg" role="group" aria-label="한 달 기준" style="margin:10px 0 16px">${[['cal', '1일부터'], ['pay', '월급날부터']].map(([k, l]) => `<button data-act="mb-pick" data-base="${k}" aria-pressed="${(k === 'pay') === pay}">${l}</button>`).join('')}</div>
+    <p class="small muted" id="mbCal" style="margin:0 2px 14px"${pay ? ' hidden' : ''}>1일부터 말일까지를 한 달로 세요.</p>
+    <div id="mbPay"${pay ? '' : ' hidden'}>
+    <div class="row" style="align-items:baseline;gap:8px;margin:6px 0 14px"><span style="font:800 40px/1 var(--font);letter-spacing:-.03em">매달</span><input class="input" id="pdDay" inputmode="numeric" aria-label="월급날" value="${S.payday || guess || ''}" placeholder="25" style="width:90px;font:800 40px/1 var(--font);text-align:center;padding:6px"><span style="font:800 40px/1 var(--font)">일</span></div>
+    ${guess ? '<p class="small muted" style="margin:-4px 2px 12px">월급 기록을 보고 채웠어요.</p>' : ''}
     <button class="row card" id="pdShift" role="switch" aria-checked="${sh}" style="width:100%;border:0;text-align:left;padding:14px 16px;margin-bottom:8px" onclick="this.setAttribute('aria-checked', this.getAttribute('aria-checked') !== 'true')"><span class="grow"><b style="display:block;font-size:15px">주말·공휴일이면 앞 영업일로</b><span class="small muted">${esc(notes[0] || '이번 달은 그대로예요')}</span></span><span class="sw"></span></button>
-    <p class="small muted" style="margin:6px 2px 14px">월급날부터 다음 월급날 전날까지를 한 달로 세요. 월급이 미리 들어오면 그날부터 새 달이에요. 비우면 달력(1일~말일) 기준이에요.</p>
+    <p class="small muted" style="margin:6px 2px 14px">월급날부터 다음 월급날 전날까지를 한 달로 세요. 월급이 미리 들어오면 그날부터 새 달이에요.</p>
+    </div>
     <button class="btn primary block" data-act="payday-save">저장</button>`);
 }
 function exportCSV() {
@@ -1492,8 +1500,10 @@ function readLoan() {
 }
 
 /* ───── 오늘의 답 (홈 = 살아 있는 답 하나 + 입력창 하나) ───── */
+// 월급날 기준을 골랐을 때만 월급날, 아니면 0(달력 달). 월급날을 알아도 고르기 전엔 1일 기준(12-25 사용자)
+const payBase = () => (S.monthBase === 'pay' && S.payday) || 0;
 function period(ref = today()) {
-  const pd = S.payday ? { day: S.payday, shift: S.paydayShift !== false, salary: myTx().filter((t) => t.t === 'in' && t.cat === 'salary').map((t) => t.date) } : null;
+  const pd = payBase() ? { day: S.payday, shift: S.paydayShift !== false, salary: myTx().filter((t) => t.t === 'in' && t.cat === 'salary').map((t) => t.date) } : null;
   return GGBLedger.periodOf(ref, pd, GGBCore.payPeriod);
 }
 // 첫 화면 큰 숫자와 같은 범위(내 기록 + 우리 몫)로 기간 쓴 돈. '지난달'도 같은 기간 규칙(월급날이면 지난 월급날부터)으로
@@ -1566,8 +1576,8 @@ function todayAnswer() {
   if (!p.M) return { kind: 'ask' };
   const left = p.free - p.todayS;
   const ratio = Math.max(0, Math.min(1, left / Math.max(1, p.M - p.save)));
-  const pd = S.payday ? diffDays(T, p.next) : 0;
-  const lead = S.payday ? (p.start === T ? '오늘 월급날이에요' : `월급날까지 ${pd}일`) : `이번 달 ${p.daysLeft - 1 ? p.daysLeft - 1 + '일 남음' : '오늘이 마지막 날'}`;
+  const pd = payBase() ? diffDays(T, p.next) : 0;
+  const lead = payBase() ? (p.start === T ? '오늘 월급날이에요' : `월급날까지 ${pd}일`) : `이번 달 ${p.daysLeft - 1 ? p.daysLeft - 1 + '일 남음' : '오늘이 마지막 날'}`;
   if (couple() && p.daysLeft <= 3) {
     const st = settlement(p.ym);
     if (st.diff && Math.abs(st.diff) <= 5000) return { kind: 'settle', q: `${+p.ym.slice(5)}월 정산`, title: '퉁쳐도 돼요', line: `차이가 ${won(Math.abs(st.diff))}뿐이에요`, ratio, pose: 'sleep', p };
@@ -1950,10 +1960,10 @@ function dedBar() {
    전체 목록·찾기는 위에서 당기거나 달력 아래 '전체 기록' */
 const calAmt = (v) => (v >= 1e6 ? String(Math.round(v / 1e4)) : String(Math.max(0.1, Math.round(v / 1e3) / 10)));
 /* 장부가 보여 주는 기간: 첫 화면 큰 숫자와 달력·전체 기록이 같은 기간·같은 범위라 합계가 늘 같다(12-24 시안 1).
-   월급날을 정했으면 월급날부터 다음 월급날 전날까지, 아니면 달력 달. UI.bref = 넘겨 본 기간의 하루(null = 오늘이 든 기간) */
-const bookPeriod = () => S.payday ? period(UI.bref || today()) : period(UI.ym === ymOf(today()) ? today() : UI.ym + '-01');
+   설정 '한 달 기준'이 월급날이면 월급날부터 다음 월급날 전날까지, 아니면(기본) 달력 달. UI.bref = 넘겨 본 기간의 하루(null = 오늘이 든 기간) */
+const bookPeriod = () => payBase() ? period(UI.bref || today()) : period(UI.ym === ymOf(today()) ? today() : UI.ym + '-01');
 function bookGo(dir) {
-  if (!S.payday) { UI.ym = ymShift(UI.ym, dir); return; }
+  if (!payBase()) { UI.ym = ymShift(UI.ym, dir); return; }
   const p = bookPeriod(), n = period(addDays(dir < 0 ? p.start : p.end, dir)), now = n.start <= today() && today() <= n.end;
   UI.bref = now ? null : n.start; UI.ym = now ? ymOf(today()) : ymOf(n.start);
 }
@@ -2562,7 +2572,7 @@ function viewStats() {
     return top.length ? `<h2>${couple() ? '내가 ' : ''}많이 쓴 곳</h2><div class="rank">${top.map(([k, v]) => `<button data-q="${esc(k)}"><span>${esc(k)}</span><b class="num">${wonK(v)}</b></button>`).join('')}</div>
     <h2>${couple() ? '내 ' : ''}계좌·카드별</h2><div class="rank">${accs.map(([k, v]) => `<div><span>${esc(acc(k)?.name || '기타')}</span><b class="num">${wonK(v)}</b></div>`).join('')}</div>` : ''; })()}
   ${cats.some(([k]) => cat(k).budget) ? `<h2>예산과 비교 <small>세로선은 예산</small></h2>${cats.filter(([k]) => cat(k).budget).map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:var(--t1)"></i><u style="left:${(c.budget / max) * 100}%"></u></span><b class="${v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('')}` : ''}
-  <h2>지출 달력 <small>${m}.1~${m}.${days}${couple() ? ' · 짝꿍 기록 포함' : ''}</small></h2>${S.payday ? `<p class="small muted" style="margin:-4px 2px 10px">1일부터 말일까지예요. 장부 달력은 월급날부터라 합계가 다를 수 있어요.</p>` : ''}
+  <h2>지출 달력 <small>${m}.1~${m}.${days}${couple() ? ' · 짝꿍 기록 포함' : ''}</small></h2>${payBase() ? `<p class="small muted" style="margin:-4px 2px 10px">1일부터 말일까지예요. 장부 달력은 월급날부터라 합계가 다를 수 있어요.</p>` : ''}
   <div class="cal">${cal}</div>
   ${S.cycle.on ? '<div class="legend"><span><i class="mens"></i>생리 기간</span><span><i class="pms"></i>PMS 예상</span></div>' : ''}
   ${S.cycle.on ? cycleInsight() : ''}
@@ -2696,7 +2706,7 @@ function viewSet() {
   return `${me}
   <h2>돈 계획</h2><div class="list">
     ${setRow('budget', 'wallet', '한 달 예산', S.budget ? won(S.budget) : '정하지 않음 · 안 정해도 지난 석 달 평균으로 봐요')}
-    ${setRow('payday', 'calendar', '월급날', S.payday ? `매달 ${S.payday}일` : '정하지 않음')}
+    ${setRow('payday', 'calendar', '한 달 기준', payBase() ? `월급날(${S.payday}일)부터` : '1일부터 말일까지')}
     ${setRow('recur', 'refresh', '고정 지출·수입', nRec ? nRec + '개' : '월세·구독·통신비 같은 것')}
     ${setRow('goals', 'target', '목표', nGoal ? nGoal + '개' : '아직 없어요')}
     ${setRow('cats', 'tag', '카테고리', '이름 바꾸기·새로 만들기·숨기기')}
@@ -6124,7 +6134,11 @@ document.addEventListener('click', async (e) => {
       if (a.kind === 'house' || a.kind === 'stock') { const c = GGBCore.parseAmount(prompt('산 값은요? 모르면 비워 두세요 (절세팁을 맞추는 데만 써요)') || ''); if (c) a.cost = c.amt; }
       (S.assets ||= []).push(a); save(false); render(); break; }
     case 'payday': sheetPayday(); break;
-    case 'payday-save': { UI.bref = null; UI.ym = ymOf(today()); S.payday = Math.min(31, Math.max(0, parseInt($('#pdDay').value, 10) || 0)); S.paydayShift = $('#pdShift').getAttribute('aria-checked') === 'true'; save(false); closeSheet(); render(); toast(S.payday ? '월급날부터 새 달로 셀게요' : '달력 기준으로 셀게요'); break; }
+    case 'mb-pick': { const pay = el.dataset.base === 'pay'; for (const b of document.querySelectorAll('#mbSeg button')) b.setAttribute('aria-pressed', String(b === el)); $('#mbPay').hidden = !pay; $('#mbCal').hidden = pay; break; }
+    case 'payday-save': { const pay = $('#mbSeg [data-base=pay]').getAttribute('aria-pressed') === 'true', d = parseInt($('#pdDay').value, 10) || 0;
+      if (pay && (d < 1 || d > 31)) { toast('월급날을 1~31일로 적어 주세요'); $('#pdDay').focus(); break; }
+      if (pay) { S.payday = d; S.paydayShift = $('#pdShift').getAttribute('aria-checked') === 'true'; }
+      S.monthBase = pay ? 'pay' : 'cal'; UI.bref = null; UI.ym = ymOf(today()); save(false); closeSheet(); render(); toast(pay ? '월급날부터 새 달로 셀게요' : '1일부터 말일까지로 셀게요'); break; }
     case 'pin': sheetPin(); break;
     case 'pin-on': { const v = ($('#pinIn').value || '').trim(); if (!/^\d{4}$/.test(v)) { toast('숫자 4자리를 입력해 주세요'); break; } S.pin = await pinHash(v); sessionStorage.setItem('ggb.unlocked', '1'); save(false); closeSheet(); render(); toast('다음에 열 때부터 잠가요'); break; }
     case 'pin-off': S.pin = null; save(false); closeSheet(); render(); toast('잠금을 껐어요'); break;
