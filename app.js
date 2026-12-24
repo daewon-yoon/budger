@@ -2043,11 +2043,11 @@ function widgetTake() {
 window.addEventListener('budger-native', () => { try { widgetTake(); } catch (e) {} });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { widgetTake(); } catch (e) {} } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(widgetT); widgetPush(); } });
-// 장부에서 바로 넣기: 달력 위 한 줄. '넣기'(복사한 문자·캡처, 없으면 사진 고르기나 직접 적기) + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
+// 장부에서 바로 넣기: 달력 위 한 줄. '넣기'(복사한 문자·캡처, 없으면 한 칸에 적기·붙여넣기·사진) + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
 // (사용자 12-20 "설정까지 안 가도 되게", 12-24 "입력할 공간도 없네" → "캡처랑 대화창에 복붙하거나 타이핑해서 입력되게")
 const inLooksMsg = (v) => /발신\]|승인|일시불|할부|누적|잔액|입금|출금|결제|취소|이체|송금|충전|\d\*|\d:\d\d/.test(v);
-function inBar(form, id, v, ph, top = '') {
-  return `<form class="bookin" id="${form}" autocomplete="off">${top}<button type="button" class="put" data-act="put" aria-label="넣기: 복사한 문자나 캡처, 없으면 사진 고르기나 직접 적기">${ic('put', 's')}넣기</button><textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="보내기"${v ? '' : ' hidden'}>${ic('up')}</button></form>`;
+function inBar(form, id, v, ph, top = '', left = '') {
+  return `<form class="bookin" id="${form}" autocomplete="off">${top}${left || `<button type="button" class="put" data-act="put" aria-label="넣기: 복사한 문자나 캡처, 없으면 한 칸에 적기·붙여넣기·사진">${ic('put', 's')}넣기</button>`}<textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="보내기"${v ? '' : ' hidden'}>${ic('up')}</button></form>`;
 }
 /* 빠진 카드 내역 알림은 따로 카드로 띄우지 않고 입력줄 윗줄에 글로만. 넣는 단추는 입력줄의 '넣기' 하나뿐
    (사용자 12-24 "카메라 표시의 것들이 최대 3개나 나오는데 하나로 합치는건"). 누르면 그 카드로 맞춰 '넣기'와 같은 일을 한다 */
@@ -2058,16 +2058,16 @@ const bookIn = () => inBar('inForm', 'inTxt', UI.inTxt, '점심 김밥 4,500 · 
 /* 입력 채널은 둘뿐(사용자 12-24 "단순하고 명료하게 1~2개만, 대신 강력하게"): ① 저절로(알림·공유·연결) ② 이 입력줄(문자·글·사진).
    입력줄은 장부와 버저 대화 두 자리에 있지만 같은 것. 새 입력 화면을 따로 만들지 말고 이 줄이 알아듣게 할 것 */
 /* 장부 입력줄: 한 줄로 적은 돈은 그 자리에서 기록만 하고, 문자·묻는 말은 버저 대화로 이어진다 */
-function inSend(raw) {
+function inSend(raw, date) { // date = 그날에 쓴 돈으로 물은 자리(sheetPut): 글에 날짜가 없으면 그날로
   const v = String(raw || '').trim(); if (!v) return;
-  UI.inTxt = ''; const el = $('#inTxt'); if (el) { el.value = ''; el.blur(); inBtn(el); }
-  const nl = !inLooksMsg(v) && !editRead(v) && (classifyIntent(v) === 'record' || SmsParser.findFx(v)) ? handNL(v).filter((x) => x.ok) : [];
+  if (date != null) closeSheet(); else { UI.inTxt = ''; const el = $('#inTxt'); if (el) { el.value = ''; el.blur(); inBtn(el); } }
+  const nl = !inLooksMsg(v) && !editRead(v) && (classifyIntent(v) === 'record' || SmsParser.findFx(v)) ? handNL(v, date ? { date } : {}).filter((x) => x.ok) : [];
   if (!nl.length) { badgerSay(v); return; }
   const txs = nl.map(draftToTx); addToInbox(txs, 'manual');
   confirmMany(txs, txs.length === 1 ? `${txs[0].merchant || TYPE[txs[0].t].l} ${txs[0].fx ? '약 ' : ''}${won(txs[0].amt)} 기록했어요` : `${txs.length}건 기록했어요`);
 }
 function chatSend(raw) { const v = String(raw || '').trim(); if (!v) return; badgerSay(v); setTimeout(() => $('#bIn')?.focus({ preventScroll: true }), 30); }
-const isIn = (e) => e.target.id === 'inTxt' || e.target.id === 'bIn', sendIn = (el) => (el.id === 'bIn' ? chatSend : inSend)(el.value);
+const isIn = (e) => e.target.id === 'inTxt' || e.target.id === 'bIn' || e.target.id === 'dIn', sendIn = (el) => el.id === 'dIn' ? inSend(el.value, sheet.dataset.putdate || '') : (el.id === 'bIn' ? chatSend : inSend)(el.value);
 function inBtn(el) {
   el.style.height = 'auto'; el.style.height = Math.min(120, el.scrollHeight) + 'px';
   const on = !!el.value.trim(), b = el.form?.querySelector('.go'); if (!b || b.classList.contains('on') === on) return;
@@ -2079,9 +2079,9 @@ document.addEventListener('keydown', (e) => { if (isIn(e) && e.key === 'Enter' &
 document.addEventListener('paste', (e) => { if (!isIn(e)) return;
   const imgs = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type)); if (imgs.length) { e.preventDefault(); sheetShot(); readShots(imgs); return; } // 캡처를 복사해 붙여도 됨
   setTimeout(() => { const v = e.target.value; if (inLooksMsg(v) && SmsParser.parseMessages(v).length) sendIn(e.target); }, 0); });
-document.addEventListener('submit', (e) => { if (e.target.id !== 'inForm' && e.target.id !== 'bForm') return; e.preventDefault(); sendIn(e.target.querySelector('textarea')); });
+document.addEventListener('submit', (e) => { if (e.target.id !== 'inForm' && e.target.id !== 'bForm' && e.target.id !== 'dForm') return; e.preventDefault(); sendIn(e.target.querySelector('textarea')); });
 /* '넣기' 단추 하나: 누른 그때만 클립보드를 본다(사용자 12-24 "글자복붙과 화면캡쳐를 한 기능으로", "넣기 + 카메라아이콘 다 뒤섞여있는데").
-   결제 문자 → 붙여넣은 것과 같은 길(chatMsg), 캡처 → 캡처 읽기, 둘 다 아니면 사진 고르기와 직접 적기 중에 고른다(sheetPut). 결제가 아닌 글은 저장도 전송도 안 한다.
+   결제 문자 → 붙여넣은 것과 같은 길(chatMsg), 캡처 → 캡처 읽기, 둘 다 아니면 한 칸 화면(sheetPut)으로. 결제가 아닌 글은 저장도 전송도 안 한다.
    클립보드는 안 비워지므로 방금 넣은 것을 또 읽지 않게 지문(숫자)만 폰에 남긴다 → 같은 게 들어 있으면 고르는 화면으로.
    '빠졌어요' 줄에서 오면(accId) 채울 것은 그 카드 내역이라 바로 사진 고르기 */
 const clipPay = (v) => v.length <= 20000 && inLooksMsg(v) && !/인증\s*번호|인증\s*코드/.test(v) && (SmsParser.parseMessages(v).some((p) => !isAdNoti(p)) || (/승인|일시불|누적/.test(v) && /\d/.test(v) && !/광고/.test(v)));
@@ -2099,29 +2099,48 @@ async function clipRead() {
   return { text };
 }
 let PUTN = 0;
-async function putIn(accId) {
-  const no = ++PUTN, draft = $('#bIn')?.value || '';
+// 클립보드에 새 결제 문자·캡처가 있으면 넣는다. 돌려주는 값: done(넣음)·seen(이미 넣은 것)·stale(그 사이 또 누름)·none
+async function clipTake(accId, no, draft = '') {
   let c = {}; try { c = await clipRead(); } catch {} // 허락 안 함·빈 클립보드 = 고르는 화면
-  if (no !== PUTN) return; // 답을 기다리는 사이 또 눌렀으면 나중 것만
+  if (no !== PUTN) return 'stale'; // 답을 기다리는 사이 또 눌렀으면 나중 것만
   const text = String(c.text || '').trim(), sig = c.file ? clipSig(new Uint8Array(await c.file.arrayBuffer())) : text && clipPay(text) ? clipSig(text) : '';
   if (sig && sig !== S.clipSeen) {
     S.clipSeen = sig; save(false);
-    if (c.file) { sheetShot(accId); readShots([c.file]); return; }
-    if (chatMsg(text)) { const b = $('#bIn'); if (b && draft && !b.value) { b.value = draft; inBtn(b); } return; }
+    if (c.file) { sheetShot(accId); readShots([c.file]); return 'done'; }
+    if (chatMsg(text)) { const b = $('#bIn'); if (b && draft && !b.value) { b.value = draft; inBtn(b); } return 'done'; }
   }
+  return sig ? 'seen' : 'none';
+}
+async function putIn(accId, date) {
+  const draft = $('#bIn')?.value || '', got = await clipTake(accId, ++PUTN, draft);
+  if (got === 'done' || got === 'stale') return;
   if (draft && !UI.inTxt) { UI.inTxt = draft; const el = $('#inTxt'); if (el) { el.value = draft; inBtn(el); } } // 대화창에 쓰던 글은 장부 입력줄에 남겨 둔다
-  if (!accId) { sheetPut(sig ? '복사한 건 이미 넣었어요' : ''); return; }
+  if (!accId) { sheetPut(got === 'seen' ? '복사한 건 이미 넣었어요' : '', date); return; }
   sheetShot(accId); $('#shotFile')?.click(); // 시트에 고르기 단추가 있어, 저절로 안 열리는 폰(아이폰)에서도 막히지 않는다
 }
-/* '넣기'를 눌렀는데 읽을 게 없을 때: 사진 고르기 / 직접 적기. 사진 칸은 그 자체가 파일 고르기라 한 번에 열린다 */
-function sheetPut(why) {
-  openSheet(`<h3 id="sheetTitle">무엇을 넣을까요?</h3>
-    <p class="muted small" style="margin-top:-6px">${why ? `${why}. ` : ''}카드 문자나 캡처를 복사해 두고 '넣기'를 누르면 바로 읽어요.</p>
-    <div class="putpick"><label tabindex="0" role="button">${ic('photo')}<b>사진 고르기</b><small>캡처·영수증 여러 장</small><input type="file" id="putFile" accept="image/*" ${oldApk() ? '' : 'multiple'}></label>
-    <button type="button" data-act="add">${ic('pencil')}<b>직접 적기</b><small>금액·가게·날짜</small></button></div><div id="impOut"></div>`);
-  $('.putpick label').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#putFile').click(); } });
+/* 어디서 눌러도 '넣기'는 같은 일: 말풍선 '썼어요 · 넣기'와 하루 영수증 '이날 넣기'도 여기로 온다.
+   복사한 게 있으면 묻지 않고 넣고, 없을 때만 이 화면. 적기·붙여넣기·사진을 나누지 않고 한 칸에서 다 받는다
+   (사용자 12-24 "적기 넣기 복붙이 따로 되지않게 해주고 물론 최대한 자동화가 포인트야").
+   날짜를 물은 자리(date)면 그날을 이어받는다. 문자·캡처는 그 안에 적힌 날짜대로 */
+function sheetPut(why, date) {
+  const pick = `<label class="put" tabindex="0" role="button">${ic('photo', 's')}사진<input type="file" id="putFile" accept="image/*" ${oldApk() ? '' : 'multiple'} hidden></label>`;
+  openSheet(`<div class="putone"><h3 id="sheetTitle">${date ? `${md(date)}에 쓴 돈` : '쓴 돈 넣기'}</h3>
+    <p class="muted small">${why ? `${why}. ` : ''}${clipNative() ? '카드 문자나 캡처를 복사하고 돌아오면 저절로 들어가요.' : '카드 문자를 붙여넣으면 바로 들어가요.'}</p>
+    ${inBar('dForm', 'dIn', '', '점심 김밥 4,500', '', pick)}
+    <button type="button" class="putmore" data-act="add"${date ? ` data-date="${date}"` : ''}>칸 채워서 적기${ic('right', 's')}</button></div><div id="impOut"></div>`);
+  sheet.dataset.putdate = date || '';
+  $('.putone label').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#putFile').click(); } });
   watchPick($('#putFile'), (files) => { sheetShot(); readShots(files); });
 }
+/* 이 화면을 연 채 문자 앱에서 복사하고 돌아오면 다시 누르지 않아도 읽는다. '넣기'를 누른 뒤라 뜻이 분명할 때만이고, 화면이 닫혀 있으면 절대 안 본다.
+   웹(아이폰·크롬)은 누르지 않고는 클립보드를 못 읽어 앱에서만 */
+const clipNative = () => typeof window.BudgerNative?.clip === 'function';
+let putBackT = 0;
+function putBack() {
+  if (document.visibilityState !== 'visible' || !clipNative() || !$('#sheet.on #dForm')) return;
+  clearTimeout(putBackT); putBackT = setTimeout(() => { if ($('#sheet.on #dForm') && !$('#dIn').value.trim()) clipTake('', ++PUTN); }, 450);
+}
+document.addEventListener('visibilitychange', putBack); window.addEventListener('focus', putBack);
 /* 버저 대화에 붙여넣은 카드·은행 문자: 알림과 같은 길(원화 확정·중복 확인·취소 짝)로 읽고, 읽은 기록을 대답으로 보여 준다.
    두 번 결제인지 애매한 것만 확인할 거에 남긴다 */
 // 어디로 들어온 문자·알림이든 같은 규칙: 확실하면 바로 기록(되돌리기 있음), 애매하면 확인할 거. 해외 결제는 원화만 추정이고 결제는 확실(청구 때 fxSettle이 고침). x = 읽은 것, t = 기록
@@ -2305,7 +2324,7 @@ function sheetDay(ds) {
     ${rows || `<p class="none">${ds > today() ? '아직 오지 않은 날이에요' : '이날은 기록이 없어요'}</p>`}
     ${fut ? `<div class="dash"></div>${fut.n.map((n, i) => `<div class="r f"><span>${esc(n)} <small>예정</small></span><em class="num"></em></div>`).join('')}<div class="sb"><span>나갈 돈</span><em class="num">${fut.v.toLocaleString('ko-KR')}</em></div>` : ''}
   </div></div>
-  <div class="rcpt-act"><button class="btn" data-act="add" data-date="${ds}">${ic('plus', 's')}이날 적기</button>${ds <= today() && !list.some((t) => !t.partner) ? `<button class="btn" data-quiet="${ds}">안 쓴 날 맞아요</button>` : ''}</div>`);
+  <div class="rcpt-act"><button class="btn" data-act="put" data-date="${ds}">${ic('put', 's')}이날 넣기</button>${ds <= today() && !list.some((t) => !t.partner) ? `<button class="btn" data-quiet="${ds}">안 쓴 날 맞아요</button>` : ''}</div>`);
 }
 /* 버저 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
 function piggy(r, over) {
@@ -4341,7 +4360,7 @@ function deckCard(it) {
   if (it.kind === 'taxq') return { amt: it.x.big || '세금', name: it.x.line, sub: it.x.sub, why: '', yes: '자세히', no: '알겠어요' };
   if (it.kind === 'invite') return { amt: '둘이', name: '짝꿍도 부를까요?', sub: '링크 하나면 돼요', why: '연결해도 내 기록은 고르기 전까지 나만 봐요.', yes: '부를래요', no: '아니에요' };
   if (it.kind === 'loanq') return { amt: it.g.amt.toLocaleString('ko-KR'), name: `${it.g.merchant} · 매달 ${it.g.day}일쯤`, sub: '석 달째 같은 금액이 나가요', why: '대출 갚는 중이에요? 적금·월세·보험일 수도 있어서 답하기 전엔 빚에 넣지 않아요.', yes: '대출이에요', no: '아니에요' };
-  if (it.kind === 'quiet') return { amt: '', name: `${md(it.date)} 기록이 없어요`, sub: '그날 쓴 돈이 없었나요?', why: '', yes: '안 썼어요', no: '썼어요 · 적기' };
+  if (it.kind === 'quiet') return { amt: '', name: `${md(it.date)} 기록이 없어요`, sub: '그날 쓴 돈이 없었나요?', why: '', yes: '안 썼어요', no: '썼어요 · 넣기' };
   if (it.kind === 'recur') { const r = (S.recur || []).find((x) => x.id === it.id); return r ? { amt: r.tpl.amt.toLocaleString('ko-KR'), name: r.tpl.merchant || '고정 지출', sub: `${md(it.date)} 나갈 날이 지났어요`, why: '알림이 안 왔어요. 나갔나요?', yes: '나갔어요', no: '안 나갔어요' } : null; }
   if (it.kind === 'loan') { const L = (S.loans || []).find((x) => x.id === it.id); return L ? { amt: loanRow(L).pay.toLocaleString('ko-KR'), name: `${L.name} 상환`, sub: `${md(it.date)} 상환 기록이 없어요`, why: '', yes: '갚았어요', no: '나중에' } : null; }
   if (it.kind === 'gap') { const a = acc(it.id); return a ? { amt: Math.abs(it.amt).toLocaleString('ko-KR'), name: `${a.name} 잔액이 ${it.amt < 0 ? '비어요' : '남아요'}`, sub: '적힌 기록과 알려 준 잔액이 달라요', why: it.amt < 0 ? '빠진 지출이 있을 수 있어요. 적어 넣으면 저절로 맞춰져요' : '빠진 입금이 있을 수 있어요. 적어 넣으면 저절로 맞춰져요', yes: '통장 보기', no: '그냥 둘게요' } : null; }
@@ -4374,7 +4393,7 @@ function deckAct(yes) {
       delete t.askName; delete t.nameImg; confirmTx(t); t.updated = Date.now(); save(); render();
     } else if (t && t.askBig && !(t.askDup || GGBCore.isDuplicate(t, [...myTx(), ...inboxTx()].filter((x) => x.id !== t.id)))) { t.biz = !!yes; delete t.askBig; confirmTx(t); t.updated = Date.now(); save(); render(); }
     else if (t) { if (yes) confirmTx(t); else t.status = 'dismissed'; t.updated = Date.now(); save(); render(); } // 카드마다 토스트 안 띄움(카드를 가림). 끝에 몇 장 했는지 한 번
-  } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); sheetTx(null, { date: it.date }); return; } }
+  } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); putIn('', it.date); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
   else if (it.kind === 'recur') { snooze(it, 3650); save(false); } // 안 나갔어요 = 그 날은 끝
   else if (it.kind === 'loan' && !yes) { snooze(it, 3); save(false); }
@@ -6077,7 +6096,9 @@ document.addEventListener('click', async (e) => {
     case 'st-back': UI.st.cat = null; stRender(); break;
     case 'ym-1': if (UI.tab === 'book') bookGo(-1); else UI.ym = ymShift(UI.ym, -1); render(); break;
     case 'ym+1': if (UI.tab === 'book') bookGo(1); else UI.ym = ymShift(UI.ym, 1); render(); break;
-    case 'add': sheetTx(null, d.date ? { date: d.date } : {}); break;
+    case 'add': { // 한 칸에 쓰던 글이 있으면 칸에 채워 이어 적는다
+      const w = el.classList.contains('putmore') && $('#dIn')?.value.trim(), r = w ? handNL(w, d.date ? { date: d.date } : {})[0] : null;
+      sheetTx(null, { ...(d.date ? { date: d.date } : {}), ...(r ? { amt: r.amt, merchant: r.merchant, date: r.date } : {}) }); break; }
     case 'lscope': UI.lscope = UI.lscope === 'us' ? 'me' : 'us'; render(); break;
     case 'tax-go': closeSheet(); UI.tab = 'fin'; render(); setTimeout(() => { const el = $('#finTax'); if (!el) { sheetTaxPick(); return; } scrollTo({ top: el.getBoundingClientRect().top + scrollY - 70, behavior: RM() ? 'auto' : 'smooth' }); }, 60); break;
     case 'loan-new': sheetLoan(null); break;
@@ -6106,7 +6127,7 @@ document.addEventListener('click', async (e) => {
     case 'link': sheetLink(); break;
     case 'link-go': linkGo(); break;
     case 'shot': sheetShot(); break;
-    case 'put': putIn(); break;
+    case 'put': putIn('', d.date); break;
     case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
