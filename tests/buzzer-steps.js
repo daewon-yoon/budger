@@ -21,8 +21,8 @@ module.exports = async function buzzer(page, shot, step, sleep, reload) {
   await page.fill('#bIn', '[Web발신]\n신한카드(1234)승인 홍*동 1,000원(일시불)12/01 09:30 샘플서점 누적1,335,500원'); await page.press('#bIn', 'Enter'); await sleep(900); // 두 문자 사이 10만 원이 빠짐
   await page.keyboard.press('Escape'); await sleep(600);
   await sleep(3000); await shot('b0-gap');
-  const cam = await ev(() => { const M = document.querySelector('main'), path = document.querySelector('#inForm [data-act=shot] svg').innerHTML; return { n: [...M.querySelectorAll('svg')].filter((x) => x.innerHTML === path && x.getClientRects().length).length, gap: document.querySelector('#inForm .in-gap')?.innerText.replace(/\s+/g, ' ') || '' }; });
-  step('빠진 내역이 있어도 장부의 카메라는 하나', cam.n === 1 && /빠졌어요/.test(cam.gap), cam);
+  const cam = await ev(() => ({ n: document.querySelectorAll('main [data-act=put]').length, old: document.querySelectorAll('main [data-act=shot]').length, gap: document.querySelector('#inForm .in-gap')?.innerText.replace(/\s+/g, ' ') || '' }));
+  step('빠진 내역이 있어도 장부의 넣기 단추는 하나', cam.n === 1 && !cam.old && /빠졌어요/.test(cam.gap), cam);
   const fc = page.waitForEvent('filechooser', { timeout: 4000 }).catch(() => null); await page.click('#inForm .in-gap'); step('빠졌어요 줄을 누르면 바로 캡처 고르기', !!(await fc), 0); await sleep(700);
   await page.keyboard.press('Escape'); await sleep(600);
   await ev(() => { const x = document.createElement('button'); x.dataset.act = 'pay'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }); await sleep(900); await shot('b1-answer');

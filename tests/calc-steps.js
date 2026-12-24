@@ -60,6 +60,7 @@ module.exports = async function calc(page, shot, step, sleep, reload) {
   await closeSheet();
   // C4 기록 시트: 시간 칸·키보드
   await act('add'); await sleep(900);
+  await ev(() => document.querySelector('[data-txrow=when]').click()); await sleep(300);
   const tw = await ev(() => document.querySelector('#fTime')?.getBoundingClientRect().width || 0);
   step('C4 시간 칸이 잘리지 않음(132px 이상)', tw >= 132, tw);
   await ev(() => { document.documentElement.style.setProperty('--kb', '300px'); document.documentElement.classList.add('kb'); });
