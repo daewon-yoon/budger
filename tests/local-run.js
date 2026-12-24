@@ -1,5 +1,5 @@
 /* 화면 점검을 이 저장소 코드 그대로(배포 전) 돌린다: 정적 서버 + Chromium(폰 크기).
-   node tests/local-run.js [calc|basic|redesign|buzzer|owed ...]   기본 = calc
+   node tests/local-run.js [calc|basic|redesign|buzzer|owed|honest ...]   기본 = calc
    결과 그림: out/local-*.png. 기기 점검(emulator.yml·ios-sim.yml)은 배포된 주소를 보므로 합친 뒤에. */
 const http = require('http'), fs = require('fs'), path = require('path');
 const { chromium, devices } = require('playwright');
