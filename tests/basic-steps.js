@@ -1,4 +1,4 @@
-/* 기본 기능 점검(안드로이드 웹뷰·아이폰 WebKit 공용): 직접 적기 → 고치기 → 지우기·되돌리기 → 달 넘기기 → 재무 → 설정 */
+/* 기본 기능 점검(안드로이드 웹뷰·아이폰 WebKit 공용): 칸 채워서 적기 → 고치기 → 지우기·되돌리기 → 달 넘기기 → 재무 → 설정 */
 module.exports = async function basic(page, shot, step, sleep) {
   const ev = (f, a) => page.evaluate(f, a);
   const click = (sel) => ev((s) => { const x = document.querySelector(s); if (x) x.click(); return !!x; }, sel);
@@ -7,14 +7,14 @@ module.exports = async function basic(page, shot, step, sleep) {
   const typeIn = (sel, v, evn = 'input') => ev(([s, v, e]) => { const i = document.querySelector(s); if (!i) return false; i.value = v; i.dispatchEvent(new Event(e, { bubbles: true })); return true; }, [sel, v, evn]);
   const closeSheet = async () => { await ev(() => document.querySelector('#scrim')?.click()); await sleep(700); };
   const T = await ev(() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; });
-  // 1 직접 적기: 오늘 칸 → 영수증 → 이날 적기
+  // 1 칸 채워서 적기: 오늘 칸 → 영수증 → 이날 넣기 → 칸 채워서 적기
   await click('.bcal2 .c.td'); await sleep(800);
-  await click('#sheet.on [data-act=add]'); await sleep(900);
+  await click('#sheet.on [data-act=put]'); await sleep(900); await click('.putone [data-act=add]'); await sleep(900); // 이날 넣기 → 칸 채워서 적기
   const form = await ev(() => !!document.querySelector('#fAmt'));
   await typeIn('#fAmt', '8800'); await typeIn('#fMer', '점검김밥', 'change'); await ev(() => { const m = document.querySelector('#fMer'); m.value = '점검김밥'; m.dispatchEvent(new Event('input', { bubbles: true })); });
   await shot('b1-add'); await click('[data-act=save-tx]'); await sleep(1200);
   let r = await tx("t.merchant === '점검김밥'");
-  step('직접 적기(오늘 칸 → 이날 적기 → 저장)', form && r.length === 1 && r[0].amt === 8800 && r[0].date === T, r);
+  step('칸 채워서 적기(오늘 칸 → 이날 넣기 → 칸 채워서 적기 → 저장)', form && r.length === 1 && r[0].amt === 8800 && r[0].date === T, r);
   const id = r[0]?.id;
   // 2 고치기: 전체 기록에서 그 줄 → 금액 바꾸기
   await closeSheet(); await ev(() => scrollTo(0, 0)); await click('[data-act=srch]'); await sleep(800);
