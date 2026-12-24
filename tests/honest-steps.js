@@ -39,7 +39,10 @@ module.exports = async (page, shot, step, sleep, reload) => {
   const buy = await say('시험가방 5만원 사도 돼?'); step('사라 마라 하지 않고 남는 돈만', /남은 돈이 85만/.test(buy) && !/사도 돼요|빠듯/.test(buy), buy);
   const chips = await ev(() => [...document.querySelectorAll('.bsheet [data-say]')].map((e) => e.dataset.say)); step("늘 되묻던 '이거 사도 돼?' 단추 없음", chips.length > 2 && !chips.some((q) => /사도 돼/.test(q)), chips);
   await page.keyboard.press('Escape'); await sleep(400);
-  await press({ act: 'stats' }); const sts = await txt('#sheet'); step("'어디에 썼나'에 달력이 또 나오지 않음", /어디에 썼나/.test(sts) && /많이 쓴 곳/.test(sts) && !/지출 달력/.test(sts), sts.slice(0, 200)); await shot('honest-stats');
+  await set({ cycle: { ...(await get()).cycle, on: true, starts: [T] } }); await press({ act: 'stats' }); const sts = await txt('#sheet');
+  const cal = await ev(() => ({ n: document.querySelectorAll('#sheet .cal .c').length, dots: document.querySelectorAll('#sheet .cal .c i').length }));
+  step("'어디에 썼나'의 달력: 1일~말일, 어느 기간인지 적음, 생리·PMS 점", new RegExp(`지출 달력 ${+T.slice(5, 7)}\\.1~${+T.slice(5, 7)}\\.${cal.n}`).test(sts) && /장부 달력은 월급날부터/.test(sts) && cal.dots > 0, [cal, sts.slice(0, 300)]);
+  await ev(() => document.querySelector('#sheet .cal').scrollIntoView({ block: 'center' })); await shot('honest-stats');
   await page.keyboard.press('Escape'); await sleep(400);
   await set({ biz: { ...((await get()).biz || {}), on: true } }); const dock = await txt('.dock4'); step('메뉴는 사업자여도, 세금 철에도 그대로', /재무/.test(dock) && !/세금/.test(dock), dock);
   await press({ act: 'tax-go' }); step('세금은 재무 안에 그대로', /세금/.test(await txt('#finTax')), await txt('#finTax')); await shot('honest-tax');

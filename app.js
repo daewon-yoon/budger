@@ -2485,6 +2485,20 @@ function viewStats() {
   const max = Math.max(1, ...cats.map(([k, v]) => Math.max(v, cat(k).budget || 0)));
   const s = monthSums(ym), p = monthSums(ymShift(ym, -1));
   const tot = s.me + s.us + (couple() ? s.you : 0), ptot = p.me + p.us + (couple() ? p.you : 0);
+  // 달력
+  const [y, m] = ym.split('-').map(Number);
+  const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
+  const byDay = {}, whoDay = {};
+  for (const t of all) { const d = +t.date.slice(8); byDay[d] = (byDay[d] || 0) + spendVal(t); (whoDay[d] ||= new Set()).add(t.forUs ? 'us' : t.partner ? 'you' : 'me'); }
+  const dmax = Math.max(1, ...Object.values(byDay));
+  const cy = S.cycle.on ? cycleInfo() : null;
+  let cal = DOW.map((d) => `<div class="h">${d}</div>`).join('') + '<div></div>'.repeat(first);
+  for (let d = 1; d <= days; d++) {
+    const v = Math.max(0, byDay[d] || 0), a = v / dmax;
+    const ds = `${ym}-${pad(d)}`;
+    const ph = S.cycle.on ? cycleInfo(ds) : null;
+    cal += `<div class="c ${ds === today() ? 't' : ''}" style="background:color-mix(in srgb,var(--ink) ${Math.round(a * 70)}%,var(--bg2));color:${a > 0.45 ? 'var(--bg)' : 'var(--ink)'}" title="${d}일 ${won(v)}"><b>${d}</b>${v ? `<span style="font-size:9.5px">${wonShort(v)}</span>` : ''}${ph && ph.phase === 'mens' ? '<i style="background:var(--me)"></i>' : ph && ph.pms ? '<i style="background:var(--warn)"></i>' : ''}</div>`;
+  }
   // 상위 가게
   const shops = {};
   for (const t of all) if (isSpendTx(t) && t.merchant && !t.hidden) shops[t.merchant] = (shops[t.merchant] || 0) + t.amt;
@@ -2501,6 +2515,9 @@ function viewStats() {
     return top.length ? `<h2>${couple() ? '내가 ' : ''}많이 쓴 곳</h2><div class="rank">${top.map(([k, v]) => `<button data-q="${esc(k)}"><span>${esc(k)}</span><b class="num">${wonK(v)}</b></button>`).join('')}</div>
     <h2>${couple() ? '내 ' : ''}계좌·카드별</h2><div class="rank">${accs.map(([k, v]) => `<div><span>${esc(acc(k)?.name || '기타')}</span><b class="num">${wonK(v)}</b></div>`).join('')}</div>` : ''; })()}
   ${cats.some(([k]) => cat(k).budget) ? `<h2>예산과 비교 <small>세로선은 예산</small></h2>${cats.filter(([k]) => cat(k).budget).map(([k, v]) => { const c = cat(k); return `<div class="cbar"><span>${esc(c.name)}</span><span class="tr"><i style="width:${(v / max) * 100}%;background:var(--t1)"></i><u style="left:${(c.budget / max) * 100}%"></u></span><b class="${v > c.budget ? 'up' : ''}">${won(v)}</b></div>`; }).join('')}` : ''}
+  <h2>지출 달력 <small>${m}.1~${m}.${days}${couple() ? ' · 짝꿍 기록 포함' : ''}</small></h2>${S.payday ? `<p class="small muted" style="margin:-4px 2px 10px">1일부터 말일까지예요. 장부 달력은 월급날부터라 합계가 다를 수 있어요.</p>` : ''}
+  <div class="cal">${cal}</div>
+  ${S.cycle.on ? '<div class="legend"><span><i style="background:var(--me)"></i>생리 기간</span><span><i style="background:var(--warn)"></i>PMS 예상</span></div>' : ''}
   ${S.cycle.on ? cycleInsight() : ''}
   ${couple() && top.length ? `<h2>둘이 많이 쓴 곳</h2>${top.map(([n, v], i) => `<div class="cbar"><span style="grid-column:1/3">${i + 1}. ${esc(n)}</span><b>${won(v)}</b></div>`).join('')}` : ''}
   ${(() => { const k = [['지역화폐 인센티브', localSaved(ym)], ['24시간 장바구니로 참음', wishSaved()]].filter(([, v]) => v > 0); return k.length ? `<h2>아낀 돈</h2><div class="kpis" style="grid-template-columns:repeat(${k.length},minmax(0,1fr))">${k.map(([l, v]) => `<div class="kpi"><span>${l}</span><b>${won(v)}</b></div>`).join('')}</div>` : ''; })()}`;
