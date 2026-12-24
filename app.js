@@ -113,6 +113,8 @@ const P = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   sparkle: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5 18 18M6 18l2.5-2.5M15.5 8.5 18 6"/>',
   receipt: '<path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9 8.5h6M9 12h6"/>',
+  put: '<path d="M12 4v10M8 10.5l4 4 4-4"/><path d="M4 15v3.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V15"/>',
+  pencil: '<path d="M4.5 19.5l1-4L16 5a2.1 2.1 0 0 1 3 3L8.5 18.5z"/><path d="M14 7l3 3"/>',
   camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
 };
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`;
@@ -570,10 +572,10 @@ function sheetBadger(prefill) {
   const msgs = S.chat.slice(-12).map((m) => m.who === 'me' ? `<p class="me">${esc(m.text)}</p>` : `<div class="a">${m.auto ? '<p class="muted" style="font-size:12px;margin:0 0 4px">묻기 전에 먼저 알려 드려요</p>' : ''}${badgerReply(m)}</div>`).join('');
   openSheet(`<div class="bsheet">
     <div class="bhead"><span class="mascot${RG ? ' rigm' : ''}">${RG ? RG.badgerSVG('sheetb', { sticker: true, vb: VB.join(' ') }) : (window.BADGER || {})[S.chat.length ? 'thinking' : 'default'] || ''}</span><h3 id="sheetTitle">버저</h3></div>
-    <div class="bchat">${msgs || '<p class="quiet">카드 문자를 붙여넣거나, 쓴 돈을 말로 적거나, "방금 거 5,500원이야"처럼 고치거나, 물어보세요.</p>'}</div>
+    <div class="bchat">${msgs || '<p class="quiet">카드 문자나 캡처를 넣거나, 쓴 돈을 말로 적거나, "방금 거 5,500원이야"처럼 고치거나, 물어보세요.</p>'}</div>
     ${chatAsk()}
     <div class="hints2">${[['뭘로 낼까?'], ['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '뭐 놓친 거 없어?'], ['연말정산 얼마나 받을까?']].map(([q]) => `<button class="chip" data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>
-    ${inBar('bForm', 'bIn', prefill, '문자 붙여넣기 · 적기 · 묻기')}
+    ${inBar('bForm', 'bIn', prefill, '적기 · 묻기')}
   </div>`);
   if (RG) { const m = $('.bhead .rigm'); if (m) { Sb = RG.B(m); Sb.shadow.style.display = 'none'; } }
   requestAnimationFrame(() => { const c = $('.bchat'); if (c) c.scrollTop = c.scrollHeight; sheetBody.scrollTop = sheetBody.scrollHeight; });
@@ -1988,18 +1990,18 @@ function widgetTake() {
 window.addEventListener('budger-native', () => { try { widgetTake(); } catch (e) {} });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { widgetTake(); } catch (e) {} } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(widgetT); widgetPush(); } });
-// 장부에서 바로 넣기: 달력 위 한 줄. 캡처 단추 + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
+// 장부에서 바로 넣기: 달력 위 한 줄. '넣기'(복사한 문자·캡처, 없으면 사진) + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
 // (사용자 12-20 "설정까지 안 가도 되게", 12-24 "입력할 공간도 없네" → "캡처랑 대화창에 복붙하거나 타이핑해서 입력되게")
 const inLooksMsg = (v) => /발신\]|승인|일시불|할부|누적|잔액|입금|출금|결제|취소|이체|송금|충전|\d\*|\d:\d\d/.test(v);
 function inBar(form, id, v, ph, top = '') {
-  return `<form class="bookin" id="${form}" autocomplete="off">${top}<button type="button" data-act="shot" data-pick="1" aria-label="캡처·사진 넣기">${ic('camera')}</button><textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="${v ? '보내기' : '칸 채워서 적기'}">${ic(v ? 'up' : 'plus')}</button></form>`;
+  return `<form class="bookin" id="${form}" autocomplete="off">${top}<button type="button" class="put" data-act="put" aria-label="넣기: 복사한 문자나 캡처, 없으면 사진 고르기">${ic('put', 's')}넣기</button><textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="${v ? '보내기' : '칸 채워서 적기'}">${ic(v ? 'up' : 'plus')}</button></form>`;
 }
-/* 빠진 카드 내역 알림은 따로 카드로 띄우지 않고 입력줄 윗줄에 글로만. 장부의 카메라는 입력줄 하나뿐
-   (사용자 12-24 "카메라 표시의 것들이 최대 3개나 나오는데 하나로 합치는건"). 누르면 그 카드로 맞춰 캡처를 고른다 */
+/* 빠진 카드 내역 알림은 따로 카드로 띄우지 않고 입력줄 윗줄에 글로만. 넣는 단추는 입력줄의 '넣기' 하나뿐
+   (사용자 12-24 "카메라 표시의 것들이 최대 3개나 나오는데 하나로 합치는건"). 누르면 그 카드로 맞춰 '넣기'와 같은 일을 한다 */
 // 저절로 적는 길이 끊긴 것(알림 읽기 꺼짐)이 먼저: 설정 깊숙이 들어가지 않아도 여기서 한 번에 켠다
 const notiOff = () => NATIVE() && nativePerms().noti === false;
-const gapLine = () => notiOff() ? '<button type="button" class="in-gap" data-act="nat-noti"><b>알림 읽기가 꺼져 있어요</b><small>켜기</small></button>' : cumGaps().slice(0, 1).map((g) => `<button type="button" class="in-gap" data-act="cum-shot" data-cumacc="${g.id}"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b><small>캡처 넣기</small></button>`).join('');
-const bookIn = () => inBar('inForm', 'inTxt', UI.inTxt, '문자 붙여넣기 · 점심 김밥 4,500', gapLine());
+const gapLine = () => notiOff() ? '<button type="button" class="in-gap" data-act="nat-noti"><b>알림 읽기가 꺼져 있어요</b><small>켜기</small></button>' : cumGaps().slice(0, 1).map((g) => `<button type="button" class="in-gap" data-act="cum-shot" data-cumacc="${g.id}"><b>${esc(g.name)} 약 <span class="num">${wonK(g.gap)}</span> 빠졌어요</b>${ic('right', 's')}</button>`).join('');
+const bookIn = () => inBar('inForm', 'inTxt', UI.inTxt, '점심 김밥 4,500 · 묻기', gapLine());
 /* 입력 채널은 둘뿐(사용자 12-24 "단순하고 명료하게 1~2개만, 대신 강력하게"): ① 저절로(알림·공유·연결) ② 이 입력줄(문자·글·사진).
    입력줄은 장부와 버저 대화 두 자리에 있지만 같은 것. 새 입력 화면을 따로 만들지 말고 이 줄이 알아듣게 할 것 */
 /* 장부 입력줄: 한 줄로 적은 돈은 그 자리에서 기록만 하고, 문자·묻는 말은 버저 대화로 이어진다 */
@@ -2025,6 +2027,36 @@ document.addEventListener('paste', (e) => { if (!isIn(e)) return;
   const imgs = [...(e.clipboardData?.files || [])].filter((f) => /^image\//.test(f.type)); if (imgs.length) { e.preventDefault(); sheetShot(); readShots(imgs); return; } // 캡처를 복사해 붙여도 됨
   setTimeout(() => { const v = e.target.value; if (inLooksMsg(v) && SmsParser.parseMessages(v).length) sendIn(e.target); }, 0); });
 document.addEventListener('submit', (e) => { if (e.target.id !== 'inForm' && e.target.id !== 'bForm') return; e.preventDefault(); sendIn(e.target.querySelector('textarea')); });
+/* '넣기' 단추 하나: 누른 그때만 클립보드를 본다(사용자 12-24 "글자복붙과 화면캡쳐를 한 기능으로", "넣기 + 카메라아이콘 다 뒤섞여있는데").
+   결제 문자 → 붙여넣은 것과 같은 길(chatMsg), 캡처 → 캡처 읽기, 둘 다 아니면 사진 고르기. 결제가 아닌 글은 저장도 전송도 안 한다.
+   클립보드는 안 비워지므로 방금 넣은 것을 또 읽지 않게 지문(숫자)만 폰에 남긴다 → 같은 게 들어 있으면 바로 사진 고르기 */
+const clipPay = (v) => v.length <= 20000 && inLooksMsg(v) && !/인증\s*번호|인증\s*코드/.test(v) && (SmsParser.parseMessages(v).some((p) => !isAdNoti(p)) || (/승인|일시불|누적/.test(v) && /\d/.test(v) && !/광고/.test(v)));
+const clipSig = (u) => { let h = 5381; for (let i = 0; i < u.length; i += u.length > 65536 ? 97 : 1) h = ((h * 33) ^ (typeof u === 'string' ? u.charCodeAt(i) : u[i])) >>> 0; return h + ':' + u.length; };
+const b64File = (b64, name) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const type = u[0] === 0x89 ? 'image/png' : u[0] === 0xff ? 'image/jpeg' : 'image/webp'; return new File([u], `${name}.${type.split('/')[1]}`, { type }); };
+async function clipRead() {
+  const B = window.BudgerNative;
+  if (B) { if (typeof B.clip !== 'function') return {}; const j = JSON.parse(B.clip() || '{}'); return j.img ? { file: b64File(j.img, 'clip') } : { text: j.text || '' }; } // 옛 앱은 바로 사진 고르기
+  if (!navigator.clipboard?.read) return {};
+  let text = '';
+  for (const it of await navigator.clipboard.read()) {
+    const im = it.types.find((t) => /^image\//.test(t)); if (im) { const bl = await it.getType(im); return { file: new File([bl], 'clip.' + im.split('/')[1], { type: im }) }; }
+    if (!text && it.types.includes('text/plain')) text = await (await it.getType('text/plain')).text();
+  }
+  return { text };
+}
+let PUTN = 0;
+async function putIn(accId) {
+  const no = ++PUTN, draft = $('#bIn')?.value || '';
+  let c = {}; try { c = await clipRead(); } catch {} // 허락 안 함·빈 클립보드 = 사진 고르기
+  if (no !== PUTN) return; // 답을 기다리는 사이 또 눌렀으면 나중 것만
+  const text = String(c.text || '').trim(), sig = c.file ? clipSig(new Uint8Array(await c.file.arrayBuffer())) : text && clipPay(text) ? clipSig(text) : '';
+  if (sig && sig !== S.clipSeen) {
+    S.clipSeen = sig; save(false);
+    if (c.file) { sheetShot(accId); readShots([c.file]); return; }
+    if (chatMsg(text)) { const b = $('#bIn'); if (b && draft && !b.value) { b.value = draft; inBtn(b); } return; }
+  }
+  sheetShot(accId); $('#shotFile')?.click(); // 시트에 고르기 단추가 있어, 저절로 안 열리는 폰(아이폰)에서도 막히지 않는다
+}
 /* 버저 대화에 붙여넣은 카드·은행 문자: 알림과 같은 길(원화 확정·중복 확인·취소 짝)로 읽고, 읽은 기록을 대답으로 보여 준다.
    두 번 결제인지 애매한 것만 확인할 거에 남긴다 */
 function chatMsg(q) {
@@ -2704,7 +2736,7 @@ function shotHint() {
   if (shotOff()) return `<p class="shot-more">${ic('alert', 's')} 화면 합계는 ${won(total)}인데 읽은 줄 합계는 ${won(sum)}이에요. 잘못 읽은 줄이 있을 수 있어서 '확인할 거'로 넣을게요. 줄을 눌러 고쳐 주세요</p>`;
   if (!more && (!total || Math.abs(total - sum) <= 10)) return `<p class="small muted">${ic('check', 's')} 화면 합계 ${won(total)}과 맞아요${cnote}${loc}</p>`;
   const left = cnt > rows ? Math.ceil((cnt - rows) / Math.max(1, rows)) : 1;
-  return `<p class="shot-more">${ic('camera', 's')} 아래로 이어지는 화면 ${left}장 더 캡처해 주세요${cnt ? ` · ${cnt}건 중 ${rows}건 읽음` : ''}</p>`;
+  return `<p class="shot-more">${ic('phone', 's')} 아래로 이어지는 화면 ${left}장 더 캡처해 주세요${cnt ? ` · ${cnt}건 중 ${rows}건 읽음` : ''}</p>`;
 }
 /* 시각이 둘 다 있으면 10분 안이어야 같은 결제 (같은 날 같은 가게 다른 결제를 '금액 다름'으로 묶지 않게) */
 function sameMoment(a, b) { if (!a.time || !b.time || a.date !== b.date) return !a.time || !b.time; const m = (s) => +s.slice(0, 2) * 60 + +s.slice(3, 5); return Math.abs(m(a.time) - m(b.time)) <= 10; }
@@ -2937,7 +2969,7 @@ function sheetPay(pre) {
     <div id="pyKeys"></div>
     <div class="py-foot" id="pyGo"></div>
   </div>`);
-  payHead(); payRender(); payWifi(); paySense();
+  payHead(); payRender(); payWifi();
 }
 /* 와이파이로 장소: 직접 받는 앱에서 위치 권한이 있을 때만. 매장 종류만 폰 안에서 쓰고 저장·전송 안 함 */
 const WIFI_PLACE = { 편의점: 'conv', 카페: 'cafe', 베이커리: 'cafe', 디저트: 'cafe', 패스트푸드: 'food', 마트: 'groc' };
@@ -2954,43 +2986,11 @@ function payWifi() {
 window.__budgerLoc = () => payWifi();
 // 앱 아이콘·위젯에서 바로: pay(버저 결제 추천) · add(적기) · todo(확인할 거)
 window.__budgerOpen = (w) => { if (!S.onboarded || (S.pin && !sessionStorage.getItem('ggb.unlocked'))) return; try { widgetTake(); } catch {} w = String(w || ''); const [w0, arg] = w.split('.'); if (w0 === 'pay' && arg && GGBAdvisor.placeOf(arg)) { closeSheet(); sheetPay({ place: arg }); return; } if (w0 === 'tx' && arg) { const t = S.txs.find((x) => x.id === arg && !x.deleted); closeSheet(); if (t) sheetTx(t); return; } if (w === 'pay') { closeSheet(); sheetPay(); } else if (w === 'add') { closeSheet(); sheetTx(null, {}); } else if (w === 'todo') { closeSheet(); UI.tab = 'book'; render(); sheetDeck(); } else if (w === 'srch') { closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = ''; render(); } };
-/* 자이로: 시트를 연 채 폰을 세워 들면(앞뒤 기울기 55° 넘게 0.5초) 비추기 버튼을 키운다. 카메라는 누를 때만 열림 */
-function paySense() {
-  if (!('DeviceOrientationEvent' in window) || typeof DeviceOrientationEvent.requestPermission === 'function') return; // 아이폰은 권한 팝업이 따로라 생략
-  let up = 0;
-  const on = (e) => {
-    const cam = $('#pyCam'); if (!cam || !$('#sheet.on .py1')) { removeEventListener('deviceorientation', on); return; }
-    if (e.beta == null) return;
-    if (Math.abs(e.beta) > 55) { if (!up) up = Date.now(); if (Date.now() - up > 500 && !cam.classList.contains('raise')) { cam.classList.add('raise'); const r = $('#pyRaise'); if (r) r.hidden = false; if (navigator.vibrate) navigator.vibrate(12); } }
-    else up = 0;
-  };
-  addEventListener('deviceorientation', on);
-}
-/* 비추기: 찍은 사진을 폰 안에서 읽어(안드로이드 앱은 ML Kit, 웹은 tesseract) 금액·가게 종류·화면에 보인 할인만 뽑는다. 사진은 저장 안 함 */
-const SHOP_RE = [[/GS25|CU\b|세븐일레븐|7-?ELEVEN|이마트24|emart24|편의점/i, 'conv'], [/스타벅스|STARBUCKS|이디야|메가.?커피|컴포즈|빽다방|투썸|커피|카페|CAFE/i, 'cafe'], [/이마트|홈플러스|롯데마트|마트/i, 'groc'], [/주유|오일|에너지/i, 'fuel'], [/약국|병원|의원/i, 'health']];
-async function payShot(file) {
-  if (!file || !PY) return;
-  const ctx = $('#pyHead .py-ctx') || $('#pyHead'); const note = document.createElement('p'); note.className = 'py-ctx'; note.textContent = '읽는 중…'; ctx.after(note);
-  let lines = [], eng = '';
-  try { const r = await localOcr(file); eng = r.engine; lines = (r.lines || []).map((l) => l.text || l.t || '').filter(Boolean); } catch {}
-  const txt = lines.join('\n');
-  const nums = [];
-  for (const l of lines) for (const m of l.matchAll(/(\d{1,3}(?:,\d{3})+|\d{3,7})\s*원?/g)) { const n = +m[1].replace(/,/g, ''); if (n >= 100 && n <= 5e6 && !/\d{2}[:\/.-]\d{2}/.test(m[0])) nums.push({ n, w: /합계|결제|총|받을|청구|금액|TOTAL/i.test(l) ? 2 : /,/.test(m[1]) || /원/.test(m[0]) ? 1 : 0 }); }
-  nums.sort((a, b) => b.w - a.w || b.n - a.n);
-  const amt = nums[0]?.n || 0, shop = SHOP_RE.find(([re]) => re.test(txt));
-  const disc = lines.filter((l) => /할인|적립|캐시백|청구할인|%/.test(l)).slice(0, 3);
-  note.remove();
-  if (!amt) { toast('금액을 못 읽었어요. 숫자판으로 넣어 주세요'); return; }
-  PY.amt = String(amt); PY.keys = true; if (shop) { PY.place = shop[1]; PY.cands = []; PY.guessed = true; }
-  PY.guess = { ...PY.guess, why: `비춰서 읽었어요 · ${shop ? GGBAdvisor.placeOf(shop[1]).label + ' · ' : ''}${amt.toLocaleString('ko-KR')}원${eng === 'mlkit' ? '' : ' · 맞는지 봐 주세요'}` };
-  PY.shotDisc = disc;
-  payHead(); payRender();
-}
 function payHead() {
   const h = $('#pyHead'); if (!h || !PY) return;
   const P = GGBAdvisor.placeOf(PY.place);
   if (PY.cands.length) {
-    h.innerHTML = `<p class="py-q">어디서 내요?</p><p class="py-ctx">${PY.shotDisc ? esc(PY.guess.why) : PY.guess.top.length ? '이 시간대에 여러 곳이 섞여 있어요' : '아직 이 시간대 기록이 적어요'}</p>
+    h.innerHTML = `<p class="py-q">어디서 내요?</p><p class="py-ctx">${PY.guess.top.length ? '이 시간대에 여러 곳이 섞여 있어요' : '아직 이 시간대 기록이 적어요'}</p>
       <div class="py-chips" role="group" aria-label="어디서">${PY.cands.map((id) => `<button data-pplace="${id}" aria-pressed="${id === PY.place}">${esc(GGBAdvisor.placeOf(id).label)}</button>`).join('')}${PY.cands.length < GGBAdvisor.PLACES.length ? '<button data-act="pay-other" aria-pressed="false">다른 곳</button>' : ''}</div>`;
   } else {
     h.innerHTML = `<p class="py-ctx">${esc(PY.guessed && PY.guess.why ? PY.guess.why : (P ? P.label : '여기'))} · ${nowHM()}<button class="py-chg" data-act="pay-other">바꾸기</button></p>`;
@@ -2998,9 +2998,7 @@ function payHead() {
   const k = $('#pyKeys');
   if (k) k.innerHTML = PY.keys ? `<p class="pay-amt" id="payAmt" aria-live="polite"><span class="num">${PY.amt ? Number(PY.amt).toLocaleString('ko-KR') : '0'}</span><small>원</small></p>
       <div class="keys">${['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0', 'del'].map((k2) => `<button data-pkey="${k2}" aria-label="${k2 === 'del' ? '지우기' : k2}">${k2 === 'del' ? ic('left') : k2}</button>`).join('')}</div>`
-    : `<div class="py-in"><button class="py-amtin" data-act="pay-keys">${ic('plus', 's')}금액 넣으면 얼마 아끼는지</button><label class="py-cam" id="pyCam" aria-label="비추기: 계산대 화면·가격표를 찍어 금액 읽기"><input type="file" id="pyShot" accept="image/*" capture="environment" hidden>${ic('camera')}<small>비추기</small></label></div>
-      <p class="py-raise" id="pyRaise" hidden>폰을 든 김에 계산대 화면을 비춰 보세요</p>`;
-  const f = $('#pyShot'); if (f) watchPick(f, (files) => payShot(files[0]));
+    : `<div class="py-in"><button class="py-amtin" data-act="pay-keys">${ic('plus', 's')}금액 넣으면 얼마 아끼는지</button></div>`;
 }
 function payKey(k) {
   if (!PY) return;
@@ -3029,7 +3027,6 @@ function payRender() {
   box.innerHTML = `<p class="py-if">${esc(r.place?.label || '여기')}이면</p>
     <div class="py-best">${art}<b class="py-name">${esc(name)}</b>${save}</div>
     ${why.length ? `<p class="py-why">${esc(why[0])}</p>` : ''}${steps}${bar}${alt}${locLine}
-    ${PY.shotDisc && PY.shotDisc.length ? `<p class="pay-foot">화면에 보인 할인 · ${PY.shotDisc.map(esc).join(' · ')}</p>` : ''}
     ${r.excluded.length ? `<p class="pay-foot">${esc(r.notes[0])}</p>` : ''}<p class="pay-foot">${esc(foot.join(' · '))}${c && c.src ? ` · <a href="${esc(c.src)}" target="_blank" rel="noopener">원본</a>` : ''}</p>`;
   if (go) go.innerHTML = `<button class="btn primary block" data-act="pay-go">${esc(name)}${/[가-힣]$/.test(name) && (name.charCodeAt(name.length - 1) - 0xac00) % 28 && (name.charCodeAt(name.length - 1) - 0xac00) % 28 !== 8 ? '으로' : '로'} 낼게요</button>`;
 }
@@ -3138,9 +3135,7 @@ function takeSharedShots() {
   const n = Math.min(20, +B.sharedCount() || 0), files = [];
   for (let k = 0; k < n; k++) {
     const b64 = B.sharedImage(k); if (!b64) continue;
-    const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-    const type = u[0] === 0x89 ? 'image/png' : u[0] === 0xff ? 'image/jpeg' : 'image/webp';
-    files.push(new File([u], `shared-${k + 1}.${type.split('/')[1]}`, { type }));
+    files.push(b64File(b64, `shared-${k + 1}`));
   }
   try { B.clearShared(); } catch {}
   if (!files.length) { toast('공유한 사진을 못 열었어요. 캡처로 채우기에서 골라 주세요'); return; }
@@ -5853,7 +5848,8 @@ document.addEventListener('click', async (e) => {
     case 'import': sheetImport(); break;
     case 'link': sheetLink(); break;
     case 'link-go': linkGo(); break;
-    case 'shot': sheetShot(); if (d.pick) $('#shotFile')?.click(); break; // 입력줄 카메라는 사진 고르기까지 한 번에
+    case 'shot': sheetShot(); break;
+    case 'put': putIn(); break;
     case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
@@ -6004,7 +6000,7 @@ document.addEventListener('click', async (e) => {
       break; }
     case 'tax-pick': sheetTaxPick(); break;
     case 'tips': sheetTips(); break;
-    case 'cum-shot': sheetShot(el.dataset.cumacc); if (el.classList.contains('in-gap')) $('#shotFile')?.click(); break;
+    case 'cum-shot': if (el.classList.contains('in-gap')) putIn(el.dataset.cumacc); else sheetShot(el.dataset.cumacc); break;
     case 'imp-fix': { const d = IMPD[+el.dataset.i]; if (!d) break; d.h.amt = d.x.amt; d.h.updated = Date.now();
       if (d.h.fx && d.x.fx) { d.h.fx = { ...d.h.fx, rate: Math.round((d.x.amt / d.h.fx.amt) * 1000) / 1000, settled: true }; d.h.memo = [fxMemo(d.h.fx), ...String(d.h.memo || '').split(' · ').filter((v) => v && !/^[A-Z]{3} [\d,.]+$|기준\(청구 때 확정\)|원화 확정/.test(v))].join(' · '); } save(); el.closest('.recon-diff')?.remove(); toast(`${d.h.merchant} 금액을 ${won(d.x.amt)}으로 고쳤어요`); render(); break; }
     case 'family': FM = null; sheetFamily(); break;

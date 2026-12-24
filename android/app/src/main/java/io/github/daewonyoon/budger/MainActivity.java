@@ -43,6 +43,16 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.dispatchEvent(new Event('budger-native'))", null);
     }
 
+    /** 그림 하나를 base64로(15MB까지). 못 읽으면 빈 글 */
+    private String readB64(Uri u) {
+        try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
+            if (in == null) return "";
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[65536]; int n; long tot = 0;
+            while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); tot += n; if (tot > 15_000_000) return ""; }
+            return android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
+        } catch (Exception e) { return ""; }
+    }
+
     private boolean ours() {
         Uri u = Uri.parse(curUrl == null ? "" : curUrl);
         return "https".equals(u.getScheme()) && HOST.equals(u.getHost()) && u.getPath() != null;
@@ -327,14 +337,26 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String sharedImage(int k) {
             if (!ours()) return "";
             Uri u; synchronized (shared) { if (k < 0 || k >= shared.size()) return ""; u = shared.get(k); }
-            try (java.io.InputStream in = getContentResolver().openInputStream(u)) {
-                if (in == null) return "";
-                java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream(); byte[] buf = new byte[65536]; int n; long tot = 0;
-                while ((n = in.read(buf)) > 0) { bo.write(buf, 0, n); tot += n; if (tot > 15_000_000) return ""; }
-                return android.util.Base64.encodeToString(bo.toByteArray(), android.util.Base64.NO_WRAP);
-            } catch (Exception e) { return ""; }
+            return readB64(u);
         }
         @JavascriptInterface public void clearShared() { if (ours()) synchronized (shared) { shared.clear(); } }
+        /** 입력줄 '넣기'를 누른 그때만: 복사해 둔 글이나 그림 하나. {"text":…} · {"img":base64} · {}(비었거나 비밀번호처럼 민감 표시된 것) */
+        @JavascriptInterface public String clip() {
+            if (!ours()) return "{}";
+            try {
+                android.content.ClipboardManager cm = getSystemService(android.content.ClipboardManager.class);
+                android.content.ClipDescription d = cm == null ? null : cm.getPrimaryClipDescription();
+                if (d == null) return "{}";
+                boolean img = d.hasMimeType("image/*");
+                if (!img && !d.hasMimeType("text/*")) return "{}";
+                if (d.getExtras() != null && d.getExtras().getBoolean("android.content.extra.IS_SENSITIVE")) return "{}";
+                android.content.ClipData c = cm.getPrimaryClip();
+                if (c == null || c.getItemCount() == 0) return "{}";
+                if (img && c.getItemAt(0).getUri() != null) { String b = readB64(c.getItemAt(0).getUri()); return b.isEmpty() ? "{}" : new JSONObject().put("img", b).toString(); }
+                CharSequence t = c.getItemAt(0).getText();
+                return t == null || t.length() > 20000 ? "{}" : new JSONObject().put("text", t.toString()).toString();
+            } catch (Exception e) { return "{}"; }
+        }
         /** 내보내기: 웹뷰는 blob 내려받기를 못 하니, 앱 임시 폴더에 쓰고 폰의 '공유'로 넘긴다 (파일·드라이브·메일에 저장) */
         @JavascriptInterface public void saveFile(String name, String mime, String body) {
             if (!ours()) return;
