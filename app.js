@@ -1409,7 +1409,7 @@ function viewFin() {
   const goalSec = goals.length ? `<p class="fx-sec">목표</p>${goals.map((g) => { const r = g.target ? Math.min(1, (g.saved || 0) / g.target) : 0; return `<button class="fx-goal" data-act="goals"><span class="gt"><b>${esc(g.name)}</b><em>${g.target ? `${man(g.saved || 0)} / ${man(g.target)}만` : manOf(g.saved || 0)}</em></span>${g.target ? `<span class="track"><i style="width:${r * 100}%"></i><span class="pig" style="left:${Math.max(4, r * 100)}%"></span></span>` : ''}</button>`; }).join('')}` : '';
   // 빚
   const paidOff = (S.loans || []).filter((l) => l.done && !(couple() && l.owner === 'us'));
-  const loanSec = loans.length || paidOff.length ? `<p class="fx-sec">빚 <span>${manOf(loans.reduce((x, l) => x + l.bal, 0))}</span></p><div class="fx-list">${loans.map((l) => { const r = loanRow(l), nx = loanNext(l); return `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic('loan', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>${md(nx)} · ${manOf(r.pay)}</small></span><em>${manOf(l.bal)}</em></button>`; }).join('')}${paidOff.map((l) => `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic('check', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>다 갚았어요${l.doneAt ? ' · ' + md(l.doneAt) : ''}</small></span><em>0원</em></button>`).join('')}</div>` : '';
+  const loanSec = loans.length || paidOff.length ? `<p class="fx-sec">빚 <span>${manOf(loans.reduce((x, l) => x + l.bal, 0))}</span></p><div class="fx-list">${loans.map((l) => { const r = loanRow(l), nx = loanNext(l); return `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic('loan', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>${md(nx)} · ${manOf(r.pay)}</small></span><em>${manOf(l.bal)}</em></button>`; }).join('')}${paidOff.map((l) => `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic('check', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>다 갚았어요${l.doneAt ? ' · ' + md(l.doneAt) : ''}</small></span><em>0원</em></button>`).join('')}${dsrRow(loans)}</div>` : '';
   // 세금
   const taxSec = taxOn ? `<p class="fx-sec" id="finTax">세금 <button class="fx-chip txt" data-act="tax-pick">${S.biz?.on ? '개인사업자' : '직장인'}</button></p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, '').replace(/<div class="seg" role="group" aria-label="세금 종류"[^]*?<\/div>/, '')}<div class="list" style="margin-top:8px"><button class="li" data-act="gross-edit">${ic('receipt')}<span class="t">올해 총급여(세전)<small>${S.tax.gross ? won(S.tax.gross) + ' · 이 폰에만' : '카드 공제·연말정산 계산에 써요 · 이 폰에만'}</small></span>${ic('right', 's')}</button></div>${tipsEntry()}` : '';
   return `${hero}${myMoney}${cardSec}${goalSec}${loanSec}${taxSec}${moreTiles(goals, loans, taxOn, !mine.some((a) => a.kind !== 'card'), !cards.length)}<div class="bbar-sp"></div>`;
@@ -1460,6 +1460,21 @@ function sheetCardShot() {
       ${j.conf && j.conf < 0.6 ? '<p class="small muted" style="margin:8px 4px 0">확실하지 않아요. 맞는지 봐 주세요.</p>' : ''}
       <button class="btn primary block" style="margin-top:14px" data-act="card-ok">${ic('check', 's')} 이 카드</button>`;
   });
+}
+/* DSR(12-24 되살림): 세전 소득 중 1년 원리금이 차지하는 비율. 내 대출만(우리 대출은 우리 탭). 소득을 모르면 숫자 대신 물음 */
+function dsrRow(loans) {
+  if (!loans.length) return '';
+  const r = GGBCore.dsrOf(loans, S.tax.gross);
+  return `<button class="fx-r" data-act="${r.pct == null ? 'gross-edit' : 'dsr'}"><span class="t">${ic('loan', 's')}</span><span class="n"><b>대출 갚는 비율 DSR</b><small>${r.pct == null ? '총급여를 알려 주면 계산해요' : `1년에 ${manOf(r.pay)} 갚아요`}</small></span>${r.pct == null ? ic('right', 's') : `<em>약 ${Math.round(r.pct)}%</em>`}</button>`;
+}
+function sheetDsr() {
+  const loans = (S.loans || []).filter((l) => !l.done && !(couple() && l.owner === 'us')), r = GGBCore.dsrOf(loans, S.tax.gross), R = GGBTax.RULES.dsr; if (r.pct == null) return;
+  const us = couple() && (S.loans || []).some((l) => !l.done && l.owner === 'us'), bullet = loans.some((l) => l.method === 'bullet');
+  openSheet(`<h3 id="sheetTitle">대출 갚는 비율 DSR</h3>
+    <section class="bbig"><p class="cap">세전 소득에서 1년 원리금이 차지하는 몫</p><p class="n num">약 ${Math.round(r.pct)}%</p></section>
+    <dl class="why">${loans.map((l) => `<dt>${esc(l.name)}${l.method === 'bullet' ? ' <small>이자만</small>' : ''}</dt><dd>${won(GGBCore.loanYear(l))}</dd>`).join('')}<dt>1년 원리금</dt><dd>${won(r.pay)}</dd><dt>올해 총급여(세전)</dt><dd>${won(S.tax.gross)}</dd></dl>
+    <p class="small muted" style="margin:14px 2px 0">대출 심사 기준은 은행 ${R.limits.bank * 100}%, 비은행 ${R.limits.nonBank * 100}%예요.${r.total <= R.appliesWhenTotalLoansOver ? ' 총대출이 1억 원 이하면 보통 적용하지 않아요.' : ''}${bullet ? ' 만기에 한 번에 갚는 대출은 이자만 셌는데, 심사에서는 원금도 나눠 세는 경우가 있어요.' : ''}${us ? ` ${esc(usName())} 대출은 뺐어요.` : ''} ${esc(R.disclaimer)} 기준일 ${R.asOf}.</p>
+    <button class="btn block" data-act="gross-edit" style="margin-top:14px">총급여 고치기</button>`);
 }
 let LF = null;
 function sheetLoan(id, draft) {
@@ -2177,9 +2192,23 @@ function viewBook() {
   if (UI.srch) return `${mv}${bookBig(cc)}${bookList(p)}`;
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
-  return `${mv}${bookBig(cc)}${why}${owedRow()}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
+  return `${mv}${bookBig(cc)}${why}${owedRow()}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${bodyRows()}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
 }
 /* F '버저가 해 둔 일': 사람이 챙기기 귀찮던 것 (곧 나갈 고정 지출·할부 남은 돈·두 번 결제 같은 것·지역화폐 잔액). 있는 것만, 4줄까지 */
+/* 달력 아래 몸 리듬 두 줄(12-24 되살림): 짝꿍이 직접 켠 케어 주간(날짜만 옴)과 내 몸 리듬 오늘. 내 것은 이 폰에서만 계산하고 보여 준다 */
+function bodyRows() {
+  { const p = bookPeriod(); if (p.start > today() || p.end < today()) return ''; }
+  const T = today(), out = [], row = (tag, icon, t, s, more) => `<${tag} class="ch-r body-r"><span class="ch-i">${ic(icon, 's')}</span><span class="ch-t"><b>${t}</b><small>${s}</small></span>${more}</${tag.split(' ')[0]}>`;
+  const ca = couple() && S.pprof?.care;
+  if (ca && T >= ca.from && T <= ca.to) out.push(row('div', 'heart', `${esc(pName())}님 컨디션 케어 주간 · ${md(ca.from)}~${md(ca.to)}`, '따뜻한 차 한 잔, 집안일 하나를 먼저 맡아 볼까요?', ''));
+  const cy = UI.lscope === 'us' ? null : cycleInfo();
+  if (cy) {
+    const fert = T >= cy.fertileFrom && T <= cy.fertileTo;
+    const s = cy.pms ? 'PMS 예상 기간 · 사고 싶은 건 하루 두고 봐요' : fert ? `가임기 ${md(cy.fertileFrom)}~${md(cy.fertileTo)}` : T < cy.fertileFrom ? `가임기는 ${md(cy.fertileFrom)}부터 · 이 폰에만` : '몸 리듬 · 이 폰에만';
+    out.push(row('button data-act="cycle"', 'drop', `${cy.day}일차 · 다음 생리 ${md(cy.next)}`, s, `<em class="num">D-${diffDays(T, cy.next)}</em>`));
+  }
+  return out.length ? `<section class="chores" aria-label="몸 리듬">${out.join('')}</section>` : '';
+}
 function choresHTML() {
   { const p = bookPeriod(); if (UI.lscope === 'us' || p.start > today() || p.end < today()) return ''; }
   const T = today(), rows = [];
@@ -2198,19 +2227,33 @@ function choresHTML() {
   if (!rows.length) return '';
   return `<section class="chores" aria-label="버저가 해 둔 일"><p class="ch-h">버저가 해 둔 일 <b class="num">${Math.min(4, rows.length)}</b></p>${rows.slice(0, 4).map((r) => `<${r.act ? `button ${r.act === 'fin' ? 'data-tab="fin"' : `data-act="${r.act}"`}` : 'div'} class="ch-r"><span class="ch-i">${ic(r.ic, 's')}</span><span class="ch-t"><b>${esc(r.t)}</b><small>${esc(r.s)}</small></span><em class="num">${esc(r.v)}</em></${r.act ? 'button' : 'div'}>`).join('')}</section>`;
 }
+/* 전체 기록 거르기(12-24 되살림): 누가 냈나·종류. 지금 목록에 있는 것만 단추로, 다시 누르면 풀림 */
+const BF_KIND = [['spend', '지출', (t) => t.t === 'spend'], ['in', '입금', (t) => t.t === 'in'], ['out', '출금', (t) => t.t === 'out'], ['xfer', '이체', (t) => t.t === 'xfer' || t.t === 'repay'], ['local', '지역화폐', (t) => t.t === 'charge' || !!t.local || acc(t.acc)?.kind === 'local'], ['refund', '환불', (t) => t.t === 'refund']];
+const bfWho = () => (couple() ? [['me', myName(), (t) => !t.partner], ...(UI.lscope === 'us' ? [] : [['us', usName(), (t) => t.forUs]]), ['you', pName(), (t) => t.partner]] : []);
+function bookFilter(arr) {
+  const F = (UI.bf ||= {}), W = bfWho();
+  const who = W.filter(([k, , f]) => F.who === k || arr.some(f)), kind = BF_KIND.filter(([k, , f]) => F.kind === k || arr.some(f));
+  const w = W.find(([k]) => k === F.who), x = BF_KIND.find(([k]) => k === F.kind);
+  const out = arr.filter((t) => (!w || w[2](t)) && (!x || x[2](t)));
+  const chip = (g, k, l) => `<button class="chip" data-bf="${g}" data-k="${k}" aria-pressed="${F[g] === k}">${esc(l)}</button>`;
+  const a = who.length > 1 || w ? who.map(([k, l]) => chip('who', k, l)) : [], b = kind.length > 1 || x ? kind.map(([k, l]) => chip('kind', k, l)) : [];
+  const v = out.filter((t) => t.date <= today()).reduce((s, t) => s + spendVal(t), 0), inc = out.filter((t) => t.date <= today()).reduce((s, t) => s + incVal(t), 0);
+  return { out, on: !!(w || x), html: a.length || b.length ? `<div class="filters bf" role="group" aria-label="거르기">${a.join('')}${a.length && b.length ? '<i class="bf-l"></i>' : ''}${b.join('')}</div>${w || x ? `<p class="bf-n num">${out.length}건${v ? ` · 쓴 돈 ${won(v)}` : ''}${inc ? ` · 들어온 돈 ${won(inc)}` : ''}</p>` : ''}` : '' };
+}
 // 당겨서 여는 전체 장부: 찾기 + 목록 + 버저에게 묻기 (AI 없이 폰 안에서 찾음)
 function bookList(p) {
   // 달력과 같은 틀(같은 머리 줄·같은 달·같은 합계), 칸 대신 줄로만 바뀜 (사용자 12-22 "달력과 왔다 갔다 할 때 일관성")
   const P = bookPeriod(); let arr = bookSrc().filter((t) => t.date >= P.start && t.date <= P.end);
   if (UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = bookSrc().filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
-  arr.sort(sortTx);
+  const bf = bookFilter(arr); arr = bf.out.sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
   const m = +(P.start <= today() && today() <= P.end ? today() : P.start).slice(5, 7);
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
-    + (!arr.length ? `<div class="empty"><b>${UI.q ? '찾는 기록이 없어요' : calMonth(P) ? '이 달은 기록이 없어요' : '이 기간엔 기록이 없어요'}</b></div>` : '');
+    + (!arr.length ? `<div class="empty"><b>${bf.on ? '고른 조건에 맞는 기록이 없어요' : UI.q ? '찾는 기록이 없어요' : calMonth(P) ? '이 달은 기록이 없어요' : '이 기간엔 기록이 없어요'}</b></div>` : '');
   return `<section class="bcal2 blist" aria-label="${bookName(P)} 기록">
     ${bookHead(P)}
     <div class="bcal-f"><button data-act="srch">${ic('calendar', 's')}<span>달력</span></button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>
+    ${bf.html}
     ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : ''}
     <div class="tl">${tl}</div></section>
     <div class="askdock">${inBar('inForm', 'inTxt', UI.inTxt, `적기 · 묻기 · ${m}월 카페 얼마?`)}</div>
@@ -4577,7 +4620,8 @@ function payloadOf(t) {
 function careSignal() {
   if (!S.cycle.on || !S.cycle.shareCare) return null;
   const c = cycleInfo(); if (!c) return null;
-  return { from: addDays(c.next, -5), to: addDays(c.next, 2) };
+  const near = diffDays(c.last, today()) <= 2 ? c.last : c.next; // 예정일(또는 시작일)이 되자마자 다음 달로 넘어가 상대 화면에서 사라지지 않게
+  return { from: addDays(near, -5), to: addDays(near, 2) };
 }
 function outgoing(all) {
   const since = all ? 0 : S.sync.pushed;
@@ -5839,6 +5883,7 @@ document.addEventListener('click', async (e) => {
   if (d.sharea) { shareAnswer(d.sharea); return; }
   if (d.evkind) { readEvent(); EF.kind = d.evkind; EF._keep = true; sheetEvent(); return; }
   if (el.id === 'eYear') { EF.yearly = !EF.yearly; el.setAttribute('aria-checked', EF.yearly); return; }
+  if (d.bf) { const F = (UI.bf ||= {}), x = $('.bf')?.scrollLeft || 0; F[d.bf] = F[d.bf] === d.k ? '' : d.k; render(); const n = $('.bf'); if (n) n.scrollLeft = x; $(`[data-bf="${d.bf}"][data-k="${d.k}"]`)?.focus({ preventScroll: true }); return; }
   if (d.lscope) { UI.lscope = d.lscope; UI.scope = d.lscope === 'us' ? 'us' : 'all'; render(); return; }
   if (d.peeksay) { S.peekDay = today(); save(false); badgerSay(d.peeksay); return; }
   if (d.bok) { const m = S.chat.find((x) => x.id === d.bok); const list = (m?.ids || []).map((id) => S.txs.find((t) => t.id === id)).filter((t) => t && t.status === 'inbox' && !t.deleted); if (list.length) confirmMany(list, `${list.length}건 기록했어요`); return; }
@@ -5912,7 +5957,7 @@ document.addEventListener('click', async (e) => {
   const act = d.act; if (!act) return;
   switch (act) {
     case 'cal': UI.cal = !UI.cal; render(); break;
-    case 'findq': UI.tab = 'book'; UI.cal = false; UI.srch = true; UI.q = el.dataset.q || ''; closeSheet(); render(); scrollTo(0, 0); break;
+    case 'findq': UI.tab = 'book'; UI.cal = false; UI.srch = true; UI.bf = {}; UI.q = el.dataset.q || ''; closeSheet(); render(); scrollTo(0, 0); break;
     case 'srch': bookSwap(!UI.srch); if (UI.srch) $('#q')?.focus({ preventScroll: true }); break;
     case 'stats': sheetStats(d.ym); break;
     case 'st-prev': stMove(-1); break;
@@ -6109,7 +6154,7 @@ document.addEventListener('click', async (e) => {
     case 'pgross-save': { const v = GGBCore.parseAmount($('#pgIn')?.value || ''); const n = v ? v.amt || v : 0; if (n > 0) { S.tax.pgross = n; save(false); sheetTips(); } else toast('금액을 적어 주세요'); break; }
     case 'sme-clear': delete S.sme; save(false); sheetTip('sme-worker-exemption'); break;
     case 'tip-cal': { const t = GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); const gift = t && (t.group === '증여' || t.id === 'family-loan'); closeSheet(); EF = { id: uid(), title: (el.dataset.title || (t ? t.head : '')).slice(0, 30), date: el.dataset.date || today(), kind: 'plan', yearly: false, amt: 0, private: gift || undefined, _new: true, _keep: true }; sheetEvent(); break; }
-    case 'tip-gifts': closeSheet(); UI.tab = 'book'; UI.srch = true; UI.q = '축의'; render(); break;
+    case 'tip-gifts': closeSheet(); UI.tab = 'book'; UI.srch = true; UI.bf = {}; UI.q = '축의'; render(); break;
     case 'tip-famloan': { const fam = myTx().filter((x) => (x.t === 'in' || x.t === 'out') && GGBTips.FAMILY.test(x.merchant || '')); const names = [...new Set(fam.map((x) => x.merchant))]; S.famLoan = [...new Set([...(S.famLoan || []), ...names])]; let n = 0; for (const x of fam) if (!/가족 대출/.test(x.memo || '')) { x.memo = (x.memo ? x.memo + ' · ' : '') + '가족 대출'; x.updated = Date.now(); n++; } save(); toast(names.length ? `${names.join('·')} 이체에 '가족 대출' 꼬리표를 달았어요${n ? ` (${n}건)` : ''}` : '가족 이름 이체가 아직 없어요'); break; }
     case 'tip-copy': { const t = myTips().find((x) => x.id === el.dataset.tipid) || GGBTips.TIPS.find((x) => x.id === el.dataset.tipid); if (t) navigator.clipboard?.writeText([t.head, t.mine, ...(t.how || []).map((h, i) => `${i + 1}. ${h}`), t.care ? '주의: ' + t.care : '', (t.src || [])[0] || ''].filter(Boolean).join('\n')).then(() => toast('요약을 복사했어요'), () => {}); break; }
     case 'tax-emp-go': closeSheet(); S.biz = { ...(S.biz || {}), on: false }; save(false); setTimeout(sheetYearEnd, 250); break;
@@ -6146,6 +6191,7 @@ document.addEventListener('click', async (e) => {
     }
     case 'acc-del': { if (S.txs.some((t) => (t.acc === d.id || t.to === d.id) && !t.deleted)) { const a = acc(d.id); if (!confirm(`'${a.name}'에 기록이 있어요. 기록은 그대로 두고 계좌만 목록에서 숨길까요?`)) break; a.archived = true; save(false); closeSheet(); render(); toast('숨겼어요. 기록은 그대로예요'); break; } S.accs = S.accs.filter((a) => a.id !== d.id); save(false); closeSheet(); render(); break; }
     case 'cycle': sheetCycle(); break;
+    case 'dsr': sheetDsr(); break;
     case 'cy-on': S.cycle.on = !S.cycle.on; save(); sheetCycle(); render(); break;
     case 'cy-care': S.cycle.shareCare = !S.cycle.shareCare; save(); sheetCycle(); break;
     case 'cy-add': { const v = $('#cyDate').value; S.cycle.len = +$('#cyLen').value || 28; S.cycle.plen = +$('#cyP').value || 5; if (v && !S.cycle.starts.includes(v)) S.cycle.starts.push(v); save(); sheetCycle(); render(); toast('기록했어요'); break; }
@@ -6717,7 +6763,7 @@ document.addEventListener('touchend', () => {
 /* 달력 ↔ 전체 장부 바꿀 때 같은 숫자가 제자리에서 카드로 커지고(반대는 작아지고) 줄은 아래에서 차례로 올라온다.
    전엔 화면이 통째로 갈아 끼워져서 '같은 걸 펼쳤다'는 느낌이 없었음(사용자 12-21) */
 function bookSwap(toList) {
-  UI.srch = toList; if (!toList) UI.q = '';
+  UI.srch = toList; UI.bf = {}; if (!toList) UI.q = '';
   const y0 = scrollY; render(); scrollTo(0, Math.min(y0, scrollY));
   if (RM() || !Element.prototype.animate) return;
   // 위(기록 상태·큰 숫자·달 머리 줄)는 그대로, 칸 ↔ 줄만 바뀜: 새 몸통이 머리 줄 아래에서 펼쳐짐
