@@ -234,7 +234,7 @@
     const out = []; let carryDate = null;
     for (const raw of segs) {
       let s = ' ' + raw + ' ';
-      const r = { ok: false, t: 'spend', amt: 0, merchant: '', date: carryDate || today, acc: '', payKind: '', forUs: false, split: 0, to: '', raw };
+      const r = { ok: false, t: 'spend', amt: 0, merchant: '', date: carryDate || ctx.date || today, acc: '', payKind: '', forUs: false, split: 0, to: '', raw };
       const dw = parseDateWord(s, today);
       if (dw) { r.date = dw.date; carryDate = dw.date; s = s.replace(dw.word, ' '); }
       const a = parseAmount(s);
