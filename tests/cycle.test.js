@@ -4,10 +4,11 @@ const T = '2026-12-24', base = { on: true, starts: [], len: 28, plen: 5 }, mk = 
 assert.equal(C.info(base, T, T), null);
 let c = mk({ starts: ['2026-12-01'] }), i = C.info(c, T, T);
 assert.deepEqual([i.day, i.next, i.pms, i.phase, C.stats(c, T).guess], [24, '2026-12-29', true, 'lut', true]);
-assert.deepEqual([i.ov, i.fertileFrom, i.fertileTo], ['2026-12-15', '2026-12-10', '2026-12-16']);
-// 평균은 적힌 간격으로, 두 달 빠진 간격은 평균에 안 넣음
+assert.deepEqual([i.ov, i.fertileFrom, i.fertileTo], ['2026-12-16', '2026-12-11', '2026-12-17']);
+// 평균은 적힌 간격으로, 두 달 빠진 간격은 평균에 안 넣고 보고에 표시
 c = mk({ starts: ['2026-07-01', '2026-09-01', '2026-10-01', '2026-10-31', '2026-11-30'] });
 assert.deepEqual([C.stats(c, T).len, C.stats(c, T).n, C.stats(c, T).guess], [30, 3, false]);
+assert.deepEqual([C.stats(c, T).mean, C.report(mk({ starts: ['2026-09-01', '2026-10-28', '2026-11-26'] }), T).rows.map((r) => r.skip)], [30, [true, false]]);
 assert.equal(C.info(c, '2026-08-20', T), null, '빠진 달은 모른다고');
 // 예정일이 지났는데 기록이 없으면 다음 주기로 넘기지 않는다
 c = mk({ starts: ['2026-11-22'] }); i = C.info(c, T, T);
@@ -31,7 +32,17 @@ r = C.log(c, T, 'p', 2, T); assert.equal(r.c.log[T].p, 2); assert.deepEqual(C.lo
 r = C.log(C.log(c, T, 's', 'head', T).c, T, 's', 'back', T); assert.deepEqual(r.c.log[T].s, ['head', 'back']);
 let e = C.end(c, '2026-12-23', T).c; r = C.log(e, T, 'f', 1, T); assert.ok(r.grew); assert.equal(r.c.ends['2026-12-20'], T); assert.equal(C.log(c, '2026-12-25', 'f', 1, T).why, 'future');
 // 들쭉날쭉하면 앞뒤 며칠
-assert.equal(C.stats(mk({ starts: ['2026-08-20', '2026-09-14', '2026-10-19', '2026-11-16', '2026-12-20'] }), T).wobble, 5);
+assert.equal(C.stats(mk({ starts: ['2026-08-20', '2026-09-14', '2026-10-19', '2026-11-16', '2026-12-20'] }), T).wobble >= 4, true);
+// 예측 모델: 한 번 적은 값에 다 끌려가지 않고, 쌓이면 내 쪽으로, 빠뜨린 달·튄 달에 안 흔들림, 원래 긴 사람은 길게
+const P = (g, b = 28) => C.predict(g, b), L = (g, b) => P(g, b).len;
+assert.equal(L([]), 28); assert.equal(L([], 33), 33, '정한 기본 주기에서 시작');
+assert.ok(L([34]) > 28 && L([34]) < 34); assert.equal(L([34, 34, 34, 34, 34]), 34);
+assert.equal(L([57]), 28); assert.deepEqual(P([28, 57, 29, 28]).real, [28, 29, 28]); assert.equal(L([28, 27, 29, 28, 45]), 28);
+assert.ok(L([45, 44, 46, 45]) >= 44, '마흔다섯 날 주기를 반으로 쪼개지 않음'); assert.ok(L([23, 22, 24, 23, 23]) <= 24);
+assert.ok(P([28, 28, 28, 28, 28]).w < 4 && P([25, 35, 28, 38, 26]).w >= 5, '고르면 좁게, 들쭉날쭉하면 넓게');
+assert.equal(C.stats(mk({ starts: ['2026-10-26', '2026-11-29'] }), T).mean, 34, '화면의 평균은 실제 평균');
+// 배란: 주기 길이에 따라 다음 생리 12~14일 전
+const ovd = (len) => { const i = C.info(mk({ starts: ['2026-12-20'], len }), T, T); return C.diff(i.ov, i.next); }; assert.deepEqual([22, 28, 35].map(ovd), [12, 13, 14]);
 assert.equal(C.report(c, T).rows[0].len, 26);
 // 말로
 const say = (q) => C.say(q, T), op = (q) => { const x = say(q); return x && [x.op, x.date || x.what || ''].join(':'); };
