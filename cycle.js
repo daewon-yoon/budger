@@ -6,16 +6,46 @@
   const avg = (a) => Math.round(a.reduce((x, y) => x + y, 0) / a.length);
   const startsOf = (c, today) => [...new Set(c.starts || [])].filter((s) => !today || s <= today).sort();
 
-  /* 평균: 최근 여섯 번. 기록이 없으면 사람이 정한 기본값을 쓰고 guess로 알린다(기본값을 내 평균처럼 말하지 않게) */
-  function stats(c, today) {
-    const st = startsOf(c, today), all = []; for (let i = 1; i < st.length; i++) all.push(diff(st[i - 1], st[i]));
-    let gaps = all.filter((d) => d >= 20 && d <= 45).slice(-6);
-    if (!gaps.length) gaps = all.filter((d) => d >= 15 && d <= 60).slice(-6);
-    const pl = st.filter((s) => (c.ends || {})[s] >= s).map((s) => diff(s, c.ends[s]) + 1).slice(-6);
-    const min = gaps.length ? Math.min(...gaps) : 0, max = gaps.length ? Math.max(...gaps) : 0;
-    return { len: gaps.length ? avg(gaps) : +c.len || 28, plen: pl.length ? avg(pl) : +c.plen || 5, n: gaps.length, guess: !gaps.length, pguess: !pl.length, min, max,
-      wobble: gaps.length >= 3 && max - min >= 8 ? Math.ceil((max - min) / 2) : 0 };
+  /* 다음 주기 짐작(베이즈): 많은 사람의 주기 분포에서 시작해 내 간격이 쌓일수록 내 쪽으로 옮긴다. 폰 안에서 표 하나를 더하고 곱하는 셈이라 학습·AI·통신이 없다.
+     - 내 보통 주기 mu와 들쭉날쭉한 정도 sd를 모두 모르는 값으로 두고, 있을 법한 조합마다 내 간격이 나올 확률을 곱한다.
+     - 간격 하나는 주기 한 번일 수도, 한두 번 적기를 빠뜨려 두세 번이 합쳐진 것일 수도 있다(확률 SKIP).
+     - 꼬리가 두꺼운 분포(t)라 어쩌다 한 번 튄 달에 끌려가지 않고, 오래된 간격은 조금씩 덜 본다(FADE).
+     시작값 근거: 한 사람 안의 흔들림은 평균 2.6일쯤(PMC6710244), 여러 사람의 중앙값은 28일(PMC10226714), 빠뜨린 달을 넣는 구조는 PMC8714275 */
+  const PRIOR = { MU: 3, SD: 2.4, SDW: 0.5, NU: 4, SKIP: 0.06, FADE: 0.95 };
+  const range = (a, b, d) => { const r = []; for (let x = a; x <= b + 1e-9; x += d) r.push(x); return r; };
+  function predict(gaps, center, P = PRIOR) {
+    const t = (d, m, s) => Math.pow(1 + ((d - m) / s) ** 2 / P.NU, -(P.NU + 1) / 2) / s;
+    const one = (d, m, s, k) => (1 - P.SKIP) * P.SKIP ** k * t(d, m * (k + 1), s * Math.sqrt(k + 1));
+    const use = gaps.filter((d) => d >= 15 && d <= 120).slice(-12), n = use.length, cells = [];
+    for (const m of range(18, 50, 0.5)) for (const s of [1, 1.4, 2, 2.8, 4, 5.6, 8]) {
+      let l = -2.5 * Math.log(1 + ((m - center) / P.MU) ** 2 / 4) - ((Math.log(s / P.SD) / P.SDW) ** 2) / 2;
+      use.forEach((d, i) => { l += P.FADE ** (n - 1 - i) * Math.log(one(d, m, s, 0) + one(d, m, s, 1) + one(d, m, s, 2) + 1e-6); });
+      cells.push([m, s, l]);
+    }
+    const top = Math.max(...cells.map((c) => c[2])), pm = {}; let all = 0;
+    for (const [m, s, l] of cells) {
+      const q = Math.exp(l - top); if (q < 1e-5) continue;
+      for (let d = 15; d <= 60; d++) { const v = q * t(d, m, s); pm[d] = (pm[d] || 0) + v; all += v; }
+    }
+    let c = 0, len = 15, near = 0, w = -1; while (c < all / 2) c += pm[len++]; len--;
+    while (near < all * 0.8 && w < 30) { w++; near += (pm[len - w] || 0) + (w ? pm[len + w] || 0 : 0); }
+    return { len, w, real: use.filter((d) => d < len * 1.7) }; // w = 열에 여덟은 len 앞뒤 이만큼 안. real = 빠뜨린 달이 아니라 주기 한 번으로 보이는 간격
   }
+
+  /* len 다음 주기 짐작(예정일은 이걸로), mean 최근 여섯 번의 실제 평균(화면의 '평균 주기'), wobble 열에 여덟은 이 안에 드는 앞뒤 날 수(넷 이상일 때만).
+     기록이 없으면 사람이 정한 기본값을 쓰고 guess로 알린다(기본값을 내 평균처럼 말하지 않게) */
+  let memo = {};
+  function stats(c, today) {
+    const st = startsOf(c, today), key = [st, c.len, JSON.stringify(c.ends || {}), c.plen].join('|'); if (memo.key === key) return memo.v;
+    const all = []; for (let i = 1; i < st.length; i++) all.push(diff(st[i - 1], st[i]));
+    const base = +c.len || 28, p = predict(all, base), gaps = p.real.slice(-6), guess = !gaps.length;
+    const pl = st.filter((s) => (c.ends || {})[s] >= s).map((s) => diff(s, c.ends[s]) + 1).slice(-6);
+    const v = { len: guess ? base : p.len, mean: guess ? base : avg(gaps), plen: pl.length ? avg(pl) : +c.plen || 5, n: gaps.length, guess, pguess: !pl.length,
+      min: guess ? 0 : Math.min(...gaps), max: guess ? 0 : Math.max(...gaps), wobble: !guess && p.w >= 4 ? p.w : 0 };
+    memo = { key, v }; return v;
+  }
+  /* 배란은 다음 생리를 기준으로 거꾸로 센다. 배란 다음 날부터 생리 전날까지가 평균 12.4일이라 보통 13일 전, 주기가 짧으면 12일, 길면 14일 전(배란이 있던 주기 61만 개, PMC6710244 표 1) */
+  const ovBack = (len) => (len < 25 ? 12 : len <= 30 ? 13 : 14);
   /* 기록이 끊긴 지 오래면 예측하지 않는다 */
   function staleOf(c, today) { const last = startsOf(c, today).pop(); return !!last && diff(last, today) > Math.max(60, stats(c, today).len + 30); }
 
@@ -34,7 +64,7 @@
       else if (date <= today && date >= due) late = diff(due, date);
       else if (date > today && date >= first) { last = add(first, Math.floor(diff(first, date) / len) * len); next = add(last, len); due = next; rec = false; }
     }
-    const day = diff(last, date) + 1, ov = add(next, -14), toOv = diff(date, ov), toNext = diff(date, next);
+    const day = diff(last, date) + 1, ov = add(next, -ovBack(diff(last, next))), toOv = diff(date, ov), toNext = diff(date, next);
     const end = rec && (c.ends || {})[last] >= last ? c.ends[last] : add(last, a.plen - 1);
     const phase = late !== null ? 'late' : date <= end ? 'mens' : Math.abs(toOv) <= 1 ? 'ovul' : date < ov ? 'foll' : 'lut';
     const fertileFrom = add(ov, -5), fertileTo = add(ov, 1);
@@ -92,7 +122,7 @@
   /* 최근 주기 막대 + 자주 적은 것 */
   function report(c, today) {
     const st = startsOf(c, today), a = stats(c, today), rows = [];
-    for (let i = 0; i < st.length; i++) { const gap = st[i + 1] ? diff(st[i], st[i + 1]) : 0, e = (c.ends || {})[st[i]]; if (gap > 0 && gap <= 60) rows.push({ from: st[i], len: gap, plen: e ? diff(st[i], e) + 1 : 0 }); }
+    for (let i = 0; i < st.length; i++) { const gap = st[i + 1] ? diff(st[i], st[i + 1]) : 0, e = (c.ends || {})[st[i]]; if (gap > 0 && gap <= 60) rows.push({ from: st[i], len: gap, plen: e ? diff(st[i], e) + 1 : 0, skip: gap >= a.len * 1.7 }); }
     const from = add(today, -180), cnt = {}; let hurt = 0;
     for (const [d, e] of Object.entries(c.log || {})) { if (d < from || d > today) continue; for (const s of e.s || []) cnt[s] = (cnt[s] || 0) + 1; if (e.p >= 2) hurt++; }
     return { ...a, rows: rows.slice(-6), top: Object.entries(cnt).sort((x, y) => y[1] - x[1]).slice(0, 3), hurt };
@@ -123,6 +153,6 @@
     if (/시작|터졌|터짐|했어|했다|왔|(?:생리|월경)\s*(?:함|해|중)?\s*[.!~]*$/.test(s)) return /중\s*[.!~]*$/.test(s) ? { op: 'open' } : { op: 'start', date: dateOf(s, today) };
     return { op: 'open' };
   }
-  const api = { stats, staleOf, info, mark, start, end, unstart, unend, log, reminders, next1, report, say, add, diff };
+  const api = { predict, stats, staleOf, info, mark, start, end, unstart, unend, log, reminders, next1, report, say, add, diff };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GGBCycle = api;
 })(typeof window !== 'undefined' ? window : globalThis);
