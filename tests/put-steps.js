@@ -2,20 +2,30 @@
 module.exports = async function put(page, shot, step, sleep, reload) {
   const ev = (f, a) => page.evaluate(f, a), db = () => ev(() => JSON.parse(localStorage.getItem('ggb.v1')));
   const esc = async () => { await page.keyboard.press('Escape'); await sleep(650); };
-  const tap = async (sel = '#inForm [data-act=put]') => { const fc = page.waitForEvent('filechooser', { timeout: 1800 }).catch(() => null); await page.click(sel); const f = await fc; await sleep(700); return !!f; };
+  const tap = async (sel = '#inForm [data-act=put]') => { const fc = page.waitForEvent('filechooser', { timeout: 1800 }).catch(() => null); await page.click(sel); const f = await fc; await sleep(700); return !f && await ev(() => !!document.querySelector('.putpick #putFile') && !!document.querySelector('.putpick [data-act=add]')); }; // 읽을 게 없으면 고르는 화면(사진·직접 적기)
   const live = async (amt) => (await db()).txs.filter((t) => t.amt === amt && !t.deleted && t.status === 'confirmed').length;
   const native = (o) => ev((o) => { window.BudgerNative = { drain: () => '[]', perms: () => '{"noti":true}', ...(o ? { clip: () => { window.__clipN = (window.__clipN || 0) + 1; return JSON.stringify(o); } } : {}) }; }, o);
   await page.goto(page.url().split('/index')[0].replace(/\/$/, '') + '/index.html'); await sleep(2000); await shot('put-0');
   step('입력줄 단추는 넣기 하나, 비추기 없음', await ev(() => document.querySelectorAll('#inForm [data-act=put]').length === 1 && !document.querySelector('#inForm [data-act=shot]')), 0);
-  step('안드로이드 옛 앱(다리 없음) → 바로 사진 고르기', (await native(null), await tap())); await esc();
+  const go = () => ev(() => { const b = document.querySelector('#inForm .go'); return b && getComputedStyle(b).display !== 'none'; });
+  const g0 = await go(); await page.fill('#inTxt', '김밥'); const g1 = await go(); await page.fill('#inTxt', ''); const g2 = await go(); await page.press('#inTxt', 'Enter'); await sleep(400);
+  step('+ 없음: 보내기는 글이 있을 때만, 빈 줄 Enter는 아무 일 없음', !g0 && g1 && !g2 && !(await ev(() => document.querySelector('#sheet.on'))), { g0, g1, g2 });
+  step('안드로이드 옛 앱(다리 없음) → 고르는 화면', (await native(null), await tap())); await esc();
   const M1 = '[Web발신]\n신한카드(1234)승인 홍*동 8,700원(일시불)12/02 08:30 샘플국수 누적1,234,500원';
   await native({ text: M1 }); const n0 = await ev(() => window.__clipN || 0);
   step('누르기 전엔 클립보드를 안 읽음', n0 === 0, n0);
   let f = await tap(); await shot('put-1-msg');
   step('복사한 카드 문자 → 바로 기록 + 대화에 보임', !f && await live(8700) === 1 && /1건 적었어요/.test(await ev(() => document.querySelector('.bchat')?.innerText || '')), f); await esc();
-  f = await tap(); step('같은 문자가 아직 복사돼 있으면 또 안 읽고 사진 고르기', f && await live(8700) === 1, f); await esc();
+  f = await tap(); step('같은 문자가 아직 복사돼 있으면 또 안 읽고 고르는 화면', f && await live(8700) === 1, f); await esc();
+  await tap(); const why = await ev(() => document.querySelector('#sheet').innerText); await shot('put-3-pick');
+  const fc = page.waitForEvent('filechooser', { timeout: 2500 }).catch(() => null); await page.click('.putpick label'); const ch = await fc;
+  if (ch) await ch.setFiles({ name: 'a.png', mimeType: 'image/png', buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64') }); await sleep(500);
+  step('이미 넣은 건 말해 줌 + 사진 고르기는 한 번에 열려 캡처 읽기로', /이미 넣었어요/.test(why) && !!ch && await ev(() => !!document.querySelector('#impOut')?.innerHTML), why); await esc();
+  await tap(); await page.click('.putpick [data-act=add]'); await sleep(700); step('직접 적기 → 칸 채우기', await page.isVisible('#fAmt'), 0); await shot('put-4-form'); await esc();
+  await page.click('#bzTile'); await sleep(900); await page.fill('#bIn', '대화 쓰던 글'); await tap('#bForm [data-act=put]'); await esc();
+  step('대화창에서 고르는 화면으로 가도 쓰던 글은 장부 입력줄에 남음', await page.inputValue('#inTxt') === '대화 쓰던 글', await page.inputValue('#inTxt')); await page.fill('#inTxt', '');
   await native({ text: '이번 주말에 볼까? 저녁 7:30 어때' }); const c0 = (await db()).chat.length; f = await tap();
-  step('결제가 아닌 글 → 사진 고르기, 글은 안 남김', f && (await db()).chat.length === c0, f); await esc();
+  step('결제가 아닌 글 → 고르는 화면, 글은 안 남김', f && (await db()).chat.length === c0, f); await esc();
   await native({ text: '[Web발신] 인증번호 482913 타인에게 알려주지 마세요. 5,000원 결제 승인' }); f = await tap();
   step('인증번호 문자는 안 읽음', f && (await db()).chat.length === c0 && await live(5000) === 0, f); await esc();
   // 대화창의 넣기: 쓰던 글을 안 잃는다
@@ -26,7 +36,7 @@ module.exports = async function put(page, shot, step, sleep, reload) {
   step('복사한 캡처 → 캡처 읽기로', !f && await ev(() => !!document.querySelector('#impOut')?.innerHTML), f); await esc();
   await ev(() => { delete window.BudgerNative; });
   // 웹: 허락 안 하면 사진 고르기, 허락하면 읽기
-  f = await tap(); step('웹에서 허락 안 함 → 사진 고르기', f, f); await esc();
+  f = await tap(); step('웹에서 허락 안 함 → 고르는 화면', f, f); await esc();
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await ev((t) => navigator.clipboard.writeText(t), M1.replace('8,700', '7,300').replace('샘플국수', '샘플서점').replace('08:30', '10:20')); f = await tap();
   step('웹에서 복사한 문자 → 기록', !f && await live(7300) === 1, f); await esc();

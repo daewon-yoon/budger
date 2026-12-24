@@ -2043,11 +2043,11 @@ function widgetTake() {
 window.addEventListener('budger-native', () => { try { widgetTake(); } catch (e) {} });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { try { widgetTake(); } catch (e) {} } });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') { clearTimeout(widgetT); widgetPush(); } });
-// 장부에서 바로 넣기: 달력 위 한 줄. '넣기'(복사한 문자·캡처, 없으면 사진) + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
+// 장부에서 바로 넣기: 달력 위 한 줄. '넣기'(복사한 문자·캡처, 없으면 사진 고르기나 직접 적기) + 문자 붙여넣기 + 한 줄로 적기 + 버저에게 묻기를 한 칸에서
 // (사용자 12-20 "설정까지 안 가도 되게", 12-24 "입력할 공간도 없네" → "캡처랑 대화창에 복붙하거나 타이핑해서 입력되게")
 const inLooksMsg = (v) => /발신\]|승인|일시불|할부|누적|잔액|입금|출금|결제|취소|이체|송금|충전|\d\*|\d:\d\d/.test(v);
 function inBar(form, id, v, ph, top = '') {
-  return `<form class="bookin" id="${form}" autocomplete="off">${top}<button type="button" class="put" data-act="put" aria-label="넣기: 복사한 문자나 캡처, 없으면 사진 고르기">${ic('put', 's')}넣기</button><textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="${v ? '보내기' : '칸 채워서 적기'}">${ic(v ? 'up' : 'plus')}</button></form>`;
+  return `<form class="bookin" id="${form}" autocomplete="off">${top}<button type="button" class="put" data-act="put" aria-label="넣기: 복사한 문자나 캡처, 없으면 사진 고르기나 직접 적기">${ic('put', 's')}넣기</button><textarea id="${id}" rows="1" enterkeyhint="send" placeholder="${ph}" aria-label="문자를 붙여넣거나, 쓴 돈을 적거나, 묻기">${esc(v || '')}</textarea><button type="submit" class="go${v ? ' on' : ''}" aria-label="보내기"${v ? '' : ' hidden'}>${ic('up')}</button></form>`;
 }
 /* 빠진 카드 내역 알림은 따로 카드로 띄우지 않고 입력줄 윗줄에 글로만. 넣는 단추는 입력줄의 '넣기' 하나뿐
    (사용자 12-24 "카메라 표시의 것들이 최대 3개나 나오는데 하나로 합치는건"). 누르면 그 카드로 맞춰 '넣기'와 같은 일을 한다 */
@@ -2059,19 +2059,19 @@ const bookIn = () => inBar('inForm', 'inTxt', UI.inTxt, '점심 김밥 4,500 · 
    입력줄은 장부와 버저 대화 두 자리에 있지만 같은 것. 새 입력 화면을 따로 만들지 말고 이 줄이 알아듣게 할 것 */
 /* 장부 입력줄: 한 줄로 적은 돈은 그 자리에서 기록만 하고, 문자·묻는 말은 버저 대화로 이어진다 */
 function inSend(raw) {
-  const v = String(raw || '').trim(); if (!v) { sheetTx(null); return; }
+  const v = String(raw || '').trim(); if (!v) return;
   UI.inTxt = ''; const el = $('#inTxt'); if (el) { el.value = ''; el.blur(); inBtn(el); }
   const nl = !inLooksMsg(v) && !editRead(v) && (classifyIntent(v) === 'record' || SmsParser.findFx(v)) ? handNL(v).filter((x) => x.ok) : [];
   if (!nl.length) { badgerSay(v); return; }
   const txs = nl.map(draftToTx); addToInbox(txs, 'manual');
   confirmMany(txs, txs.length === 1 ? `${txs[0].merchant || TYPE[txs[0].t].l} ${txs[0].fx ? '약 ' : ''}${won(txs[0].amt)} 기록했어요` : `${txs.length}건 기록했어요`);
 }
-function chatSend(raw) { const v = String(raw || '').trim(); if (!v) { sheetTx(null); return; } badgerSay(v); setTimeout(() => $('#bIn')?.focus({ preventScroll: true }), 30); }
+function chatSend(raw) { const v = String(raw || '').trim(); if (!v) return; badgerSay(v); setTimeout(() => $('#bIn')?.focus({ preventScroll: true }), 30); }
 const isIn = (e) => e.target.id === 'inTxt' || e.target.id === 'bIn', sendIn = (el) => (el.id === 'bIn' ? chatSend : inSend)(el.value);
 function inBtn(el) {
   el.style.height = 'auto'; el.style.height = Math.min(120, el.scrollHeight) + 'px';
   const on = !!el.value.trim(), b = el.form?.querySelector('.go'); if (!b || b.classList.contains('on') === on) return;
-  b.classList.toggle('on', on); b.innerHTML = ic(on ? 'up' : 'plus'); b.setAttribute('aria-label', on ? '보내기' : '칸 채워서 적기');
+  b.classList.toggle('on', on); b.hidden = !on; // 보내기는 쓴 글이 있을 때만. 빈 줄에 두던 +(직접 적기)는 '넣기' 안으로(사용자 12-24)
 }
 document.addEventListener('input', (e) => { if (!isIn(e)) return; if (e.target.id === 'inTxt') UI.inTxt = e.target.value; inBtn(e.target); });
 document.addEventListener('keydown', (e) => { if (isIn(e) && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendIn(e.target); } });
@@ -2081,14 +2081,15 @@ document.addEventListener('paste', (e) => { if (!isIn(e)) return;
   setTimeout(() => { const v = e.target.value; if (inLooksMsg(v) && SmsParser.parseMessages(v).length) sendIn(e.target); }, 0); });
 document.addEventListener('submit', (e) => { if (e.target.id !== 'inForm' && e.target.id !== 'bForm') return; e.preventDefault(); sendIn(e.target.querySelector('textarea')); });
 /* '넣기' 단추 하나: 누른 그때만 클립보드를 본다(사용자 12-24 "글자복붙과 화면캡쳐를 한 기능으로", "넣기 + 카메라아이콘 다 뒤섞여있는데").
-   결제 문자 → 붙여넣은 것과 같은 길(chatMsg), 캡처 → 캡처 읽기, 둘 다 아니면 사진 고르기. 결제가 아닌 글은 저장도 전송도 안 한다.
-   클립보드는 안 비워지므로 방금 넣은 것을 또 읽지 않게 지문(숫자)만 폰에 남긴다 → 같은 게 들어 있으면 바로 사진 고르기 */
+   결제 문자 → 붙여넣은 것과 같은 길(chatMsg), 캡처 → 캡처 읽기, 둘 다 아니면 사진 고르기와 직접 적기 중에 고른다(sheetPut). 결제가 아닌 글은 저장도 전송도 안 한다.
+   클립보드는 안 비워지므로 방금 넣은 것을 또 읽지 않게 지문(숫자)만 폰에 남긴다 → 같은 게 들어 있으면 고르는 화면으로.
+   '빠졌어요' 줄에서 오면(accId) 채울 것은 그 카드 내역이라 바로 사진 고르기 */
 const clipPay = (v) => v.length <= 20000 && inLooksMsg(v) && !/인증\s*번호|인증\s*코드/.test(v) && (SmsParser.parseMessages(v).some((p) => !isAdNoti(p)) || (/승인|일시불|누적/.test(v) && /\d/.test(v) && !/광고/.test(v)));
 const clipSig = (u) => { let h = 5381; for (let i = 0; i < u.length; i += u.length > 65536 ? 97 : 1) h = ((h * 33) ^ (typeof u === 'string' ? u.charCodeAt(i) : u[i])) >>> 0; return h + ':' + u.length; };
 const b64File = (b64, name) => { const bin = atob(b64), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i); const type = u[0] === 0x89 ? 'image/png' : u[0] === 0xff ? 'image/jpeg' : 'image/webp'; return new File([u], `${name}.${type.split('/')[1]}`, { type }); };
 async function clipRead() {
   const B = window.BudgerNative;
-  if (B) { if (typeof B.clip !== 'function') return {}; const j = JSON.parse(B.clip() || '{}'); return j.img ? { file: b64File(j.img, 'clip') } : { text: j.text || '' }; } // 옛 앱은 바로 사진 고르기
+  if (B) { if (typeof B.clip !== 'function') return {}; const j = JSON.parse(B.clip() || '{}'); return j.img ? { file: b64File(j.img, 'clip') } : { text: j.text || '' }; } // 옛 앱은 고르는 화면으로
   if (!navigator.clipboard?.read) return {};
   let text = '';
   for (const it of await navigator.clipboard.read()) {
@@ -2100,7 +2101,7 @@ async function clipRead() {
 let PUTN = 0;
 async function putIn(accId) {
   const no = ++PUTN, draft = $('#bIn')?.value || '';
-  let c = {}; try { c = await clipRead(); } catch {} // 허락 안 함·빈 클립보드 = 사진 고르기
+  let c = {}; try { c = await clipRead(); } catch {} // 허락 안 함·빈 클립보드 = 고르는 화면
   if (no !== PUTN) return; // 답을 기다리는 사이 또 눌렀으면 나중 것만
   const text = String(c.text || '').trim(), sig = c.file ? clipSig(new Uint8Array(await c.file.arrayBuffer())) : text && clipPay(text) ? clipSig(text) : '';
   if (sig && sig !== S.clipSeen) {
@@ -2108,7 +2109,18 @@ async function putIn(accId) {
     if (c.file) { sheetShot(accId); readShots([c.file]); return; }
     if (chatMsg(text)) { const b = $('#bIn'); if (b && draft && !b.value) { b.value = draft; inBtn(b); } return; }
   }
+  if (draft && !UI.inTxt) { UI.inTxt = draft; const el = $('#inTxt'); if (el) { el.value = draft; inBtn(el); } } // 대화창에 쓰던 글은 장부 입력줄에 남겨 둔다
+  if (!accId) { sheetPut(sig ? '복사한 건 이미 넣었어요' : ''); return; }
   sheetShot(accId); $('#shotFile')?.click(); // 시트에 고르기 단추가 있어, 저절로 안 열리는 폰(아이폰)에서도 막히지 않는다
+}
+/* '넣기'를 눌렀는데 읽을 게 없을 때: 사진 고르기 / 직접 적기. 사진 칸은 그 자체가 파일 고르기라 한 번에 열린다 */
+function sheetPut(why) {
+  openSheet(`<h3 id="sheetTitle">무엇을 넣을까요?</h3>
+    <p class="muted small" style="margin-top:-6px">${why ? `${why}. ` : ''}카드 문자나 캡처를 복사해 두고 '넣기'를 누르면 바로 읽어요.</p>
+    <div class="putpick"><label tabindex="0" role="button">${ic('photo')}<b>사진 고르기</b><small>캡처·영수증 여러 장</small><input type="file" id="putFile" accept="image/*" ${oldApk() ? '' : 'multiple'}></label>
+    <button type="button" data-act="add">${ic('pencil')}<b>직접 적기</b><small>금액·가게·날짜</small></button></div><div id="impOut"></div>`);
+  $('.putpick label').addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#putFile').click(); } });
+  watchPick($('#putFile'), (files) => { sheetShot(); readShots(files); });
 }
 /* 버저 대화에 붙여넣은 카드·은행 문자: 알림과 같은 길(원화 확정·중복 확인·취소 짝)로 읽고, 읽은 기록을 대답으로 보여 준다.
    두 번 결제인지 애매한 것만 확인할 거에 남긴다 */
@@ -2386,7 +2398,7 @@ function viewHome() {
   </div>
   <div class="feed">${homeNotes(ym)}</div>
   <h2>최근 내역 <small><button class="btn ghost" data-tab="list">전체 보기</button></small></h2>
-  ${recent.length ? recent.map(txRow).join('') : `<div class="empty"><b>아직 기록이 없어요</b>아래 + 버튼으로 쓰거나, 카드 문자를 붙여넣어 보세요.<div style="margin-top:12px"><button class="btn primary" data-act="paste">${ic('msg', 's')} 문자 붙여넣기</button></div></div>`}`;
+  ${recent.length ? recent.map(txRow).join('') : `<div class="empty"><b>아직 기록이 없어요</b>장부의 입력줄에 쓴 돈을 적거나, 카드 문자를 붙여넣어 보세요.<div style="margin-top:12px"><button class="btn primary" data-act="paste">${ic('msg', 's')} 문자 붙여넣기</button></div></div>`}`;
 }
 
 function homeNotes(ym) {
