@@ -15,6 +15,10 @@ module.exports = async (page, shot, step, sleep, reload) => {
   step('붙여넣어도 같음', await st('시험붙임식당') === 'confirmed', await st('시험붙임식당'));
   await set({ autoRules: { small: false, recur: true } }); await share(sms('5,000', '시험꺼짐식당')); step('스위치를 끄면 물어봄', await st('시험꺼짐식당') === 'inbox', await st('시험꺼짐식당'));
 
+  await page.keyboard.press('Escape'); await sleep(400); await share(sms('6,000', '시험둘째식당')); const deck = await txt('#deck2');
+  step('확인할 거는 한 장씩, 목록은 그 아래에서', /확인할 거/.test(deck) && /한꺼번에/.test(deck), deck); await shot('honest-deck'); await press({ act: 'inbox' }); await page.click('[data-act=ib-all]'); await sleep(800);
+  step('목록에서 한꺼번에 확인', await st('시험꺼짐식당') === 'confirmed' && await st('시험둘째식당') === 'confirmed', 0); await page.keyboard.press('Escape'); await sleep(400);
+
   const accs = [{ id: 'a_bank', name: '시험통장', kind: 'bank', owner: 'me', init: 0 }, { id: 'a_card', name: '시험카드', kind: 'card', owner: 'me', init: 0 }, { id: 'a_save', name: '시험적금', kind: 'save', owner: 'me', init: 0 }];
   const recur = (last) => [{ id: 'r', rule: { freq: 'm', day: +T.slice(8) }, last, tpl: { t: 'xfer', amt: 300000, acc: 'a_bank', to: 'a_save', merchant: '시험적금' } }];
   const one = [tx('h1', { amt: 100000 })];

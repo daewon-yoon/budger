@@ -1556,7 +1556,7 @@ function homeLines(lead) {
   for (const t of myTx().filter((t) => t.date > T && t.date <= until && SPENDS.has(t.t))) up.push({ d: t.date, name: t.merchant || '예정 지출', amt: t.amt });
   const big = up.sort((a, b) => b.amt - a.amt)[0];
   return {
-    recent: recent ? `<button class="sub" data-act="inbox">방금: ${esc(recent.merchant || TYPE[recent.t].l)} ${won(recent.amt)} ${recent.status === 'confirmed' ? '✓' : '· 확인 전'}</button>` : '',
+    recent: recent ? `<button class="sub" data-act="todo">방금: ${esc(recent.merchant || TYPE[recent.t].l)} ${won(recent.amt)} ${recent.status === 'confirmed' ? '✓' : '· 확인 전'}</button>` : '',
     next: big ? `${diffDays(T, big.d)}일 뒤 ${esc(big.name)} ${wonK(big.amt)}` : esc(lead),
   };
 }
@@ -1585,7 +1585,7 @@ function todayAnswer() {
 }
 function missed() {
   const out = [];
-  const n = inboxTx().length; if (n) out.push(`<button class="miss" data-act="inbox">확인할 거 ${n}건</button>`);
+  const n = inboxTx().length; if (n) out.push(`<button class="miss" data-act="todo">확인할 거 ${n}건</button>`);
   for (const g of cumGaps()) out.push(`<button class="miss" data-act="cum-shot" data-cumacc="${g.id}">${esc(g.name)} 약 ${wonK(g.gap)} 빠졌어요 · 이용내역 캡처 한 장</button>`);
   for (const L of (S.loans || []).filter((l) => !l.done)) { const dd = diffDays(today(), loanNext(L)); if (dd >= 0 && dd <= 3) out.push(`<button class="miss" data-loan="${L.id}">${esc(L.name)} 상환 ${dd ? 'D-' + dd : '오늘'} · ${wonK(loanRow(L).pay)}</button>`); }
   const due = S.wish.filter((w) => !w.state && Date.now() - w.added >= 864e5).length; if (due) out.push(`<button class="miss" data-act="wish">장바구니 ${due}개 결정할 때</button>`);
@@ -1840,7 +1840,7 @@ function badgerReply(m) {
       const head = !txs.length ? '금액을 못 찾았어요. "점심 12000 카드"처럼 말해 주세요.' : wait.length ? `${txs.length}건 이렇게 읽었어요. 맞으면 기록할게요.` : txs.every((t) => t.status !== 'confirmed') ? '알겠어요, 뺐어요.' : '장부에 기록했어요.';
       return `<p>${head}</p>${txs.map(recordCard).join('')}
         ${m.bad?.length ? `<p class="small muted">못 읽은 부분: ${m.bad.map(esc).join(', ')}</p>` : ''}
-        ${wait.length ? `<div class="act"><button class="btn primary" data-bok="${m.id}">${ic('check', 's')}${wait.length > 1 ? wait.length + '건 ' : ''}기록</button><button class="btn" data-act="inbox">나중에 볼게요</button></div><p class="hint">카드를 누르면 고칠 수 있어요</p>` : ''}`;
+        ${wait.length ? `<div class="act"><button class="btn primary" data-bok="${m.id}">${ic('check', 's')}${wait.length > 1 ? wait.length + '건 ' : ''}기록</button><button class="btn" data-act="todo">나중에 볼게요</button></div><p class="hint">카드를 누르면 고칠 수 있어요</p>` : ''}`;
     }
     case 'tax': {
       const c = taxCtx();
@@ -1898,11 +1898,10 @@ function badgerReply(m) {
     case 'buyask': return '<p>얼마짜리예요? "에어팟 35만 사도 돼?"처럼 말해 주세요.</p>';
     case 'ok': return okAnswer();
     case 'todo': {
-      const cc = completeness(), ms = missed().filter((x) => !/data-act="inbox"/.test(x));
+      const cc = completeness(), ms = missed().filter((x) => !/data-act="todo"/.test(x));
       if (!cc.missing && !ms.length) return `<p>확인할 거는 없어요.</p><p class="small muted">${notiOff() ? '알림 읽기가 꺼져 있어서, 그동안 쓴 돈은 저도 몰라요.' : '알림이나 문자로 안 온 결제는 저도 몰라요.'}</p>${notiOff() ? '<div class="act"><button class="btn" data-act="nat-noti">알림 읽기 켜기</button></div>' : ''}`;
       return `<p>${cc.missing ? `확인할 거 ${cc.missing}건이 있어요.` : '확인할 거는 없고, 이런 게 있어요.'}</p>
-        <ul class="todo">${cc.items.slice(0, 6).map((i) => `<li><span>${esc(i.text)}</span>${i.kind === 'inbox' ? `<button class="btn" data-ibedit="${i.id}">보기</button>` : i.kind === 'quiet' ? `<button class="btn" data-quiet="${i.date}">맞아요</button><button class="btn" data-act="add">추가</button>` : i.kind === 'recur' ? `<button class="btn" data-recadd="${i.id}" data-date="${i.date}">기록</button>` : i.kind === 'gap' ? `<button class="btn" data-acc="${i.id}">잔액 보기</button>` : `<button class="btn" data-loan="${i.id}">보기</button>`}</li>`).join('')}</ul>
-        ${cc.items.filter((i) => i.kind === 'inbox').length > 1 ? '<div class="act"><button class="btn primary" data-act="inbox">한 번에 보기</button></div>' : ''}
+        ${cc.missing ? '<div class="act"><button class="btn primary" data-act="todo">한 장씩 보기</button></div>' : ''}
         ${ms.length ? `<div class="misses left">${ms.join('')}</div>` : ''}`;
     }
     case 'ai': case 'ai-wait': return aiReply(m);
@@ -1923,7 +1922,7 @@ function briefing() {
     S.budget ? `예산 ${won(S.budget)} 중 ${Math.round((p.spent / S.budget) * 100)}% 썼어요` : '',
     e ? (e.over ? '카드 공제 문턱 넘음 · 체크카드가 유리해요' : `카드 공제 문턱까지 ${wonShort(e.toGo)}원`) : '',
   ].filter(Boolean);
-  return `<ul class="brief">${items.map((x) => `<li>${x}</li>`).join('')}</ul>${nIn ? '<div class="act"><button class="btn" data-act="inbox">확인하러 가기</button></div>' : ''}`;
+  return `<ul class="brief">${items.map((x) => `<li>${x}</li>`).join('')}</ul>${nIn ? '<div class="act"><button class="btn" data-act="todo">확인하러 가기</button></div>' : ''}`;
 }
 function viewBadger() {
   const a = todayAnswer();
@@ -2338,7 +2337,7 @@ function viewHome() {
 
   const nIn = inboxTx().length;
   return `
-  ${nIn ? `<button class="inbox-pill" data-act="inbox">${ic('msg', 's')}<span>확인할 거 <b class="num">${nIn}</b>건</span>${ic('right', 's')}</button>` : ''}
+  ${nIn ? `<button class="inbox-pill" data-act="todo">${ic('msg', 's')}<span>확인할 거 <b class="num">${nIn}</b>건</span>${ic('right', 's')}</button>` : ''}
   <section class="hero calm" aria-label="이번 달">${piggy(budget ? Math.max(0, left) / budget : -1, budget && left < 0)}</section>
   <div class="total">
     <div><div class="muted small">${couple() ? '이번 달 함께 쓴 돈 전체' : '이번 달 쓴 돈'}</div><div class="v num">${won(total)}</div></div>
@@ -4170,7 +4169,7 @@ function saveTx() {
   if (t.status === 'inbox') confirmTx(S.txs.find((x) => x.id === t.id));
   localHints(t);
   save(); closeSheet(); render();
-  if (fromInbox && $('#sheet')) setTimeout(() => { if (inboxTx().length) sheetInbox(); }, 350);
+  if (fromInbox && $('#sheet')) setTimeout(() => { if (inboxTx().length) sheetDeck(); }, 350);
   const after = (fromInbox || was) ? pingAfter([t]) : '';
   { const o = S.txs.find((x) => x.id === t.id); if (o && o.nameRaw) { if (t.merchant && t.merchant !== o.nameRaw) { (S.nameFix ||= {})[(o.nameIss || '') + ':' + o.nameRaw.replace(/\s+/g, '')] = t.merchant; for (const y of S.txs) if (y !== o && y.nameRaw === o.nameRaw && y.nameIss === o.nameIss && y.askName) { y.merchant = t.merchant; delete y.askName; delete y.nameImg; y.updated = Date.now(); } } delete o.askName; delete o.nameImg; save(false); } }
   if (t.merchant && couple() && F._usTouched) { S.usmap ||= {}; S.usmap[t.merchant.replace(/\s+/g, '')] = !!t.forUs; save(false); }
@@ -4219,6 +4218,7 @@ function localHints(t) {
 /* 확인할 거 */
 const SRC_IC = { paste: 'copy', share: 'down', shortcut: 'auto', sms: 'bell', noti: 'bell', recurring: 'refresh', receipt: 'copy', partner: 'us', manual: 'plus' };
 const SRC_L = { paste: '붙여넣기', share: '문자 공유', shortcut: '단축어', recurring: '고정 지출', receipt: '영수증', partner: '상대', manual: '직접', vinus: 'VinUS' };
+/* 확인할 거를 여는 단추는 어디서든 이 덱(v128). 목록(sheetInbox)은 덱 아래 '한꺼번에'에서만 — 들어가는 길이 하나라 어디서 눌러도 같은 화면 */
 /* ───── 확인할 거 = 짐작 카드 한 장씩 (재설계 C). 오른쪽으로 밀면 맞아요, 왼쪽은 아니에요. 두 번 결제 의심은 지우지 않고 물음 ───── */
 let DK = null;
 function askItems(noGroup) {
@@ -4310,7 +4310,7 @@ function deckDraw() {
     <div class="dk-stack">${DK.i + 1 < n ? '<div class="dk-back"></div>' : ''}<div class="dk-card" id="dkCard"><span class="stamp y">${esc(c.yes)}</span><span class="stamp n">${esc(c.no)}</span>
       ${c.thumb ? `<img class="dk-thumb${c.thumbWide ? ' wide' : ''}" src="${esc(c.thumb)}" alt="${c.thumbWide ? '캡처의 그 줄' : '카드 그림'}">` : ''}${c.amt && c.amt !== '0' ? `<p class="amt num">${esc(c.amt)}</p>` : ''}<p class="nm">${esc(c.name)}</p><p class="sb">${esc(c.sub)}</p>${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}
       ${c.edit ? `<button class="ed" data-ibedit="${c.edit}">${ic('pencil', 's')}고치기</button>` : ''}</div></div>
-    <div class="dk-yn"><button data-dk="no">← ${esc(c.no)}</button><button class="y" data-dk="yes">${esc(c.yes)} →</button></div>`;
+    <div class="dk-yn"><button data-dk="no">← ${esc(c.no)}</button><button class="y" data-dk="yes">${esc(c.yes)} →</button></div>${inboxTx().length > 1 ? `<button class="btn ghost block" style="margin-top:8px" data-act="inbox">기록 ${inboxTx().length}건 목록으로 한꺼번에</button>` : ''}`;
   deckBind();
 }
 function deckAct(yes) {
@@ -6470,7 +6470,7 @@ function handleIncoming() {
     addToInbox(list, src);
     const small = list.filter((t, i) => sureTx(r[i], t));
     if (small.length) confirmMany(small, small.length === 1 ? `${small[0].merchant || TYPE[small[0].t].l} ${won(small[0].amt)} 기록했어요` : `${small.length}건 기록했어요`);
-    if (small.length < list.length) sheetInbox();
+    if (small.length < list.length) sheetDeck();
     return;
   }
   if (u.searchParams.has('add')) sheetTx(null);
