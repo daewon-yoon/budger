@@ -28,6 +28,8 @@ module.exports = async function redesign(page, shot, step, sleep, reload) {
     const q1 = await ev(() => document.querySelector('#bzAsk .ba-q')?.innerText || '');
     await shot('r3-bubble');
     step('버저 말풍선에서 바로 답하기', !!q0 && q1 !== q0, { q0, q1 });
+    await click('#bzAsk [data-act=ask-open]'); await sleep(400); // 다음 질문은 한 줄로 접혀 있음(v127): 펼쳐야 남은 게 보임
+    if (/새로 받아|업데이트/.test(await ev(() => document.querySelector('#bzAsk .ba-q')?.innerText || ''))) { await click('#bzAsk [data-bask=no]'); await sleep(900); await click('#bzAsk [data-act=ask-open]'); await sleep(400); } // 점검용 앱은 번호가 낮아 업데이트 안내가 늘 뜸 → '나중에'
     if (!(await ev(() => document.querySelectorAll('#bzAsk [data-bask]').length))) step('확인할 거 카드', true, '말풍선에서 다 답함 · 건너뜀'); else {
     await ev((() => { const x = document.createElement('button'); x.dataset.act = 'todo'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); })); await sleep(900); await shot('r3-deck');
     const card = await ev(() => ({ h: document.querySelector('.dk-h')?.innerText.replace(/\s+/g, ' '), amt: document.querySelector('.dk-card .amt')?.innerText, nm: document.querySelector('.dk-card .nm')?.innerText }));
@@ -43,7 +45,7 @@ module.exports = async function redesign(page, shot, step, sleep, reload) {
     step('카드 다 넘기면 "다 확인했어요."', /다 확인했어요/.test(end), end);
     await click('[data-act=deck-close]'); await sleep(800); }
   } else step('확인할 거 카드', true, '확인할 거 없음 · 건너뜀');
-  const st2 = await ev(() => ({ ok: document.querySelector('.bbig .okc')?.innerText || '', ask: document.querySelectorAll('#bzAsk [data-bask]').length }));
+  const st2 = await ev(() => ({ ok: document.querySelector('.bbig .okc')?.innerText || '', ask: document.querySelectorAll('#bzAsk [data-bask], #bzAsk [data-act=ask-open]').length }));
   step('다 답하면 말풍선이 사라지고 큰 숫자 위 "확인할 거 없음"', /확인할 거 없음/.test(st2.ok) && !st2.ask, st2);
   // 4 전체 기록·찾기
   await click('[data-act=srch]'); await sleep(800);
@@ -55,7 +57,7 @@ module.exports = async function redesign(page, shot, step, sleep, reload) {
   step('전체 기록·찾기(폰 안)', all >= 1 && found.n >= 1 && found.ask, { all, q: first.slice(0, 3), ...found });
   await click('[data-act=srch]'); await sleep(600);
   // 5 짝꿍 초대: 기록 15건 넘긴 솔로
-  await ev(() => { const S = JSON.parse(localStorage.getItem('ggb.v1')); const T = new Date(); for (let i = 0; i < 16; i++) { const d = new Date(T - (i + 1) * 864e5); const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; S.txs.push({ id: 'rt' + i, t: 'spend', amt: 5000 + i * 700, date: ds, time: '12:00', merchant: '테스트식당' + i, cat: 'food', acc: (S.accs || [])[0]?.id || '', status: 'confirmed', src: 'noti', source: 'noti', share: 'private', created: Date.now() - 864e5, updated: Date.now() - 864e5 }); } S.talkDay = ''; S.inviteAsked = false; localStorage.setItem('ggb.v1', JSON.stringify(S)); });
+  await ev(() => { const S = JSON.parse(localStorage.getItem('ggb.v1')); const T = new Date(); for (let i = 0; i < 16; i++) { const d = new Date(T - (i + 1) * 864e5); const ds = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; S.txs.push({ id: 'rt' + i, t: 'spend', amt: 5050 + i * 700, date: ds, time: '12:00', merchant: '테스트식당' + i, cat: 'food', acc: (S.accs || [])[0]?.id || '', status: 'confirmed', src: 'noti', source: 'noti', share: 'private', created: Date.now() - 864e5, updated: Date.now() - 864e5 }); } S.talkDay = ''; S.inviteAsked = false; localStorage.setItem('ggb.v1', JSON.stringify(S)); });
   page = await reload(); await sleep(1500);
   const st3 = await ev(() => document.querySelector('#bzAsk')?.innerText.replace(/\s+/g, ' ') || '');
   await ev((() => { const x = document.createElement('button'); x.dataset.act = 'todo'; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); })); await sleep(900);
