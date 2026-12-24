@@ -431,7 +431,7 @@ body:has(.bbar) .toast{bottom:calc(146px + var(--safe-b))}body:has(.sheet.on) .t
 .rcard .taxline{flex-basis:100%;font-style:normal;font-weight:600;font-size:12.5px;color:var(--pos);margin:-2px 0 0 44px}
 .rcard .a{font-weight:700;font-size:15px;white-space:nowrap}
 .rcard .x{border:0;background:var(--bg2);width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none;color:var(--ink2)}
-.rcard .ok{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--pos);flex:none}.rcard .ok svg{stroke:#fff}
+.rcard .ok{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:var(--pos);flex:none}.rcard .ok svg{stroke:var(--bg)}
 .rcard.done{box-shadow:none;background:color-mix(in srgb,var(--pos) 8%,var(--bg))}
 .rcard.gone{opacity:.45}.rcard.gone .t{text-decoration:line-through}
 .us-tag{color:var(--us-ink);font-weight:700}
@@ -921,6 +921,8 @@ html,body{overflow-x:clip}
 .paygo .pay-steps{text-align:left}
 @media (prefers-reduced-motion:reduce){.pay-card,.paygo-art .fx-art{animation:none}.pay-bar i.new{transition:none}}
 .bzask{position:fixed;right:max(14px,calc(50vw - 259px));width:min(330px,calc(100vw - 28px));z-index:8;padding:12px 14px 12px;border-radius:22px 22px 8px 22px;background:#f4f4f5;color:#0b0b0c;box-shadow:0 14px 34px rgba(0,0,0,.55);transform-origin:right bottom}
+.bzask.inchat{position:static;width:auto;box-shadow:none;margin:4px 0 12px;border-radius:22px 22px 22px 8px}.bzask.inchat::after{display:none}
+.bqmini{display:flex;align-items:center;gap:4px;height:44px;margin:0 0 8px;padding:0 12px 0 16px;border:0;border-radius:14px;background:var(--s2);color:var(--t1);font:650 14px var(--font)}
 .bzask::after{content:'';position:absolute;right:24px;bottom:-7px;width:16px;height:16px;background:#f4f4f5;transform:rotate(45deg);border-radius:0 0 4px 0}
 .bzask .ba-top{display:flex;align-items:center;gap:6px;margin:-2px -4px 4px 0}.bzask .ba-top small{font:650 12px var(--font);color:#71717a;flex:1}.bzask .ba-top small b{color:#0b0b0c}
 .bzask .ba-all{border:0;background:none;color:#52525b;font:700 12px var(--font);padding:6px 4px}.bzask .ba-x{width:30px;height:30px;border:0;border-radius:15px;background:none;color:#71717a;display:grid;place-items:center;padding:0}

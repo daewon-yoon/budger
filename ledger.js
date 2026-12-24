@@ -135,7 +135,36 @@
     return { maturity: mat, daysLeft: left, done: left !== null && left <= 0, soon: left !== null && left > 0 && left <= 30, target: a.monthly ? bal + a.monthly * months : 0 };
   }
 
-  const api = { flowOf, spendVal, incomeVal, sumRange, calPeriod, periodOf, prevPeriod, refine, installCancel, savingInfo, addDays, ymShift, RE: { CARD_BILL, ATM, SAVE, MATURE } };
+  /* 카드 문자의 '누적 N원'으로 빠진 결제 짚기.
+     누적을 장부의 달 합계와 견주면 틀린다(카드마다 누적이 시작하는 날이 다름) → 연달아 온 두 문자 사이에 누적이 늘어난 만큼과 그 사이 기록을 견준다.
+     hist [{at:'날짜 시각', amt, r:취소 문자}] · txs 그 카드사 기록(지운 것 포함) · from 이 날부터 온 문자만.
+     애매하면 덜 말한다: 누적이 줄거나 취소 문자면 거기서 새로 시작, 할부는 전체 금액, 외화는 원화가 확정 전이라 10% 여유. */
+  function cumGap(hist, txs, from) {
+    const h = (hist || []).filter((p) => p && p.amt > 0 && p.at).sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : (a.r ? 1 : 0) - (b.r ? 1 : 0) || a.amt - b.amt));
+    const val = (t) => (t.installment ? (t.installment.n === 1 ? t.installment.total || t.amt : 0) : t.amt);
+    const inside = (t, a, b) => (t.time && t.issuer ? `${t.date} ${t.time}` > a && `${t.date} ${t.time}` <= b : t.date >= a.slice(0, 10) && t.date <= b.slice(0, 10));
+    const run = (a, b) => {
+      const l = (txs || []).filter((t) => (t.t === 'spend' || t.t === 'out') && inside(t, a.at, b.at));
+      const known = l.filter((t) => t.issuer), slack = known.reduce((s, t) => s + (t.fx ? t.amt * 0.1 : 0), 0);
+      let gap = b.amt - a.amt - known.reduce((s, t) => s + val(t), 0);
+      // 카드사를 모르는 기록(손으로 적음)은 빠진 돈보다 크지 않을 때만 그 결제로 본다
+      for (const v of l.filter((t) => !t.issuer).map(val).sort((x, y) => y - x)) if (v <= gap) gap -= v;
+      return gap >= 1000 + slack ? gap : 0;
+    };
+    let start = null, last = null, sum = 0;
+    const close = () => { if (start && last !== start) sum += run(start, last); };
+    for (const p of h) {
+      if (from && p.at.slice(0, 10) < from) { start = last = p; continue; }
+      // 취소 문자도 아닌데 줄었다가 예전 값 위라면 새로 시작한 게 아니라 카드 두 장이 섞인 것 → 그 사이는 말하지 않는다
+      if (start && !p.r && p.amt < last.amt && p.amt >= start.amt) { start = last = p; continue; }
+      if (!start || p.r || p.amt < last.amt) { close(); start = last = p; continue; }
+      last = p;
+    }
+    close();
+    return sum;
+  }
+
+  const api = { cumGap, flowOf, spendVal, incomeVal, sumRange, calPeriod, periodOf, prevPeriod, refine, installCancel, savingInfo, addDays, ymShift, RE: { CARD_BILL, ATM, SAVE, MATURE } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBLedger = api;
 })(typeof self !== 'undefined' ? self : this);

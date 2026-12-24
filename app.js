@@ -570,7 +570,8 @@ function sheetBadger(prefill) {
   const msgs = S.chat.slice(-12).map((m) => m.who === 'me' ? `<p class="me">${esc(m.text)}</p>` : `<div class="a">${m.auto ? '<p class="muted" style="font-size:12px;margin:0 0 4px">묻기 전에 먼저 알려 드려요</p>' : ''}${badgerReply(m)}</div>`).join('');
   openSheet(`<div class="bsheet">
     <div class="bhead"><span class="mascot${RG ? ' rigm' : ''}">${RG ? RG.badgerSVG('sheetb', { sticker: true, vb: VB.join(' ') }) : (window.BADGER || {})[S.chat.length ? 'thinking' : 'default'] || ''}</span><h3 id="sheetTitle">버저</h3></div>
-    <div class="bchat">${msgs || '<p class="quiet">카드 문자를 붙여넣거나, 쓴 돈을 말로 적거나, 물어보세요.</p>'}</div>
+    <div class="bchat">${msgs || '<p class="quiet">카드 문자를 붙여넣거나, 쓴 돈을 말로 적거나, "방금 거 5,500원이야"처럼 고치거나, 물어보세요.</p>'}</div>
+    ${chatAsk()}
     <div class="hints2">${[['뭘로 낼까?'], ['이거 사도 돼?'], [couple() ? '우리 괜찮아?' : '이번 달 괜찮아?'], [couple() ? '누가 얼마?' : '뭐 놓친 거 없어?'], ['연말정산 얼마나 받을까?']].map(([q]) => `<button class="chip" data-say="${esc(q)}">${esc(q)}</button>`).join('')}</div>
     ${inBar('bForm', 'bIn', prefill, '문자 붙여넣기 · 적기 · 묻기')}
   </div>`);
@@ -1107,7 +1108,7 @@ function sheetFamily(from) {
     <details class="famgift"><summary>지난 10년 증여 <span class="muted">(선택)</span></summary><div class="row" style="gap:8px"><input class="input" type="date" id="fmGd"><input class="input num" id="fmGa" inputmode="numeric" placeholder="예: 3000만"></div></details>
     <div class="sticky-act" style="display:grid;grid-template-columns:1fr 2fr;gap:8px"><button class="btn" data-act="fam-done" data-from="${from || ''}">${from ? '나중에' : '닫기'}</button><button class="btn primary" data-act="fam-add" data-from="${from || ''}">넣기</button></div>`);
 }
-function famRead() { FM.name = ($('#fmName')?.value || '').trim(); if ($('#fmBy')) { const by = +$('#fmBy').value.replace(/\D/g, ''); FM.birthYear = by >= 1940 && by <= +today().slice(0, 4) ? by : ''; } if ($('#fmWed')) FM.weddingDate = $('#fmWed').value; }
+function famRead() { FM ||= { rel: 'child', name: '', adult: true, married: false, weddingDate: '', gifts: [] }; FM.name = ($('#fmName')?.value || '').trim(); if ($('#fmBy')) { const by = +$('#fmBy').value.replace(/\D/g, ''); FM.birthYear = by >= 1940 && by <= +today().slice(0, 4) ? by : ''; } if ($('#fmWed')) FM.weddingDate = $('#fmWed').value; }
 function finTax(e) {
   const BZ = window.GGBBiz, on = !!S.biz?.on;
   const seg = `<div class="seg" role="group" aria-label="세금 종류" style="margin-bottom:10px"><button data-act="tax-emp" aria-pressed="${!on}">직장인</button><button data-act="tax-biz" aria-pressed="${on}">개인사업자</button></div>`;
@@ -1674,8 +1675,69 @@ function classifyIntent(q) {
   if (GGBCore.parseAmount(s)) return 'record';
   return 'unknown';
 }
+/* 버저에게 말로 고치기·지우기(core parseEdit). 이미 있는 내 기록만, AI 없이 이 폰에서. 바꾼 건 대답의 '되돌리기'로 바로 되돌린다.
+   하나로 좁혀지지 않으면 마음대로 고르지 않고 후보를 보여 준다 */
+const ED_KEYS = ['amt', 'cat', 'merchant', 'date', 'acc', 'local', 'forUs', 'share', 'bonus', 'back', 'pg', 'catEdited', 'askName', 'nameImg', 'deleted'];
+function editRead(q) {
+  if (inLooksMsg(q)) return null;
+  const txs = [...myTx(), ...inboxTx()], lb = S.chat.filter((x) => x.who === 'b').pop(), had = lb && Date.now() - lb.at < 30 * 6e4 ? lb.editId || (lb.ids?.length === 1 && lb.ids[0]) || '' : '';
+  const newest = txs.reduce((a, t) => (!a || (t.created || 0) > (a.created || 0) ? t : a), null);
+  const fresh = newest && newest.src !== 'import' && Date.now() - (newest.created || 0) < 10 * 6e4 && (!had || newest.created > lb.at) ? newest.id : '';
+  const pd = !fresh && !had && $('#sheet.on .bsheet .inchat') ? askNow().it : null, pend = pd?.kind === 'inbox' ? pd.id : ''; // 대화창에서 묻고 있는 기록
+  return GGBCore.parseEdit(q, { today: today(), txs, cats: S.cats.filter((c) => !c.into), accs: liveAccs(), lastId: fresh || had || pend });
+}
+function editSay(q, e) {
+  $('#toast')?.classList.remove('on'); // 앞 기록의 '되돌리기'가 방금 고친 것까지 지우지 않게
+  S.chat.push({ id: uid(), who: 'me', text: maskNums(q), at: Date.now() });
+  const m = { id: uid(), who: 'b', kind: 'edit', at: Date.now(), op: e.op, field: e.field, value: e.value, why: e.why, pick: e.ids.slice(0, 4), more: e.ids.length > 4 };
+  S.chat.push(m); if (S.chat.length > 80) S.chat = S.chat.slice(-80);
+  if (!m.why && e.ids.length === 1) editDo(m, e.ids[0]); else { save(false); render(); }
+  sheetBadger(); setTimeout(() => feel(m.done ? 'answer' : 'unknown'), 200);
+}
+function editDo(m, id) {
+  const t = S.txs.find((x) => x.id === id && !x.deleted); if (!t || m.done) return;
+  const was = {}; for (const k of ED_KEYS) was[k] = t[k] === undefined ? null : JSON.parse(JSON.stringify(t[k]));
+  const k = merKey(t.merchant), f = m.field; let v = m.value, from = '', to = '', mk = '';
+  if (m.op === 'del') t.deleted = true;
+  else if (f === 'amt') { from = won(t.amt); t.amt = v; to = won(v); backFix(t); if (t.t === 'charge') t.bonus = Math.round((v * (acc(t.to)?.rate || 0)) / 100); }
+  else if (f === 'date') { if (v > today()) v = today(); from = md(t.date); t.date = v; to = md(v); }
+  else if (f === 'cat') {
+    const kind = t.t === 'in' || t.t === 'refund' ? 'in' : 'out', c = S.cats.find((x) => v.includes(x.id) && x.kind === kind);
+    if (!c || t.t === 'xfer' || t.t === 'charge') { m.why = 'kind'; save(false); return; }
+    from = cat(t.cat).name; t.cat = c.id; to = c.name; mk = k; m.map = S.mmap[k] || ''; learnCat(t);
+  } else if (f === 'merchant') { from = t.merchant || '이름 없음'; if (isPG(t.merchant)) t.pg = t.pg || t.merchant; t.merchant = v; to = v; delete t.askName; delete t.nameImg; if (!t.catEdited && ['etc', 'unk'].includes(t.cat)) t.cat = guessCat(v, t.t); }
+  else if (f === 'forUs') { if (!couple() || !SPENDS.has(t.t)) { m.why = 'kind'; save(false); return; } from = t.forUs ? usName() + ' 돈' : '내 용돈'; t.forUs = v; if (v) t.share = 'full'; to = v ? usName() + ' 돈' : '내 용돈'; }
+  else if (f === 'acc') { const a = liveAccs().find((x) => v.includes(x.id)); if (!a) return; from = acc(t.acc)?.name || '없음'; t.acc = a.id; if (a.kind === 'local') t.local = true; else delete t.local; to = a.name; }
+  t.updated = Date.now();
+  Object.assign(m, { done: true, editId: id, from, to, was, mk, stamp: t.updated, label: t.merchant || TYPE[t.t].l, same: m.op !== 'del' && from === to });
+  save(); render();
+}
+function editUndo(m) {
+  const t = S.txs.find((x) => x.id === m.editId); if (!t || !m.was || m.undone) return;
+  if (t.updated !== m.stamp) { toast('그 뒤에 또 바뀌어서 여기서는 못 되돌려요'); return; }
+  for (const k of ED_KEYS) if (m.was[k] === null) delete t[k]; else t[k] = m.was[k];
+  if (m.mk) { if (m.map) S.mmap[m.mk] = m.map; else delete S.mmap[m.mk]; }
+  t.updated = Date.now(); m.undone = true; delete m.was; save(); render(); sheetBadger();
+}
+const ro = (w) => (String(w || '').charCodeAt(String(w || '').length - 1) - 0xac00) % 28 === 8 ? '로' : josa(w, '으로', '로'); // '서울로'
+function editReply(m) {
+  const NAME = { amt: '금액', date: '날짜', cat: '카테고리', merchant: '이름', forUs: '누구 몫', acc: '결제 수단' }, t = m.editId && S.txs.find((x) => x.id === m.editId);
+  if (m.undone) return `<p>되돌렸어요.</p>${t && !t.deleted ? recordCard(t) : ''}`;
+  if (m.done) {
+    const back = m.was && !m.same ? `<div class="act"><button class="btn" data-edundo="${m.id}">되돌리기</button></div>` : '';
+    if (m.op === 'del') return `<p>${esc(m.label)} ${won(t?.amt || 0)}을 지웠어요.</p>${back}`;
+    if (m.same) return `<p>이미 ${esc(m.to)}${ro(m.to)} 되어 있어요.</p>${t ? recordCard(t) : ''}`;
+    return `<p>${NAME[m.field]}${josa(NAME[m.field], '을', '를')} ${esc(m.from)}에서 <b>${esc(m.to)}</b>${ro(m.to)} 고쳤어요.</p>${t && !t.deleted ? recordCard(t) : ''}${back}`;
+  }
+  const c = m.pick.map((id) => S.txs.find((x) => x.id === id && !x.deleted)).filter(Boolean);
+  if (m.why === 'kind') return `<p>이 기록은 그렇게 바꿀 수 없어요.</p>${c[0] ? recordCard(c[0]) : ''}<p class="hint">기록을 누르면 직접 고칠 수 있어요</p>`;
+  if (m.why === 'what') return `<p>무엇을 어떻게 고칠까요?</p><p class="small muted">"${esc(c[0]?.merchant || '김밥')} 5,500원으로 고쳐줘", "방금 거 식비야"처럼 말해 주세요.</p>${c.length === 1 ? recordCard(c[0]) : ''}`;
+  if (m.why || !c.length) return `<p>${m.why === 'which' ? '어떤 기록이에요?' : '그런 기록을 못 찾았어요.'} 새로 적지는 않았어요.</p><p class="small muted">가게 이름이나 날짜, 금액을 같이 말해 주세요. 말로는 내가 적은 기록만 고칠 수 있어요.</p>`;
+  return `<p>어느 기록을 ${m.op === 'del' ? '지울까요' : '고칠까요'}?</p><div class="chips">${c.map((t) => `<button class="chip" data-edpick="${m.id}" data-id="${t.id}">${md(t.date)} ${esc(t.merchant || cat(t.cat).name)} ${won(t.amt)}</button>`).join('')}</div>${m.more ? '<p class="small muted">여기 없으면 날짜나 금액도 같이 말해 주세요.</p>' : ''}`;
+}
 function badgerSay(q) {
-  q = q.trim(); if (inLooksMsg(q) && !/\?\s*$/.test(q) && chatMsg(q)) return;
+  q = q.trim(); const ed = editRead(q); if (ed) { editSay(q, ed); return; }
+  if (inLooksMsg(q) && !/\?\s*$/.test(q) && chatMsg(q)) return;
   q = maskNums(q); if (!q) return;
   S.chat.push({ id: uid(), who: 'me', text: q, at: Date.now() });
   const lastB = S.chat.filter((x) => x.who === 'b').pop();
@@ -1758,6 +1820,8 @@ function badgerReply(m) {
         ${also.map((x) => `<p class="small" style="margin-top:6px">그리고 ${esc(x.line)}${x.big ? ` · <b class="num">${esc(x.big)}</b>` : ''}</p>`).join('')}
         <div class="act"><button class="btn" data-act="${top.act === 'proof' ? 'proof' : 'stl-open'}">자세히</button></div>${disc}`;
     }
+    case 'edit': return editReply(m);
+    case 'asked': return `<p>${esc(m.text)}</p>${m.why ? `<p class="small muted">${esc(m.why)}</p>` : ''}`;
     case 'cardreg': return cardRegReply(m);
     case 'cardok': return cardOkReply(m);
     case 'pay': return payReply(m);
@@ -1942,7 +2006,7 @@ const bookIn = () => inBar('inForm', 'inTxt', UI.inTxt, '문자 붙여넣기 · 
 function inSend(raw) {
   const v = String(raw || '').trim(); if (!v) { sheetTx(null); return; }
   UI.inTxt = ''; const el = $('#inTxt'); if (el) { el.value = ''; el.blur(); inBtn(el); }
-  const nl = !inLooksMsg(v) && (classifyIntent(v) === 'record' || SmsParser.findFx(v)) ? handNL(v).filter((x) => x.ok) : [];
+  const nl = !inLooksMsg(v) && !editRead(v) && (classifyIntent(v) === 'record' || SmsParser.findFx(v)) ? handNL(v).filter((x) => x.ok) : [];
   if (!nl.length) { badgerSay(v); return; }
   const txs = nl.map(draftToTx); addToInbox(txs, 'manual');
   confirmMany(txs, txs.length === 1 ? `${txs[0].merchant || TYPE[txs[0].t].l} ${txs[0].fx ? '약 ' : ''}${won(txs[0].amt)} 기록했어요` : `${txs.length}건 기록했어요`);
@@ -4222,13 +4286,27 @@ function deckAct(yes) {
    확인할 거를 한 장씩 버저 머리 위에서 묻고 바로 답함. ✕는 이번에 연 동안만 숨김 */
 let ASKSIG = '';
 function bzAskOff() { $('#bzAsk')?.remove(); ASKSIG = ''; document.body.style.removeProperty('--ask-h'); }
+// 지금 물어볼 것 하나: 말풍선과 버저 대화창이 같은 질문을 쓴다. 그 탭에 맞는 질문을 먼저
+function askNow() {
+  const TAB = { fin: ['cardprod', 'loanq', 'loan', 'gap', 'taxq', 'apk', 'diag'], us: ['pocket', 'splitq', 'backin', 'pgq', 'sentq', 'owedold', 'invite'] }[UI.tab] || [];
+  const items = askItems(UI.askSplit).map((x, i) => [TAB.includes(x.kind) ? 0 : 1, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  let it = null, c = null; for (const x of items) { c = deckCard(x); if (c) { it = x; break; } }
+  return { it, c, items };
+}
+const askBody = (it, c) => `<p class="ba-q">${c.amt && c.amt !== '0' ? `<em class="num">${esc(c.amt)}</em>` : ''}<b>${esc(c.name)}</b></p>${c.sub ? `<p class="ba-s">${esc(c.sub)}</p>` : ''}${c.why ? `<p class="ba-w">${esc(c.why)}</p>` : ''}
+    <div class="ba-yn"><button data-bask="no">${esc(c.no)}</button><button class="y" data-bask="yes">${esc(c.yes)}</button>${c.edit ? `<button class="ba-ed" data-ibedit="${c.edit}" aria-label="고치기">${ic('gear', 's')}</button>` : ''}</div>`;
+/* 대화창 맨 아래에 말풍선의 질문이 이어진다(사용자 12-24 "그래"). 내가 방금 말을 걸었으면 그 대답을 안 가리게 한 줄로만 */
+function chatAsk() {
+  if (!S.onboarded) return ''; const { it, c, items } = askNow(); if (!it) return '';
+  const n = items.length, last = S.chat[S.chat.length - 1];
+  if (last && last.at > (UI.bzAskAt || 0)) return `<button class="bqmini" data-act="ask-chat"><span>물어볼 게 <b class="num">${n}</b>개 있어요</span>${ic('right', 's')}</button>`;
+  return `<div class="bzask inchat" data-k="${esc(JSON.stringify(it))}" data-at="${Date.now()}"><div class="ba-top"><small>${n > 1 ? `물어볼 게 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}</div>${askBody(it, c)}</div>`;
+}
 function bzAsk() {
   // 장부·재무·우리 어디서나 같은 말풍선(사용자 12-22 "재무나 우리 탭에도"). 그 탭에 맞는 질문을 먼저. 전체 기록(목록) 화면은 아래 묻기 칸이 있어 쉼
   const ok = S.onboarded && ['book', 'fin', 'us'].includes(UI.tab) && !(UI.tab === 'book' && UI.srch) && !$('#sheet.on') && !UI.bzOut && !$('#payPeek') && !(S.pin && !sessionStorage.getItem('ggb.unlocked'));
   if (!ok) return bzAskOff();
-  const TAB = { fin: ['cardprod', 'loanq', 'loan', 'gap', 'taxq', 'apk', 'diag'], us: ['pocket', 'splitq', 'backin', 'pgq', 'sentq', 'owedold', 'invite'] }[UI.tab] || [];
-  const items = askItems(UI.askSplit).map((x, i) => [TAB.includes(x.kind) ? 0 : 1, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
-  let it = null, c = null; for (const x of items) { c = deckCard(x); if (c) { it = x; break; } }
+  const { it, c, items } = askNow();
   const pk = !it && UI.tab === 'book' ? UI._pk : null; // 물어볼 게 없으면 버저의 한마디(하루 한 번)
   if (!it && !pk) return bzAskOff();
   const n = items.length, mini = !!(it && UI.askHide);
@@ -4240,9 +4318,7 @@ function bzAsk() {
   if (fresh && !mini) setTimeout(() => feel('ask'), 120); // 말을 꺼낼 때 번쩍
   el.className = 'bzask' + (mini ? ' mini' : it ? '' : ' say');
   if (mini) el.innerHTML = `<button data-act="ask-open">물어볼 게 <b class="num">${n}</b>개</button>`;
-  else if (it) el.innerHTML = `<div class="ba-top"><small>${n > 1 ? `물어볼 게 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}<button class="ba-x" data-act="ask-x" aria-label="나중에">${ic('x', 's')}</button></div>
-    <p class="ba-q">${c.amt && c.amt !== '0' ? `<em class="num">${esc(c.amt)}</em>` : ''}<b>${esc(c.name)}</b></p>${c.sub ? `<p class="ba-s">${esc(c.sub)}</p>` : ''}${c.why ? `<p class="ba-w">${esc(c.why)}</p>` : ''}
-    <div class="ba-yn"><button data-bask="no">${esc(c.no)}</button><button class="y" data-bask="yes">${esc(c.yes)}</button>${c.edit ? `<button class="ba-ed" data-ibedit="${c.edit}" aria-label="고치기">${ic('gear', 's')}</button>` : ''}</div>`;
+  else if (it) el.innerHTML = `<div class="ba-top"><small>${n > 1 ? `물어볼 게 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}<button class="ba-x" data-act="ask-x" aria-label="나중에">${ic('x', 's')}</button></div>${askBody(it, c)}`;
   else el.innerHTML = `<button class="ba-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="ba-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="ba-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : `<b>${esc(pk.text)}</b>`}</button><button class="ba-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button>`;
   el.dataset.k = it ? JSON.stringify(it) : ''; el.dataset.at = Date.now();
   // 말풍선에 가린 맨 아래 내용도 끝까지 올릴 수 있게 그만큼 여백
@@ -4251,11 +4327,17 @@ function bzAsk() {
 }
 document.addEventListener('click', (e) => {
   const b = e.target.closest('[data-bask]'); if (!b) return; e.stopPropagation();
-  const el = $('#bzAsk'); let it = null; try { it = JSON.parse(el?.dataset.k || 'null'); } catch {} if (!it) return;
+  const el = b.closest('[data-k]'), chat = !!b.closest('.bsheet'); let it = null; try { it = JSON.parse(el?.dataset.k || 'null'); } catch {} if (!it) return;
   if (Date.now() - (+el.dataset.at || 0) < 350) return; // 두 번 누름이 다음 질문까지 답하지 않게
+  const c = chat && deckCard(it), split = it.kind === 'inboxg' && b.dataset.bask === 'no';
   DK = { items: [it], i: 0, done: 0, shownAt: 0, bubble: true };
   navigator.vibrate?.(8); bzPlay(b.dataset.bask === 'yes' ? 'nod' : 'look');
   try { deckAct(b.dataset.bask === 'yes'); } finally { DK = null; }
+  if (c && $('#sheet.on .bsheet')) { // 대화창에서 답했으면 문답을 대화로 남기고 다음 질문으로
+    if (!split) S.chat.push({ id: uid(), who: 'b', kind: 'asked', at: Date.now(), text: [c.name, c.amt && c.amt !== '0' ? c.amt : ''].filter(Boolean).join(' '), why: c.why || '', ...(it.kind === 'inbox' ? { editId: it.id } : {}) }, { id: uid(), who: 'me', text: b.textContent, at: Date.now() });
+    if (S.chat.length > 80) S.chat = S.chat.slice(-80);
+    save(false); UI.bzAskAt = Date.now() + 1; sheetBadger();
+  }
   bzAsk();
 }, true);
 function deckBind() {
@@ -5718,6 +5800,8 @@ document.addEventListener('click', async (e) => {
   if (el.id === 'fBiz') { readTx(); F.biz = !F.biz; F._bizTouched = true; drawTxSheetKeepFocus(); return; }
   if (el.id === 'aUs' || el.id === 'aBiz') { el.setAttribute('aria-checked', el.getAttribute('aria-checked') !== 'true'); return; }
   if (d.rule) { const [k, id] = d.rule.split(':'); const o = k === 'acc' ? acc(id) : S.cats.find((c) => c.id === id); o.share = d.v; save(false); el.parentElement.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', b === el)); return; }
+  if (d.edpick) { const m = S.chat.find((x) => x.id === d.edpick); if (m) { editDo(m, d.id); sheetBadger(); } return; }
+  if (d.edundo) { const m = S.chat.find((x) => x.id === d.edundo); if (m) editUndo(m); return; }
   if (d.askq) { askSend(d.askq); return; }
   if (d.askans) { const a = (S.asks || []).find((x) => x.id === d.askans), v = ($('#ans-' + d.askans)?.value || '').trim(); if (a && v) { a.ans = v.slice(0, 80); a.updated = Date.now(); a.edited = true; save(); toast('답했어요'); sheetAsks(); render(); } return; }
   if (d.copy) { copy(d.copy); return; }
@@ -5805,9 +5889,10 @@ document.addEventListener('click', async (e) => {
     case 'stl-edit': UI.stlK = el.dataset.k; sheetYearEnd(); break;
     case 'gross-edit': UI.grossEdit = true; badgerSay('연말정산 얼마나 받을까?'); break; // 저장된 값은 새로 적을 때까지 그대로
     case 'exact': UI.exact = !UI.exact; render(); break;
-    case 'badger': sheetBadger(); break;
+    case 'badger': UI.bzAskAt = Date.now() + 1; sheetBadger(); break;
     case 'todo': sheetDeck(); break;
     case 'ask-x': UI.askHide = true; ASKSIG = ''; bzAsk(); break; // 접으면 작은 알약 하나만 남음
+    case 'ask-chat': UI.bzAskAt = Date.now() + 1; sheetBadger(); break;
     case 'ask-open': UI.askHide = false; ASKSIG = ''; bzAsk(); break;
     case 'share-ask': sheetShareAsk(); break;
     case 'exp-open': sheetExp(); break;
@@ -6162,22 +6247,26 @@ function looseNoti(t) {
   const at = new Date(t.at || Date.now()), app = (String(t.text).match(/^\[([^\]\n]{1,20})\]/) || [])[1] || '';
   return [{ t: /입금|받았|들어왔/.test(t.text) ? 'in' : /환불|취소/.test(t.text) ? 'refund' : 'spend', amt, date: `${at.getFullYear()}-${String(at.getMonth() + 1).padStart(2, '0')}-${String(at.getDate()).padStart(2, '0')}`, time: `${String(at.getHours()).padStart(2, '0')}:${String(at.getMinutes()).padStart(2, '0')}`, merchant: '', issuer: '', local: false, app, wallet: '', install: 0, card4: '', appr: '', raw: String(t.text).trim(), confidence: 0.3, maybe: true }];
 }
-/* 카드사 알림의 '누적이용금액'을 카드별로 기억 → 장부 합계보다 크면 빠진 결제가 있다는 뜻 */
+/* 카드사 문자의 '누적 N원'을 카드별로 차례대로 기억 → 두 문자 사이에 늘어난 만큼보다 기록이 적으면 빠진 결제가 있다는 뜻(계산은 ledger.js cumGap) */
+const cumKey = (x) => { // 카드마다 따로. 끝자리(가려진 모양 포함)는 섞은 숫자로만 남긴다
+  const m = x.card4 || (String(x.raw || '').match(/\(([\d*]{3,6})\)|(?<![\d*])(\d\*\d\*|\*\d\*\d|\d\*{2,3}\d?)(?![\d*])/) || []).slice(1).find(Boolean) || '';
+  let h = 7; for (const c of m) h = (h * 31 + c.charCodeAt(0)) % 9973; return `h:${x.issuer}:${m ? h : ''}`;
+};
 function noteCum(r) {
-  // 카드사별로 기억한다(기본 '내 신용카드' 하나에 여러 카드사가 섞이면 누적이 서로 안 맞아 '빠졌어요'가 잘못 뜸)
-  for (const x of r) { if (!x.cum || x.wallet || !x.issuer) continue; const a = accForIssuer(x); if (!a) continue;
-    const at = `${x.date} ${x.time || '23:59'}`, k = 'i:' + x.issuer, c = (S.cum ||= {})[k];
-    if (!c || c.at <= at) S.cum[k] = { ym: ymOf(x.date), amt: x.cum, at, acc: a }; }
+  for (const x of r) { if (!x.cum || x.wallet || !x.issuer || !x.time) continue; const a = accForIssuer(x); if (!a) continue;
+    const at = `${x.date} ${x.time}`, k = cumKey(x), c = (S.cum ||= {})[k] ||= { iss: x.issuer, h: [] }; c.acc = a;
+    if (c.h.some((p) => p.at === at && p.amt === x.cum)) continue; // 같은 결제가 문자와 앱 알림으로 두 번
+    c.h.push({ at, amt: x.cum, ...(x.t === 'refund' ? { r: 1 } : {}) }); c.h.sort((p, q) => (p.at < q.at ? -1 : p.at > q.at ? 1 : 0)); if (c.h.length > 150) c.h.splice(0, c.h.length - 150); }
 }
 function cumGaps() {
-  const ym = ymOf(today()), out = [];
+  const from = today().slice(0, 7) + '-01', by = {};
   for (const [k, c] of Object.entries(S.cum || {})) {
-    if (!k.startsWith('i:') || c.ym !== ym || !acc(c.acc)) continue; // 예전 방식(계좌별) 기록은 건너뜀
-    const iss = k.slice(2);
-    const led = [...myTx(), ...inboxTx()].filter((t) => !t.deleted && t.issuer === iss && ymOf(t.date) === ym && `${t.date} ${t.time || '00:00'}` <= c.at).reduce((s, t) => s + (t.t === 'spend' ? t.amt : t.t === 'refund' ? -t.amt : 0), 0);
-    const gap = c.amt - led; if (gap >= 1000) out.push({ id: c.acc, gap, name: /카드|페이|뱅크|은행/.test(iss) ? iss : iss + '카드' });
+    if (!k.startsWith('h:') || !c.h || !acc(c.acc)) continue; // 예전 방식(마지막 누적 하나만)은 건너뜀
+    const gap = GGBLedger.cumGap(c.h, S.txs.filter((t) => (t.issuer ? t.issuer === c.iss : t.acc === c.acc)), from);
+    // 누적이 카드별이 아니라 카드사 합계인 곳도 있어서 여러 장이면 큰 쪽 하나만 말한다
+    if (gap && gap > (by[c.iss]?.gap || 0)) by[c.iss] = { id: c.acc, gap, name: /카드|페이|뱅크|은행/.test(c.iss) ? c.iss : c.iss + '카드' };
   }
-  return out;
+  return Object.values(by);
 }
 /* 승인 → 승인취소(같은 가게·같은 금액, 45일 안)는 짝을 지어 둘 다 지운다. 짝이 이미 장부·받은편지함에 있으면 그 기록을 지운다 */
 function cancelPairs(fresh) {
