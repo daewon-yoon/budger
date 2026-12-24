@@ -172,8 +172,7 @@
   const anchored = (a) => !!(a && a.balAt && a.balAmt != null);
   function afterAnchor(t, a) {
     if (t.date !== a.balAt) return t.date > a.balAt;
-    if (t.time && a.balT && t.time !== a.balT) return t.time > a.balT;
-    return (t.created || 0) > (a.balTs || 0);
+    return (t.created || 0) > (a.balTs || 0) && !(t.time && a.balT && t.time < a.balT); // 같은 날: 그때 이미 있던 기록은 잔액에 든 것, 나중에 들어온 것은 시각으로
   }
   function balancesOf(accs, txs, o = {}) {
     const b = {}, via = {}, by = {}, debit = o.debit || (() => false);
