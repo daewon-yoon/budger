@@ -158,16 +158,26 @@
   const KNUM = { 일: 1, 이: 2, 삼: 3, 사: 4, 오: 5, 육: 6, 칠: 7, 팔: 8, 구: 9 };
   function parseAmount(str) {
     // 숫자+단위 덩어리: 12000 / 12,000 / 1.2만 / 5만4천 / 3만원 / 만오천원 / 30만
-    const re = /((?:(?:\d[\d,]*(?:\.\d+)?|[일이삼사오육칠팔구])?\s*(?:억|만|천|백)\s*|\d[\d,]*(?:\.\d+)?\s*)+)(원)?/g;
+    // 단위 없는 숫자 둘은 더하지 않는다("GS25 5,200"은 5,225가 아니라 5,200)
+    const re = /((?:(?:\d[\d,]*(?:\.\d+)?|[일이삼사오육칠팔구])?\s*(?:억|만|천|백)\s*)+(?:\d[\d,]*(?:\.\d+)?\s*)?|\d[\d,]*(?:\.\d+)?\s*)(원)?/g;
     let m;
     while ((m = re.exec(str))) {
       const chunk = m[1].trim();
       if (!chunk || !/[\d억만천백]/.test(chunk)) continue;
       const after = str.slice(m.index + m[0].length);
-      const before = str.slice(Math.max(0, m.index - 1), m.index);
+      const at = m.index + m[1].search(/\S/), before = at ? str[at - 1] : '';
       if (!m[2] && /^\s*(?:일|월|시|분|명|빵|개|번|회|주|년|차|층|호|%|개월|달|박|살|등|인분|잔|병|장|kg|km)/.test(after)) continue;
-      if (/^[일이삼사오육칠팔구]$/.test(chunk[0]) && /[가-힣]/.test(before)) continue; // "오징어"의 '오' 방지
+      if (/^[일이삼사오육칠팔구]/.test(chunk) && /[가-힣]/.test(before)) { re.lastIndex = at + 1; continue; } // "오징어"의 '오' 방지. "역삼 만오천원"은 '삼'만 건너뛴다
+      const nm = /[A-Za-z가-힣]/.test(before) && chunk.match(/^(\d+)\s+[억만천백]/); if (nm) { re.lastIndex = at + nm[1].length; continue; } // "GS25 만오천원"
       if (/^\d{1,2}\/\d/.test(str.slice(m.index))) continue; // 12/9
+      if (!/\d/.test(chunk)) { // 숫자 없이 '천·만·백'만: 김밥천국·만두·백반·삼천리·부천원미 같은 이름 속 글자는 금액이 아니다
+        const tail = str.slice(m.index + (m[2] ? m[0].length : m[1].trimEnd().length));
+        if ((!m[2] && /[A-Za-z가-힣]/.test(before)) || (/^[가-힣]/.test(tail) && !/^(?:원|으로|로|에|을|를|은|는|이|짜리|정도|쯤|씩|어치)(?![가-힣]{3})/.test(tail))) continue;
+      }
+      if (!m[2] && /^[\d,]+$/.test(chunk)) { // 가게 이름에 든 숫자(GS25·이마트24·29CM)는 금액이 아니다
+        const v = +chunk.replace(/,/g, ''), glued = /[A-Za-z가-힣]/.test(before);
+        if (/^[A-Za-z]/.test(str.slice(m.index + chunk.length)) || (glued && v < 100) || (v < (glued ? 1000 : 100) && parseAmount(after))) continue;
+      }
       let total = 0, cur = 0;
       const parts = chunk.replace(/,/g, '').match(/(\d+(?:\.\d+)?|[일이삼사오육칠팔구])?\s*(억|만|천|백)?/g).filter((x) => x.trim());
       for (const part of parts) {
@@ -194,16 +204,17 @@
     const f = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
     const shift = (n) => { const d = new Date(T); d.setDate(d.getDate() + n); return f(d); };
     let m;
-    if ((m = str.match(/(엊그제|그저께|그제)/))) return { date: shift(-2), word: m[0] };
-    if ((m = str.match(/어제/))) return { date: shift(-1), word: m[0] };
-    if ((m = str.match(/오늘/))) return { date: today, word: m[0] };
+    const DAY = '(?<![가-힣A-Za-z])(W)(?=[^가-힣]|$|에|은|는|도|거|꺼|자|로|날|낮|밤|새벽|아침|점심|저녁)', day = (w) => str.match(new RegExp(DAY.replace('W', w))); // '오늘의집'·'일요일식당'은 가게 이름
+    if ((m = day('엊그제|그저께|그제'))) return { date: shift(-2), word: m[0] };
+    if ((m = day('어제'))) return { date: shift(-1), word: m[0] };
+    if ((m = day('오늘'))) return { date: today, word: m[0] };
     if ((m = str.match(/(\d{1,2})\s*월\s*(\d{1,2})\s*일/)) || (m = str.match(/(?:^|\s)(\d{1,2})\/(\d{1,2})(?=\s|$)/))) {
       let y = T.getFullYear(); const mo = +m[1], d = +m[2];
       if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
       let dt = new Date(y, mo - 1, d); if (dt > T) dt = new Date(y - 1, mo - 1, d);
       return { date: f(dt), word: m[0].trim() };
     }
-    if ((m = str.match(/(지난\s*주\s*)?([일월화수목금토])요일/))) {
+    if ((m = str.match(/(지난\s*주\s*)?([일월화수목금토])요일(?=[^가-힣]|$|에|은|는|도|거|꺼|로|날|낮|밤|새벽|아침|점심|저녁)/))) {
       const want = DOWS.indexOf(m[2]);
       let back = (T.getDay() - want + 7) % 7;
       if (m[1]) { const mon = (T.getDay() + 6) % 7; back = mon + 7 - ((want + 6) % 7); }
@@ -227,26 +238,27 @@
       const dw = parseDateWord(s, today);
       if (dw) { r.date = dw.date; carryDate = dw.date; s = s.replace(dw.word, ' '); }
       const a = parseAmount(s);
-      if (a) { r.amt = a.amt; s = s.slice(0, a.start) + ' ' + s.slice(a.end); }
+      if (a) { r.amt = a.amt; s = s.slice(0, a.start) + ' ' + s.slice(a.end).replace(/^(?:짜리|어치)(?=\s)/, ''); }
       // 계좌 이름 직접 언급 (긴 이름 먼저)
       for (const ac of [...accs].sort((x, y) => (y.name || '').length - (x.name || '').length)) {
         const nm = (ac.name || '').trim(); if (nm.length < 2) continue;
         const alias = [nm, ...(ac.alias || [])].find((w) => w && s.includes(w));
         if (alias) { r.acc = ac.id; r.payKind = ac.kind; s = s.replace(alias, ' '); break; }
       }
-      const PAY = [[/지역\s*화폐|지역\s*페이|지역\s*상품권|상품권|온누리/, 'local'], [/체크\s*카드|신용\s*카드|카드/, 'card'], [/현금/, 'cash'], [/계좌\s*이체|계좌|통장/, 'bank']];
+      // 아래 말들은 낱말로 쓰였을 때만 뜻으로 읽는다('카드나라'·'우리분식'·'수입상가'·'충전소'·'반반치킨'은 가게 이름)
+      const PAY = [[/지역\s*화폐|지역\s*페이|지역\s*상품권|상품권|온누리/, 'local'], [/(?:체크\s*카드|신용\s*카드|카드)(?=\s|로|으로|에서|에|값|결제|긁|씀)/, 'card'], [/현금(?=\s|으로|에서|결제|냄|씀)/, 'cash'], [/(?:계좌\s*이체|계좌|통장)(?=\s|로|으로|에서|에|이체)/, 'bank']];
       for (const [re, k] of PAY) { const m = s.match(re); if (m) { if (!r.payKind) r.payKind = k; s = s.replace(m[0], ' '); break; } }
       let m;
-      if ((m = s.match(/(반반|더치\s*페이|더치|n\s*빵|(\d+)\s*(?:빵|명이서|명))/i))) {
+      if ((m = s.match(/(반반(?=\s|으로|씩)|더치\s*페이|더치(?=\s|로)|n\s*빵|(\d+)\s*(?:빵|명이서|명))/i))) {
         r.forUs = true; r.split = m[2] ? +m[2] : 2; s = s.replace(m[0], ' ');
-      } else if ((m = s.match(/우리\s*(?:돈|같이|함께)?|같이|함께|공동/))) { r.forUs = true; s = s.replace(m[0], ' '); }
-      if ((m = s.match(/([가-힣A-Za-z0-9]+?)\s*(?:한테|에게|께|에)\s*(?:보냄|보냈어|보냈음|보냈다|보냈|송금|이체|줌|줬음|줬어|줬다|줬|입금)/)) || (m = s.match(/(?:보냄|송금|이체)\s*(?:→|->)?\s*([가-힣A-Za-z]+)/))) {
+      } else if ((m = s.match(/(?<=\s)(?:우리(?:\s*(?:돈|같이|함께))?|같이|함께|공동)(?:으로|로)?(?=\s)/))) { r.forUs = true; s = s.replace(m[0], ' '); }
+      if ((m = s.match(/([가-힣A-Za-z0-9]+?)\s*(?:한테|에게|께|에)\s*(?:보냄|보냈어|보냈음|보냈다|보냈|송금|이체|줌|줬음|줬어|줬다|줬|입금)/)) || (m = s.match(/(?:보냄|송금|이체)(?:\s*(?:→|->)\s*|\s+)([가-힣A-Za-z]+)/))) {
         r.t = 'out'; r.to = m[1]; r.merchant = m[1]; r.toPartner = partnerRe.test(m[1]); s = s.replace(m[0], ' ');
         if (r.payKind === 'card' || !r.payKind) r.payKind = 'bank';
-      } else if ((m = s.match(/환불|취소/))) { r.t = 'refund'; s = s.replace(m[0], ' '); }
-      else if ((m = s.match(/(받음|받았어|받았음|받았다|받았|들어옴|들어왔|입금됨|입금|수입|월급|급여|용돈\s*받)/))) { r.t = 'in'; if (/월급|급여/.test(m[0])) r.merchant = '월급'; s = s.replace(/받음|받았어|받았음|받았다|받았|들어옴|들어왔|입금됨|입금|수입/, ' '); }
-      else if ((m = s.match(/(보냄|송금|이체)/))) { r.t = 'out'; s = s.replace(m[0], ' '); if (!r.payKind) r.payKind = 'bank'; }
-      else if ((m = s.match(/(충전)/))) { r.t = 'charge'; s = s.replace(m[0], ' '); }
+      } else if ((m = s.match(/(?:환불|취소)(?=\s|됨|됐|된|했|함|받|건|금)/))) { r.t = 'refund'; s = s.replace(m[0], ' '); }
+      else if ((m = s.match(/(받음|받았어|받았음|받았다|받았|들어옴|들어왔|입금됨|(?:입금|수입|월급|급여)(?=\s|됐|했|들어|이\s|은\s)|용돈\s*받)/))) { r.t = 'in'; if (/월급|급여/.test(m[0])) r.merchant = '월급'; s = s.replace(/받음|받았어|받았음|받았다|받았|들어옴|들어왔|입금됨|입금|수입/, ' '); }
+      else if ((m = s.match(/(보냄|송금|이체)(?=\s|함|했|해)/))) { r.t = 'out'; s = s.replace(m[0], ' '); if (!r.payKind) r.payKind = 'bank'; }
+      else if ((m = s.match(/(충전)(?=\s|함|했|해|금)/))) { r.t = 'charge'; s = s.replace(m[0], ' '); }
       if (!r.merchant) {
         r.merchant = s.replace(/\b(에서|으로|로|에|을|를|이랑|하고|씀|썼어|썼음|썼다|썼|결제|사먹음|먹음|샀음|삼|원|으로 결제)\b/g, ' ')
           .replace(/(에서|으로|로)(?=\s|$)/g, ' ').replace(/\s(씀|썼어|썼음|썼다|썼|결제함|결제|샀어|샀음|샀다|삼|먹음|원|에|을|를)(?=\s|$)/g, ' ')
@@ -257,6 +269,76 @@
       out.push(r);
     }
     return out;
+  }
+
+  /* 버저에게 말로 고치기: "GS25 5,500원으로 고쳐줘", "방금 거 식비야", "어제 스타벅스 지워줘"
+     고치라는 말이 아니면 null(그때만 새 기록으로 적는다).
+     → { op: 'set'|'del', field, value, ids(최근 순), why: ''|'what'(무엇으로?)|'which'(어느 기록?)|'none'(그런 기록 없음) }
+     ctx: { today, txs(내 기록), cats, accs, lastId(방금 적거나 고친 기록) } */
+  const ED_SET = /\s*(?:좀\s*)?(?:고쳐|바꿔|바꾸어|변경|수정|정정|옮겨)\s*(?:해)?\s*(?:줄래|줘|주라|주세요|놔줘|놔|봐|하자)?요?$/;
+  const ED_DEL = /\s*(?:좀\s*)?(?:(?:지워|없애|빼)\s*(?:줄래|줘|주라|주세요|버려|라)?|삭제\s*(?:해\s*(?:줄래|줘|주세요|버려)?|하자)?|취소\s*해\s*(?:줄래|줘|주세요)?)요?$/;
+  const ED_COP = /(?:이에요|예요|이었어|였어|입니다|이야|야|임)$/;
+  const ED_LAST = /(?:방금|아까|직전|마지막)\s*(?:전에?\s*)?(?:적은|기록한|쓴|넣은|말한|산)?\s*(?:거|것|기록|건)(?:는|은|를|을)?(?=\s|$)|(?:^|\s)(?:그거|이거|그건|이건|그걸|이걸)(?:는|를)?(?=\s|$)/;
+  const ED_WORD = /(?:^|\s)(?:금액|가격|카테고리|분류|칸|날짜|결제\s*수단|결제|기록|내역|거|것|꺼|건)(?:을|를|은|는|이|가)?(?=\s|$)/g;
+  function parseEdit(q, ctx = {}) {
+    let s = String(q || '').trim(); if (/\n/.test(s) || s.length > 80 || /\?\s*$|어떻게|얼마/.test(s)) return null;
+    s = s.replace(/[.!~ㅋㅎㅠ\s]+$/, '').replace(/\s+/g, ' ');
+    const byNew = (a, b) => (b.date || '').localeCompare(a.date || '') || (b.time || '').localeCompare(a.time || '') || (b.created || 0) - (a.created || 0);
+    const txs = [...(ctx.txs || [])].sort(byNew), cats = ctx.cats || [], accs = ctx.accs || [];
+    const out = { op: 'set', field: '', value: null, ids: [], why: '' };
+    const oops = s.match(/^(?:아니야|아냐|아니)[,\s]+(?=.)/); if (oops && ctx.lastId) s = s.slice(oops[0].length);
+    const last = ED_LAST.test(s) || !!(oops && ctx.lastId);
+    const neg = s.match(/^(.*?)\s*(?:이|가)?\s*(?:아니고|아니라|말고)[,\s]+(.+)$/);
+    let rest, old = '';
+    if (ED_DEL.test(s)) { out.op = 'del'; rest = s.replace(ED_DEL, ''); }
+    else {
+      const cmd = ED_SET.test(s); let b = s.replace(ED_SET, '');
+      if (!cmd && !(neg && (ED_COP.test(s) || /\d\s*(?:만|천)?\s*원$/.test(s))) && !(last && (ED_COP.test(s) || /\d\s*(?:만|천)?\s*원$/.test(s)))) return null;
+      if (neg) { old = neg[1]; b = neg[2].replace(ED_SET, ''); }
+      b = b.trim().replace(cmd ? /(?:으로|로)$/ : ED_COP, '').trim();
+      const v = editValue(b, { ...ctx, cats, accs });
+      if (v) { out.field = v.field; out.value = v.value; rest = v.rest; }
+      else if (neg && b) { out.field = 'merchant'; out.value = b; rest = ''; }
+      else { out.why = 'what'; rest = b; }
+      rest = old + ' ' + rest;
+    }
+    // 어느 기록인지: 방금 거 · 날짜 · 금액 · 가게(없으면 카테고리)
+    let r = ' ' + rest.replace(ED_LAST, ' ').replace(/(?:가게\s*)?이름(?:을|를|은|는)?(?=\s|$)/g, ' ').replace(ED_WORD, ' ').replace(ED_WORD, ' ') + ' ', hits = txs, told = false;
+    const dw = parseDateWord(r, ctx.today); if (dw) { r = r.replace(dw.word, ' '); hits = hits.filter((t) => t.date === dw.date); told = true; }
+    const am = parseAmount(r); if (am) { r = r.slice(0, am.start) + ' ' + r.slice(am.end).replace(/^(?:짜리|을|를|은|는)(?=\s)/, ''); hits = hits.filter((t) => t.amt === am.amt); told = true; }
+    const words = r.split(/\s+/).map((w) => w.replace(/(?:에서|한테|에게)$/, '').replace(/(?<=.{2})(?:을|를|은|는|에|꺼|거|의)$/, '')).filter((w) => w && !/^(?:산|쓴|낸|먹은|결제한|적은|에|에서|을|를|은|는|그|이|저|내|좀|원)$/.test(w));
+    if (words.length) {
+      told = true; const all = norm(words.join(''));
+      let by = hits.filter((t) => { const m = norm(t.merchant); return m.length >= 2 && (all.includes(m) || m.includes(all)); });
+      if (!by.length) by = hits.filter((t) => { const m = norm(t.merchant); return words.every((w) => norm(w).length >= 2 && m.includes(norm(w))); });
+      if (!by.length) { const c = cats.filter((c) => catWords(c).some((w) => norm(w) === all)).map((c) => c.id); by = hits.filter((t) => c.includes(t.cat)); }
+      hits = by;
+    }
+    if (last) { const x = told ? hits.find((t) => t.id === ctx.lastId) || hits[0] : txs.find((t) => t.id === ctx.lastId) || [...txs].sort((a, b) => (b.created || 0) - (a.created || 0) || byNew(a, b))[0]; hits = x ? [x] : []; told = true; }
+    else if (!told) { const x = txs.find((t) => t.id === ctx.lastId); hits = x ? [x] : []; if (!x) out.why = out.why || 'which'; }
+    else if (hits.length > 1) { const x = hits.find((t) => t.id === ctx.lastId); if (x) hits = [x]; }
+    out.ids = hits.map((t) => t.id); if (!out.why && !hits.length) out.why = 'none';
+    return out;
+  }
+  const catWords = (c) => [...new Set([c.name, ...String(c.name || '').split('·')])].filter(Boolean);
+  // 말 끝에 온 새 값 하나: 이름 · 날짜 · 금액 · 누구 몫 · 카테고리 · 결제 수단
+  function editValue(b, ctx) {
+    let m;
+    if ((m = b.match(/^(.*?)(?:^|\s)(?:가게\s*)?(?:이름|상호)(?:을|를|은|는)?\s+(.+)$/))) return { field: 'merchant', value: m[2].trim().slice(0, 30), rest: m[1] };
+    if ((m = b.match(/(?:^|\s)((?:엊그제|그저께|그제|어제|오늘|\d{1,2}\s*월\s*\d{1,2}\s*일|\d{1,2}\/\d{1,2}|(?:지난\s*주\s*)?[일월화수목금토]요일|\d{1,2}\s*일))$/))) {
+      const d = parseDateWord(' ' + m[1] + ' ', ctx.today); if (d) return { field: 'date', value: d.date, rest: b.slice(0, m.index) };
+    }
+    if ((m = b.match(/(?:^|\s|[을를은는])((?:(?:\d[\d,]*(?:\.\d+)?)?\s*(?:억|만|천|백)\s*)+(?:\d[\d,]*)?\s*원?|\d[\d,]*\s*원?)$/))) {
+      const a = parseAmount(m[1]); if (a) return { field: 'amt', value: a.amt, rest: b.slice(0, b.length - m[1].length) };
+    }
+    if ((m = b.match(/(?:^|\s)(우리\s*(?:돈|지출|거|꺼|몫)|내\s*(?:돈|용돈|거|꺼|몫))$/))) return { field: 'forUs', value: /^우리/.test(m[1]), rest: b.slice(0, m.index) };
+    const end = (list, names, field) => {
+      const c = list.flatMap((x) => names(x).map((w) => [w, x.id])).filter(([w]) => b === w || b.endsWith(' ' + w)).sort((x, y) => y[0].length - x[0].length);
+      if (!c.length) return null; const w = c[0][0];
+      return { field, value: c.filter((x) => x[0] === w).map((x) => x[1]), rest: b.slice(0, b.length - w.length) };
+    };
+    const a = end(ctx.accs, (x) => [x.name, ...(x.alias || [])].filter(Boolean), 'acc'), c = end(ctx.cats, catWords, 'cat');
+    return a || c;
   }
 
   /* 대출 (기기 안 계산, 원 단위 반올림)
@@ -415,7 +497,7 @@
     return `${n.toLocaleString('ko-KR')}원`;
   }
 
-  const api = { catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
+  const api = { catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, parseEdit, loanPayment, loanSchedule, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);
