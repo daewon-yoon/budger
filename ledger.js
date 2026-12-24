@@ -81,7 +81,8 @@
     if (p.t === 'out' || p.t === 'spend') {
       // 1 카드값: 은행에서 카드사로 나간 돈. 카드로 쓴 돈은 이미 하나씩 적혀 있어서 또 세면 두 번 셈
       if (p.t === 'out' && (CARD_BILL.test(mer) || (/카드/.test(mer) && /대금|결제일|청구/.test(raw)) || /카드\s*대금|카드대금/.test(raw))) {
-        const k = issuerKey(mer) || issuerKey(raw.replace(/^[^\n]*\n?/, '')), card = accs.find((a) => a.kind === 'card' && k && issuerKey(a.name) === k);
+        const k = issuerKey(mer) || issuerKey(raw.replace(/^[^\n]*\n?/, '')), cs = accs.filter((a) => a.kind === 'card' && a.owner !== 'us'),
+          card = accs.find((a) => a.kind === 'card' && k && issuerKey(a.name) === k) || (cs.length === 1 && !issuerKey(cs[0].name) ? cs[0] : null); // 카드가 하나뿐이고 이름에 카드사가 없으면 그 카드
         return { t: 'xfer', to: card ? card.id : '', cat: 'etc', memo: '카드값(쓴 돈은 카드 기록으로 셈)', why: 'card-bill' };
       }
       // 2 ATM·현금 인출: 지갑 현금으로 옮긴 것. 현금으로 쓴 건 따로 적음
@@ -164,7 +165,73 @@
     return sum;
   }
 
-  const api = { cumGap, flowOf, spendVal, incomeVal, sumRange, calPeriod, periodOf, prevPeriod, refine, installCancel, savingInfo, addDays, ymShift, RE: { CARD_BILL, ATM, SAVE, MATURE } };
+  /* ── 잔액 ── 사람이 알려 준 잔액(balAmt, 그때 = balAt·balT·balTs)에서 그 뒤 기록만 더하고 뺀다.
+     그 전 기록은 이미 그 잔액에 들어 있다 → 나중에 지난 석 달 내역을 가져와도 잔액이 안 흔들림.
+     잔액을 알려 준 적 없으면 시작 금액(init) + 기록 전부. upTo 뒤의 예정 기록은 아직 안 나간 돈이라 뺌.
+     체크카드로 쓴 돈은 통장에서 바로 나간다 → 같은 주인의 통장이 하나뿐이면 그 통장에서 뺌 */
+  const anchored = (a) => !!(a && a.balAt && a.balAmt != null);
+  function afterAnchor(t, a) {
+    if (t.date !== a.balAt) return t.date > a.balAt;
+    if (t.time && a.balT && t.time !== a.balT) return t.time > a.balT;
+    return (t.created || 0) > (a.balTs || 0);
+  }
+  function balancesOf(accs, txs, o = {}) {
+    const b = {}, via = {}, by = {}, debit = o.debit || (() => false);
+    for (const a of accs || []) { by[a.id] = a; b[a.id] = anchored(a) ? +a.balAmt : +a.init || 0; }
+    for (const a of accs || []) if (a.kind === 'card' && debit(a)) { const bk = accs.filter((x) => x.kind === 'bank' && !x.archived && (x.owner === 'us') === (a.owner === 'us')); if (bk.length === 1) via[a.id] = bk[0].id; }
+    for (const t of txs || []) {
+      if (t.deleted) continue;
+      const inRange = !o.upTo || t.date <= o.upTo;
+      const add = (id, v) => {
+        if (!id) return; const k = via[id] || id, a = by[k];
+        if (!anchored(a)) { if (inRange) b[k] = (b[k] || 0) + v; return; }
+        const later = afterAnchor(t, a);
+        if (later && inRange) b[k] += v; else if (!later && !inRange) b[k] -= v; // 알려 준 날보다 앞선 날의 잔액은 거꾸로
+      };
+      if (t.t === 'in' || t.t === 'refund') add(t.acc, t.amt);
+      else if (t.t === 'spend' || t.t === 'out' || t.t === 'repay') add(t.acc, -t.amt);
+      else if (t.t === 'xfer') { add(t.acc, -t.amt); add(t.to, t.amt); }
+      else if (t.t === 'charge') { add(t.acc, -t.amt); add(t.to, t.amt + (t.bonus || 0)); }
+    }
+    return b;
+  }
+  /* 잔액을 다시 알려 줬을 때: 지난번 잔액 + 그 사이 기록 = 이만큼이어야 하는데 실제는 얼마나 다른가(−면 빠진 지출).
+     빠진 기록을 나중에 적으면 저절로 줄어든다 */
+  function balGap(a, accs, txs, o = {}) {
+    if (!anchored(a) || !a.balPrev) return 0;
+    const before = (txs || []).filter((t) => !t.deleted && !afterAnchor(t, a)), old = { ...a, balAmt: null, balAt: '', init: 0, ...a.balPrev };
+    return +a.balAmt - (balancesOf([...accs.filter((x) => x.id !== a.id), old], before, { debit: o.debit })[a.id] || 0);
+  }
+  /* 잔액을 말해도 되나: 잔액을 알려 준 계좌만. 현금·지역화폐·적금은 옮긴 기록이 있어 남은 돈이 있으면 그만큼은 앎 */
+  function balKnown(a, bal) { return !!(a && (a.balAt || +a.init || (a.kind !== 'bank' && a.kind !== 'card' && bal > 0))); }
+  /* 아직 안 낸 카드값: 이번 달 쓴 돈(남은 할부 포함) + 지난달 쓴 돈에서 이번 달 나간 카드값을 뺀 것.
+     더 오래된 건 이미 낸 것으로 봄. 카드를 못 찾은 카드값 출금(to 없음)도 뺀다 */
+  function cardDue(ids, txs, today) {
+    const ym = today.slice(0, 7), pm = ymShift(ym, -1), set = new Set(ids), cur = {}, prev = {}; let loose = 0;
+    for (const t of txs || []) {
+      if (t.deleted) continue; const m = t.date.slice(0, 7);
+      const v = t.t === 'spend' || t.t === 'out' ? t.amt : t.t === 'refund' ? -t.amt : 0;
+      if (v && set.has(t.acc)) { if (m >= ym) cur[t.acc] = (cur[t.acc] || 0) + v; else if (m === pm) prev[t.acc] = (prev[t.acc] || 0) + v; }
+      if (t.t === 'xfer' && m === ym && t.date <= today) { if (set.has(t.to)) prev[t.to] = (prev[t.to] || 0) - t.amt; else if (!t.to && (CARD_BILL.test(t.merchant || '') || /카드값/.test(t.memo || ''))) loose += t.amt; }
+    }
+    const pos = (o) => Object.values(o).reduce((x, v) => x + Math.max(0, v), 0);
+    return pos(cur) + Math.max(0, pos(prev) - loose);
+  }
+  /* 월말까지 쓸 돈: 고정 지출(fix)은 한 번만, 나머지는 하루 평균 × 날수, 앞으로 나갈 것(future)을 더함. 7일 전엔 null */
+  function projectSpend(rows, elapsed, daysIn, future = 0) {
+    if (elapsed < 7) return null;
+    let fix = 0, free = 0; for (const r of rows || []) if (r.fix) fix += r.v; else free += r.v;
+    return Math.round(fix + (Math.max(0, free) / elapsed) * daysIn + future);
+  }
+  /* 기록이 끊긴 기간인가: start~end 안에 기록 없는 날이 gap일 넘게 이어짐(앞뒤 끝 포함) */
+  function hasHole(dates, start, end, gap = 9) {
+    const n = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
+    let last = addDays(start, -1);
+    for (const d of [...new Set(dates || [])].filter((x) => x >= start && x <= end).sort()) { if (n(last, d) - 1 > gap) return true; last = d; }
+    return n(last, end) > gap;
+  }
+
+  const api = { balancesOf, balGap, balKnown, cardDue, projectSpend, hasHole, cumGap, flowOf, spendVal, incomeVal, sumRange, calPeriod, periodOf, prevPeriod, refine, installCancel, savingInfo, addDays, ymShift, RE: { CARD_BILL, ATM, SAVE, MATURE } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBLedger = api;
 })(typeof self !== 'undefined' ? self : this);

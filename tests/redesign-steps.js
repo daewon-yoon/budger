@@ -40,11 +40,11 @@ module.exports = async function redesign(page, shot, step, sleep, reload) {
     for (let i = 0; i < 12; i++) { const nm = await ev(() => document.querySelector('.dk-card .nm')?.innerText || ''); const more = await click(NO.test(nm) ? '[data-dk=no]' : '[data-dk=yes]'); if (!more) break; await sleep(700); }
     const end = await ev(() => document.querySelector('.dk-end')?.innerText.replace(/\s+/g, ' ') || '');
     await shot('r4-deck-end');
-    step('카드 다 넘기면 "기록 끝."', /기록 끝/.test(end), end);
+    step('카드 다 넘기면 "다 확인했어요."', /다 확인했어요/.test(end), end);
     await click('[data-act=deck-close]'); await sleep(800); }
   } else step('확인할 거 카드', true, '확인할 거 없음 · 건너뜀');
   const st2 = await ev(() => ({ ok: document.querySelector('.bbig .okc')?.innerText || '', ask: document.querySelectorAll('#bzAsk [data-bask]').length }));
-  step('다 답하면 말풍선이 사라지고 큰 숫자 위 "기록 끝"', /기록 끝/.test(st2.ok) && !st2.ask, st2);
+  step('다 답하면 말풍선이 사라지고 큰 숫자 위 "확인할 거 없음"', /확인할 거 없음/.test(st2.ok) && !st2.ask, st2);
   // 4 전체 기록·찾기
   await click('[data-act=srch]'); await sleep(800);
   const all = await ev(() => document.querySelectorAll('.tl .tx').length);

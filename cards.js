@@ -148,11 +148,15 @@
     const pm = ymPrev(ym), pp = simulate(card, mine(pm), null);
     const prevSpent = pp.spent;
     const known = card.tiers != null;
-    const cur = simulate(card, mine(ym), known ? prevSpent : null);
-    const met = !known ? null : tierOf(card, prevSpent) >= 0;
-    const tier = known ? tierOf(card, prevSpent) : null;
+    // 지난달 기록이 없거나 지난달 중간부터 적기 시작했으면 '미달'이 아니라 모르는 것 → 가장 낮은 구간으로만 셈
+    const first = txs.reduce((a, t) => (t.date && !t.deleted && (!a || t.date < a) ? t.date : a), '');
+    const seen = txs.some((t) => t.acc === accId && !t.deleted && t.date && t.date.slice(0, 7) < pm); // 그 전부터 적히던 카드면 지난달 0원은 정말 안 쓴 것
+    const prevUnknown = known && !seen && tierOf(card, prevSpent) < 0 && (!mine(pm).length || first > pm + '-05');
+    const cur = simulate(card, mine(ym), known ? (prevUnknown ? card.tiers[0].prev : prevSpent) : null);
+    const met = !known || prevUnknown ? null : tierOf(card, prevSpent) >= 0;
+    const tier = known ? (prevUnknown ? null : tierOf(card, prevSpent)) : null;
     const target = known ? (card.tiers.find((t) => t.prev > cur.spent) || {}).prev || 0 : 0;
-    return { prevSpent, spent: cur.spent, out: cur.out, met, tier, earned: Math.round(met === false ? 0 : cur.earned), used: cur.st.used, cnt: cur.st.cnt, total: cur.st.total, target, toGo: card.prev ? Math.max(0, card.prev - cur.spent) : 0 };
+    return { prevSpent, prevUnknown, spent: cur.spent, out: cur.out, met, tier, earned: Math.round(met === false ? 0 : cur.earned), used: cur.st.used, cnt: cur.st.cnt, total: cur.st.total, target, toGo: card.prev ? Math.max(0, card.prev - cur.spent) : 0 };
   }
   // 등록한 카드들 중 이 거래에 가장 좋은 카드 (전월 실적 못 채운 카드는 뺌)
   function best(cards, tx) {
@@ -161,7 +165,8 @@
     return top;
   }
   // 놓친 혜택: 이번 달 카드 결제마다 (가장 좋은 카드 혜택 − 실제 낸 카드 혜택)
-  function missed(cards, txs, ym) {
+  function missed(all, txs, ym) {
+    const cards = all.filter((c) => !c.prevUnknown); // 지난달 실적을 모르는 카드로는 '놓쳤다'고 말하지 않음
     let sum = 0; const by = {};
     for (const t of txs) {
       if (t.t !== 'spend' || t.date.slice(0, 7) !== ym) continue;

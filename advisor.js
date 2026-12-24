@@ -61,7 +61,7 @@
       perf = (c.nextB || 0) * (pWith - pWo); crosses = c.spent + counted >= target;
     }
     const pts = Math.floor(x * (card.pointRate || 0));
-    const unverified = card.verified === false || card.tiers == null || (disc > 0 && d.unknownCap);
+    const unverified = c.prevUnknown || card.verified === false || card.tiers == null || (disc > 0 && d.unknownCap);
     const risk = unverified && disc ? Math.round(disc * 0.1) : 0;
     const ded = ctx.taxOver ? x * ((c.debit ? DEBIT : CREDIT) - CREDIT) * ctx.marginal : 0;
     return { disc, perf, pts, risk, ded, r, capped, counted, crosses, unverified, target, toGo: target ? Math.max(0, target - c.spent - counted) : 0, discountedOut: (card.excludes || []).includes('discounted') && disc > 0 };
@@ -162,7 +162,7 @@
         }
         if (k.perf >= 100) why.push(`다음 달 혜택 지키는 값 약 ${won(k.perf)}`);
         if (k.ded >= 50) why.push(`공제 +약 ${won(k.ded)}`);
-        if (k.unverified) tags.push('카드사 확인');
+        if (p.card.prevUnknown) tags.push('지난달 실적은 몰라요'); else if (k.unverified) tags.push('카드사 확인');
         if (p.card.old) tags.push('오래된 정보');
         if (p.wallet) tags.push(`${p.wallet} 되는지 확인`);
       }
@@ -178,7 +178,7 @@
 
   // 결제 뒤 비교: 실제 낸 카드보다 N원 더 아낄 수 있었으면 (500원 이상, 하루 1번은 화면에서)
   function afterPay(tx, cardsIn, ctxIn) {
-    const cards = (cardsIn || []).filter((c) => c.card && !(c.card.mine ? false : CC.staleness(c.card, ctxIn.today).out));
+    const cards = (cardsIn || []).filter((c) => c.card && !c.prevUnknown && !(c.card.mine ? false : CC.staleness(c.card, ctxIn.today).out));
     const mine = cards.find((c) => c.accId === tx.acc); if (!mine) return null;
     const ctx = { cat: tx.cat, merchant: tx.merchant || '', date: tx.date, time: tx.time, daysLeft: 0, taxOver: false, marginal: MARGINAL };
     const got = cardPart(mine, tx.amt, ctx).disc;
