@@ -3256,9 +3256,11 @@ async function shotThumbs(file, sp) {
       // 그림 상자(어두운 점이 있는 범위)를 찾아 그 안을 6×4 칸 평균 색으로
       let x0 = 42, x1 = 0, y0 = 45, y1 = 0; for (let yy = 0; yy < 45; yy++) for (let xx = 0; xx < 42; xx++) { const i = (yy * 42 + xx) * 4; if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 225) { x0 = Math.min(x0, xx); x1 = Math.max(x1, xx); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy); } }
       if (x1 - x0 < 8 || y1 - y0 < 12) continue;
-      const sig = []; for (let gy = 0; gy < 6; gy++) for (let gx = 0; gx < 4; gx++) { let r = 0, gg = 0, b = 0, n = 0; for (let yy = y0 + Math.floor(gy * (y1 - y0) / 6); yy < y0 + Math.floor((gy + 1) * (y1 - y0) / 6); yy++) for (let xx = x0 + Math.floor(gx * (x1 - x0) / 4); xx < x0 + Math.floor((gx + 1) * (x1 - x0) / 4); xx++) { const i = (yy * 42 + xx) * 4; r += d[i]; gg += d[i + 1]; b += d[i + 2]; n++; } sig.push(r / (n || 1), gg / (n || 1), b / (n || 1)); }
+      // 서명 = 그림 점(흰 바탕 아닌 점)들의 평균 색 + 푸른 정도(B−R)×2. 칸별 색은 자르는 자리가 조금만 밀려도 흔들려서 다른 카드끼리 붙었음(12-20 삼성 캡처 2장: 같은 카드 최대 11, 다른 카드 최소 22)
+      let sr = 0, sg = 0, sb = 0, sn = 0; for (let i = 0; i < d.length; i += 4) if ((d[i] + d[i + 1] + d[i + 2]) / 3 < 225) { sr += d[i]; sg += d[i + 1]; sb += d[i + 2]; sn++; }
+      const sig = [sr / sn, sg / sn, sb / sn, (2 * (sb - sr)) / sn];
       const dist = (a) => Math.sqrt(a.reduce((s2, v, i) => s2 + (v - sig[i]) ** 2, 0) / sig.length);
-      let gp = groups.find((q) => dist(q.sig) < 28);
+      let gp = groups.find((q) => dist(q.sig) < 16);
       if (!gp) { const t = document.createElement('canvas'); t.width = 40; t.height = 56; t.getContext('2d').drawImage(bmp, left + (x0 / 42) * w, top + (y0 / 45) * h, ((x1 - x0) / 42) * w, ((y1 - y0) / 45) * h, 0, 0, 40, 56); gp = { sig, rows: [], thumb: t.toDataURL('image/jpeg', 0.7) }; groups.push(gp); }
       gp.rows.push(x); x._g = gp;
     }
@@ -3273,6 +3275,50 @@ async function shotThumbs(file, sp) {
     }
   } catch {}
 }
+/* 줄 조각 읽기 (12-20 사용자 "OCR·VLM 나눠 서로 검증·보완", 자체 GPU 안): 폰 글자 인식이 나눈 줄마다
+   가게 이름 칸과 왼쪽 업종 아이콘만 잘라(아래 날짜·카드 번호 줄은 하얗게 지움) 서버 op=rows로 보낸다.
+   서버는 내 GPU 서버(PaddleOCR-VL 글자 + Qwen 이름·아이콘)에서만 읽고, 없거나 꺼져 있으면 폰 결과 그대로.
+   이름은 GGBShot.vote(폰·서버 글자·VLM·내가 확인한 이름 사전)로 고르고, 확실하지 않으면 확인할 거에서 그림과 함께 묻는다 */
+const ROW_ICON = { '식당': '식당', '카페': '카페', '편의점': '편의점', '마트': '마트', '주차·교통': '주차·교통', '교통': '주차·교통', '주유': '주유', '여행·숙박': '여행·숙박', '여행': '여행·숙박', '병원': '병원' }; // 쇼핑·온라인·배달은 아이콘만으론 애매해서 안 씀
+let ROWS_DOWN = 0; // 서버가 꺼져 있다고 답한 때(10분은 다시 안 부름)
+async function rowRead(file, sp) {
+  const url = aiUrl(); if (!url || !navigator.onLine || Date.now() - ROWS_DOWN < 10 * 60e3) return;
+  const rows = sp.rows.filter((x) => x.y != null && x.y1 > x.y && !x.canceled); if (!rows.length) return;
+  try {
+    const bmp = await createImageBitmap(file), W = bmp.width, k = W < 1000 ? 1080 / W : 1, sx = (v) => v / k;
+    const crops = rows.map((x) => {
+      const top = Math.max(0, sx(x.y) - W * 0.012), bot = Math.min(bmp.height, sx(x.y1) + W * 0.012);
+      const nx = Math.max(0, sx(x.x0 || 0) - W * 0.01), right = x.xa && sx(x.xa) > nx + W * 0.2 ? sx(x.xa) - W * 0.01 : W * 0.75;
+      // 1) 이름 칸만(글자 읽기용)
+      const nc = document.createElement('canvas'), ns = Math.min(1, 800 / (right - nx)); nc.width = Math.round((right - nx) * ns); nc.height = Math.round((bot - top) * ns);
+      nc.getContext('2d').drawImage(bmp, nx, top, right - nx, bot - top, 0, 0, nc.width, nc.height);
+      // 2) 아이콘 칸 + 이름 줄(VLM용): 아이콘 높이만큼 아래까지 잡고, 아이콘 오른쪽의 아래 줄(날짜·카드 번호)은 하얗게
+      const ft = Math.max(0, sx(x.y) - W * 0.035), fb = Math.min(bmp.height, Math.max(bot, sx(x.y) + W * 0.11)), fs = 0.5;
+      const fc = document.createElement('canvas'); fc.width = Math.round(right * fs); fc.height = Math.round((fb - ft) * fs);
+      const fg = fc.getContext('2d'); fg.drawImage(bmp, 0, ft, right, fb - ft, 0, 0, fc.width, fc.height);
+      fg.fillStyle = '#fff'; fg.fillRect(Math.max(0, nx - 2) * fs, (bot - ft) * fs, fc.width, fc.height);
+      if (top > ft) fg.fillRect(Math.max(0, nx - 2) * fs, 0, fc.width, (top - ft) * fs); // 위 줄 꼬리도 지움
+      const sc = document.createElement('canvas'), ss = Math.min(1, 360 / nc.width); sc.width = Math.round(nc.width * ss); sc.height = Math.round(nc.height * ss); sc.getContext('2d').drawImage(nc, 0, 0, sc.width, sc.height);
+      return { name: nc.toDataURL('image/jpeg', 0.85), full: fc.toDataURL('image/jpeg', 0.8), small: sc.toDataURL('image/jpeg', 0.6) };
+    });
+    const r = await fetch(url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ op: 'rows', rows: crops.map(({ name, full }) => ({ name, full })), anon: fbState().anon }) });
+    const j = await r.json().catch(() => ({}));
+    if (j.fallback === 'down') ROWS_DOWN = Date.now();
+    if (!Array.isArray(j.rows) || !j.rows.length) return;
+    const dict = [...new Set([...S.txs.filter((t) => !t.deleted && t.status === 'confirmed' && t.merchant).slice(-800).map((t) => t.merchant), ...Object.keys(S.nameOk || {})])];
+    let fixed = 0, ask = 0;
+    rows.forEach((x, i) => {
+      const a = j.rows[i]; if (!a) return;
+      const v = GGBShot.vote({ phone: x.merchant, ocr: a.ocr, vlm: a.vlm }, dict);
+      if (v.name && v.name !== x.merchant) { x.merchantPhone = x.merchant; x.merchant = v.name; fixed++; }
+      if (v.sure) { x.nameDoubt = false; x.nameImg = ''; }
+      else if (v.by !== 'phone' && v.by !== 'none') { x.nameDoubt = true; x.nameImg = crops[i].small; ask++; }
+      const ic0 = ROW_ICON[String(a.icon || '').trim()]; if (ic0 && !x.icon && x.iconSig) x.icon = ic0; // 아이콘이 실제로 있는 줄만(없는 화면에서 지어낸 아이콘은 버림)
+    });
+    (S.aiLog ||= []).push({ at: Date.now(), body: `캡처 줄 조각 ${crops.length}개(가게 이름 칸·업종 아이콘만, 카드 번호 줄은 지움) → 내 GPU 서버에서 읽음 · 이름 고침 ${fixed} · 물어볼 것 ${ask}` }); if (S.aiLog.length > 60) S.aiLog = S.aiLog.slice(-60);
+    sp.rowsRead = { n: crops.length, fixed, ask };
+  } catch {}
+}
 async function readShots(files) {
   const out = $('#impOut'); if (!files.length || !out) return; SHOT = [];
   const all = []; let viaAi = 0, viaLocal = 0;
@@ -3284,8 +3330,8 @@ async function readShots(files) {
       const sp = loc.lines.length ? GGBShot.parse({ lines: loc.lines }, { today: today() }) : { rows: [] };
       if (window.__shotDebug) window.__shotDebug({ engine: loc.engine, lines: loc.lines.length, sp, raw: loc.lines });
       const iss = sp.issuer || '';
-      if (sp.rows && sp.rows.length) await shotThumbs(files[i], sp);
-      (S.shotLog ||= []).push({ at: Date.now(), eng: loc.engine, reread: sp.reread || 0, doubt: sp.rows.filter((x) => x.nameDoubt).length, lines: loc.lines.length, rows: sp.rows.length, total: sp.screenTotal || 0, sum: sp.sum || 0, complete: !!sp.complete, more: !!sp.more, iss, cards: [...new Set(sp.rows.map((x) => x.card).filter(Boolean))].length }); if (S.shotLog.length > 30) S.shotLog.shift(); // 문제 보내기용 숫자(가게 이름·그림 없음)
+      if (sp.rows && sp.rows.length) { await shotThumbs(files[i], sp); out.innerHTML = `<p class="muted">가게 이름 맞춰 보는 중 ${i + 1}/${files.length}…</p>`; await rowRead(files[i], sp); }
+      (S.shotLog ||= []).push({ at: Date.now(), eng: loc.engine, reread: sp.reread || 0, rowsRead: sp.rowsRead || null, doubt: sp.rows.filter((x) => x.nameDoubt).length, lines: loc.lines.length, rows: sp.rows.length, total: sp.screenTotal || 0, sum: sp.sum || 0, complete: !!sp.complete, more: !!sp.more, iss, cards: [...new Set(sp.rows.map((x) => x.card).filter(Boolean))].length }); if (S.shotLog.length > 30) S.shotLog.shift(); // 문제 보내기용 숫자(가게 이름·그림 없음)
       if (sp.complete && sp.rows.length) { viaLocal++; all.push(...shotRecs(sp).map((x) => ({ ...x, issuer: iss, _shot: i }))); continue; }
       // 아래가 잘린 화면(더보기·건수 > 읽은 줄)은 AI도 못 보니 부르지 않고 다음 캡처를 부탁한다
       const cut = sp.rows.length && (sp.more || (sp.screenCount && sp.screenCount > sp.rows.length));

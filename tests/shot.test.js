@@ -97,4 +97,25 @@ const L = (rows) => ({ lines: rows.map(([x0, y0, x1, text]) => ({ text, x0, y0, 
   ok(!r.rows.some((x) => /분할|여기까지|적립/.test(x.merchant)), 'E 버튼·구분선·적립 줄은 거래 아님');
   ok(r.rows.filter((x) => /TESTCLOUD/.test(x.merchant)).every((x) => x.canceled), 'E 외화 승인·취소 짝(1.1 ↔ 11) 둘 다 취소');
 }
+// 가게 이름 맞춰 보기(vote): 폰 글자 인식·GPU 서버 글자 인식·VLM·내 사전 (합성 이름)
+{
+  const v = (c, d) => S.vote(c, d || []);
+  let r = v({ phone: '(주)큰마트 시내점', ocr: '(주)큰마트 시내점', vlm: '(주)큰마트 시네점' });
+  ok(r.name === '(주)큰마트 시내점' && r.sure, 'vote: 둘이 같으면 그 이름, 확실');
+  r = v({ phone: 'TEL (4)', ocr: '꽃집연남(주)', vlm: '꽃집연납(주)' });
+  ok(r.name === '꽃집연남(주)' && !r.sure, 'vote: 셋 다 다르면 서버 글자 인식 + 확인');
+  r = v({ phone: '', ocr: '주식회사 동네빵윅스', vlm: '주식회사 동네빵릭스' }, ['주식회사 동네빵웍스']);
+  ok(r.name === '주식회사 동네빵웍스' && r.sure, 'vote: 내가 확인한 비슷한 이름이 있으면 그 이름');
+  r = v({ phone: 'CLOUD FEATURES LABEL', ocr: 'CLOUD FEATURES LABEL 2', vlm: 'CLOUD FEATURES LABELS' });
+  ok(r.name === 'CLOUD FEATURES LABELS' && r.sure, 'vote: 금액 조각 떼고, 줄바꿈으로 잘린 이름은 긴 쪽');
+  r = v({ phone: '동네 편의점', ocr: '동네 편의점 pay', vlm: '동네편의점' });
+  ok(r.name === '동네 편의점' && r.sure, 'vote: 페이 배지·띄어쓰기는 같은 이름');
+  r = v({ phone: 'TESTCLOUD* SUBSCRIPT', ocr: 'TESTCLOUD* SUBSCRI', vlm: 'TESTCLOUD* SUBSCRI' });
+  ok(r.name === 'TESTCLOUD* SUBSCRIPT' && r.sure, 'vote: 서버는 첫 줄만 보니 폰이 이어 읽은 꼬리(글자만)는 붙임');
+  r = v({ phone: 'TESTCLOUD 42-95 이부', ocr: 'TESTCLOUD', vlm: 'TESTCLOUD' });
+  ok(r.name === 'TESTCLOUD', 'vote: 숫자·부스러기 꼬리는 안 붙임');
+  r = v({ phone: 'ㅁ네 편의ㅈ', ocr: '', vlm: '' });
+  ok(!r.sure, 'vote: 폰 결과뿐이면 확실하지 않음');
+}
+
 process.exit(fail ? 1 : 0);

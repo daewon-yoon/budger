@@ -1,0 +1,6 @@
+:8080 {
+	request_body { max_size 2MB }
+	handle_path /ocr/* { reverse_proxy ocr:8000 }
+	handle_path /vlm/* { reverse_proxy vlm:8000 }
+	respond 404
+}

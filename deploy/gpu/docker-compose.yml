@@ -1,0 +1,31 @@
+# Budger 캡처 줄 읽기 — 내 GPU 서버 (ice5090 · lab4090 · lab4060)
+# 쓰기: cp .env.example .env && (키 바꾸기) && docker compose up -d
+# 두 모델을 vLLM으로 띄우고 Caddy가 한 포트(8080)로 묶어요: /ocr → PaddleOCR-VL, /vlm → Qwen
+services:
+  ocr:
+    image: vllm/vllm-openai:latest
+    restart: unless-stopped
+    ipc: host
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+    volumes: [hf:/root/.cache/huggingface]
+    command: >
+      --model ${OCR_MODEL:-PaddlePaddle/PaddleOCR-VL-1.8} --served-model-name paddleocr-vl
+      --trust-remote-code --max-model-len 4096 --max-num-seqs 16
+      --gpu-memory-utilization ${OCR_GPU:-0.25} --api-key ${LOCAL_AI_KEY}
+  vlm:
+    image: vllm/vllm-openai:latest
+    restart: unless-stopped
+    ipc: host
+    deploy: { resources: { reservations: { devices: [{ driver: nvidia, count: all, capabilities: [gpu] }] } } }
+    volumes: [hf:/root/.cache/huggingface]
+    command: >
+      --model ${VLM_MODEL:-Qwen/Qwen3-VL-4B-Instruct} --served-model-name budger-vlm
+      --max-model-len 4096 --max-num-seqs 16 --limit-mm-per-prompt '{"image":1}'
+      --gpu-memory-utilization ${VLM_GPU:-0.6} --api-key ${LOCAL_AI_KEY}
+  gate:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["127.0.0.1:8080:8080"]   # 밖으로는 터널로만 (공유기 포트 안 엶)
+    volumes: [./Caddyfile:/etc/caddy/Caddyfile:ro]
+    depends_on: [ocr, vlm]
+volumes: { hf: {} }
