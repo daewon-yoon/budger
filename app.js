@@ -366,31 +366,8 @@ function monthSums(ym) {
 }
 
 /* 몸 리듬 */
-function cycleInfo(date = today()) {
-  const c = S.cycle;
-  if (!c.on || !c.starts.length) return null;
-  const st = [...c.starts].sort();
-  let len = c.len || 28;
-  if (st.length >= 2) {
-    const ds = []; for (let i = 1; i < st.length; i++) { const d = diffDays(st[i - 1], st[i]); if (d >= 20 && d <= 45) ds.push(d); }
-    if (ds.length) len = Math.round(ds.slice(-6).reduce((a, b) => a + b, 0) / Math.min(6, ds.length));
-  }
-  let last = st.filter((s) => s <= date).pop();
-  if (!last) return null;
-  let next = addDays(last, len);
-  while (next <= date) { last = next; next = addDays(last, len); }
-  const day = diffDays(last, date) + 1;
-  const ov = addDays(next, -14);
-  const toOv = diffDays(date, ov);
-  let phase;
-  if (day <= (c.plen || 5)) phase = 'mens';
-  else if (toOv <= 1 && toOv >= -1) phase = 'ovul';
-  else if (date < ov) phase = 'foll';
-  else phase = 'lut';
-  const pms = diffDays(date, next) <= 7 && diffDays(date, next) >= 1;
-  return { len, last, next, day, ov, phase, pms, fertileFrom: addDays(ov, -5), fertileTo: addDays(ov, 1) };
-}
-const PHASE = { mens: '월경기', foll: '난포기', ovul: '배란기', lut: '황체기' };
+const cycleInfo = (date = today()) => GGBCycle.info(S.cycle, date, today()); // 계산은 cycle.js(폰 안에서만)
+const PHASE = { mens: '월경기', foll: '난포기', ovul: '배란기', lut: '황체기', late: '예정일 지남' };
 
 /* 정산 */
 function myRatio() {
@@ -1784,7 +1761,8 @@ function editReply(m) {
   return `<p>어느 기록을 ${m.op === 'del' ? '지울까요' : '고칠까요'}?</p><div class="chips">${c.map((t) => `<button class="chip" data-edpick="${m.id}" data-id="${t.id}">${md(t.date)} ${esc(t.merchant || cat(t.cat).name)} ${won(t.amt)}</button>`).join('')}</div>${m.more ? '<p class="small muted">여기 없으면 날짜나 금액도 같이 말해 주세요.</p>' : ''}`;
 }
 function badgerSay(q) {
-  q = q.trim(); const ed = editRead(q); if (ed) { editSay(q, ed); return; }
+  q = q.trim(); const cy = GGBCycle.say(q, today()); if (cy) { cySay(q, cy); return; }
+  const ed = editRead(q); if (ed) { editSay(q, ed); return; }
   if (inLooksMsg(q) && !/\?\s*$/.test(q) && chatMsg(q)) return;
   q = maskNums(q); if (!q) return;
   S.chat.push({ id: uid(), who: 'me', text: q, at: Date.now() });
@@ -1870,6 +1848,7 @@ function badgerReply(m) {
         <div class="act"><button class="btn" data-act="${top.act === 'proof' ? 'proof' : 'stl-open'}">자세히</button></div>${disc}`;
     }
     case 'edit': return editReply(m);
+    case 'cycle': return cyReply(m);
     case 'asked': return `<p>${esc(m.text)}</p>${m.why ? `<p class="small muted">${esc(m.why)}</p>` : ''}`;
     case 'cardreg': return cardRegReply(m);
     case 'cardok': return cardOkReply(m);
@@ -2202,11 +2181,13 @@ function bodyRows() {
   const ca = couple() && S.pprof?.care;
   if (ca && T >= ca.from && T <= ca.to) out.push(row('div', 'heart', `${esc(pName())}님 컨디션 케어 주간 · ${md(ca.from)}~${md(ca.to)}`, '따뜻한 차 한 잔, 집안일 하나를 먼저 맡아 볼까요?', ''));
   const cy = UI.lscope === 'us' ? null : cycleInfo();
-  if (cy) {
-    const fert = T >= cy.fertileFrom && T <= cy.fertileTo;
-    const s = cy.pms ? 'PMS 예상 기간 · 사고 싶은 건 하루 두고 봐요' : fert ? `가임기 ${md(cy.fertileFrom)}~${md(cy.fertileTo)}` : T < cy.fertileFrom ? `가임기는 ${md(cy.fertileFrom)}부터 · 이 폰에만` : '몸 리듬 · 이 폰에만';
+  const two = (t, s, act, l) => `<div class="ch-r body-r two"><button class="ch-m" data-act="cycle"><span class="ch-i">${ic('drop', 's')}</span><span class="ch-t"><b>${t}</b><small>${s}</small></span></button><button class="btn" data-act="${act}">${l}</button></div>`;
+  if (cy && cy.late !== null) out.push(two(cy.late ? `생리 예정일이 ${cy.late}일 지났어요` : '오늘쯤 생리 예정이에요', '시작하면 눌러 주세요 · 이 폰에만', 'cy-start', '시작했어요'));
+  else if (cy && cy.phase === 'mens' && !cy.ended) out.push(two(`생리 ${cy.day}일째`, `보통 ${GGBCycle.stats(S.cycle, T).plen}일 · 이 폰에만`, 'cy-end', '끝났어요'));
+  else if (cy) {
+    const s = cy.phase === 'mens' ? '생리 마지막 날 · 이 폰에만' : cy.pms ? 'PMS 예상 기간 · 사고 싶은 건 하루 두고 봐요' : cy.fertile ? `가임기 ${md(cy.fertileFrom)}~${md(cy.fertileTo)}` : T < cy.fertileFrom ? `가임기는 ${md(cy.fertileFrom)}부터 · 이 폰에만` : '몸 리듬 · 이 폰에만';
     out.push(row('button data-act="cycle"', 'drop', `${cy.day}일차 · 다음 생리 ${md(cy.next)}`, s, `<em class="num">D-${diffDays(T, cy.next)}</em>`));
-  }
+  } else if (UI.lscope !== 'us' && S.cycle.on) out.push(row('button data-act="cycle"', 'drop', '마지막 생리는 언제 시작했어요?', '날짜 하나면 다음 예정일을 알려 드려요 · 이 폰에만', ic('right', 's')));
   return out.length ? `<section class="chores" aria-label="몸 리듬">${out.join('')}</section>` : '';
 }
 function choresHTML() {
@@ -2570,10 +2551,10 @@ function cycleInsight() {
   const sum = { mens: 0, foll: 0, ovul: 0, lut: 0, pms: 0 }, days = { mens: new Set(), foll: new Set(), ovul: new Set(), lut: new Set(), pms: new Set() };
   const from = addDays(today(), -120);
   const catPms = {}, catOther = {};
-  for (let d = from; d <= today(); d = addDays(d, 1)) { const c = cycleInfo(d); if (c) { days[c.phase].add(d); if (c.pms) days.pms.add(d); } }
+  for (let d = from; d <= today(); d = addDays(d, 1)) { const c = cycleInfo(d); if (c && c.phase !== 'late') { days[c.phase].add(d); if (c.pms) days.pms.add(d); } }
   for (const t of myTx()) {
     if (t.date < from || !isSpendTx(t)) continue;
-    const c = cycleInfo(t.date); if (!c) continue;
+    const c = cycleInfo(t.date); if (!c || c.phase === 'late') continue;
     sum[c.phase] += t.amt; if (c.pms) { sum.pms += t.amt; catPms[t.cat] = (catPms[t.cat] || 0) + t.amt; } else catOther[t.cat] = (catOther[t.cat] || 0) + t.amt;
   }
   const avg = (k) => (days[k].size ? sum[k] / days[k].size : 0);
@@ -4620,7 +4601,7 @@ function payloadOf(t) {
 function careSignal() {
   if (!S.cycle.on || !S.cycle.shareCare) return null;
   const c = cycleInfo(); if (!c) return null;
-  const near = diffDays(c.last, today()) <= 2 ? c.last : c.next; // 예정일(또는 시작일)이 되자마자 다음 달로 넘어가 상대 화면에서 사라지지 않게
+  const near = c.late !== null ? c.due : diffDays(c.last, today()) <= 2 ? c.last : c.next; // 예정일(또는 시작일)이 되자마자 다음 달로 넘어가 상대 화면에서 사라지지 않게
   return { from: addDays(near, -5), to: addDays(near, 2) };
 }
 function outgoing(all) {
@@ -4858,16 +4839,110 @@ async function cardShot(file) {
     if (tmp.auto) PEND_AUTO = tmp.auto;
   }
 }
-function sheetCycle() {
-  const c = S.cycle, ci = cycleInfo();
-  openSheet(`<h3 id="sheetTitle">몸 리듬 가계부</h3>
-    <div class="row card"><span class="grow"><b style="display:block">사용하기</b><span class="small muted">생리 시작일만 기록하면 주기를 계산해요. 이 기록은 이 폰에만 있고 어디에도 보내지 않아요.</span></span><button class="switch" role="switch" aria-checked="${c.on}" data-act="cy-on" aria-label="몸 리듬 사용"></button></div>
-    ${c.on ? `
-    ${ci ? `<div class="phase" style="margin-top:14px"><div class="hi">오늘<b>${ci.day}일차</b>${PHASE[ci.phase]}</div><div>배란 예정<b>${md(ci.ov)}</b>가임 ${md(ci.fertileFrom)}~${md(ci.fertileTo)}</div><div>다음 생리<b>${md(ci.next)}</b>D-${diffDays(today(), ci.next)}</div><div>평균 주기<b>${ci.len}일</b>기록 ${c.starts.length}회</div></div>` : ''}
-    <div class="row" style="gap:8px;margin-top:14px"><input class="input grow" type="date" id="cyDate" value="${today()}" aria-label="생리 시작일"><button class="btn primary" data-act="cy-add">시작일 기록</button></div>
-    <div class="chips" style="margin-top:10px">${[...c.starts].sort().reverse().slice(0, 8).map((s) => `<button class="chip" data-cydel="${s}" aria-label="${s} 삭제">${md(s)} ${ic('trash', 's')}</button>`).join('')}</div>
-    <div class="row" style="gap:8px;margin-top:12px"><label class="field grow" style="margin:0"><span>기본 주기 (일)</span><input class="input" id="cyLen" inputmode="numeric" value="${c.len}"></label><label class="field grow" style="margin:0"><span>생리 기간 (일)</span><input class="input" id="cyP" inputmode="numeric" value="${c.plen}"></label></div>
-    ${couple() ? `<div class="row card" style="margin-top:14px"><span class="grow"><b style="display:block">컨디션 케어 신호 보내기</b><span class="small muted">${esc(pName())}님에게 생리 예정 앞뒤 '컨디션 케어 주간' 날짜만 알려요. 주기·증상은 보내지 않아요.</span></span><button class="switch" role="switch" aria-checked="${c.shareCare}" data-act="cy-care" aria-label="케어 신호"></button></div>` : ''}` : ''}`);
+/* ───── 몸 리듬(v131, 해피문데이의 기본 기능을 기준으로): 큰 답 하나 → 달력에서 날 고르기 → 그날 기록 → 내 주기. 전부 이 폰에만 ───── */
+let CY = null; // 보고 있는 달·고른 날·더 적기
+const CY_LOG = { f: ['양', [[1, '적음'], [2, '보통'], [3, '많음']]], p: ['통증', [[0, '없음'], [1, '약함'], [2, '보통'], [3, '심함']]], m: ['기분', [[1, '좋아요'], [2, '그냥'], [3, '예민해요'], [4, '우울해요'], [5, '불안해요']]],
+  s: ['몸', [['head', '두통'], ['back', '허리'], ['chest', '가슴'], ['bloat', '더부룩'], ['swell', '붓기'], ['skin', '뾰루지'], ['tired', '피곤'], ['eat', '식욕'], ['bowel', '배탈·변비'], ['disch', '분비물']]], x: ['관계', [[1, '피임했어요'], [2, '피임 안 했어요']]] };
+const CY_SX = Object.fromEntries(CY_LOG.s[1]);
+const cyOpen = () => $('#cySheet') && sheet.classList.contains('on');
+function cySet(c, msg) {
+  const was = S.cycle; S.cycle = c; save(); render(); if (cyOpen()) sheetCycle(true);
+  if (msg) toast(msg, () => { S.cycle = was; save(); render(); if (cyOpen()) sheetCycle(true); });
+}
+const cyMsg = { future: '아직 오지 않은 날이에요', nostart: '시작한 날을 먼저 적어 주세요', same: '이미 적혀 있어요' };
+function cyStart(d) {
+  const r = GGBCycle.start(S.cycle, d, today()); if (r.why) { toast(cyMsg[r.why]); return; }
+  if (CY) { CY.d = d; CY.ym = ymOf(d); }
+  cySet(r.c, r.moved ? `시작한 날을 ${md(r.moved)}에서 ${md(d)}로 옮겼어요` : `${md(d)} 생리 시작, 기록했어요`);
+}
+function cyEnd(d) {
+  const r = GGBCycle.end(S.cycle, d, today()); if (r.why) { toast(cyMsg[r.why]); return; }
+  if (CY) { CY.d = d; CY.ym = ymOf(d); }
+  cySet(r.c, `${md(d)}에 끝, ${r.days}일 했어요`);
+}
+function cyLog(d, k, v) { const r = GGBCycle.log(S.cycle, d, k, v, today()); if (r.why) { toast(cyMsg[r.why]); return; } cySet(r.c, r.grew ? `생리 기간이 ${md(d)}까지 늘었어요` : ''); }
+document.addEventListener('change', (e) => {
+  if (e.target.id === 'cyMemo') cyLog(CY.d, 'n', e.target.value.trim());
+  else if (e.target.id === 'cyLen' || e.target.id === 'cyP') { const len = e.target.id === 'cyLen', n = Math.round(+e.target.value), ok = len ? n >= 15 && n <= 60 : n >= 1 && n <= 14;
+    if (ok) cySet({ ...S.cycle, [len ? 'len' : 'plen']: n }, ''); else { e.target.value = S.cycle[len ? 'len' : 'plen']; toast(len ? '15일에서 60일 사이로 적어 주세요' : '1일에서 14일 사이로 적어 주세요'); } }
+});
+function cyHero(ci, st) {
+  const T = today(), hero = (cap, n, unit, s) => `<div class="cy-hero"><p class="cap">${cap}</p><p class="n">${n}${unit ? `<small>${unit}</small>` : ''}</p><p class="s">${s}</p></div>`, go = (act, l) => `<button class="btn primary block cy-go" data-act="${act}">${l}</button>`;
+  if (!ci) return `<div class="cy-hero"><p class="q">${S.cycle.starts.length ? '기록이 두 달 넘게 비었어요.<br>' : ''}마지막 생리는 언제<br>시작했어요?</p></div><div class="row" style="gap:8px;margin-top:16px"><input class="input grow" type="date" id="cyDate" max="${T}" value="${T}" aria-label="생리 시작일"><button class="btn primary" data-act="cy-add">시작일 기록</button></div>`;
+  const near = st.wobble ? `${md(addDays(ci.next, -st.wobble))}~${md(addDays(ci.next, st.wobble))} 사이` : `${md(ci.next)}쯤`, base = st.guess ? ` · 아직 기본 주기 ${st.len}일로 셌어요` : '';
+  if (ci.late !== null) return hero(ci.late ? '예정일이 지났어요' : '다음 생리', ci.late || '오늘', ci.late ? '일' : '쯤', `${md(ci.due)} ${ci.late ? '예정이었어요' : '예정이에요'}${st.wobble ? ` · 주기가 앞뒤로 ${st.wobble}일쯤 달라요` : ''}${base}`) + go('cy-start', '오늘 시작했어요');
+  if (ci.phase === 'mens') return hero('생리', ci.day, '일째', ci.ended ? `다음 생리는 ${near}${base}` : `${st.pguess ? '기본' : '보통'} ${st.plen}일 · 다음 생리는 ${near}`) + (ci.ended ? '' : go('cy-end', '오늘 끝났어요'));
+  return hero('다음 생리까지', diffDays(T, ci.next), '일', `${near} · 오늘 ${ci.day}일차 ${PHASE[ci.phase]}${ci.pms ? ' · PMS 예상' : ''}${base}`) + (ci.day > 10 ? go('cy-start', '오늘 시작했어요') : '');
+}
+function cyCal() {
+  const T = today(), [y, m] = CY.ym.split('-').map(Number), n = new Date(y, m, 0).getDate(), first = (new Date(y, m - 1, 1).getDay() + 6) % 7, log = S.cycle.log || {};
+  const M = (d) => GGBCycle.mark(S.cycle, d, T); let cells = '<i></i>'.repeat(first);
+  for (let d = 1; d <= n; d++) {
+    const ds = `${CY.ym}-${pad(d)}`, k = M(ds), w = (first + d - 1) % 7, l = k.rec && (k.edge === 's' || !w || d === 1 || !M(addDays(ds, -1)).rec), r = k.rec && (w === 6 || d === n || !M(addDays(ds, 1)).rec);
+    const name = k.rec ? '생리' : k.pred ? '생리 예상' : k.ov ? '배란 예상' : k.fert ? '가임기' : '';
+    cells += `<button data-cyday="${ds}" class="${[k.rec && 'rec', l && 'l', r && 'r', k.pred && 'pred', k.fert && 'fert', k.ov && 'ov', log[ds] && 'lg', ds === T && 'td', ds > T && 'f', ds === CY.d && 'on'].filter(Boolean).join(' ')}" aria-pressed="${ds === CY.d}" aria-label="${m}월 ${d}일${name ? ' ' + name : ''}${log[ds] ? ' 기록 있음' : ''}"><span>${d}${log[ds] ? '<i></i>' : ''}</span></button>`;
+  }
+  return `<div class="cy-h"><button data-act="cy-prev" aria-label="지난달">${ic('left', 's')}</button><b>${y}년 ${m}월</b><button data-act="cy-next" aria-label="다음 달" ${CY.ym >= ymShift(ymOf(T), 6) ? 'disabled' : ''}>${ic('right', 's')}</button></div>
+    <div class="cy-g">${['월', '화', '수', '목', '금', '토', '일'].map((w) => `<b>${w}</b>`).join('')}${cells}</div>
+    <div class="cy-lg"><span><i class="a"></i>생리</span><span><i class="b"></i>예상</span><span><i class="c"></i>가임기</span><span><i class="d"></i>배란 예상</span></div>`;
+}
+function cyDay() {
+  const d = CY.d, T = today(), i = cycleInfo(d), e = (S.cycle.log || {})[d] || {}, k = GGBCycle.mark(S.cycle, d, T), dw = '일월화수목금토'[parseD(d).getDay()];
+  const head = `<h4>${d === T ? '오늘' : `${md(d)} ${dw}`}${i ? `<small>${i.phase === 'late' ? `${i.day}일차` : `${i.day}일차 · ${k.pred ? '생리 예상' : k.ov ? '배란 예상일' : k.fert ? '가임기' : PHASE[i.phase]}`}</small>` : ''}</h4>`;
+  if (d > T) return `<section class="cy-day">${head}<p class="small muted" style="margin:0">아직 오지 않은 날이라 예상만 보여요.</p></section>`;
+  const rowOf = (g) => `<div class="cy-r"><p>${CY_LOG[g][0]}</p><div class="chips">${CY_LOG[g][1].map(([v, l]) => `<button class="chip" data-cylog="${g}:${v}" aria-pressed="${g === 's' ? (e.s || []).includes(v) : e[g] === v}">${l}</button>`).join('')}</div></div>`;
+  const more = CY.more || e.m || e.s || e.x || e.n;
+  return `<section class="cy-day">${head}<div class="cy-two"><button class="chip" data-act="cy-dstart" aria-pressed="${S.cycle.starts.includes(d)}">시작한 날</button><button class="chip" data-act="cy-dend" aria-pressed="${Object.values(S.cycle.ends || {}).includes(d)}">끝난 날</button></div>
+    ${rowOf('f')}${rowOf('p')}${more ? `${rowOf('m')}${rowOf('s')}${rowOf('x')}<div class="cy-r"><p>메모</p><input class="input" id="cyMemo" maxlength="200" value="${esc(e.n || '')}" placeholder="약, 병원, 몸 상태"></div>` : `<button class="btn ghost block" style="margin-top:12px" data-act="cy-more">기분·몸·메모도 적기</button>`}</section>`;
+}
+function cyReport(ci) {
+  const r = GGBCycle.report(S.cycle, today()), T = today(), max = Math.max(35, ...r.rows.map((x) => x.len));
+  const ov = ci && (ci.ov < T ? addDays(ci.ov, ci.len) : ci.ov);
+  return `<h2>내 주기</h2><div class="cy-nums"><div>${r.guess ? '기본 주기' : '평균 주기'}<b>${r.len}일</b>${r.guess ? '두 번 적으면 평균' : `최근 ${r.n}번`}</div><div>${r.pguess ? '기본 기간' : '생리 기간'}<b>${r.plen}일</b>${r.pguess ? '끝난 날을 적으면 평균' : '평균'}</div>${ov ? `<div>배란 예상<b>${md(ov)}</b>가임 ${md(addDays(ov, -5))}~${md(addDays(ov, 1))}</div>` : ''}</div>
+    ${r.rows.length ? `<div class="cy-bars">${r.rows.map((x) => `<div><span>${md(x.from)}</span><u style="width:${(x.len / max) * 100}%"><i style="width:${((x.plen || r.plen) / x.len) * 100}%;${x.plen ? '' : 'opacity:.45'}"></i></u><em>${x.len}일</em></div>`).join('')}</div>` : ''}
+    ${r.wobble ? `<p class="small muted" style="margin:12px 2px 0">주기가 ${r.min}일에서 ${r.max}일까지 달라서, 예정일도 앞뒤로 ${r.wobble}일쯤 다를 수 있어요.</p>` : ''}
+    ${r.top.length ? `<p class="small muted" style="margin:12px 2px 0">최근 여섯 달에 자주 적은 것: ${r.top.map(([s, n]) => `${CY_SX[s] || s} ${n}번`).join(' · ')}</p>` : ''}
+    <p class="small muted" style="margin:12px 2px 0">예상일은 적은 날로 셈한 거라 다를 수 있어요. 피임 방법으로 쓰지 마세요.</p>`;
+}
+function sheetCycle(keep) {
+  const c = S.cycle, T = today(), ci = cycleInfo(), y = keep ? sheetBody.scrollTop : 0; CY ||= { ym: ymOf(T), d: T, more: false };
+  const sw = `<div class="row card" style="margin-top:14px"><span class="grow"><b style="display:block">사용하기</b><span class="small muted">생리 시작일만 기록하면 주기를 계산해요. 이 기록은 이 폰에만 있고 어디에도 보내지 않아요.</span></span><button class="switch" role="switch" aria-checked="${c.on}" data-act="cy-on" aria-label="몸 리듬 사용"></button></div>`;
+  openSheet(`<div id="cySheet"><h3 id="sheetTitle">몸 리듬 가계부</h3>${!c.on ? sw : `
+    ${cyHero(ci, GGBCycle.stats(c, T))}
+    ${cyCal()}${cyDay()}
+    ${c.starts.length ? cyReport(ci) : ''}
+    ${c.starts.length ? `<h2>시작한 날 <small>누르면 지워요</small></h2><div class="chips">${[...c.starts].sort().reverse().slice(0, 8).map((s) => `<button class="chip" data-cydel="${s}" aria-label="${s} 삭제">${md(s)} ${ic('trash', 's')}</button>`).join('')}</div>` : ''}
+    <h2>설정</h2><div class="row" style="gap:8px"><label class="field grow" style="margin:0"><span>기본 주기 (일)</span><input class="input" id="cyLen" inputmode="numeric" value="${c.len}"></label><label class="field grow" style="margin:0"><span>기본 생리 기간 (일)</span><input class="input" id="cyP" inputmode="numeric" value="${c.plen}"></label></div>
+    ${couple() ? `<div class="row card" style="margin-top:14px"><span class="grow"><b style="display:block">컨디션 케어 신호 보내기</b><span class="small muted">${esc(pName())}님에게 생리 예정 앞뒤 '컨디션 케어 주간' 날짜만 알려요. 주기·증상은 보내지 않아요.</span></span><button class="switch" role="switch" aria-checked="${c.shareCare}" data-act="cy-care" aria-label="케어 신호"></button></div>` : ''}${sw}`}</div>`);
+  sheetBody.scrollTop = y;
+}
+/* 입력줄·버저 대화에서 말로(cycle.js say). 버저 대화에 남는 답도 이 폰에만, AI로는 안 감 */
+function cySay(q, e) {
+  const m = { id: uid(), who: 'b', kind: 'cycle', at: Date.now(), q }; $('#toast')?.classList.remove('on');
+  S.chat.push({ id: uid(), who: 'me', text: maskNums(q), at: Date.now() }, m); if (S.chat.length > 80) S.chat = S.chat.slice(-80);
+  if (!S.cycle.on) m.st = S.me.sex === 'f' ? 'off' : 'sex';
+  else if (e.op === 'start' || e.op === 'end' || e.op === 'log') {
+    const T = today(), r = !e.date ? { why: 'date' } : e.op === 'log' ? ((S.cycle.log || {})[e.date]?.[e.k] === e.v ? { c: S.cycle } : GGBCycle.log(S.cycle, e.date, e.k, e.v, T)) : GGBCycle[e.op](S.cycle, e.date, T);
+    if (r.why) { m.st = 'why'; m.why = r.why; }
+    else { m.was = JSON.stringify(S.cycle); S.cycle = r.c; m.now = JSON.stringify(r.c); m.st = 'done'; const c = md(e.date);
+      m.text = e.op === 'start' ? (r.moved ? `생리 시작한 날을 ${md(r.moved)}에서 ${c}로 옮겼어요.` : `${c} 생리 시작, 기록했어요.`) : e.op === 'end' ? `${c}에 끝, ${r.days}일 했어요.` : `${c} 통증 ${CY_LOG.p[1][e.v][1]}, 기록했어요.`; }
+  } else m.st = e.op === 'ask' ? e.what : 'open';
+  for (const x of S.chat) if (x !== m && x.kind === 'cycle') { delete x.was; delete x.now; } // 되돌리기는 마지막 것만
+  save(false); render(); sheetBadger(); setTimeout(() => feel('answer'), 200);
+}
+function cyUndo(m) { if (!m.was || JSON.stringify(S.cycle) !== m.now) { toast('그 뒤에 또 바뀌어서 여기서는 못 되돌려요'); return; } S.cycle = JSON.parse(m.was); m.st = 'undone'; delete m.was; delete m.now; save(); render(); sheetBadger(); }
+function cyReply(m) {
+  const ci = cycleInfo(), st = GGBCycle.stats(S.cycle, today()), open = (l) => `<button class="btn" data-act="cycle">${l}</button>`, act = (s) => `<div class="act">${s}</div>`;
+  const nx = !ci ? '마지막 생리 시작일을 알려 주면 셈해 드려요.' : ci.late !== null ? (ci.late ? `예정일(${md(ci.due)})이 ${ci.late}일 지났어요.` : '오늘쯤이에요.') : `다음 생리는 <b>${md(ci.next)}</b>쯤, ${diffDays(today(), ci.next)}일 남았어요.`;
+  const how = ci && (st.guess ? `아직 기본 주기 ${st.len}일로 셌어요.` : `최근 평균 주기 ${st.len}일로 셌어요.${st.wobble ? ` 앞뒤로 ${st.wobble}일쯤 다를 수 있어요.` : ''}`), small = (t) => t ? `<p class="small muted">${t}</p>` : '';
+  if (m.st === 'sex') return '<p>몸 리듬이 꺼져 있어요.</p>' + small('설정에서 성별을 여성으로 두면 켤 수 있어요. 아무것도 적지 않았어요.');
+  if (m.st === 'off') return '<p>몸 리듬이 꺼져 있어서 적지 않았어요.</p>' + small('켜면 이 폰에만 적어 둬요.') + act(open('켜러 가기'));
+  if (m.st === 'undone') return '<p>되돌렸어요.</p>';
+  if (m.st === 'why') return `<p>${m.why === 'date' ? '날짜를 못 알아들었어요' : cyMsg[m.why]}.</p>` + act(open('달력에서 고르기'));
+  if (m.st === 'done') return `<p>${esc(m.text)}</p>${small(nx)}${act(`${m.was ? `<button class="btn" data-cyundo="${m.id}">되돌리기</button>` : ''}${open('달력 보기')}`)}`;
+  if (m.st === 'fert' && ci) { const ov = ci.ov < today() ? addDays(ci.ov, ci.len) : ci.ov; return `<p>배란은 <b>${md(ov)}</b>쯤, 가임기는 ${md(addDays(ov, -5))}~${md(addDays(ov, 1))}로 봐요.</p>${small(how + ' 피임 방법으로 쓰지 마세요.')}${act(open('달력 보기'))}`; }
+  if (m.st === 'open') return `<p>몸 리듬 달력에서 고칠 수 있어요.</p>${act(open('달력 보기'))}`;
+  return `<p>${nx}</p>${small(how)}${act(open('달력 보기'))}`;
 }
 function sheetGoals() {
   const gs = S.goals.filter((g) => !g.deleted);
@@ -5945,7 +6020,10 @@ document.addEventListener('click', async (e) => {
   if (d.askans) { const a = (S.asks || []).find((x) => x.id === d.askans), v = ($('#ans-' + d.askans)?.value || '').trim(); if (a && v) { a.ans = v.slice(0, 80); a.updated = Date.now(); a.edited = true; save(); toast('답했어요'); sheetAsks(); render(); } return; }
   if (d.copy) { copy(d.copy); return; }
   if (d.shareurl) { shareText(`${pName()}님, Budger(버저) 가계부에서 같이 써요. 이 링크를 열면 연결돼요.`, d.shareurl); return; }
-  if (d.cydel) { S.cycle.starts = S.cycle.starts.filter((s) => s !== d.cydel); save(false); sheetCycle(); render(); return; }
+  if (d.cydel) { cySet(GGBCycle.unstart(S.cycle, d.cydel), `${md(d.cydel)} 시작 기록을 지웠어요`); return; }
+  if (d.cyday) { CY.d = d.cyday; sheetCycle(true); return; }
+  if (d.cyundo) { const m = S.chat.find((x) => x.id === d.cyundo); if (m) cyUndo(m); return; }
+  if (d.cylog) { const [k, v] = d.cylog.split(':'); cyLog(CY.d, k, k === 's' ? v : +v); return; }
   if (d.gdel) { const g = S.goals.find((x) => x.id === d.gdel); g.deleted = true; g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }
   if (d.gadd) { const g = S.goals.find((x) => x.id === d.gadd); const was = (g.saved || 0) >= (g.target || Infinity); g.saved = (g.saved || 0) + +d.v; if (!was && g.target && g.saved >= g.target) setTimeout(() => bzPlay('flip', T), 400); g.updated = Date.now(); g.edited = true; save(); sheetGoals(); render(); return; }
   if (d.smode) { readSettleInputs(); S.settle.mode = d.smode; sheetSettle(); return; }
@@ -6190,11 +6268,18 @@ document.addEventListener('click', async (e) => {
       break;
     }
     case 'acc-del': { if (S.txs.some((t) => (t.acc === d.id || t.to === d.id) && !t.deleted)) { const a = acc(d.id); if (!confirm(`'${a.name}'에 기록이 있어요. 기록은 그대로 두고 계좌만 목록에서 숨길까요?`)) break; a.archived = true; save(false); closeSheet(); render(); toast('숨겼어요. 기록은 그대로예요'); break; } S.accs = S.accs.filter((a) => a.id !== d.id); save(false); closeSheet(); render(); break; }
-    case 'cycle': sheetCycle(); break;
+    case 'cycle': CY = null; sheetCycle(); break;
     case 'dsr': sheetDsr(); break;
-    case 'cy-on': S.cycle.on = !S.cycle.on; save(); sheetCycle(); render(); break;
-    case 'cy-care': S.cycle.shareCare = !S.cycle.shareCare; save(); sheetCycle(); break;
-    case 'cy-add': { const v = $('#cyDate').value; S.cycle.len = +$('#cyLen').value || 28; S.cycle.plen = +$('#cyP').value || 5; if (v && !S.cycle.starts.includes(v)) S.cycle.starts.push(v); save(); sheetCycle(); render(); toast('기록했어요'); break; }
+    case 'cy-on': S.cycle.on = !S.cycle.on; save(); sheetCycle(true); render(); break;
+    case 'cy-care': S.cycle.shareCare = !S.cycle.shareCare; save(); sheetCycle(true); break;
+    case 'cy-add': cyStart($('#cyDate')?.value || today()); break;
+    case 'cy-start': cyStart(today()); break;
+    case 'cy-end': cyEnd(today()); break;
+    case 'cy-dstart': if (S.cycle.starts.includes(CY.d)) cySet(GGBCycle.unstart(S.cycle, CY.d), `${md(CY.d)} 시작 기록을 지웠어요`); else cyStart(CY.d); break;
+    case 'cy-dend': if (Object.values(S.cycle.ends || {}).includes(CY.d)) cySet(GGBCycle.unend(S.cycle, CY.d), `${md(CY.d)} 끝난 날을 지웠어요`); else cyEnd(CY.d); break;
+    case 'cy-prev': CY.ym = ymShift(CY.ym, -1); sheetCycle(true); break;
+    case 'cy-next': CY.ym = ymShift(CY.ym, 1); sheetCycle(true); break;
+    case 'cy-more': CY.more = true; sheetCycle(true); break;
     case 'goals': sheetGoals(); break;
     case 'goal-add': { const n = $('#gName').value.trim(); if (!n) { toast('이름을 적어 주세요'); break; } S.goals.push({ id: uid(), name: n, target: parseInt($('#gT').value.replace(/[^\d]/g, ''), 10) || 0, saved: 0, date: $('#gD').value || '', updated: Date.now(), author: S.me.id, edited: true }); save(); sheetGoals(); render(); break; }
     case 'wish': sheetWish(); break;
@@ -6234,7 +6319,7 @@ document.addEventListener('click', async (e) => {
     case 'us-loan': sheetLoan(null, { owner: 'us', share: 'full' }); break;
     case 'sc-get': { const u = `${inboxUrl()}?c=${S.drop.code}`; (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast('내 주소를 복사했어요. 단축어 추가할 때 붙여 넣어 주세요')).catch(() => toast('주소 복사를 못 했어요. 아래 주소를 길게 눌러 복사해 주세요')); setTimeout(() => { location.href = window.GGB_CONFIG.shortcutUrl; }, 400); break; }
     case 'drop-on': dropSetup().then(() => { sheetAuto(); toast('켰어요. 아래 순서대로 단축어를 만들어 주세요'); }).catch(() => toast('지금은 켤 수 없어요. 잠시 뒤 다시 해 주세요')); break;
-    case 'clear-sample': S.txs = []; S.ptx = {}; S.goals = []; S.wish = []; S.sample = false; S.pprof = null; S.mmap = {}; if (S.budgetBy !== 'user') S.budget = 0; if (S.cycle.on) S.cycle.starts = []; save(false); render(); toast('깨끗해졌어요. 이제 진짜로 시작해요'); break;
+    case 'clear-sample': S.txs = []; S.ptx = {}; S.goals = []; S.wish = []; S.sample = false; S.pprof = null; S.mmap = {}; if (S.budgetBy !== 'user') S.budget = 0; if (S.cycle.on) Object.assign(S.cycle, { starts: [], ends: {}, log: {} }); save(false); render(); toast('깨끗해졌어요. 이제 진짜로 시작해요'); break;
     case 'profile': sheetProfile(); break;
     case 'profile-save': S.me.name = $('#pMe').value.trim(); if ($('#pYou')) S.partner.name = $('#pYou').value.trim(); S.me.updated = Date.now(); save(); closeSheet(); render(); break;
   }
