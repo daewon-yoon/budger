@@ -10,7 +10,7 @@
     ['광주상생', '광주상생카드', true], ['대구로', '대구로페이', true], ['울산페이', '울산페이', true], ['제로페이', '제로페이', true],
     ['chak', '착(chak)', true], ['[착]', '착(chak)', true],
     ['카카오뱅크', '카카오뱅크'], ['카카오페이', '카카오페이'], ['토스뱅크', '토스뱅크'], ['토스', '토스'], ['케이뱅크', '케이뱅크'],
-    ['네이버페이', '네이버페이'],
+    ['네이버페이', '네이버페이'], ['SOL트래블', '신한'],
     ['신한', '신한'], ['KB국민', 'KB국민'], ['국민', 'KB국민'], ['[KB]', 'KB국민'], ['KB', 'KB국민'], ['삼성', '삼성'], ['현대', '현대'],
     ['롯데', '롯데'], ['하나', '하나'], ['우리', '우리'], ['BC', 'BC'], ['비씨', 'BC'], ['NH', 'NH농협'], ['농협', 'NH농협'],
     ['IBK', 'IBK기업'], ['기업', 'IBK기업'], ['새마을', '새마을금고'], ['우체국', '우체국'], ['씨티', '씨티'], ['SC제일', 'SC제일'],
@@ -29,6 +29,8 @@
   const SYM = { '¥': 'JPY', '￥': 'JPY', '円': 'JPY', '엔': 'JPY', '€': 'EUR', '£': 'GBP', '元': 'CNY', '위안': 'CNY', '달러': 'USD', '유로': 'EUR', '파운드': 'GBP', '바트': 'THB' };
   // 외화 금액이 들어 있는 조각(가게 이름으로 읽지 않음)
   const FXAMT = new RegExp(`(?:^|[^A-Z])(?:${CUR})\\s?\\$?\\s?\\d|\\d[\\d,.]*\\s?(?:${CUR}|円|엔|元)(?![A-Z가-힣])|[¥￥€£$]\\s?\\d`);
+  // 외화 지갑의 남은 돈: '보유잔액: JPY 80,000', '잔액JPY0'
+  const FXBAL = new RegExp(`(?:보유\\s*)?잔액\\s*:?\\s*(?:(?:${CUR})\\s?[\\d,.]+|[\\d,.]+\\s?(?:${CUR}))`, 'g');
   function findFx(s) {
     let m = s.match(new RegExp(`(?:^|[^A-Z])(${CUR})\\s?\\$?\\s?(\\d[\\d,]*(?:\\.\\d+)?)(?![\\d/:])`)) || null;
     let cur, v;
@@ -152,6 +154,12 @@
         if (/[가-힣A-Za-z]/.test(seg) && seg.length <= 30) return cleanLine(seg);
       }
     }
+    // 이름표가 있는 가게: '- 사용처: SAMPLE SHOTEN     GIFU     JPN' (뒤 칸은 도시·나라)
+    const lab = s.match(/(?:사용처|이용처|결제처)\s*[:：]\s*([^\n]+)/);
+    if (lab) { const v = cleanLine(lab[1].trim().split(/\s{3,}/)[0]); if (v) return v; }
+    // 트래블 카드: '(JP)SAMPLE SHOTEN' 처럼 나라 두 글자 뒤가 가게
+    const ctry = s.match(/\((?:[A-Z]{2})\)\s*([A-Za-z0-9가-힣][^\n]*)/);
+    if (ctry && FXAMT.test(s)) return cleanLine(ctry[1]);
     // 해외: 'ICHIRAN SHIBUYA JPY 2,360 …' 처럼 외화 금액 바로 앞 글 = 가게
     for (const l of s.split(/\n/)) {
       const i = l.search(FXAMT); if (i <= 0) continue;
@@ -228,6 +236,8 @@
     let s = raw.replace(/\u00a0/g, ' ');
     const am = s.match(APP_LINE), app = am ? am[1].trim() : '';
     if (am) s = s.slice(am[0].length);
+    // 아래에 붙은 유의사항(◆·※ 줄부터)의 '추가출금'·'환급'·금액을 이 결제의 것으로 읽지 않는다. 본문에 금액이 없으면 그대로
+    { const b = s.replace(/\n\s*[◆※][\s\S]*$/, ''); if ((HAS_AMT.test(b) || FXAMT.test(b)) && /승인|결제|취소|입금|출금|충전|환전|이체/.test(b)) s = b; }
     if (/고지서|납부\s*예정|청구\s*안내|납부하실/.test(s) && !/(결제|승인)\s*(완료|되었|\))|^\(결제\)/.test(s)) return null; // 내야 할 돈 안내는 기록 아님
     const wallet = WALLET.test(app) ? app : '';
     // 지갑 알림은 카드사를 모름. 단, 글 안에 'OO카드'가 따로 적혀 있으면(애플페이 단축어가 카드 이름을 붙임) 그 카드사
@@ -235,7 +245,7 @@
     const issuer = wallet ? (cardLine ? findIssuer(cardLine) : { name: '', local: false }) : findIssuer((app ? app + '\n' : '') + s);
     const t = detectType(s, issuer);
     // 해외 승인(원화 금액 없이 외화만): 외화 숫자를 원으로 읽지 않는다
-    const fx = !/[\d,]+\s*원/.test(s.replace(/[₩￦]\s?([\d,]+)/g, '$1원')) ? findFx(s) : null;
+    const fx = !/[\d,]+\s*원/.test(s.replace(/[₩￦]\s?([\d,]+)/g, '$1원')) ? findFx(s.replace(FXBAL, ' ')) : null;
     const amt = fx ? fx.krw : findAmount(s, t);
     // 해외 결제의 원화가 정해졌다는 안내(외화 + 원화 함께): 새 지출이 아니라 원래 외화 기록의 원화를 고칠 것
     const fxs = !fx && /확정|청구\s*(?:예정|금액)|원화\s*(?:청구|환산)|수수료\s*포함/.test(s) ? findFx(s.replace(/[\d,]+\s*원/g, ' ')) : null;

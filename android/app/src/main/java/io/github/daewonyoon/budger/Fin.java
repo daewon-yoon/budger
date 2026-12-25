@@ -49,7 +49,7 @@ final class Fin {
     private static final Pattern AD_HARD = Pattern.compile("\\(광고\\)|\\[광고\\]|광고\\)|수신\\s?거부|무료\\s?거부");
     private static final Pattern AD_SOFT = Pattern.compile("이벤트|추첨|당첨|응모|쿠폰\\s?(받|도착|발급)|신청하세요|최대\\s?[0-9]|사은품|프로모션|특가|혜택을?\\s?받|지금\\s?가입|한정");
     /** 예정·청구 안내: 돈이 아직 안 움직임 */
-    private static final Pattern BILL = Pattern.compile("예정\\s?금액|결제\\s?예정|이체\\s?예정|출금\\s?예정|결제일|청구\\s?금액|명세서|이용대금|납부\\s?기한|고지서|예정이에요|예정입니다|연체|요청했|요청이|한도|충전하세요|남았어요");
+    private static final Pattern BILL = Pattern.compile("예정\\s?금액|결제\\s?예정|이체\\s?예정|출금\\s?예정|결제일(?!시)|청구\\s?금액|명세서|이용대금|납부\\s?기한|고지서|예정이에요|예정입니다|연체|요청했|요청이|한도|충전하세요|남았어요");
     private static final Pattern PHONE = Pattern.compile("^\\s*(\\+82\\s?)?0?1[016789][-\\s]?[0-9]{3,4}[-\\s]?[0-9]{4}\\s*$");
     private static final Pattern STRONG = Pattern.compile("승인|일시불|할부|누적|잔액|승인번호|결제가?\\s?완료|결제되었|출금|입금|보냈어요|받았어요|체크카드|취소\\s?완료|이용\\s?금액|사용\\s?금액");
     private static final Pattern MASK = Pattern.compile("[0-9]\\*+[0-9]|\\*{2,}[0-9]|\\([0-9]{4}\\)|[0-9]{4}\\*{2,}|[가-힣]\\*[가-힣]");
@@ -60,8 +60,17 @@ final class Fin {
         "com.instagram.android", "com.discord", "com.Slack", "com.google.android.gm", "com.microsoft.teams",
         "com.nhn.android.band", "com.kakao.agit", "com.samsung.android.email.provider", "com.nhn.android.mail"));
 
+    /** 알림 아래에 붙는 긴 유의사항(◆·※로 시작하는 줄부터). 여기 적힌 '한도'·'이벤트' 같은 말로 진짜 결제를 버리지 않게 뺀다 */
+    private static final Pattern NOTE = Pattern.compile("\\n\\s*[◆※][\\s\\S]*$");
+    static String body(String x) {
+        String b = NOTE.matcher(x).replaceFirst("");
+        return AMT.matcher(b).find() && MOVE.matcher(b).find() ? b : x; // 본문에 결제가 없으면 원문 그대로 본다
+    }
+
     static int route(String pkg, String label, String title, String text) {
         String t = title == null ? "" : title, x = text == null ? "" : text;
+        if (AD_HARD.matcher(x).find()) return DROP; // 광고 표시·수신거부는 유의사항 자리에 있어도 광고
+        x = body(x);
         String s = (t + " " + x).replace('\n', ' ');
         if (s.length() < 6 || s.length() > 800) return DROP;
         if (!AMT.matcher(s).find() || !MOVE.matcher(s).find()) return DROP;
