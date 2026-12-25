@@ -37,7 +37,7 @@ LAYOUT 폰 한 열, 하단 탭과 가운데 + 버튼, 입력은 바닥에서 올
   --ink3:light-dark(#6f6a78,#8d8896);         /* 라벨·플레이스홀더 (5.2:1) */
   --surface:light-dark(#f5f4f7,#18161c);      /* 꼭 필요할 때만 쓰는 면(답 카드) */
   --line:light-dark(#ebe9ee,#262329);
-  --accent:light-dark(#b88200,#ffc21a);       /* 해바라기: 글자에만, 경고·강조, 한 화면 한 곳. 밝은 바탕은 24px 이상 굵은 글자만 */
+  --accent:#ffc21a;       /* 해바라기: 글자에만, 경고·강조, 한 화면 한 곳. 밝은 바탕은 24px 이상 굵은 글자만 */
   --over:var(--accent);
   --badger:var(--ink);                         /* 버저 몸 */
   --badger-stripe:var(--bg);                   /* 버저 흰 줄·눈 = 바탕색(다크에서 자동 반전) */
@@ -964,7 +964,7 @@ html,body{overflow-x:clip}
 .bzask.line small{display:flex;gap:6px;font:600 12.5px/1.3 var(--font);color:#52525b}.bzask.line small i{flex:none;font-style:normal;color:#71717a}.bzask.line small i::before{content:'· '}
 .bzask.line .y{flex:none;height:42px;padding:0 15px;border:0;border-radius:13px;background:#0b0b0c;color:#f4f4f5;font:750 14px var(--font);white-space:nowrap}
 .bzask.say{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 14px}.bzask .ba-say{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:#0b0b0c;text-align:left;padding:8px 0;font:700 14.5px/1.4 var(--font);word-break:keep-all}.bzask .ba-say>b{font-weight:700}
-.bzask .ba-l{flex:1;display:grid;gap:2px}.bzask .ba-l small{font:600 11.5px var(--font);color:#71717a}.bzask .ba-l b{font:750 15px var(--font)}.bzask .ba-r{display:grid;justify-items:end;gap:2px}.bzask .ba-r em{font:800 22px/1 var(--num);font-style:normal}.bzask .ba-r em.sun{color:#b88200}.bzask .ba-r i{font:600 11px var(--font);font-style:normal;color:#71717a}
+.bzask .ba-l{flex:1;display:grid;gap:2px}.bzask .ba-l small{font:600 11.5px var(--font);color:#71717a}.bzask .ba-l b{font:750 15px var(--font)}.bzask .ba-r{display:grid;justify-items:end;gap:2px}.bzask .ba-r em{font:800 22px/1 var(--num);font-style:normal}.bzask .ba-r em.sun{color:var(--sun)}.bzask .ba-r i{font:600 11px var(--font);font-style:normal;color:#71717a}
 .paypeek{position:fixed;right:16px;left:16px;max-width:420px;margin-left:auto;z-index:60;display:flex;align-items:center;gap:12px;padding:10px 14px 10px 10px;border:0;border-radius:22px;background:var(--s2,#212027);color:var(--t1,#f4f4f5);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 0 0 1px var(--hair,rgba(255,255,255,.08));text-align:left;font:inherit;touch-action:none}
 .paypeek .pp-hd{width:44px;height:44px;border-radius:14px;background:#f4f4f5;display:grid;place-items:end center;overflow:hidden;flex:none}.paypeek .pp-hd svg{width:40px;height:auto;margin-bottom:-6px}
 .paypeek .pp-l{flex:1;display:grid;gap:2px;min-width:0}.paypeek .pp-l small{font:600 11.5px var(--font);color:var(--t3,#a1a1aa)}.paypeek .pp-l b{font:750 15px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1224,47 +1224,53 @@ body:has(.dock4) .bztile{transition:none}
 .stb-s button b{color:var(--t1);font-weight:800}.stb-s button em{font-style:normal;font-size:12px;color:var(--t3)}.stb-s small{color:var(--t3);font-size:11.5px}.stb-s .i{color:var(--t3)}
 .st-out{display:grid;gap:2px;margin:4px 0 14px;border-top:1px solid var(--hair);padding-top:10px}.st-out button{border:0;background:none;color:var(--t2);font:600 13px/1.5 var(--font);text-align:left;padding:4px}.st-out b{color:var(--t1)}.st-out .i{vertical-align:-3px;color:var(--t3)}
 .stm{display:flex;align-items:flex-end;gap:7px;height:110px;margin:8px 2px 14px}.stm div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:5px}.stm i{display:block;width:100%;border-radius:6px;background:var(--hair2)}.stm .now i{background:var(--t1)}.stm small{font-size:11px;font-weight:600;color:var(--t3)}
-/* ───── 색(v132, 사용자 12-24 "너무 흑과 백이야" → 시안 '다듬은 A') ─────
-   검정·하양·노랑만 섞는다. 초록·주황 같은 새 색은 넣지 않는다.
-   노랑 --sun = 나 · 누를 것 · 제일 많은 것 / 하양 = 짝꿍 · 종이 · 글자 / 옅은 노랑 --butter = 우리(둘을 섞은 색) · 버저가 묻는 카드 · 나머지 막대
-   달력은 많이 쓴 날일수록 진하게: --am1 → --am2 → --sun. 노랑·옅은 노랑 위 글자는 --in, 보조는 --in2 */
-:root{--butter:#ffe08c;--am1:#2e2006;--am2:#6b4900;--am3:#8f6200;--paper:#fffdf7;--in:#191406;--in2:#5a4205;
-  --s1:#151516;--s2:#1f1f21;--s3:#2b2b2e;--t1:#fff;--t2:#b4b4ba;--t3:#8b8b93;--me:var(--sun);--us:var(--butter);--you:#fff}
-/* 누를 것 */
-.btn.primary,.feedsheet .go,.fbform .send,.askbz,.bookin .put,.dk-yn .y,.newver{background:var(--sun);color:var(--in);box-shadow:none}
+/* ───── 색(v141, 사용자 12-25 "노랑 2개로 줄여서 전체적인 색 다시 설계해" + "버튼·강조·가리키는·밑줄·활성화 색에 노랑, 전략이 있어야지") ─────
+   노랑은 뜻이 있을 때만 쓴다: "여기를 보거나 누르세요". 꾸미는 데, 사람 구분하는 데는 안 쓴다. 전략은 docs/design/v2/color/STRATEGY.md
+   밝은 노랑 --sun  = ① 누르기(주 버튼) ② 켜짐(지금 탭·고른 글자·스위치) ③ 가리킴(오늘 테두리·제일 큰 것 하나·알림 수·지금까지 온 만큼) ④ 밑줄·형광펜
+   짙은 노랑 --deep = 그 신호의 바탕. 고른 칸, 버저가 묻는 카드, 화면의 답 한 덩어리, 많이 쓴 날. 면으로만 쓴다(어두운 바탕에서 글자·가는 선은 안 보임)
+   사람은 색이 아니라 모양 ●나 ○짝꿍 ◐우리와 밝기(하양·회색)로. 아이콘·종이·막대는 하양·회색
+   글자: 밝은 노랑 위 = 검정, 짙은 노랑 위 = 하양(보조 --on2, 고른 것 --sun). 노랑 계열은 이 두 값뿐(tests/color.test.js) */
+:root{--sun:#ffc21a;--deep:#6b4900;--paper:#fff;--in:#0b0b0c;--on2:rgba(255,255,255,.8);
+  --s1:#151516;--s2:#1f1f21;--s3:#2b2b2e;--t1:#fff;--t2:#b4b4ba;--t3:#8b8b93;--g4:#5c5c63;--me:#fff;--us:#a1a1aa;--you:var(--g4);--focus:var(--sun)}
+/* ① 누르기 */
+.btn.primary,.feedsheet .go,.fbform .send,.askbz,.bookin .put,.dk-yn .y,.newver,.bzask .ba-yn .y,.bzask.line .y{background:var(--sun);color:var(--in);box-shadow:none}
 .btn.primary:disabled{background:var(--s2);color:#77777f}
+/* ② 켜짐 = 짙은 바탕 + 밝은 글자 */
 .dock4 .tb[aria-current=page] svg{color:var(--sun)}
-/* 장부 */
-.bbig .scope::first-letter{color:var(--sun)}.bbig .scope{display:block}.bbig .s u{color:var(--butter);border-color:currentColor}
-.bcal2 .c.l2{background:var(--am1)}.bcal2 .c.l3{background:var(--am2)}.bcal2 .c.l4{background:var(--sun);color:var(--in)}.bcal2 .c.l2>span{color:#c9b98f}.bcal2 .c.l3>span{color:#f0dcae}.bcal2 .c .pr{border-color:var(--am3);color:var(--butter)}.bcal2 .c.l4>span{color:var(--in2)}.bcal2 .c .yo{box-shadow:inset 0 0 0 1.5px currentColor}
-.bcal2 .c.td,.bcal2 .c.td.m{box-shadow:inset 0 0 0 2px #fff}.bcal2 .c.td>span{color:#fff}.bcal2 .c.td.l4{box-shadow:inset 0 0 0 2px #fff,inset 0 0 0 4px var(--in)}.bcal2 .c.td.l4>span{color:var(--in)}
-.nxt b{color:var(--sun)}
-.cal .c{background:var(--s2)}.cal .c.l2{background:var(--am1)}.cal .c.l3{background:var(--am2)}.cal .c.l4{background:var(--sun);color:var(--in)}.cal .c i.mens,.legend i.mens{border-radius:50%;background:currentColor}.cal .c i.pms,.legend i.pms{border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
-.tile{background:var(--am1);color:var(--butter)}.todo-row .tile.dsh{background:transparent}
-.lhead{background:var(--sun);color:var(--in)}.lhead .mnav b,.lhead .mnav button,.lhead .lsub{color:var(--in2)}.lhead .grab{background:var(--in2)}
-/* 종이: 영수증 = 하양, 내 영수증 = 노랑, 하루 합계 = 형광펜 */
+.chip[aria-pressed=true],.seg button[aria-pressed=true],.vis button[aria-pressed=true],.types button[aria-pressed=true],.nchip[aria-pressed=true],.places button[aria-pressed=true],.py-chips button[aria-pressed=true],.who2 button[aria-pressed=true],.who4 button[aria-pressed=true],.stepn button[aria-pressed=true],.icgrid button[aria-pressed=true],.cats8 button[aria-pressed=true],.cquick button[aria-pressed=true] .tile,.cgrid button[aria-pressed=true] .tile{background:var(--deep);color:var(--sun);border-color:transparent;box-shadow:none}
+.who4 button[aria-pressed=true] small{color:var(--on2)}
+.mode[aria-pressed=true],.visrow button[aria-pressed=true]{border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun)}
+.switch[aria-checked=true],[role=switch][aria-checked=true]>.sw{background:var(--sun)}.switch[aria-checked=true]::after,[role=switch][aria-checked=true]>.sw::after{background:var(--in)}
+.input:focus,.amtin:focus-within{border-color:var(--sun)}.bookin:focus-within{box-shadow:inset 0 0 0 1.5px var(--sun)}input,textarea{caret-color:var(--sun)}
+/* ③ 가리킴: 오늘 = 밝은 테두리, 이 달에 제일 많이 쓴 하루 = 밝은 칸, 많이 쓴 날 = 짙은 칸 */
+.bbig .scope{display:block}.bbig .s u{color:var(--t1);border-color:var(--sun)}
+.bcal2 .c.l2{background:var(--s3)}.bcal2 .c.l3{background:var(--deep)}.bcal2 .c.l4{background:var(--sun);color:var(--in)}.bcal2 .c.l2>span{color:var(--t2)}.bcal2 .c.l3>span{color:var(--on2)}.bcal2 .c.l4>span{color:var(--deep)}.bcal2 .c .pr{border-color:var(--g4);color:var(--t2)}.bcal2 .c .yo{box-shadow:inset 0 0 0 1.5px currentColor}
+.bcal2 .c.td,.bcal2 .c.td.m{box-shadow:inset 0 0 0 2px var(--sun)}.bcal2 .c.td>span{color:var(--sun)}.bcal2 .c.td.l4{box-shadow:inset 0 0 0 2px var(--sun),inset 0 0 0 4px var(--in)}.bcal2 .c.td.l4>span{color:var(--in)}
+.cal .c{background:var(--s2)}.cal .c.l2{background:var(--s3)}.cal .c.l3{background:var(--deep)}.cal .c.l4{background:var(--sun);color:var(--in)}.cal .c i.mens,.legend i.mens{border-radius:50%;background:currentColor}.cal .c i.pms,.legend i.pms{border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
+.nxt b,.py-save{color:var(--sun)}.fx-w .sun{color:var(--t1)}body:has(.dock4) .bztile .cnt{background:var(--sun);color:var(--in)}
+/* 막대: 제일 많은 것 하나·지금까지 온 만큼 = 밝은 노랑, 나머지 = 회색 */
+.stb-r .b i,.where .wr i,.stm i{background:var(--g4)}.stb-r.on .b i,.where .wr:first-of-type i,.stm .now i,.li .t i.bar i,.pips i.f,.sbar2 i,.fx-goal .track i,.bar i{background:var(--sun)}.wring circle.on{stroke:var(--sun)}
+/* ④ 밑줄·형광펜: 종이 위 합계 */
+.rcpt .tt{width:max-content;max-width:100%;margin-left:-4px;padding:0 8px 0 4px;background:linear-gradient(transparent 52%,var(--sun) 52% 94%,transparent 94%)}
+/* 짙은 바탕: 화면의 답 한 덩어리 · 버저가 묻는 카드 */
+.usbig{margin:14px 0 0;padding:16px 18px 18px;border-radius:22px;background:var(--deep)}.usbig .cap,.usbig .n small{color:var(--on2)}
+.fx-hero{background:var(--deep);color:#fff;box-shadow:none;--ink2:var(--on2);--ink3:rgba(255,255,255,.6);--t2:var(--on2);--t3:var(--on2);--line:rgba(255,255,255,.25)}
+.lhead{background:var(--deep);color:#fff}.lhead .mnav b,.lhead .mnav button,.lhead .lsub{color:var(--on2)}.lhead .grab{background:var(--on2)}
+.dk-card{background:var(--deep);color:#fff}.dk-back{background:#46464b}.dk-stack::before{background:var(--s3);opacity:1}.dk-card .sb,.dk-card .why{color:var(--on2)}
+.dk-card .ed{background:rgba(255,255,255,.14);color:#fff}.dk-card .stamp.y{box-shadow:inset 0 0 0 2px #fff}.dk-card .stamp.n{box-shadow:inset 0 0 0 2px var(--on2);color:var(--on2)}
+.bzask,.bzask::after{background:var(--deep)}.bzask,.bzask .ba-top small b,.bzask.line .ba-open,.bzask .ba-say{color:#fff}.bzask .ba-top small,.bzask .ba-all,.bzask .ba-x,.bzask .ba-s,.bzask .ba-w,.bzask.line small,.bzask.line small i,.bzask.line .ba-open>svg,.bzask .ba-l small,.bzask .ba-r i{color:var(--on2)}.bzask .ba-r em.sun{color:var(--sun)}
+.bzask .ba-yn button:not(.y,.ba-ed){background:rgba(255,255,255,.14);color:#fff}.bzask .ba-yn .ba-ed{background:none;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+/* 색 없는 것: 종이·아이콘·카드 조각·얼굴 */
 .rcpt .paper,.rc2{--p:var(--paper);background:var(--p);color:var(--in)}
 .rcpt .paper::after{background:linear-gradient(-45deg,transparent 7px,var(--p) 0) 0 0/14px 10px,linear-gradient(45deg,transparent 7px,var(--p) 0) 0 0/14px 10px}
-.rcpt .tt{width:max-content;max-width:100%;margin-left:-4px;padding:0 8px 0 4px;background:linear-gradient(transparent 52%,var(--sun) 52% 94%,transparent 94%)}
-.rcpt .h,.rcpt .sb,.rcpt .r small{color:#6b624c}
-.rc2.me{--p:var(--sun)}.rc2::after{background:linear-gradient(-45deg,transparent 6px,var(--p) 0) 0 0/12px 9px,linear-gradient(45deg,transparent 6px,var(--p) 0) 0 0/12px 9px}.rc2 .r.z{color:var(--in2)}
-.usbig .n{color:var(--butter)}
-/* 버저가 묻는 카드 */
-.dk-card{background:var(--butter);color:var(--in)}.dk-back{background:var(--sun)}.dk-stack::before{background:#fff;opacity:1}.dk-card .sb,.dk-card .why{color:var(--in2)}
-.bzask,.bzask::after{background:var(--butter)}.bzask .ba-top small,.bzask .ba-all,.bzask .ba-x,.bzask .ba-s,.bzask .ba-w,.bzask.line small,.bzask.line small i,.bzask.line .ba-open>svg,.bzask .ba-l small,.bzask .ba-r i,.bzask .ba-r em.sun{color:var(--in2)}
-.bzask .ba-yn button:not(.y,.ba-ed){background:#fff}.bzask .ba-yn .ba-ed{box-shadow:inset 0 0 0 1px #c9a84d}
-body:has(.dock4) .bztile .cnt{background:var(--sun);color:var(--in)}
-/* 막대: 제일 많은 것·지금 = 노랑, 나머지 = 옅은 노랑 */
-.stb-r .b i,.where .wr i{background:var(--butter)}.stm i{background:var(--am2)}.stb-r.on .b i,.where .wr:first-of-type i,.stm .now i,.li .t i.bar i,.pips i.f,.sbar2 i,.fx-bar .a,.fx-goal .track i,.bar i,.fx-lg span:first-child i{background:var(--sun)}.wring circle.on{stroke:var(--sun)}
-/* 재무·설정·고르기 */
-.fx-w>svg,.list .li>svg:first-child{color:var(--sun)}.fx-art,.pay-alt .fx-art{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.fx-art.loc{background:var(--butter)}
-.me-av{background:var(--sun);color:var(--in)}
-.cquick button[aria-pressed=true] .tile,.cgrid button[aria-pressed=true] .tile,.who4 button[aria-pressed=true],.icgrid button[aria-pressed=true],.stepn button[aria-pressed=true]{background:var(--sun);color:var(--in)}.who4 button[aria-pressed=true] small{color:var(--in2)}
-.py-save{color:var(--sun)}
-/* 몸 리듬: 적힌 생리 = 노랑, 예상 = 옅은 노랑 점선, 가임기 = 어두운 노랑 밑줄, 배란 = 옅은 노랑 고리 */
-.cy-g .rec>span{background:var(--sun);color:var(--in)}.cy-g .pred>span{border-color:var(--butter);color:var(--butter)}.cy-g .fert>span::after{background:var(--am3)}.cy-g .ov>span::before{box-shadow:inset 0 0 0 1.5px var(--butter)}
-.cy-g .td:not(.rec)>span{color:var(--sun)}.cy-g .td.rec>span{color:var(--in)}
-.cy-lg .a,.cy-bars u i{background:var(--sun)}.cy-lg .b{border-color:var(--butter)}.cy-lg .c{background:var(--am3)}.cy-lg .d{box-shadow:inset 0 0 0 1.5px var(--butter)}
+.rc2::after{background:linear-gradient(-45deg,transparent 6px,var(--p) 0) 0 0/12px 9px,linear-gradient(45deg,transparent 6px,var(--p) 0) 0 0/12px 9px}
+.rcpt .h,.rcpt .sb,.rcpt .r small,.rc2 .r.z{color:#5f5f66}
+.todo-row .tile.dsh{background:transparent}.fx-art,.pay-alt .fx-art{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.fx-art.loc{background:var(--g4)}
+/* 몸 리듬: 적힌 생리 = 짙은 칸, 오늘 = 밝은 테두리, 예상 = 점선, 가임기 = 밑줄, 배란 = 고리 */
+.cy-g .rec>span{background:var(--deep);color:#fff}.cy-g .pred>span{border-color:var(--t3);color:var(--t1)}.cy-g .fert>span::after{background:var(--g4)}.cy-g .ov>span::before{box-shadow:inset 0 0 0 1.5px var(--t2)}
+.cy-g .td>span,.cy-g .td.rec>span{color:var(--sun)}
+.cy-g .on::after{box-shadow:inset 0 0 0 2px var(--sun)}.cy-g .rec.on::after{box-shadow:inset 0 0 0 2px var(--sun),inset 0 0 0 4px var(--in)}
+.cy-lg .a{background:var(--deep)}.cy-bars u i{background:var(--g4)}.cy-lg .b{border-color:var(--t3)}.cy-lg .c{background:var(--g4)}
 </style>
 </head>
 <body>

@@ -1335,9 +1335,9 @@ function stlAnswer(k, raw) {
 const man = (n) => { const v = Math.round(n / 1e4); return v.toLocaleString('ko-KR'); };
 const manOf = (n) => (Math.abs(n) >= 1e4 ? `${man(n)}만` : won(n));
 function accUsed(a) { return !!(+a.init || a.balAt || a.product || a.customCard || a.added || a.biz || S.txs.some((t) => !t.deleted && (t.acc === a.id || t.to === a.id))); }
-// 카드 색 조각은 회색 톤만(재설계 12-19: 흑백 기본). 카드사마다 밝기만 달라 구별돼요
-const CARD_ART = { KB: '#ffc21a', 국민: '#ffc21a', 우리: '#ffc21a', 삼성: '#fffdf7', 롯데: '#fffdf7', 하나: '#fffdf7', 현대: '#52525b', BC: '#a1a1aa', NH: '#a1a1aa' };
-function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#ffe08c'; return `<span class="fx-art" style="background:${g}" aria-hidden="true"></span>`; }
+// 카드 색 조각은 회색 톤만(노랑은 누를 것·가리킬 것에만). 카드사마다 밝기만 달라 구별돼요
+const CARD_ART = { KB: '#d4d4d8', 국민: '#d4d4d8', 우리: '#d4d4d8', 삼성: '#fff', 롯데: '#fff', 하나: '#fff', 현대: '#52525b', BC: '#a1a1aa', NH: '#a1a1aa' };
+function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#5c5c63'; return `<span class="fx-art" style="background:${g}" aria-hidden="true"></span>`; }
 function ring(pct, done) {
   const C = 94.2, off = C * (1 - Math.max(0, Math.min(1, pct)));
   return `<svg class="fx-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" stroke="var(--line)" stroke-width="4" fill="none"/>${done ? `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none"/><path d="M12.5 18.5l3.5 3.5 7-7.5" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 18 18)"/>`}</svg>`;
@@ -2300,7 +2300,7 @@ function bookCal(nx) {
   const by = {}, yo = new Set(); for (const t of src) if (t.date <= T) { by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
   const fut = UI.lscope === 'us' ? {} : futureByDay(P);
   const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
-  const lv = GGBCore.dayLevels(by); // 많이 쓴 날일수록 노랑이 진해짐
+  const lv = GGBCore.dayLevels(by); // 많이 쓴 날 = 짙은 노랑, 제일 많이 쓴 하루 = 밝은 노랑
   let cells = ''; for (let i = 0; i < first; i++) cells += '<span class="c e"></span>';
   for (let k = 0; k < n; k++) {
     const ds = addDays(P.start, k), m = +ds.slice(5, 7), d = +ds.slice(8), v = by[ds] || 0, f = fut[ds], future = ds > T;
@@ -5011,7 +5011,7 @@ function sheetGoals() {
   const gs = S.goals.filter((g) => !g.deleted);
   openSheet(`<h3 id="sheetTitle">목표</h3>
     ${gs.map((g) => `<div class="goal" style="margin-bottom:8px"><div class="row"><b class="grow">${esc(g.name)}${g.date ? ` <span class="small muted">${md(g.date)} · D-${Math.max(0, diffDays(today(), g.date))}</span>` : ''}</b><button class="btn ghost" data-gdel="${g.id}" aria-label="삭제">${ic('trash', 's')}</button></div>
-      ${g.target ? `<div class="small muted num">${won(g.saved || 0)} / ${won(g.target)}</div><div class="bar"><i style="width:${Math.min(100, ((g.saved || 0) / g.target) * 100)}%;background:var(--us)"></i></div>` : ''}
+      ${g.target ? `<div class="small muted num">${won(g.saved || 0)} / ${won(g.target)}</div><div class="bar"><i style="width:${Math.min(100, ((g.saved || 0) / g.target) * 100)}%"></i></div>` : ''}
       <div class="row" style="gap:6px;margin-top:10px">${[10000, 50000, 100000].map((v) => `<button class="chip" data-gadd="${g.id}" data-v="${v}">+${wonShort(v)}</button>`).join('')}</div></div>`).join('') || '<p class="muted">아직 목표가 없어요. 여행, 기념일 선물, 비상금처럼 함께 모을 것을 만들어 보세요.</p>'}
     <h2>새 목표</h2>
     <label class="field"><span>이름</span><input class="input" id="gName" placeholder="예: 제주 여행, 비상금" maxlength="20"></label>
@@ -5533,7 +5533,7 @@ function sheetSettle() {
     <div id="smBody" style="margin-top:14px">
     ${st.mode === 'ratio' || st.mode === 'cat' ? `
       <div class="total"><b class="num" style="font-size:28px;color:var(--me-ink)">${esc(myName())} <span id="rv">${st.ratio}</span></b><b class="num" style="font-size:28px;color:var(--you-ink)"><span id="rv2">${100 - st.ratio}</span> ${esc(pName())}</b></div>
-      <input type="range" id="ratio" min="0" max="100" step="5" value="${st.ratio}" style="width:100%;margin:18px 0;accent-color:var(--us)" aria-label="정산 비율">
+      <input type="range" id="ratio" min="0" max="100" step="5" value="${st.ratio}" style="width:100%;margin:18px 0;accent-color:var(--sun)" aria-label="정산 비율">
       <div class="chips">${[50, 60, 40, 70, 30].map((v) => `<button class="chip" data-ratio="${v}">${v}:${100 - v}</button>`).join('')}</div>` : ''}
     ${st.mode === 'income' ? `
       <div class="row" style="gap:8px"><label class="field grow" style="margin:0"><span>내 월소득</span><input class="input" id="incMe" inputmode="numeric" value="${st.incMe ? (+st.incMe).toLocaleString() : ''}" placeholder="0"></label><label class="field grow" style="margin:0"><span>${esc(pName())} 월소득</span><input class="input" id="incYou" inputmode="numeric" value="${st.incYou ? (+st.incYou).toLocaleString() : ''}" placeholder="0"></label></div>
