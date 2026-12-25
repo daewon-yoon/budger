@@ -26,6 +26,8 @@ if mode == 'copy':
     top = max(alpha['releases'], key=lambda r: max(map(int, r.get('versionCodes', ['0'])))) if alpha else None
     if top:
         body = {'track': 'internal', 'releases': [{'versionCodes': top['versionCodes'], 'status': 'completed', 'name': top.get('name')}]}
-        print('copy to internal', top['versionCodes'], s.put(f'{B}/{e}/tracks/internal', json=body).status_code)
-        c = s.post(f'{B}/{e}:commit'); print('commit', c.status_code, c.text[:300]); sys.exit(0)
+        why = lambda r: '' if r.ok else ((r.json().get('error') or {}).get('message', '') if r.text.strip().startswith('{') else r.text[:200])
+        r = s.put(f'{B}/{e}/tracks/internal', json=body); print('copy to internal', top['versionCodes'], r.status_code, why(r))
+        if not r.ok: sys.exit(1) # 조용히 넘어가지 않게: 실패하면 워크플로도 실패로 보임
+        c = s.post(f'{B}/{e}:commit'); print('commit', c.status_code, why(c)); sys.exit(0 if c.ok else 1)
 s.delete(f'{B}/{e}')
