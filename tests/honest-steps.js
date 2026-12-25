@@ -34,7 +34,7 @@ module.exports = async (page, shot, step, sleep, reload) => {
 
   // 월급날 = 오늘 → 어제 쓴 20만은 지난 기간이라 어디서도 안 세야 함
   const yd = await ev(() => { const d = new Date(), p = (n) => String(n).padStart(2, '0'); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; });
-  await set({ payday: +T.slice(8), paydayShift: false, txs: [...one, tx('h4', { amt: 200000, date: yd })], recur: [] }); const big = await txt('.bbig'), br = await say('오늘 요약'), q = await say('얼마 썼어?');
+  await set({ monthBase: 'pay', payday: +T.slice(8), paydayShift: false, txs: [...one, tx('h4', { amt: 200000, date: yd })], recur: [] }); const big = await txt('.bbig'), br = await say('오늘 요약'), q = await say('얼마 썼어?');
   step('요약·얼마 썼어·첫 화면이 같은 숫자', /10만/.test(big) && !/NaN/.test(big) && /100,000원/.test(br) && /10% 썼어요/.test(br) && /100,000원/.test(q), [big, br, q]);
   const buy = await say('시험가방 5만원 사도 돼?'); step('사라 마라 하지 않고 남는 돈만', /남은 돈이 85만/.test(buy) && !/사도 돼요|빠듯/.test(buy), buy);
   const chips = await ev(() => [...document.querySelectorAll('.bsheet [data-say]')].map((e) => e.dataset.say)); step("늘 되묻던 '이거 사도 돼?' 단추 없음", chips.length > 2 && !chips.some((q) => /사도 돼/.test(q)), chips);
