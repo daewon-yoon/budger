@@ -23,6 +23,15 @@ const multi = parseMessages(cases.slice(0, 3).map(c => c[0]).join('\n'), now);
 if (multi.length !== 3) { fail++; console.log('FAIL multi split', multi.length); }
 const blank = parseMessages('스타벅스 4,500원 결제\n\n[KB]12/09 입금 300,000 엄마', now);
 if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length); }
+// 트래블 카드·외화 지갑 (12-25 실제 형식, 값은 합성): 가게는 (JP) 뒤·사용처 줄, 남은 돈과 유의사항은 읽지 않음
+{ const at = new Date(2026, 11, 9, 18, 0);
+  const hana = '[하나머니]\n외화 하나머니가 결제됐어요.\n- 결제금액: JPY 1,500\n- 보유잔액: JPY 80,000\n- 사용처: SAMPLE SHOTEN       GIFU          JPN\n- 결제일시(한국시간): 2026/12/03 15:54\n- 해외 가맹점 이용수수료 USD 0.67을 아꼈어요!\n\n\n◆ 매입된 금액 간 차액이 발생할 경우 추가출금이 발생되고, 특별한도 신청여부와 관계없이 200만원 초과금액이 출금될 수 있어요.\n\n[추가 출금/환급 예시]\n1. 여행 관련 해외 가맹점(항공, 호텔)';
+  const sol = '[메시지]\n1544-0000\n[Web발신]\n알림\nSOL트래블해외승인 12/03 15:17\nJPY 1,200 잔액JPY0 (JP)SAMPLE SHOTEN';
+  const sol2 = 'SOL트래블해외승인 12/03 13:32\nJPY 9,000 잔액JPY500\n(JP)SAMPLEYAKINIKU';
+  for (const [txt, push, want] of [[hana, true, 'spend:JPY 1500:SAMPLE SHOTEN:하나:2026-12-03 15:54'], [sol, true, 'spend:JPY 1200:SAMPLE SHOTEN:신한:2026-12-03 15:17'], [sol2, false, 'spend:JPY 9000:SAMPLEYAKINIKU:신한:2026-12-03 13:32'], [sol2.replace('해외승인', '해외승인취소'), false, 'refund:JPY 9000:SAMPLEYAKINIKU:신한:2026-12-03 13:32']]) {
+    const r = parseMessages(txt, at, push ? { push: true } : {}); const x = r[0];
+    const got = r.length === 1 ? `${x.t}:${x.fx && x.fx.cur} ${x.fx && x.fx.amt}:${x.merchant}:${x.issuer}:${x.date} ${x.time}` : `${r.length}건`;
+    if (got !== want) { fail++; console.log('FAIL travel card', got, '!=', want); } } }
 // 카드 문자([Web발신]) 사이에 머리표 없는 은행 문자가 붙어 와도 하나씩 (12-20 가짜 데이터 테스트)
 { const mix = parseMessages('[Web발신]\n신한카드(1234)승인 홍*동 12,300원(일시불)12/18 13:20 스타벅스강남 누적1,234,000원\n우리 12/01 09:00\n110-***-123456\n출금 650,000\n월세 홍길동\n잔액 1,234,000\n[Web발신]\nKB국민카드1234승인\n홍*동\n17,000원 일시불\n12/17 19:02\n넷플릭스\n누적123,456원\nKB국민 12/25 09:10 123456**789 입금 3,500,000 급여 잔액4,000,000\n하나 12/10 10:00 출금 420,000 현대캐피탈 잔액 2,000,000', now);
   const got = mix.map((r) => `${r.t}:${r.amt}:${r.issuer}`).join(' ');
