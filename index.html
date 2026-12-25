@@ -1227,9 +1227,9 @@ body:has(.dock4) .bztile{transition:none}
 /* ───── 색(v141, 사용자 12-25 "노랑 2개로 줄여서 전체적인 색 다시 설계해" + "버튼·강조·가리키는·밑줄·활성화 색에 노랑, 전략이 있어야지") ─────
    노랑은 뜻이 있을 때만 쓴다: "여기를 보거나 누르세요". 꾸미는 데, 사람 구분하는 데는 안 쓴다. 전략은 docs/design/v2/color/STRATEGY.md
    밝은 노랑 --sun  = ① 누르기(주 버튼) ② 켜짐(지금 탭·고른 글자·스위치) ③ 가리킴(오늘 테두리·제일 큰 것 하나·알림 수·지금까지 온 만큼) ④ 밑줄·형광펜
-   짙은 노랑 --deep = 그 신호의 바탕. 고른 칸, 버저가 묻는 카드, 화면의 답 한 덩어리, 많이 쓴 날. 면으로만 쓴다(어두운 바탕에서 글자·가는 선은 안 보임)
+   짙은 노랑 --deep = 작은 자리 둘뿐(사용자 12-25 "900 더 줄여 사용량"): 고른 칸의 바탕, 달력에서 제일 많이 쓴 날 다음 며칠. 큰 카드·덩어리·글자에는 안 쓴다
    사람은 색이 아니라 모양 ●나 ○짝꿍 ◐우리와 밝기(하양·회색)로. 아이콘·종이·막대는 하양·회색
-   글자: 밝은 노랑 위 = 검정, 짙은 노랑 위 = 하양(보조 --on2, 고른 것 --sun). 노랑 계열은 이 두 값뿐(tests/color.test.js) */
+   글자: 밝은 노랑 위 = 검정, 짙은 노랑 위 = 밝은 노랑(달력 숫자는 하양). 노랑 계열은 이 두 값뿐(tests/color.test.js) */
 :root{--sun:#ffc21a;--deep:#6b4900;--paper:#fff;--in:#0b0b0c;--on2:rgba(255,255,255,.8);
   --s1:#151516;--s2:#1f1f21;--s3:#2b2b2e;--t1:#fff;--t2:#b4b4ba;--t3:#8b8b93;--g4:#5c5c63;--me:#fff;--us:#a1a1aa;--you:var(--g4);--focus:var(--sun)}
 /* ① 누르기 */
@@ -1242,7 +1242,7 @@ body:has(.dock4) .bztile{transition:none}
 .mode[aria-pressed=true],.visrow button[aria-pressed=true]{border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun)}
 .switch[aria-checked=true],[role=switch][aria-checked=true]>.sw{background:var(--sun)}.switch[aria-checked=true]::after,[role=switch][aria-checked=true]>.sw::after{background:var(--in)}
 .input:focus,.amtin:focus-within{border-color:var(--sun)}.bookin:focus-within{box-shadow:inset 0 0 0 1.5px var(--sun)}input,textarea{caret-color:var(--sun)}
-/* ③ 가리킴: 오늘 = 밝은 테두리, 이 달에 제일 많이 쓴 하루 = 밝은 칸, 많이 쓴 날 = 짙은 칸 */
+/* ③ 가리킴: 오늘 = 밝은 테두리, 이 달에 제일 많이 쓴 하루 = 밝은 칸, 그다음 며칠 = 짙은 칸, 나머지는 회색 */
 .bbig .scope{display:block}.bbig .s u{color:var(--t1);border-color:var(--sun)}
 .bcal2 .c.l2{background:var(--s3)}.bcal2 .c.l3{background:var(--deep)}.bcal2 .c.l4{background:var(--sun);color:var(--in)}.bcal2 .c.l2>span{color:var(--t2)}.bcal2 .c.l3>span{color:var(--on2)}.bcal2 .c.l4>span{color:var(--deep)}.bcal2 .c .pr{border-color:var(--g4);color:var(--t2)}.bcal2 .c .yo{box-shadow:inset 0 0 0 1.5px currentColor}
 .bcal2 .c.td,.bcal2 .c.td.m{box-shadow:inset 0 0 0 2px var(--sun)}.bcal2 .c.td>span{color:var(--sun)}.bcal2 .c.td.l4{box-shadow:inset 0 0 0 2px var(--sun),inset 0 0 0 4px var(--in)}.bcal2 .c.td.l4>span{color:var(--in)}
@@ -1250,27 +1250,25 @@ body:has(.dock4) .bztile{transition:none}
 .nxt b,.py-save{color:var(--sun)}.fx-w .sun{color:var(--t1)}body:has(.dock4) .bztile .cnt{background:var(--sun);color:var(--in)}
 /* 막대: 제일 많은 것 하나·지금까지 온 만큼 = 밝은 노랑, 나머지 = 회색 */
 .stb-r .b i,.where .wr i,.stm i{background:var(--g4)}.stb-r.on .b i,.where .wr:first-of-type i,.stm .now i,.li .t i.bar i,.pips i.f,.sbar2 i,.fx-goal .track i,.bar i{background:var(--sun)}.wring circle.on{stroke:var(--sun)}
-/* ④ 밑줄·형광펜: 종이 위 합계 */
-.rcpt .tt{width:max-content;max-width:100%;margin-left:-4px;padding:0 8px 0 4px;background:linear-gradient(transparent 52%,var(--sun) 52% 94%,transparent 94%)}
-/* 짙은 바탕: 화면의 답 한 덩어리 · 버저가 묻는 카드 */
-.usbig{margin:14px 0 0;padding:16px 18px 18px;border-radius:22px;background:var(--deep)}.usbig .cap,.usbig .n small{color:var(--on2)}
-.fx-hero{background:var(--deep);color:#fff;box-shadow:none;--ink2:var(--on2);--ink3:rgba(255,255,255,.6);--t2:var(--on2);--t3:var(--on2);--line:rgba(255,255,255,.25)}
-.lhead{background:var(--deep);color:#fff}.lhead .mnav b,.lhead .mnav button,.lhead .lsub{color:var(--on2)}.lhead .grab{background:var(--on2)}
-.dk-card{background:var(--deep);color:#fff}.dk-back{background:#46464b}.dk-stack::before{background:var(--s3);opacity:1}.dk-card .sb,.dk-card .why{color:var(--on2)}
-.dk-card .ed{background:rgba(255,255,255,.14);color:#fff}.dk-card .stamp.y{box-shadow:inset 0 0 0 2px #fff}.dk-card .stamp.n{box-shadow:inset 0 0 0 2px var(--on2);color:var(--on2)}
-.bzask,.bzask::after{background:var(--deep)}.bzask,.bzask .ba-top small b,.bzask.line .ba-open,.bzask .ba-say{color:#fff}.bzask .ba-top small,.bzask .ba-all,.bzask .ba-x,.bzask .ba-s,.bzask .ba-w,.bzask.line small,.bzask.line small i,.bzask.line .ba-open>svg,.bzask .ba-l small,.bzask .ba-r i{color:var(--on2)}.bzask .ba-r em.sun{color:var(--sun)}
-.bzask .ba-yn button:not(.y,.ba-ed){background:rgba(255,255,255,.14);color:#fff}.bzask .ba-yn .ba-ed{background:none;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,255,255,.4)}
+/* ④ 밑줄·형광펜: 종이 위 합계, 버저가 묻는 금액, 우리 돈 */
+.rcpt .tt,.dk-card .amt,.bzask .ba-q em{width:max-content;max-width:100%;margin-left:-4px;padding:0 8px 0 4px;background:linear-gradient(transparent 52%,var(--sun) 52% 94%,transparent 94%)}
+.dk-card .amt{padding-right:14px}.bzask .ba-q em{margin-left:-2px;padding:0 5px 0 2px}
+.usbig .n{width:max-content;padding-bottom:9px;box-shadow:inset 0 -5px 0 var(--sun)}
+/* 버저가 묻는 것 = 흰 종이 + 형광펜 + 밝은 노랑 단추 */
+.lhead{background:var(--s2);color:#fff}.lhead .mnav b,.lhead .mnav button,.lhead .lsub{color:var(--t2)}.lhead .grab{background:var(--g4)}
+.dk-card{background:var(--paper);color:var(--in)}.dk-back{background:#a1a1aa}.dk-stack::before{background:var(--g4);opacity:1}
+.bzask,.bzask::after{background:var(--paper)}.bzask .ba-top small,.bzask .ba-x,.bzask.line small i,.bzask.line .ba-open>svg,.bzask .ba-l small,.bzask .ba-r i{color:#5f5f66}.bzask .ba-r em.sun{color:var(--in)}
 /* 색 없는 것: 종이·아이콘·카드 조각·얼굴 */
 .rcpt .paper,.rc2{--p:var(--paper);background:var(--p);color:var(--in)}
 .rcpt .paper::after{background:linear-gradient(-45deg,transparent 7px,var(--p) 0) 0 0/14px 10px,linear-gradient(45deg,transparent 7px,var(--p) 0) 0 0/14px 10px}
 .rc2::after{background:linear-gradient(-45deg,transparent 6px,var(--p) 0) 0 0/12px 9px,linear-gradient(45deg,transparent 6px,var(--p) 0) 0 0/12px 9px}
 .rcpt .h,.rcpt .sb,.rcpt .r small,.rc2 .r.z{color:#5f5f66}
 .todo-row .tile.dsh{background:transparent}.fx-art,.pay-alt .fx-art{box-shadow:inset 0 0 0 1px rgba(255,255,255,.18)}.fx-art.loc{background:var(--g4)}
-/* 몸 리듬: 적힌 생리 = 짙은 칸, 오늘 = 밝은 테두리, 예상 = 점선, 가임기 = 밑줄, 배란 = 고리 */
-.cy-g .rec>span{background:var(--deep);color:#fff}.cy-g .pred>span{border-color:var(--t3);color:var(--t1)}.cy-g .fert>span::after{background:var(--g4)}.cy-g .ov>span::before{box-shadow:inset 0 0 0 1.5px var(--t2)}
-.cy-g .td>span,.cy-g .td.rec>span{color:var(--sun)}
+/* 몸 리듬: 적힌 생리 = 흰 칸, 오늘 = 밝은 테두리, 예상 = 점선, 가임기 = 밑줄, 배란 = 고리 */
+.cy-g .rec>span{background:#fff;color:var(--in)}.cy-g .pred>span{border-color:var(--t3);color:var(--t1)}.cy-g .fert>span::after{background:var(--g4)}.cy-g .ov>span::before{box-shadow:inset 0 0 0 1.5px var(--t2)}
+.cy-g .td>span{color:var(--sun)}.cy-g .td.rec>span{color:var(--in)}
 .cy-g .on::after{box-shadow:inset 0 0 0 2px var(--sun)}.cy-g .rec.on::after{box-shadow:inset 0 0 0 2px var(--sun),inset 0 0 0 4px var(--in)}
-.cy-lg .a{background:var(--deep)}.cy-bars u i{background:var(--g4)}.cy-lg .b{border-color:var(--t3)}.cy-lg .c{background:var(--g4)}
+.cy-lg .a{background:#fff}.cy-bars u i{background:var(--g4)}.cy-lg .b{border-color:var(--t3)}.cy-lg .c{background:var(--g4)}
 </style>
 </head>
 <body>

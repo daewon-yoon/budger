@@ -501,10 +501,10 @@
     return `${n.toLocaleString('ko-KR')}원`;
   }
 
-  /* 달력 농도: 이 기간에 쓴 날들 가운데 몇 번째로 많이 썼나 → 1(보통)~3(많이 쓴 날), 4는 제일 많이 쓴 하루만. 쓴 날이 5일이 안 되면 견줄 것이 없어 모두 1 */
+  /* 달력 농도: 이 기간에 쓴 날들 가운데 몇 번째로 많이 썼나 → 1(보통)·2(좀 쓴 날)·3(많이 쓴 며칠), 4는 제일 많이 쓴 하루만. 쓴 날이 5일이 안 되면 견줄 것이 없어 모두 1 */
   function dayLevels(by) {
     const e = Object.entries(by).filter(([, v]) => v > 0), out = {}, top = Math.max(...e.map(([, v]) => v));
-    for (const [d, v] of e) { const r = e.length < 5 ? 0 : e.filter(([, x]) => x < v).length / e.length; out[d] = r >= 0.6 ? (v === top ? 4 : 3) : r >= 0.33 ? 2 : 1; }
+    for (const [d, v] of e) { const r = e.length < 5 ? 0 : e.filter(([, x]) => x < v).length / e.length; out[d] = r >= 0.86 ? (v === top ? 4 : 3) : r >= 0.6 ? 2 : 1; }
     return out;
   }
 

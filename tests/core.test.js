@@ -172,7 +172,8 @@ eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22'
 { // 달력 농도
   const L = C.dayLevels, mk = (a) => Object.fromEntries(a.map((v, i) => ['d' + i, v]));
   const r = L(mk([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
-  eq('달력 농도: 많이 쓸수록 진하게', Object.values(r).join(''), '1111223334');
+  eq('달력 농도: 많이 쓸수록 진하게', Object.values(r).join(''), '1111112224');
+  eq('달력 농도: 제일 많이 쓴 하루 다음 며칠은 3', Object.values(L(mk([...Array(20)].map((_, i) => i + 1)))).slice(-4).join(''), '2234');
   eq('달력 농도: 가장 많이 쓴 날은 4, 가장 적은 날은 1', [r.d9, r.d0].join(), '4,1');
   eq('달력 농도: 모두 같으면 튀는 날 없음', [...new Set(Object.values(L(mk([5, 5, 5, 5, 5, 5]))))].join(), '1');
   eq('달력 농도: 쓴 날이 적으면 견주지 않음', Object.values(L(mk([1, 100, 3]))).join(), '1,1,1');
