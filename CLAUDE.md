@@ -102,6 +102,7 @@ node tests/advisor-eval.test.js      # 기획 oracle 평가 세트 60/60
 node tests/cards-biz.test.js
 node tests/gift.test.js
 node tests/compliance.test.js        # 금지어('세무사' 등)
+node tests/color.test.js             # 노랑 둘 말고 다른 색 금지
 node tests/settle.test.js            # 연말정산 미리보기
 node tests/tips.test.js              # 절세팁 조건
 node tests/vinus.test.js
@@ -116,7 +117,7 @@ node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout
 
 ## 5. 디자인 시스템(요약 — 자세히는 `docs/design/`)
 - 오너 GUI 철학: **심플 이즈 베스트 / 여백 / 과감**(화면당 큰 한 수). 기본값 같은 안전한 디자인 금지. Emil Kowalski·Impeccable 수준.
-- **색(v132, 12-24 오너 "전체적으로 너무 흑과 백이야" → 시안 '다듬은 A'를 고름)**: 검정·하양·노랑만 섞음. 초록·주황(오너 "완전 싫은데")·보라·핑크 금지, 바탕은 갈색 안 도는 검정 `#0b0b0c / #151516 / #1f1f21`. 노랑 `--sun #ffc21a` = 나·누를 단추·제일 많은 것 / 하양 = 짝꿍·영수증 종이(`--paper`)·글자 / 옅은 노랑 `--butter #ffe08c` = 우리(둘을 섞은 색)·버저가 묻는 카드·나머지 막대. 달력은 많이 쓴 날일수록 진하게 `--am1 #2e2006 → --am2 #6b4900 → --sun`(`core.js` `dayLevels`). 노랑 위 글자는 `--in`. 규칙은 `index.html` 스타일 맨 끝 '색(v132)' 묶음 한 곳. 시안 `docs/design/v2/color/board.png`.
+- **색(v141, 12-25 오너 "노랑 2개로 줄여서 다시 설계해", "버튼·강조·가리키는·밑줄·활성화 색에 노랑")**: 검정·하양·회색 + 노랑 둘뿐. **노랑은 "여기를 보거나 누르세요"일 때만.** 밝은 노랑 `--sun #ffc21a` = 누르기·켜짐·가리킴(오늘, 제일 큰 것 하나)·밑줄 / 짙은 노랑 `--deep #6b4900` = 고른 칸 바탕과 달력에서 둘째로 많이 쓴 며칠뿐(오너 "900 더 줄여 사용량", 큰 카드에 쓰지 말 것). 버저가 묻는 카드 = 흰 종이 + 금액 형광펜. 사람(●○◐)·아이콘·종이·나머지 막대는 하양·회색. 초록·주황(오너 "완전 싫은데")·보라·핑크 금지, 바탕 `#0b0b0c / #151516 / #1f1f21`. 전략 `docs/design/v2/color/STRATEGY.md`, 규칙은 `index.html` 스타일 맨 끝 '색(v141)' 묶음 한 곳, 다른 색은 `tests/color.test.js`가 막음.
 - **글꼴**: 본문 SUIT, 숫자·금액·로고 Bricolage Grotesque. `fonts/budger.css` 자체 호스팅. Pretendard 쓰지 않음("AI스러움").
 - **아이콘**: Budger Line(1.75 선, 탭 꺼짐=외곽선/켜짐=채움). 노란 주 버튼 r18 h54(v132).
 - **버저 캐릭터**: 잉크 검정 한 덩어리 + 이마 흰 줄무늬 하나 + 점 눈 둘. 소품 없음(예외: VinUS 서빙 클립). 사람은 색 대신 모양(●나 ○너 ◐우리). 저금통은 '통통해지기'(scaleX 0.82~1.12). 버저는 상시 입력창이 아니라 소환(누르기·당기기)과 기웃거리기(할 말 있을 때만, 하루 1회).
