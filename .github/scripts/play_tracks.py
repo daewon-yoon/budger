@@ -12,9 +12,9 @@ for t in tracks:
     for r in t.get('releases', []):
         print(t['track'], r.get('name'), r.get('versionCodes'), r.get('status'), r.get('userFraction', ''))
 # status의 'completed'는 '전부에게 내보내기로 함'일 뿐이라 검토 중이어도 completed. 실제로 받을 수 있는지는 releaseLifecycleState가 말해 줌
-for t in ('internal', 'alpha', 'beta', 'production'):
+for t in ('internal', 'alpha'):
     r = s.get(f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}/tracks/{t}/releases')
-    if not r.ok: print('lifecycle', t, r.status_code, r.text[:200].replace('\n', ' ')); continue
+    if not r.ok or not r.text.strip(): print('lifecycle', t, r.status_code, r.text[:200].replace('\n', ' ')); continue
     for x in r.json().get('releases', []):
         print('lifecycle', t, x.get('releaseName'), [a.get('versionCode') for a in x.get('activeArtifacts', [])], x.get('releaseLifecycleState'))
 for t in ('internal', 'alpha'):
