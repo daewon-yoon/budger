@@ -436,6 +436,12 @@
     '2027-07-17', '2027-07-19', '2027-08-15', '2027-08-16', '2027-09-14', '2027-09-15', '2027-09-16', '2027-10-03', '2027-10-04', '2027-10-09', '2027-10-11', '2027-12-25', '2027-12-27',
   ]);
   const dowOf = (s) => new Date(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10)).getDay();
+  /* 챙길 날(달력 노란 칸): 해마다 같은 날 + 설날·추석(음력이라 해마다 다름, 한국 음력으로 계산해 적어 둔 표). 표 밖의 해는 비워 둔다 */
+  const SEOL = { 2026: '02-17', 2027: '02-07', 2028: '01-27', 2029: '02-13', 2030: '02-03', 2031: '01-23', 2032: '02-11', 2033: '01-31', 2034: '02-19', 2035: '02-08', 2036: '01-28' };
+  const CHUSEOK = { 2026: '09-25', 2027: '09-15', 2028: '10-03', 2029: '09-22', 2030: '09-12', 2031: '10-01', 2032: '09-19', 2033: '09-08', 2034: '09-27', 2035: '09-16', 2036: '10-04' };
+  function krDays(y) {
+    return [['01-01', '새해'], [SEOL[y], '설날'], ['05-08', '어버이날', '어버이'], [CHUSEOK[y], '추석'], ['12-25', '크리스마스', '성탄절']].filter((x) => x[0]).map(([md, name, tag]) => ({ on: `${y}-${md}`, name, tag: tag || name }));
+  }
   const isOff = (s) => dowOf(s) === 0 || dowOf(s) === 6 || KR_HOLIDAYS.has(s);
   function prevBusinessDay(s) { let d = s; for (let i = 0; i < 14 && isOff(d); i++) d = addDays(d, -1); return d; }
   // 그 달 월급일(주말·공휴일이면 앞 영업일)
@@ -508,7 +514,7 @@
     return out;
   }
 
-  const api = { dayLevels, catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, parseEdit, loanPayment, loanSchedule, loanYear, dsrOf, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
+  const api = { dayLevels, krDays, catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, parseEdit, loanPayment, loanSchedule, loanYear, dsrOf, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);

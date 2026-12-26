@@ -1036,7 +1036,6 @@ html,body{overflow-x:clip}
 .bcal2 .c.td{box-shadow:inset 0 0 0 1.5px var(--sun)}.bcal2 .c.td>span{color:var(--sun)}
 .bcal2 .c.f{background:none;box-shadow:inset 0 0 0 1px var(--hair)}
 .bcal2 .c.m{box-shadow:inset 0 0 0 1px var(--hair2)}.bcal2 .c.m::after{content:"";position:absolute;left:6px;bottom:8px;width:5px;height:5px;border-radius:50%;background:var(--t3)}
-.bcal2 .c.tx::before{content:"";position:absolute;right:6px;top:7px;width:5px;height:5px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--t2)}
 .bcal2 .c .pr{position:absolute;left:3px;right:3px;bottom:4px;border-radius:6px;border:1.5px dashed #71717a;padding:1px 3px;text-align:right;font:800 11px var(--num);font-style:normal;color:var(--t2)}
 .bcal2 .c:active{transform:scale(.94)}
 .bcal-f{display:flex;gap:8px;margin-top:10px}.bcal-f button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:40px;border:0;border-radius:12px;background:none;box-shadow:inset 0 0 0 1px var(--hair);color:var(--t2);font:700 13px var(--font)}
@@ -1227,7 +1226,7 @@ body:has(.dock4) .bztile{transition:none}
 /* ───── 색(v141, 사용자 12-25 "노랑 2개로 줄여서 전체적인 색 다시 설계해" + "버튼·강조·가리키는·밑줄·활성화 색에 노랑, 전략이 있어야지") ─────
    노랑은 뜻이 있을 때만 쓴다: "여기를 보거나 누르세요". 꾸미는 데, 사람 구분하는 데는 안 쓴다. 전략은 docs/design/v2/color/STRATEGY.md
    밝은 노랑 --sun  = ① 누르기(주 버튼) ② 켜짐(지금 탭·고른 글자·스위치) ③ 가리킴(오늘 테두리·제일 큰 것 하나·알림 수·지금까지 온 만큼) ④ 밑줄·형광펜
-   짙은 노랑 --deep = 작은 자리 둘뿐(사용자 12-25 "900 더 줄여 사용량"): 고른 칸의 바탕, 달력에서 제일 많이 쓴 날 다음 며칠. 큰 카드·덩어리·글자에는 안 쓴다
+   짙은 노랑 --deep = 작은 자리 둘뿐(사용자 12-25 "900 더 줄여 사용량"): 고른 칸의 바탕, 통계 지출 달력에서 둘째로 많이 쓴 며칠. 큰 카드·덩어리·글자에는 안 쓴다
    사람은 색이 아니라 모양 ●나 ○짝꿍 ◐우리와 밝기(하양·회색)로. 아이콘·종이·막대는 하양·회색
    글자: 밝은 노랑 위 = 검정, 짙은 노랑 위 = 밝은 노랑(달력 숫자는 하양). 노랑 계열은 이 두 값뿐(tests/color.test.js) */
 :root{--sun:#ffc21a;--deep:#6b4900;--paper:#fff;--in:#0b0b0c;--on2:rgba(255,255,255,.8);
@@ -1242,10 +1241,11 @@ body:has(.dock4) .bztile{transition:none}
 .mode[aria-pressed=true],.visrow button[aria-pressed=true]{border-color:var(--sun);box-shadow:inset 0 0 0 1px var(--sun)}
 .switch[aria-checked=true],[role=switch][aria-checked=true]>.sw{background:var(--sun)}.switch[aria-checked=true]::after,[role=switch][aria-checked=true]>.sw::after{background:var(--in)}
 .input:focus,.amtin:focus-within{border-color:var(--sun)}.bookin:focus-within{box-shadow:inset 0 0 0 1.5px var(--sun)}input,textarea{caret-color:var(--sun)}
-/* ③ 가리킴: 오늘 = 밝은 테두리, 이 달에 제일 많이 쓴 하루 = 밝은 칸, 그다음 며칠 = 짙은 칸, 나머지는 회색 */
+/* ③ 가리킴: 오늘 = 밝은 테두리, 챙길 날(생일·명절·월급·세금) = 밝은 칸, 나갈 돈 = 밝은 점선. 많이 쓴 날은 칠하지 않음(12-26). 통계의 지출 달력만 쓴 만큼 진하게 */
 .bbig .scope{display:block}.bbig .s u{color:var(--t1);border-color:var(--sun)}
-.bcal2 .c.l2{background:var(--s3)}.bcal2 .c.l3{background:var(--deep)}.bcal2 .c.l4{background:var(--sun);color:var(--in)}.bcal2 .c.l2>span{color:var(--t2)}.bcal2 .c.l3>span{color:var(--on2)}.bcal2 .c.l4>span{color:var(--deep)}.bcal2 .c .pr{border-color:var(--g4);color:var(--t2)}.bcal2 .c .yo{box-shadow:inset 0 0 0 1.5px currentColor}
-.bcal2 .c.td,.bcal2 .c.td.m{box-shadow:inset 0 0 0 2px var(--sun)}.bcal2 .c.td>span{color:var(--sun)}.bcal2 .c.td.l4{box-shadow:inset 0 0 0 2px var(--sun),inset 0 0 0 4px var(--in)}.bcal2 .c.td.l4>span{color:var(--in)}
+.bcal2 .c{display:flex;flex-direction:column;align-items:flex-start}.bcal2 .c.care{background:var(--sun);color:var(--in);box-shadow:none}.bcal2 .c.care>span{color:var(--in)}.bcal2 .c.care>u{position:absolute;left:0;right:4px;bottom:6px;font:800 11.5px/13px var(--font);letter-spacing:-.05em;text-align:right;text-decoration:none;white-space:nowrap}.bcal2 .c.care:has(em,.pr)>u{bottom:22px}.bcal2 .c .pr{border-color:var(--sun);color:var(--sun)}.bcal2 .c.care .pr{border-color:var(--in);color:var(--in)}.bcal2 .c .yo{box-shadow:inset 0 0 0 1.5px currentColor}
+.bcal2 .c.td,.bcal2 .c.td.m{box-shadow:inset 0 0 0 2px var(--sun)}.bcal2 .c.td>span{color:var(--sun)}.bcal2 .c.td.care{box-shadow:inset 0 0 0 2px var(--sun),inset 0 0 0 4px var(--in)}.bcal2 .c.td.care>span{color:var(--in)}
+.rcpt .r.care{align-items:center;padding:0 0 8px;font-size:17px}.rcpt .r.care span{padding:0 6px 0 3px;margin-left:-3px;background:linear-gradient(transparent 52%,var(--sun) 52% 94%,transparent 94%)}
 .cal .c{background:var(--s2)}.cal .c.l2{background:var(--s3)}.cal .c.l3{background:var(--deep)}.cal .c.l4{background:var(--sun);color:var(--in)}.cal .c i.mens,.legend i.mens{border-radius:50%;background:currentColor}.cal .c i.pms,.legend i.pms{border-radius:50%;box-shadow:inset 0 0 0 1.5px currentColor}
 .nxt b,.py-save{color:var(--sun)}.fx-w .sun{color:var(--t1)}body:has(.dock4) .bztile .cnt{background:var(--sun);color:var(--in)}
 /* 막대: 제일 많은 것 하나·지금까지 온 만큼 = 밝은 노랑, 나머지 = 회색 */

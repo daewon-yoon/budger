@@ -169,6 +169,13 @@ eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22'
   eq('방금 말한 기록이 후보에 있으면 그것', ed('스타벅스 6000원으로 바꿔줘', { lastId: 's2' }), 'set|amt|6000|s2|');
   eq('이어서 "아니 …"', ed('아니 5,500원으로 바꿔줘', { lastId: 'k1' }), 'set|amt|5500|k1|');
 }
+{ // 챙길 날
+  const on = (y) => C.krDays(y).map((d) => d.on.slice(5) + d.name).join(' ');
+  eq('챙길 날 2027', on(2027), '01-01새해 02-07설날 05-08어버이날 09-15추석 12-25크리스마스');
+  eq('설날·추석 표가 없는 해는 비움', on(2050), '01-01새해 05-08어버이날 12-25크리스마스');
+  const f = new Intl.DateTimeFormat('en-u-ca-dangi', { timeZone: 'UTC', month: 'numeric', day: 'numeric' }), lunar = (d) => { const p = f.formatToParts(new Date(d + 'T00:00:00Z')), g = (k) => p.find((x) => x.type === k).value; return g('month') + '.' + g('day'); };
+  eq('설날은 음력 1.1, 추석은 8.15', [...Array(11)].every((_, i) => { const d = C.krDays(2026 + i); return lunar(d[1].on) === '1.1' && lunar(d[3].on) === '8.15'; }), true);
+}
 { // 달력 농도
   const L = C.dayLevels, mk = (a) => Object.fromEntries(a.map((v, i) => ['d' + i, v]));
   const r = L(mk([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]));
