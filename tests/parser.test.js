@@ -87,5 +87,10 @@ if (blank.length !== 2) { fail++; console.log('FAIL blank split', blank.length);
   ];
   for (const [x, ok] of C) { const r = one(x); if (!r || !ok(r)) { fail++; console.log('FAIL overseas', x.split('\n')[1], JSON.stringify(r)); } }
 }
+// 한자·가나 가게 이름(전부 가상): 어느 문구든 이름만 남고, 결제 상태만 적은 줄은 가게가 아님
+for (const [x, want] of [['[네이버페이]\n결제 완료\n結び亭에서 1,234 JPY 결제했어요', '結び亭'], ['[네이버페이]\n결제가 완료되었습니다\n結び亭\n1,234 JPY', '結び亭'], ['[네이버페이]\n結び亭 1,234円 결제완료', '結び亭'],
+  ['[네이버]\nNpay 결제완료\n結び亭 | 1,234 JPY', '結び亭'], ['[카카오페이]\nサンプル 商店에서 12,300원 결제', 'サンプル 商店'], ['[네이버페이]\n샘플국수 강남점 4,500원 결제완료', '샘플국수 강남점']]) {
+  const r = parseMessages(x, new Date(2026, 11, 26, 11, 0), { push: true })[0]; if (!r || r.merchant !== want || !/페이/.test(r.issuer)) { fail++; console.log('FAIL cjk', x.replace(/\n/g, ' / '), r && r.merchant, r && r.issuer); }
+}
 console.log(fail ? `${fail} failed` : 'all passed', cases.length + 2);
 process.exit(fail ? 1 : 0);
