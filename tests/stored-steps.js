@@ -28,6 +28,10 @@ module.exports = async function stored(page, shot, step, sleep, reload) {
   await paste(`[Web발신]\n[KB]${md} 00:08\n123456**789\n카카오페이\n출금\n2,600\n잔액 197,400`); await paste(`[카카오페이]\n${md} 00:08 샘플분식\n샘플분식에서 5,100원을 결제했어요`); d = await db();
   const kk = d.accs.find((a) => a.kind === 'pay' && a.name === '카카오페이머니'), o1 = d.txs.find((t) => t.amt === 2600 && !t.deleted), s1 = d.txs.find((t) => t.amt === 5100 && !t.deleted);
   step('부족한 금액 자동 출금은 옮긴 돈, 결제만 쓴 돈', kk && o1?.t === 'xfer' && o1.to === kk.id && s1?.t === 'spend' && s1.acc === kk.id, { kk, o1, s1 });
+  // 결제보다 크게 충전: 만 원 단위도 아님. 결제 알림이 먼저 와도
+  await paste(`[네이버페이]\n${md} 00:09 샘플김밥\n샘플김밥에서 6,300원을 결제했어요`); await paste(`[Web발신]\n[KB]${md} 00:09\n123456**789\n네이버페이\n출금\n15,000\n잔액 182,400`); d = await db();
+  const o2 = d.txs.find((t) => t.amt === 15000 && !t.deleted), s2 = d.txs.find((t) => t.amt === 6300 && !t.deleted);
+  step('결제보다 큰 자동충전도 옮긴 돈', o2?.t === 'xfer' && o2.to === n.id && s2?.t === 'spend' && s2.acc === n.id, { o2, s2 });
   // 앱을 열 때 둘이 한꺼번에(안드로이드 알림 묶음)
   const two = [N, K].map((x) => ({ text: x.replace(/12,300/g, '18,900').replace(/샘플영/g, '샘플약방').replace(/00:04/g, '00:06').replace('1,234,500', '1,269,000'), at: Date.now(), src: 'noti' }));
   await page.addInitScript((q) => { let left = q; window.BudgerNative = { drain: () => { const x = left; left = []; return JSON.stringify(sessionStorage.dr ? [] : (sessionStorage.dr = 1, x)); }, perms: () => '{"noti":true}' }; }, two);

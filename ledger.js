@@ -250,7 +250,8 @@
     return left ? null : b ? { kind: 'pay', key: b.key } : { kind: 'local' };
   }
   /* 통장 출금 중 충전인 것 찾기 → [{id, to, t}] 옮긴 돈으로, [{id, del}] 이미 충전 알림으로 적힌 것과 같은 돈.
-     잔액이 모자라 부족한 만큼만 빠지기도 한다(12-26 사용자): 2,500원 출금 + 4,500원 결제 → 출금이 10분 안의 같은 페이 결제보다 크지 않으면 충전.
+     잔액이 모자라 부족한 만큼만 빠지기도 한다(12-26 사용자): 2,500원 출금 + 4,500원 결제. 보통은 결제보다 크게 충전돼 금액이 다르다(같은 날 사용자)
+     → 10분 안에 같은 페이 결제가 있으면 금액과 상관없이 충전, 남은 돈은 페이머니 잔액.
      머니인지 카드인지 모르던 결제(payVia)도 통장에서 그 페이로 돈이 나갔으면 머니였던 것 → pay: 그 결제, name: 계좌가 없으면 만들 이름.
      만 원 단위도 아니고 짝이 되는 결제도 없으면 그대로 둔다(통장에서 바로 결제한 것일 수 있음) */
   function topups(txs, accs) {
@@ -268,7 +269,7 @@
       if (twin) { used.add(twin.id); out.push({ id: t.id, del: twin.id }); continue; }
       if (t.t !== 'out') continue;
       const pays = k.kind === 'pay' ? live.filter((x) => x !== t && !used.has(x.id) && x.t === 'spend' && !x.payCard && !x.partner && (ids.has(x.acc) || (payBrand(x.payVia) || {}).key === k.key) && near(x, t)) : [];
-      const paid = pays.find((x) => x.amt === t.amt) || pays.filter((x) => x.amt > t.amt).sort((x, y) => x.amt - y.amt)[0];
+      const paid = pays.find((x) => x.amt === t.amt) || pays.sort((x, y) => Math.abs(x.amt - t.amt) - Math.abs(y.amt - t.amt))[0];
       if (paid) used.add(paid.id);
       const move = paid && !ids.has(paid.acc) && !paid.catEdited && !paid.accPick ? { pay: paid.id } : {};
       if (!to.length) { if (paid) out.push({ id: t.id, to: '', name: PAY_BRANDS.find((x) => x[0] === k.key)[1], t: 'xfer', ...move }); continue; }

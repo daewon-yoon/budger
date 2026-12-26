@@ -26,7 +26,9 @@ ok('페이머니 계좌가 없으면 그대로', !L.topups([t('1')], [accs[0]]).
 ok('짝 없는 3,500원 출금은 그대로', !L.topups([t('1', { amt: 3500 })], accs).length);
 ok('같은 금액 결제가 있으면 충전', L.topups([t('1', { amt: 3500 }), t('2', { t: 'spend', acc: 'n', amt: 3500, merchant: '샘플', time: '13:41' })], accs)[0]?.to === 'n');
 r = L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'n', amt: 4500, merchant: '샘플', time: '13:41' })], accs); ok('부족한 만큼만 빠져도 충전', r[0]?.to === 'n' && !r[0].pay, r);
-ok('결제보다 큰 출금은 그대로', !L.topups([t('1', { amt: 5500 }), t('2', { t: 'spend', acc: 'n', amt: 4500, time: '13:41' })], accs).length);
+r = L.topups([t('1', { amt: 7000 }), t('2', { t: 'spend', acc: 'n', amt: 4500, time: '13:41' })], accs); ok('결제보다 크게, 만 원 단위가 아니게 충전돼도', r[0]?.to === 'n', r);
+r = L.topups([t('1'), t('2', { t: 'spend', acc: 'c', payVia: '네이버페이', amt: 5100, time: '13:41' })], [accs[0]]); ok('계좌가 없어도 큰 충전 + 결제', r[0]?.pay === '2' && r[0].name === '네이버페이 머니', r);
+{ const T = [t('1', { t: 'xfer', to: 'n' }), t('2', { t: 'spend', acc: 'n', amt: 5100 })], b = L.balancesOf(accs, T); ok('쓴 돈은 결제만, 나머지는 페이머니 잔액', T.reduce((a, x) => a + L.spendVal(x), 0) === 5100 && b.n === 4900, b); }
 ok('한참 뒤 결제와는 안 맞춤', !L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'n', amt: 4500, time: '15:41' })], accs).length);
 r = L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'c', payVia: '네이버페이', amt: 4500, time: '13:41' })], [accs[0]]); ok('머니인지 몰랐던 결제도 출금을 보고 앎', r[0]?.pay === '2' && r[0].name === '네이버페이 머니', r);
 ok('카드로 낸 게 확인된 결제와는 안 맞춤', !L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'c', payVia: '네이버페이', payCard: true, amt: 4500, time: '13:41' })], accs).length);
