@@ -11,7 +11,12 @@ tracks = s.get(f'{B}/{e}/tracks').json().get('tracks', [])
 for t in tracks:
     for r in t.get('releases', []):
         print(t['track'], r.get('name'), r.get('versionCodes'), r.get('status'), r.get('userFraction', ''))
-testers = {}
+# status의 'completed'는 '전부에게 내보내기로 함'일 뿐이라 검토 중이어도 completed. 실제로 받을 수 있는지는 releaseLifecycleState가 말해 줌
+for t in ('internal', 'alpha'):
+    r = s.get(f'https://androidpublisher.googleapis.com/androidpublisher/v3/applications/{PKG}/tracks/{t}/releases')
+    if not r.ok or not r.text.strip(): print('lifecycle', t, r.status_code, r.text[:200].replace('\n', ' ')); continue
+    for x in r.json().get('releases', []):
+        print('lifecycle', t, x.get('releaseName'), [a.get('versionCode') for a in x.get('activeArtifacts', [])], x.get('releaseLifecycleState'))
 for t in ('internal', 'alpha'):
     r = s.get(f'{B}/{e}/testers/{t}')
     print('testers', t, 'groups:', len((r.json() or {}).get('googleGroups', [])) if r.ok else r.status_code)
@@ -21,6 +26,8 @@ if mode == 'copy':
     top = max(alpha['releases'], key=lambda r: max(map(int, r.get('versionCodes', ['0'])))) if alpha else None
     if top:
         body = {'track': 'internal', 'releases': [{'versionCodes': top['versionCodes'], 'status': 'completed', 'name': top.get('name')}]}
-        print('copy to internal', top['versionCodes'], s.put(f'{B}/{e}/tracks/internal', json=body).status_code)
-        c = s.post(f'{B}/{e}:commit'); print('commit', c.status_code, c.text[:300]); sys.exit(0)
+        why = lambda r: '' if r.ok else ((r.json().get('error') or {}).get('message', '') if r.text.strip().startswith('{') else r.text[:200])
+        r = s.put(f'{B}/{e}/tracks/internal', json=body); print('copy to internal', top['versionCodes'], r.status_code, why(r))
+        if not r.ok: sys.exit(1) # 조용히 넘어가지 않게: 실패하면 워크플로도 실패로 보임
+        c = s.post(f'{B}/{e}:commit'); print('commit', c.status_code, why(c)); sys.exit(0 if c.ok else 1)
 s.delete(f'{B}/{e}')
