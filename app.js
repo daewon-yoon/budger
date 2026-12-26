@@ -104,6 +104,7 @@ const P = {
   calendar: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   // 12-24 한 그림에 한 뜻: 예산·적금·대출·사업·가족·자동·캡처·정산에 제 그림을 줌
   pencil: '<path d="M4.5 19.5l1-4.2L16.2 4.6a1.7 1.7 0 0 1 2.4 0l.8.8a1.7 1.7 0 0 1 0 2.4L8.7 18.5z"/><path d="M14 6.8l3.2 3.2"/>',
+  qr: '<rect x="4" y="4" width="6" height="6" rx="1.4"/><rect x="14" y="4" width="6" height="6" rx="1.4"/><rect x="4" y="14" width="6" height="6" rx="1.4"/><path d="M14 14h2.5v2.5M20 14v2M14 20h2M19.5 19.5v.5"/>', // 페이머니
   wallet: '<path d="M4 9V7.5A2.5 2.5 0 0 1 6.5 5H17v3"/><rect x="4" y="8" width="16.5" height="11.5" rx="2.5"/><path d="M20.5 12h-4a1.8 1.8 0 0 0 0 3.6h4"/>',
   safe: '<rect x="4" y="4" width="16" height="14.5" rx="2.5"/><circle cx="12" cy="11.2" r="3.2"/><path d="M12 8v1.5M7 18.5V21M17 18.5V21"/>',
   loan: '<path d="M7 3.5h7l4 4v13H7z"/><path d="M14 3.5v4h4M10 12h5M10 15.5h5"/>',
@@ -297,7 +298,7 @@ function migrate() {
   }
   if (!S.settle.mode) Object.assign(S.settle, { mode: 'ratio', incMe: 0, incYou: 0, catRatio: {}, history: [] });
   S.reacts ||= {}; S.radarSeen ||= []; S.chat ||= []; S.tax ||= { gross: 0, children: 0 }; S.autoRules ||= { small: true, recur: true }; S.notify ||= { on: false, max: 5, day: '', count: 0 }; S.usmap ||= {}; S.events ||= []; if (S.cycle?.on && S.me?.sex !== 'f') { if (S.me && S.me.sex === undefined && S.onboarded) S.me.sex = 'f'; else S.cycle.on = false; } S.loans ||= []; S.assets ||= []; S.family ||= []; if (!S.cats.some((c) => c.id === 'loan')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'loan', name: '대출 이자', kind: 'out', color: '#455a64', share: 'full', budget: 0 }); for (const [id, name, kind] of [['trip', '여행', 'out'], ['club', '모임비', 'out'], ['work', '회사 돈', 'out'], ['workin', '회사 돈 받음', 'in']]) if (!S.cats.some((c) => c.id === id)) { const at = S.cats.findIndex((c) => c.id === (kind === 'in' ? 'inetc' : 'etc')); S.cats.splice(at < 0 ? S.cats.length : at, 0, { id, name, kind, color: CAT_COLORS[S.cats.length % CAT_COLORS.length], share: 'full', budget: 0 }); } if (!S.cats.some((c) => c.id === 'save')) S.cats.splice(S.cats.findIndex((c) => c.id === 'etc'), 0, { id: 'save', name: '저축·투자', kind: 'out', color: '#0a7049', share: 'full', budget: 0 });
-  owedMigrate(); flowMigrate(); balMigrate();
+  owedMigrate(); flowMigrate(); balMigrate(); storedMigrate();
 }
 let saveT;
 function save(doSync = true) {
@@ -882,6 +883,7 @@ function badgerCardAsk(accId) {
 const pickLabel = (p) => { const iS = p.i.replace(/카드$/, ''); return p.n.includes(iS) ? p.n : `${iS} ${p.n}`; };
 function cardRegReply(m) {
   const a = m.accId ? acc(m.accId) : null;
+  if (a && a.kind !== 'card') return storedOkReply({ accId: a.id });
   if (m.accId && (!a || a.product || a.cardQ)) return `<p>${a ? `${esc(a.name)} 카드는 등록돼 있어요.` : '그 카드는 이제 없어요.'}</p>`;
   const nTx = a ? [...myTx(), ...inboxTx()].filter((t) => t.acc === a.id).length : 0;
   const rest = cardRegRest(m.q), iss = a ? (onlyIssuer(a.name) || cardIssuerOf(a.name)) : onlyIssuer(rest);
@@ -893,8 +895,73 @@ function cardRegReply(m) {
   const chips = (m.picks || []).map((p) => `<button class="chip" data-act="bz-card" data-i="${esc(p.i)}" data-n="${esc(p.n)}" data-id="${esc(p.id)}" data-ac="${esc(m.accId || '')}">${esc(pickLabel(p))}${p.k === 'c' && !/체크/.test(p.n) ? ' <span class="muted">체크</span>' : ''}</button>`).join('');
   const raw = !m.picks?.length && rest && !iss ? `<button class="chip" data-act="bz-card" data-i="${esc(cardIssuerOf(rest))}" data-n="${esc(rest.slice(0, 30))}" data-id="" data-ac="${esc(m.accId || '')}">'${esc(rest.slice(0, 20))}'로 등록</button>` : '';
   const shot = `<label class="chip" style="display:inline-flex;gap:6px;align-items:center">${ic('camera', 's')}카드 앞면 찍기<input type="file" accept="image/*" capture="environment" hidden data-bzcardshot="${esc(m.id)}"></label>`;
-  return `${head}${m.status ? `<p class="small muted">${esc(m.status)}</p>` : ''}<div class="chips" style="margin-top:8px">${chips}${raw}${shot}</div>
+  return `${head}${m.status ? `<p class="small muted">${esc(m.status)}</p>` : ''}<div class="chips" style="margin-top:8px">${chips}${raw}${shot}${a && GGBLedger.payBrand(a.name) ? `<button class="chip" data-act="bz-stored" data-n="${esc(GGBLedger.payBrand(a.name).name)}" data-ac="${esc(a.id)}">카드 아니고 충전해 둔 돈</button>` : ''}</div>
     ${m.picks?.length ? '<p class="small muted" style="margin-top:6px">없으면 이름을 조금 더 말해 주세요. 카드번호는 묻지 않아요.</p>' : ''}`;
+}
+/* ── 페이머니·지역화폐 (12-26 사용자 "이런 페이시스템 쓰는게 있을텐데 지역화폐도 비슷한거 같고") ──
+   네이버페이 머니 QR결제를 카드로 보고 "어떤 카드예요?"라고 묻던 것. 충전해 두고 쓰는 돈은 카드가 아니라 'pay'·'local' 계좌로 두고,
+   충전은 옮긴 돈, 결제만 쓴 돈으로 센다. 어느 이름이 그런 돈인지는 ledger.js stored() 한 곳 */
+const TOPUP_MEMO = '충전(쓴 돈은 결제로 셈)';
+const bankIn = (raw) => { const B = liveAccs().filter((a) => a.kind === 'bank' && a.owner !== 'us'), m = String(raw || '').match(/([가-힣A-Za-z]{2,8})\s*(?:은행|뱅크)/); return ((m && B.find((a) => a.name.includes(m[1].replace(/^KB/, '').slice(0, 2)))) || B[0])?.id || ''; };
+/* 그 페이머니·지역화폐 계좌(없으면 만듦). pend가 있으면 아직 저장 안 하고 거기에(캡처 미리보기) */
+function storedAcc(st, pend) {
+  const all = [...liveAccs(), ...(pend || [])].filter((a) => a.kind === st.kind && a.owner !== 'us'), key = (s) => String(s).replace(/\s+/g, '').slice(0, 4);
+  const hit = st.kind === 'pay' ? all.find((a) => (st.key ? GGBLedger.payBrand(a.name)?.key === st.key : key(a.name) === key(st.name))) : all.find((a) => key(a.name) === key(st.name)) || all.find((a) => a.name === '지역화폐');
+  if (hit) return hit.id;
+  const a = { id: 'a_' + uid().slice(0, 8), name: st.name, kind: st.kind, owner: 'me', share: 'full', init: 0, added: Date.now() };
+  (pend || S.accs).push(a); return a.id;
+}
+/* 카드로 잘못 만들어진 계좌를 충전해 둔 돈으로. 같은 게 이미 있으면 기록을 그리로 옮기고 하나로 */
+function toStored(a, st) {
+  const to = storedAcc(st), b = acc(to);
+  if (b.added && !S.txs.some((t) => t.acc === to || t.to === to)) b.added = Math.min(b.added, a.added || b.added);
+  for (const t of S.txs) { let ch = false; if (t.acc === a.id) { t.acc = to; if (st.kind === 'local') t.local = true; ch = true; } if (t.to === a.id) { t.to = to; ch = true; } if (ch) t.updated = Date.now(); }
+  if (a.balAt && !b.balAt) for (const k of ['balAmt', 'balAt', 'balT', 'balTs']) b[k] = a[k];
+  S.accs = S.accs.filter((x) => x.id !== a.id); if (S.lastAcc === a.id) S.lastAcc = to;
+  topupSweep(); return b;
+}
+function storedMigrate() {
+  for (const a of S.accs.filter((x) => x.kind === 'card' && !x.archived && x.owner !== 'us' && !x.product && !x.customCard && !x.askName)) {
+    const st = GGBLedger.stored(a.name); if (st && (!a.cardQ || /QR|큐알/i.test(a.cardQ.name || ''))) toStored(a, st);
+  }
+  topupSweep();
+}
+/* 글 자체가 페이 충전인 기록('네이버페이 충전 10,000'): 쓴 돈이 아니라 옮긴 돈 */
+function topupFix(t) {
+  if (!(t.t === 'spend' || t.t === 'out') || !PAY_TOPUP.test(t.merchant || '') || /지역|상품권|충전소/.test(t.merchant || '')) return;
+  const own = acc(t.acc)?.kind === 'pay' ? acc(t.acc) : liveAccs().find((a) => a.kind === 'pay' && a.owner !== 'us' && GGBLedger.payBrand(a.name)?.key === GGBLedger.payBrand(t.merchant)?.key);
+  t.t = 'xfer'; t.to = own?.id || ''; if (own && t.acc === own.id) t.acc = bankIn(''); t.cat = 'etc'; t.forUs = false; t.memo = (t.memo ? t.memo + ' · ' : '') + TOPUP_MEMO;
+}
+/* 통장 출금 알림 ↔ 페이 충전·결제 맞추기. 어느 쪽이 먼저 와도 되게 기록이 들어올 때마다 */
+function topupSweep() {
+  const from = addDays(today(), -60);
+  for (const x of GGBLedger.topups(S.txs.filter((t) => t.date >= from), S.accs)) {
+    const t = S.txs.find((y) => y.id === x.id); if (!t) continue;
+    if (x.del) { const o = S.txs.find((y) => y.id === x.del); if (o && t.acc) o.acc = t.acc; t.deleted = true; t.mergedTo = x.del; } // 충전 알림 쪽을 남기고, 어느 통장인지는 통장 알림에서
+    else { t.t = x.t; t.to = x.to; t.cat = 'etc'; t.forUs = false; t.flowWhy = 'topup'; if (x.t === 'charge') t.bonus = Math.round((t.amt * (acc(x.to)?.rate || 0)) / 100); t.memo = (t.memo ? t.memo + ' · ' : '') + TOPUP_MEMO; }
+    t.updated = Date.now();
+  }
+}
+const STORED_SAY = /QR|큐알|머니|충전|잔액|선불|지역\s*화폐|온누리|카드\s*(?:가|는)?\s*(?:아니|아냐|아님|없)/i;
+function storedSay(q, accId) {
+  const a = accId ? acc(accId) : null, b = a && GGBLedger.payBrand(a.name);
+  const st = GGBLedger.stored(q) || (GGBLedger.payBrand(q) && GGBLedger.stored(GGBLedger.payBrand(q).name)) || (a && GGBLedger.stored(a.name)) || (b && GGBLedger.stored(b.name));
+  if (st) return storedPick(st.name, accId);
+  S.chat.push({ id: uid(), who: 'b', kind: 'storedq', at: Date.now(), q, accId }); save(false); if ($('.bsheet')) sheetBadger();
+}
+function storedPick(name, accId) {
+  const st = GGBLedger.stored(name); if (!st) return; const a = accId ? acc(accId) : null;
+  const b = a && a.kind === 'card' ? toStored(a, st) : acc(storedAcc(st));
+  S.chat = S.chat.filter((x) => !(['cardreg', 'storedq'].includes(x.kind) && x.accId === (accId || '')));
+  S.chat.push({ id: uid(), who: 'b', kind: 'storedok', at: Date.now(), accId: b.id }); save(); render(); if ($('.bsheet')) sheetBadger();
+}
+function storedOkReply(m) {
+  const a = acc(m.accId); if (!a) return '<p>충전해 두고 쓰는 돈으로 뒀어요.</p>';
+  return `<p><b>${esc(a.name)}</b>, 카드가 아니라 충전해 두고 쓰는 돈으로 뒀어요. 충전은 옮긴 돈, 결제만 쓴 돈으로 세요.</p>
+    <div class="chips" style="margin-top:8px"><button class="chip" data-acc="${esc(a.id)}">${balKnown(a, balances()) ? '자세히·고치기' : '지금 잔액 넣기'}</button></div>`;
+}
+function storedAskReply(m) {
+  return `<p>QR은 내는 방법이라서요. 돈은 어디서 나가요?</p><div class="chips" style="margin-top:8px">${['네이버페이 머니', '카카오페이머니', '토스페이머니', '지역화폐'].map((n) => `<button class="chip" data-act="bz-stored" data-n="${n}" data-ac="${esc(m.accId || '')}">${n}</button>`).join('')}<button class="chip" data-say="카드 등록">카드에서 나가요</button></div>`;
 }
 async function bzCardReg(issuer, name, id, accId) {
   const ok = { id: uid(), who: 'b', kind: 'cardok', at: Date.now() };
@@ -1371,8 +1438,8 @@ function viewFin() {
   const loc = wallet.filter((a) => a.kind === 'local'), rate = Math.max(0, ...loc.map((a) => +a.rate || 0));
   const saved = loc.reduce((x, a) => x + GGBCore.wallet(a, myTx(), today()).yearSaved, 0);
   const tile = (k, icn, label, extra = '') => cnt(k) ? `<button class="fx-w" data-act="accs" data-kind="${k}">${ic(icn, 's')}${known.some((a) => a.kind === k) ? `<b>${man(sum(k))}<small>만</small></b>` : '<b class="unk">잔액 모름</b>'}<em>${label}${extra}</em></button>` : '';
-  const tiles = [tile('bank', 'bank', `통장 ${cnt('bank')}`), tile('save', 'safe', `적금·예금 ${cnt('save')}`), tile('local', 'coin', '', rate ? `<span class="sun">+${rate}%</span>` : '지역화폐'), tile('cash', 'cash', '현금')].filter(Boolean);
-  const myMoney = tiles.length ? `<p class="fx-sec">내 돈 ${known.length ? `<span>${known.length < wallet.length ? '아는 것만 ' : ''}${manOf(known.reduce((x, a) => x + (b[a.id] || 0), 0))}</span>` : ''}</p><div class="fx-wal" style="grid-template-columns:${tiles.length === 1 ? '1fr' : tiles.length === 2 ? '1.3fr 1fr' : tiles.length === 3 ? '1.4fr 1fr 1fr' : '1.3fr 1fr 1fr 1fr'}">${tiles.join('')}</div>${matRows(wallet, b)}
+  const tiles = [tile('bank', 'bank', `통장 ${cnt('bank')}`), tile('save', 'safe', `적금·예금 ${cnt('save')}`), tile('local', 'coin', '', rate ? `<span class="sun">+${rate}%</span>` : '지역화폐'), tile('pay', 'qr', '페이머니'), tile('cash', 'cash', '현금')].filter(Boolean);
+  const myMoney = tiles.length ? `<p class="fx-sec">내 돈 ${known.length ? `<span>${known.length < wallet.length ? '아는 것만 ' : ''}${manOf(known.reduce((x, a) => x + (b[a.id] || 0), 0))}</span>` : ''}</p><div class="fx-wal" style="grid-template-columns:${tiles.length === 1 ? '1fr' : tiles.length === 2 ? '1.3fr 1fr' : tiles.length === 3 ? '1.4fr 1fr 1fr' : tiles.length === 4 ? '1.3fr 1fr 1fr 1fr' : 'repeat(3,1fr)'}">${tiles.join('')}</div>${matRows(wallet, b)}
     ${(S.assets || []).length ? `<div class="fx-list" style="margin-top:8px">${S.assets.map((a, i) => `<button class="fx-r" data-asset="${i}"><span class="t">${ic('home', 's')}</span><span class="n"><b>${esc(a.name)}</b><small>직접 넣은 값</small></span><em>${manOf(a.value)}</em></button>`).join('')}</div>` : ''}` : '';
   // 카드: 실적 링
   const CC = window.GGBCards, ym = ymOf(today());
@@ -1417,7 +1484,7 @@ function matRows(list, b) {
 }
 function sheetAccs(kind) {
   const b = balances(), L = liveAccs().filter((a) => a.kind === kind && !(couple() && a.owner === 'us'));
-  openSheet(`<h3 id="sheetTitle">${{ bank: '통장', local: '지역화폐', cash: '현금', save: '적금·예금' }[kind] || '계좌'}</h3>
+  openSheet(`<h3 id="sheetTitle">${{ bank: '통장', local: '지역화폐', pay: '페이머니', cash: '현금', save: '적금·예금' }[kind] || '계좌'}</h3>
     <div class="list">${L.map((a) => `<button class="li" data-acc="${a.id}"><span class="t">${esc(a.name)}<small>${kind === 'local' ? [a.rate ? `인센티브 ${a.rate}%` : '', (() => { const y = GGBCore.wallet(a, myTx(), today()).yearSaved; return y ? `올해 ${manOf(y)} 아낌` : ''; })()].filter(Boolean).join(' · ') : kind === 'save' ? [a.maturity ? `${md(a.maturity)} 만기` : '만기일을 적어 두면 미리 알려 줘요', a.monthly ? `매달 ${manOf(a.monthly)}` : ''].filter(Boolean).join(' · ') : a.biz ? '사업용' : ''}</small></span>${balKnown(a, b) ? `<b class="num">${won(b[a.id] || 0)}</b>` : '<span class="small muted">잔액 넣기</span>'}${ic('right', 's')}</button>`).join('')}</div>
     <button class="btn block" style="margin-top:12px" data-act="acc-new" data-kind="${kind}">추가</button>`);
 }
@@ -1515,7 +1582,7 @@ function monthPlan(ref = today()) {
   const inP = (t) => t.date >= start && t.date <= end;
   const pool = [...myTx().filter(inP), ...(couple() ? pTx().filter((t) => t.forUs && inP(t)) : [])];
   // 매달 나가게 등록한 이체(적금 등)는 나가기 전에도 나간 뒤에도 남은 돈에서 빠진다(전엔 나가는 순간 남은 돈이 늘었음). 내 카드값·지역화폐·현금으로 옮긴 건 거기서 쓸 때 세므로 안 뺌
-  const setAside = (t) => (t.t === 'xfer' && !['card', 'local', 'cash'].includes(acc(t.to)?.kind) && !GGBLedger.RE.CARD_BILL.test(t.merchant || '') ? t.amt : 0);
+  const setAside = (t) => (t.t === 'xfer' && !['card', 'local', 'cash', 'pay'].includes(acc(t.to)?.kind) && !GGBLedger.RE.CARD_BILL.test(t.merchant || '') ? t.amt : 0);
   let before = 0, todayS = 0, futureFix = 0, futureSpend = 0, paid = 0, moved = 0; // futureSpend = 앞으로 나갈 돈 중 '쓴 돈'이 될 것(이체·원금 빼고)
   // 쓴 돈 = 지출만. 원금 상환은 쓴 돈이 아니지만 남은 돈에서는 빠짐(paid)
   for (const t of pool) { const v = spendVal(t), r = t.t === 'repay' ? t.amt : t.recurId && !t.partner ? setAside(t) : 0; if (t.date <= ref) { if (t.t === 'repay') paid += r; else moved += r; if (t.date < ref) before += v; else todayS += v; } else { futureFix += Math.max(0, v) + r; futureSpend += Math.max(0, v); } }
@@ -1672,11 +1739,12 @@ function handNL(q, opt = {}) {
     return GGBCore.parseNL(l.replace(f.src, ` ${f.krw}원 `).replace(/\s+/g, ' '), o).map((d) => d.ok && d.amt === f.krw ? { ...d, fx: { cur: f.cur, amt: f.amt, rate: f.rate } } : d); });
 }
 function draftToTx(r) {
-  let a = r.acc ? acc(r.acc) : r.payKind ? accForKind(r.payKind, r.forUs) : null;
+  let a = r.acc ? acc(r.acc) : r.payKind === 'pay' ? acc(storedAcc(GGBLedger.stored(r.payName) || { kind: 'pay', name: r.payName })) : r.payKind ? accForKind(r.payKind, r.forUs) : null;
   if (!a && r.t === 'in') a = accForKind('bank');
   if (!a) a = acc(S.lastAcc) || accForKind('card') || S.accs[0];
   const t = { id: uid(), t: r.t, amt: r.amt, date: r.date, time: r.date === today() ? nowHM() : '', merchant: r.merchant, memo: '', acc: a?.id || '', to: '', forUs: !!r.forUs, created: Date.now(), updated: Date.now(), src: 'badger', bonus: 0, ...(r.fx ? { fx: r.fx, memo: fxMemo(r.fx) } : {}) };
-  if (r.t === 'charge') { t.to = accForKind('local')?.id || ''; t.acc = accForKind('bank')?.id || t.acc; t.bonus = Math.round((t.amt * (acc(t.to)?.rate || 0)) / 100); t.merchant = t.merchant || `${acc(t.to)?.name || '지역화폐'} 충전`; t.cat = 'etc'; }
+  if (r.t === 'charge' && a?.kind === 'pay') { t.t = 'xfer'; t.to = a.id; t.acc = accForKind('bank')?.id || ''; t.merchant = `${a.name} 충전`; t.cat = 'etc'; t.memo = TOPUP_MEMO; }
+  else if (r.t === 'charge') { t.to = accForKind('local')?.id || ''; t.acc = accForKind('bank')?.id || t.acc; t.bonus = Math.round((t.amt * (acc(t.to)?.rate || 0)) / 100); t.merchant = t.merchant || `${acc(t.to)?.name || '지역화폐'} 충전`; t.cat = 'etc'; }
   if (r.t === 'out' && r.to) { t.cat = 'send'; t.merchant = `${r.to}에게 보냄`; if (r.toPartner && couple()) t.memo = `${pName()}님에게 보냄`; }
   if (!t.cat) t.cat = guessCat(t.merchant, t.t);
   if (r.split > 2 || (r.split === 2 && !couple())) { const mine = Math.round(r.amt / r.split); t.memo = `${r.split}명 ${won(r.amt)} 중 내 몫`; t.amt = mine; t.forUs = false; t.splitOf = r.amt; }
@@ -1781,6 +1849,7 @@ function badgerSay(q) {
   // 버저가 '어떤 카드예요?'라고 물은 바로 뒤의 짧은 말은 카드 이름 대답으로 (티키타카)
   const follow = lastB?.kind === 'cardreg' && Date.now() - lastB.at < 15 * 6e4 && !GGBCore.parseAmount(q) && classifyIntent(q) === 'unknown';
   let intent = follow ? 'cardreg' : classifyIntent(q);
+  if (follow && STORED_SAY.test(q) && !/머니\s*카드|체크/.test(q)) { storedSay(q, lastB.accId || ''); return; }
   if (!follow && PAY_Q.test(q) && ['card', 'record', 'unknown'].includes(intent)) intent = 'pay';
   else if (intent === 'unknown' && SmsParser.findFx(q)?.krw) intent = 'record'; // "우동 800엔"
   const m = { id: uid(), who: 'b', kind: intent, at: Date.now(), q, ...(follow && lastB.accId ? { accId: lastB.accId } : {}) };
@@ -1863,6 +1932,8 @@ function badgerReply(m) {
     case 'asked': return `<p>${esc(m.text)}</p>${m.why ? `<p class="small muted">${esc(m.why)}</p>` : ''}`;
     case 'cardreg': return cardRegReply(m);
     case 'cardok': return cardOkReply(m);
+    case 'storedok': return storedOkReply(m);
+    case 'storedq': return storedAskReply(m);
     case 'pay': return payReply(m);
     case 'msgfail': return '<p>금액을 찾지 못했어요.</p><p class="small muted">문자 전체를 붙여넣거나, 칸을 채워 적어 주세요.</p><div class="act"><button class="btn" data-act="add">칸 채워서 적기</button></div>';
     case 'msg': {
@@ -2174,7 +2245,7 @@ document.addEventListener('visibilitychange', putBack); window.addEventListener(
 /* 버저 대화에 붙여넣은 카드·은행 문자: 알림과 같은 길(원화 확정·중복 확인·취소 짝)로 읽고, 읽은 기록을 대답으로 보여 준다.
    두 번 결제인지 애매한 것만 확인할 거에 남긴다 */
 // 어디로 들어온 문자·알림이든 같은 규칙: 확실하면 바로 기록(되돌리기 있음), 애매하면 확인할 거. 해외 결제는 원화만 추정이고 결제는 확실(청구 때 fxSettle이 고침). x = 읽은 것, t = 기록
-const sureTx = (x, t) => S.autoRules?.small !== false && ((x.confidence ?? 1) >= 0.8 || (x.fx && x.issuer)) && !x.maybe && !x.askDup && !t.askBig && !t.askName && (t.t === 'xfer' || (!!(t.merchant || '').trim() && !isPG(t.merchant)));
+const sureTx = (x, t) => !t.deleted && S.autoRules?.small !== false && ((x.confidence ?? 1) >= 0.8 || (x.fx && x.issuer)) && !x.maybe && !x.askDup && !t.askBig && !t.askName && (t.t === 'xfer' || (!!(t.merchant || '').trim() && !isPG(t.merchant)));
 function chatMsg(q) {
   const all = SmsParser.parseMessages(q);
   if (!all.length) { // 문자처럼 생겼는데 못 읽음: AI에 묻지 않고, 칸으로 적게 한다
@@ -2184,7 +2255,7 @@ function chatMsg(q) {
   const pool = [...myTx(), ...inboxTx()], keep = []; let fx = 0, dup = 0;
   for (const p of all) {
     if (isAdNoti(p)) continue; if (fxSettle(p, keep)) { fx++; continue; }
-    const { d, v } = dupCheck(p, pool); if (d && v === 'same') { dup++; continue; }
+    const { d, v } = dupCheck(p, pool); if (d && v === 'same') { dupMerge(d, p); dup++; continue; }
     if (v === 'ask') p.askDup = true; keep.push(p); pool.push({ ...p, merchant: cleanMerchant(p.merchant) });
   }
   const read = new Map(), txs = keep.map((p) => { const t = toTx(p); if (p.askDup) t.askDup = true; read.set(t, p); return t; }), gone = cancelPairs(txs);
@@ -2906,7 +2977,7 @@ function toTxs(records, accId) {
     const have = [...myTx(), ...inboxTx()];
     const txs = [], diff = [], seen = new Map(), usedH = new Set(); let dup = 0;
     // 캡처에 카드 이름이 있으면 그 이름이 들어간 내 카드 계좌로 (VISA·AMEX·'나무 롯데카드' 등, 끝자리 숫자는 안 씀)
-    const cardAcc = (c, iss, thumb, ask) => { if (!c) return null; const k = c.toLowerCase().replace(/\s/g, ''); return [...liveAccs(), ...NEWACC].find((a) => a.kind === 'card' && (couple() || a.owner !== 'us') && a.name.toLowerCase().replace(/\s/g, '').includes(k))?.id || newCardAcc(c, iss, thumb, ask); };
+    const cardAcc = (c, iss, thumb, ask) => { if (!c) return null; const st = !ask && GGBLedger.stored(c); if (st) return storedAcc(st, NEWACC); const k = c.toLowerCase().replace(/\s/g, ''); return [...liveAccs(), ...NEWACC].find((a) => a.kind === 'card' && (couple() || a.owner !== 'us') && a.name.toLowerCase().replace(/\s/g, '').includes(k))?.id || newCardAcc(c, iss, thumb, ask); };
     for (const x0 of records) { let x = { ...x0, merchant: cleanMerchant(x0.merchant) };
       if (GGBCore.isDuplicate(x, have)) { dup++; continue; }
       // 문자·알림으로 먼저 들어온 해외 결제(기준 환율 '약' 원화)와 같은 외화 금액이면 새로 넣지 않고 '금액 다름'(캡처의 청구 원화로 고치기)
@@ -2933,6 +3004,7 @@ function toTxs(records, accId) {
       // 이름만으론 '기타'일 때: 카드사 화면의 업종 아이콘(AI가 본 것 → 내 기록으로 배운 아이콘 표 순)
       if (cat0 === 'etc' && x.t === 'spend') cat0 = ICON_CAT[x.icon] || iconCatOf(x.iconSig, issK) || 'etc';
       const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: cat0, acc: ca || accId, to: '', src: 'import', appr: x.appr || '', created: Date.now(), updated: Date.now(), ...(x.fx ? { fx: x.fx } : {}), ...(ca ? { _cardAcc: true } : {}) };
+      topupFix(t); if (acc(t.acc)?.kind === 'local') t.local = true;
       if (t.t === 'spend' && t.amt >= 5e6) t.askBig = true;
       if (doubt) { t.askName = true; t.nameRaw = String(x.merchant || ''); t.nameIss = issK; if (x.nameImg) t.nameImg = x.nameImg; }
       if (x.iconSig) { t._icon = { sig: x.iconSig, iss: issK }; if (x.t === 'spend' && GGBCatSure(x.merchant)) iconLearn(x.iconSig, issK, t.cat); } // 큰 결제(사업 결제일 수 있음) → 확인할 거에서 한 번 묻기
@@ -2955,7 +3027,7 @@ function previewRecords(records) {
       <p class="small muted">쓴 돈 ${wonK(sp)} · 들어온 돈 ${wonK(inc)}</p>
       <div class="recon"><span><b class="num">${txs.length}</b>새 결제</span><span><b class="num">${dup}</b>이미 있음</span><span class="${diff.length ? 'warn' : ''}"><b class="num">${diff.length}</b>금액 다름</span></div>
       ${diff.map((d, i) => `<div class="li recon-diff"><span class="t">${esc(d.h.merchant)} <small>${md(d.h.date)} · 장부 ${won(d.h.amt)} → 캡처 ${won(d.x.amt)}</small></span><button class="btn" data-act="imp-fix" data-i="${i}">캡처대로</button></div>`).join('')}
-      ${NEWACC.length ? `<p class="small muted" style="margin:6px 2px">새 카드 ${NEWACC.map((a) => `<b>${esc(a.name)}</b>${a.product ? ' (상품 맞춤)' : ''}`).join(', ')}를 내 카드로 등록해요</p>` : ''}
+      ${NEWACC.length ? `<p class="small muted" style="margin:6px 2px">${NEWACC.every((a) => a.kind === 'card') ? '새 카드 ' : ''}${NEWACC.map((a) => `<b>${esc(a.name)}</b>${a.product ? ' (상품 맞춤)' : ''}`).join(', ')}를 ${NEWACC.every((a) => a.kind === 'card') ? '내 카드로 등록' : '재무에 추가'}해요</p>` : ''}
       ${shotHint()}
       ${txs.slice(0, 5).map(txRow).join('')}${txs.length > 5 ? `<p class="small muted">외 ${txs.length - 5}건</p>` : ''}
       ${txs.length ? `<button class="btn primary block" data-act="import-go" style="margin-top:12px">${txs.length}건 장부에 넣기</button>` : ''}`;
@@ -3079,6 +3151,9 @@ function payInput(place, amt) {
   const [y, m] = ymOf(T).split('-').map(Number), last = new Date(y, m, 0).getDate();
   const cards = myCards().filter((c) => c.card).map((c) => ({ accId: c.accId, name: c.a.name || c.card.name, card: c.card, spent: c.spent || 0, prevSpent: c.prevUnknown ? c.card.prev || 0 : c.prevSpent || 0, prevUnknown: !!c.prevUnknown, met: c.met, earned: c.earned || 0, used: c.used, cnt: c.cnt, total: c.total, debit: GGBTax.cardType(c.a) === 'debit',
     uses: txs.filter((t) => t.acc === c.accId && t.date >= from60).length, vel: AD.velocity(c.accId, txs, T), nextB: (() => { const tg = c.target || c.card.prev || 0; return tg ? Math.max(0, AD.nextBenefit(c.card, c.accId, txs, ymOf(T), tg) - AD.nextBenefit(c.card, c.accId, txs, ymOf(T), tg - 1)) : 0; })() }));
+  for (const a of liveAccs().filter((x) => x.kind === 'pay' && !(couple() && x.owner === 'us'))) { // 쓰고 있는 페이머니도 한 수단: 통로가 주는 혜택을 알 때만
+    const card = AD.railCard(GGBLedger.payBrand(a.name)?.key, a.name); if (card) cards.push({ accId: a.id, name: a.name, card, spent: 0, prevSpent: 0, met: true, earned: 0, used: {}, cnt: {}, total: 0, debit: true, uses: txs.filter((t) => t.acc === a.id && t.date >= from60).length, vel: 0, nextB: 0 });
+  }
   const locals = liveAccs().filter((a) => a.kind === 'local' && !(couple() && a.owner === 'us')).map((a) => ({ accId: a.id, name: a.name, bal: Math.max(0, balances()[a.id] || 0), rate: +a.rate || 0 }));
   const e = taxEst();
   return { today: T, time: nowHM(), daysLeft: last - Number(T.slice(8)), place, amt, merchant: (PY && PY.merchant) || '', cards, locals, coupons: (S.coupons || []).filter((k) => !k.used), wallets: S.wallets || [], taxOver: !!(e && e.over), typical: (PY && PY.guess && PY.guess.typical[place]) || 0, placeGuessed: !!(PY && PY.guessed) };
@@ -4140,7 +4215,7 @@ function drawTxSheet() {
     <div class="field"><span>보내는 계좌</span><select class="input" id="fAcc">${accOpts(t.acc)}</select></div>
     <div class="field"><span>받는 계좌</span><select class="input" id="fTo"><option value="">내 계좌 아님 (다른 사람)</option>${accOpts(t.to)}</select></div>` : ''}
   <div class="txrows">
-    ${plain ? txRowHTML('cat', '무엇', catFieldHTML(t, kind)) + txRowHTML('who', '누구 몫', whoFieldHTML(t)) + txRowHTML('pay', t.t === 'in' || t.t === 'refund' ? '들어온 곳' : '결제', `<div class="chips" id="fAccs">${S.accs.filter((x) => !x.archived || x.id === t.acc).map((x) => `<button class="chip" data-acc2="${x.id}" aria-pressed="${t.acc === x.id}">${ic(x.kind === 'card' ? 'card' : x.kind === 'local' ? 'coin' : x.kind === 'cash' ? 'cash' : x.kind === 'save' ? 'target' : 'bank', 's')}${esc(x.name)}</button>`).join('')}</div>`) : ''}
+    ${plain ? txRowHTML('cat', '무엇', catFieldHTML(t, kind)) + txRowHTML('who', '누구 몫', whoFieldHTML(t)) + txRowHTML('pay', t.t === 'in' || t.t === 'refund' ? '들어온 곳' : '결제', `<div class="chips" id="fAccs">${S.accs.filter((x) => !x.archived || x.id === t.acc).map((x) => `<button class="chip" data-acc2="${x.id}" aria-pressed="${t.acc === x.id}">${ic(x.kind === 'card' ? 'card' : x.kind === 'local' ? 'coin' : x.kind === 'pay' ? 'qr' : x.kind === 'cash' ? 'cash' : x.kind === 'save' ? 'target' : 'bank', 's')}${esc(x.name)}</button>`).join('')}</div>`) : ''}
     ${txRowHTML('when', '언제', `<div class="row" style="gap:8px"><label class="field grow" style="margin:6px 0"><span>날짜</span><input class="input" type="date" id="fDate" value="${t.date}"></label><label class="field ftime" style="margin:6px 0"><span>시간</span><input class="input" type="time" id="fTime" value="${t.time || ''}"></label></div>`)}
     ${couple() && plain ? txRowHTML('see', `${esc(pName() === '짝꿍' ? '짝꿍' : pName())}에게`, `<div class="visrow">${[['full', 'eye', '공유', '모두 보여요'], ['amount', 'half', '금액만', '어디 썼는지는 숨겨요'], ['private', 'lock', '나만', '존재도 몰라요']].map(([k, i, l, d]) => `<button data-share="${k}" aria-pressed="${t.share === k}"><b>${ic(i, 's')}${l}</b><small>${d}</small></button>`).join('')}</div>`) : ''}
     ${txRowHTML('more', '더 보기', `<label class="field"><span>메모</span><input class="input" id="fMemo" value="${esc(t.memo)}" placeholder="선택" maxlength="60"></label>
@@ -4168,7 +4243,7 @@ function txRowVal(k, t) {
   const c = cat(t.cat), b = t.back && !t.back.lost ? t.back : null, a = acc(t.acc), sm = (x) => (x ? `<small>${x}</small>` : '');
   if (k === 'cat') { const w = catWhy(t); return `${ic(catIc(t.cat), 's')}<span>${esc(c.name)}</span>${sm(w ? (/짐작/.test(w) ? '이름으로 짐작' : esc(w)) : '')}`; }
   if (k === 'who') return b ? (b.who === 'work' ? `<span>회사</span>${sm('돌려받음')}` : `<span>${b.n}명이 나눠 냄</span>${sm(`내 몫 ${won(Math.max(0, t.amt - b.amt))}`)}`) : `<span>${t.forUs ? esc(usName()) : couple() ? (SPENDS.has(t.t) ? '내 용돈' : '내 돈') : '내 돈'}</span>`;
-  if (k === 'pay') return `<span>${esc(a?.name || '고르기')}</span>`;
+  if (k === 'pay') return `<span>${esc(a?.name || '고르기')}</span>${sm(t.payVia && t.payCard && a?.kind === 'card' ? `${esc(t.payVia)}로 냄` : '')}`;
   if (k === 'when') { const d = parseD(t.date); return `<span>${d.getFullYear() === parseD(today()).getFullYear() ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}</span>${sm(esc(t.time || ''))}`; }
   if (k === 'see') return `<span>${{ full: '모두 보여요', amount: '금액만', private: '나만' }[t.share] || '모두 보여요'}</span>`;
   const set = [t.memo ? esc(t.memo) : '', t.install > 1 ? `할부 ${t.install}개월` : t.installment ? `할부 ${t.installment.n}/${t.installment.months}` : '', t.repeat || t.recurId ? '매달 반복' : '', t.biz ? (t.t === 'in' ? '사업 매출' : '사업 경비') : ''].filter(Boolean);
@@ -4594,12 +4669,12 @@ const PAY_TOPUP = /(토스|카카오|네이버|페이코|쿠페이|쿠팡|스마
 function addToInbox(list, source) {
   for (const t of list) {
     // 간편결제 머니 충전은 지출이 아니라 내 돈을 옮긴 것 (실제 결제가 따로 잡히므로 이중 계산 방지)
-    if ((t.t === 'spend' || t.t === 'out') && PAY_TOPUP.test(t.merchant || '') && !/지역|상품권/.test(t.merchant || '')) { t.t = 'xfer'; t.to = ''; t.cat = 'etc'; t.memo = (t.memo ? t.memo + ' · ' : '') + '간편결제 충전(지출 아님)'; }
+    topupFix(t);
     refineTx(t);
     if (acc(t.acc)?.biz && t.biz === undefined && t.t !== 'xfer') t.biz = true;
     t.status = 'inbox'; t.source = source; S.txs.push(t);
   }
-  save(false); render();
+  topupSweep(); save(false); render();
 }
 
 /* 중복 판단을 모든 경로(알림·공유·붙여넣기)에서 하나로 (12-20):
@@ -4617,8 +4692,17 @@ function dupCheck(x, pool) {
   if (x.raw && d.raw && chanOf(x.raw) === chanOf(d.raw)) return { d, v: 'ask' };
   return { d, v: 'same' };
 }
+/* 같은 결제가 지갑·페이 알림과 카드 알림으로 둘 다 왔을 때, 남긴 기록 d에 x가 아는 것을 보탠다: 돈이 나간 곳은 카드 쪽, 통로(payVia)는 페이 쪽 */
+function dupMerge(d, x) {
+  if (!d.id) { const y = d._x; if (y && x.payVia && !y.payVia && !y.money && y.issuer && !y.local) y.payVia = x.payVia; return false; } // 이번에 같이 들어온, 아직 기록이 아닌 것
+  if (!x.wallet && x.issuer && (d.wallet || (d.payVia && !d.payCard && !x.payVia && !x.money))) { if (d.payVia) d.payCard = true; d.acc = accForIssuer(x); d.wallet = ''; d.issuer = x.issuer; }
+  else if (x.payVia && !d.payVia && acc(d.acc)?.kind === 'card') { d.payVia = x.payVia; d.payCard = true; }
+  else return false;
+  d.updated = Date.now(); return true;
+}
 function accForIssuer(p) {
-  if (p.local) return S.accs.find((a) => a.kind === 'local' && (a.name.includes(p.issuer.slice(0, 2)) || true))?.id;
+  if (p.local) { const L = liveAccs().filter((a) => a.kind === 'local'); return (L.find((a) => a.name.includes(p.issuer.slice(0, 2))) || L.find((a) => a.name === '지역화폐') || L[0])?.id; }
+  if (p.money) return storedAcc(GGBLedger.stored(p.money + ' 머니') || { kind: 'pay', name: p.money + ' 머니' });
   const kindPref = p.t === 'spend' || p.t === 'refund' ? 'card' : 'bank';
   // '우리'는 우리은행·우리카드일 때만 (둘이 쓰는 '우리 생활비통장'과 헷갈리지 않게), 혼자 쓰면 '우리' 계좌는 안 고름
   const nameHit = (a) => { if (!p.issuer) return false; const k = p.issuer.replace('KB', '').slice(0, 2); return k === '우리' ? /우리(은행|카드|WON)/.test(a.name) : a.name.includes(k); };
@@ -4637,7 +4721,9 @@ function toTx(p) {
   const accId = accForIssuer(p);
   p = { ...p, merchant: cleanMerchant(p.merchant) };
   const tx = { id: uid(), t, amt: p.amt, date: p.date, time: p.time, merchant: p.merchant, memo: [p.fx ? fxMemo(p.fx) : '', p.install ? `${p.install}개월 할부` : ''].filter(Boolean).join(' · '), ...(p.fx ? { fx: p.fx } : {}), cat: guessCat(p.merchant, t), acc: accId, to: '', forUs: acc(accId)?.owner === 'us', src: 'sms', raw: p.raw, install: p.install, appr: p.appr || '', wallet: p.wallet || '', issuer: p.issuer || '', created: Date.now(), updated: Date.now() };
-  if (t === 'charge') { const la = S.accs.find((a) => a.kind === 'local'); tx.to = la?.id; tx.acc = S.accs.find((a) => a.kind === 'bank')?.id; tx.bonus = Math.round((p.amt * (la?.rate || 0)) / 100); tx.cat = 'etc'; tx.merchant = tx.merchant || `${p.issuer} 충전`; }
+  if (p.payVia) { tx.payVia = p.payVia; if (p.issuer && p.issuer !== p.payVia) tx.payCard = true; } // 통로(페이)와 돈이 나간 곳(카드)을 따로
+  if (t === 'xfer' && p.money) { tx.to = storedAcc(GGBLedger.stored(p.money + ' 머니') || { kind: 'pay', name: p.money + ' 머니' }); tx.acc = bankIn(p.raw); tx.cat = 'etc'; tx.flowWhy = 'charged'; tx.memo = TOPUP_MEMO; }
+  if (t === 'charge') { const la = acc(accId); tx.flowWhy = 'charged'; tx.to = la?.id; tx.acc = bankIn(p.raw); tx.bonus = p.bonus || Math.round((p.amt * (la?.rate || 0)) / 100); tx.cat = 'etc'; tx.merchant = tx.merchant || `${p.issuer} 충전`; }
   if (p.local) tx.local = true;
   if ((S.famLoan || []).includes(tx.merchant)) tx.memo = (tx.memo ? tx.memo + ' · ' : '') + '가족 대출';
   linkCancel(tx); refineTx(tx);
@@ -4825,10 +4911,10 @@ function sheetAcc(id, preset = {}) {
   const a = id ? { ...acc(id) } : { id: 'a_' + uid().slice(0, 8), name: '', kind: 'card', owner: 'me', share: 'full', init: 0, rate: 0, _new: true, ...preset };
   const CC = window.GGBCards, bNow = a._new ? {} : balances(), nowBal = a.kind === 'card' ? (a.init ? +a.init : '') : !a._new && balKnown(a, bNow) ? Math.round(bNow[a.id] || 0) : '';
   openSheet(`<h3 id="sheetTitle">${a._new ? '계좌 추가' : '계좌 고치기'}</h3>
-    <div class="types" style="grid-template-columns:repeat(5,minmax(0,1fr))" role="group" aria-label="종류">${[['bank', '통장', 'bank'], ['save', '적금·예금', 'safe'], ['card', '카드', 'card'], ['local', '지역화폐', 'coin'], ['cash', '현금', 'cash']].map(([k, l, i]) => `<button data-akind="${k}" aria-pressed="${a.kind === k}">${ic(i, 's')}${l}</button>`).join('')}</div>
+    <div class="types" style="grid-template-columns:repeat(3,minmax(0,1fr))" role="group" aria-label="종류">${[['bank', '통장', 'bank'], ['save', '적금·예금', 'safe'], ['card', '카드', 'card'], ['local', '지역화폐', 'coin'], ['pay', '페이머니', 'qr'], ['cash', '현금', 'cash']].map(([k, l, i]) => `<button data-akind="${k}" aria-pressed="${a.kind === k}">${ic(i, 's')}${l}</button>`).join('')}</div>
     <label class="field"><span>이름</span><input class="input" id="aName" value="${esc(a.name)}" placeholder="${a.kind === 'card' ? '카드 이름 몇 글자 (예: 원더, 트래블로그)' : '예: 국민 월급통장, 경기지역화폐'}" maxlength="20" autocomplete="off"></label>
     <div id="aPick">${a.kind === 'card' && !cardQ(a) && !a.product ? cardPickHTML(a.name) : ''}</div>
-    <label class="field"><span id="aInitL">${a.kind === 'card' ? '시작 금액 (보통 0)' : '현재 잔액'}</span><input class="input" id="aInit" inputmode="numeric" value="${nowBal === '' ? '' : nowBal.toLocaleString()}" placeholder="${a.kind === 'card' ? '0' : '은행 앱에 보이는 잔액'}"></label>
+    <label class="field"><span id="aInitL">${a.kind === 'card' ? '시작 금액 (보통 0)' : '현재 잔액'}</span><input class="input" id="aInit" inputmode="numeric" value="${nowBal === '' ? '' : nowBal.toLocaleString()}" placeholder="${a.kind === 'card' ? '0' : '앱에 보이는 잔액'}"></label>
     ${a.kind !== 'card' && a.balAt ? `<p class="small muted" id="aBalAt" style="margin:-6px 0 12px">${md(a.balAt)}에 알려 준 잔액에서 그 뒤 기록을 더하고 뺀 값이에요. 다르면 고쳐 주세요.</p>` : ''}
     <div class="field" id="aShotF" ${a.kind === 'card' ? '' : 'hidden'}><label class="btn block" style="display:flex;gap:8px;justify-content:center;align-items:center">${ic('camera', 's')}카드 앞면 찍기<input type="file" id="aShot" accept="image/*" capture="environment" hidden></label><span class="small muted" id="aShotMsg" style="display:block;margin-top:6px">카드 이름·디자인으로 찾아요. 카드번호 숫자는 이 폰에서 검게 가린 뒤 보내고, 사진은 저장하지 않아요.</span></div>
     <input type="hidden" id="aProd" value="${esc(a.product || '')}"><input type="hidden" id="aQ" value="${esc(a.cardQ ? JSON.stringify(a.cardQ) : '')}">
@@ -4862,8 +4948,8 @@ function accKindUI(k) {
   const show = (id, on) => { const el = $('#' + id); if (el) el.hidden = !on; };
   show('aRateF', k === 'local'); show('aSaveF', k === 'save'); show('aProdF', k === 'card'); show('aCustF', k === 'card'); show('aShotF', k === 'card'); show('aBalAt', k !== 'card');
   const l = $('#aInitL'); if (l) l.textContent = k === 'card' ? '시작 금액 (보통 0)' : '현재 잔액';
-  const bi = $('#aInit'); if (bi) bi.placeholder = k === 'card' ? '0' : '은행 앱에 보이는 잔액';
-  const n = $('#aName'); if (n) n.placeholder = { bank: '예: 국민 월급통장', card: '예: 신한 Mr.Life', local: '예: 경기지역화폐', cash: '예: 지갑 현금', save: '예: 신한 청년적금' }[k] || '';
+  const bi = $('#aInit'); if (bi) bi.placeholder = k === 'card' ? '0' : '앱에 보이는 잔액';
+  const n = $('#aName'); if (n) n.placeholder = { bank: '예: 국민 월급통장', card: '예: 신한 Mr.Life', local: '예: 경기지역화폐', pay: '예: 네이버페이 머니', cash: '예: 지갑 현금', save: '예: 신한 청년적금' }[k] || '';
 }
 /* 카드 앞면 사진 → 카드 상품. 숫자(4개 이상 이어진 것)는 이 폰의 글자 인식으로 찾아 검게 칠한 뒤에만 보낸다 */
 async function cardIdentify(file, say) {
@@ -6160,7 +6246,7 @@ document.addEventListener('click', async (e) => {
     case 'link-go': linkGo(); break;
     case 'shot': sheetShot(); break;
     case 'put': putIn('', d.date); break;
-    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
+    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } topupSweep(); IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = d.date ? { id: uid(), title: '', date: d.date, kind: 'anniv', yearly: true, amt: 0, _new: true, _keep: true } : null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
@@ -6306,6 +6392,7 @@ document.addEventListener('click', async (e) => {
     case 'accs': sheetAccs(d.kind); break;
     case 'card-shot': sheetCardShot(); break;
     case 'card-pick': cardPickGo(d.i, d.n, d.id); break;
+    case 'bz-stored': storedPick(d.n, d.ac); break;
     case 'bz-card': bzCardReg(d.i, d.n, d.id, d.ac); break;
     case 'card-ok': { const j = CSHOT; if (!j) break; const cc = j.id ? GGBCards.byId(j.id) : null;
       const a = { id: 'a_' + uid().slice(0, 8), kind: 'card', owner: 'me', share: 'full', init: 0, added: Date.now(), name: (cc ? `${cc.issuer.replace(/카드$/, '')} ${cc.name}` : `${j.issuer.replace(/카드$/, '')} ${j.name}`).trim().slice(0, 20) };
@@ -6601,14 +6688,14 @@ function cancelPairs(fresh) {
 }
 function ingestParsed(r, src, label) { if (!r.length) return 0; noteCum(r); // 중복으로 빠지는 알림의 누적도 기억
   // 같은 결제가 카드사 앱과 지갑(삼성 월렛 등)에서 둘 다 오면 하나로: 카드사 쪽을 남기고, 먼저 들어온 지갑 기록은 카드 정보로 고친다
-  r.sort((a, b) => (a.wallet ? 1 : 0) - (b.wallet ? 1 : 0));
+  r.sort((a, b) => (a.wallet || a.payVia ? 1 : 0) - (b.wallet || b.payVia ? 1 : 0));
   const pool = [...myTx(), ...inboxTx()], fresh = []; let fixed = 0;
   for (const x of r) {
     if (fxSettle(x, fresh)) { fixed++; continue; }
     const { d, v } = dupCheck(x, pool);
-    if (d && v === 'same') { if (!x.wallet && d.wallet && x.issuer) { d.acc = accForIssuer(x); d.wallet = ''; d.issuer = x.issuer; d.updated = Date.now(); fixed++; } continue; }
+    if (d && v === 'same') { if (dupMerge(d, x)) fixed++; continue; }
     if (v === 'ask') x.askDup = true;
-    fresh.push(x); pool.push({ ...x, merchant: cleanMerchant(x.merchant) });
+    fresh.push(x); pool.push({ ...x, _x: x, merchant: cleanMerchant(x.merchant) });
   }
   const gone = cancelPairs(fresh);
   if (fixed || gone) save(false);
@@ -6617,7 +6704,7 @@ function ingestParsed(r, src, label) { if (!r.length) return 0; noteCum(r); // �
   const list = fresh.map((x) => { const t = toTx(x); if (x.askDup) t.askDup = true; return t; }); addToInbox(list, src); placeLearn(list); // 버저로 물어본 자리 = 실제 결제한 가게
   const small = list.filter((t, i) => sureTx(fresh[i], t));
   if (small.length) confirmMany(small, `${small.length}건 기록했어요`);
-  const rest = list.length - small.length;
+  const rest = list.filter((t) => !t.deleted).length - small.length;
   render(); if (rest) toast(`${label} ${rest}건이 확인할 거에 들어왔어요`);
   return list.length;
 }
@@ -6684,7 +6771,7 @@ function handleIncoming() {
     const r0 = SmsParser.parseMessages(tx);
     if (!r0.length) { badgerSay(tx); return; }
     const fresh = r0.filter((x) => !isAdNoti(x)), ads = r0.length - fresh.length, pool = [...myTx(), ...inboxTx()];
-    const r = fresh.filter((x) => { if (fxSettle(x)) return false; const { d, v } = dupCheck(x, pool); if (d && v === 'same') return false; if (v === 'ask') x.askDup = true; pool.push({ ...x, merchant: cleanMerchant(x.merchant) }); return true; }), dupN = fresh.length - r.length, gone = cancelPairs(r);
+    const r = fresh.filter((x) => { if (fxSettle(x)) return false; const { d, v } = dupCheck(x, pool); if (d && v === 'same') { dupMerge(d, x); return false; } if (v === 'ask') x.askDup = true; pool.push({ ...x, merchant: cleanMerchant(x.merchant) }); return true; }), dupN = fresh.length - r.length, gone = cancelPairs(r);
     if (gone || ads || dupN) { save(false); render(); toast(gone ? `승인 취소된 결제 ${gone}건은 서로 지웠어요` : dupN ? `이미 있는 기록 ${dupN}건은 또 넣지 않았어요` : '광고·이벤트 알림이라 장부에 넣지 않았어요'); }
     if (!r.length) return;
     const list = r.map((x) => { const t = toTx(x); if (x.askDup) t.askDup = true; return t; }); const dups = r.map((x) => !!x.askDup);

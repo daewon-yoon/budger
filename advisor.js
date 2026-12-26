@@ -46,6 +46,19 @@
     return Math.round(v);
   }
 
+  /* QR·페이머니 통로별 혜택 (12-26 사용자 "제공 통로에서 제공하는 혜택이 다르잖아"). 이미 쓰는 페이머니만 견준다.
+     늘 있는 정해진 비율만 넣는다: 네이버페이 QR은 무작위 뽑기, 토스페이머니는 비율 비공개라 금액을 말할 수 없어 뺌(지어내지 않음).
+     출처 2026-10-30 비즈워치(각 사 안내 기준). 여섯 달 지나면 카드와 같은 규칙(staleness)으로 저절로 빠짐 → 달라지면 여기만 고치기 */
+  const RAIL_SRC = 'https://news.bizwatch.co.kr/article/finance/2026/10/30/0042/';
+  const RAILS = {
+    samsung: { pointRate: 0.005, b: [] }, // 국내 오프라인 0.5% 적립, 한도 없음
+    kakao: { brandOnly: true, b: [{ cats: ['conv'], rate: 0.03, label: '카카오페이 굿딜 편의점 3%' }, { cats: ['cafe'], rate: 0.05, label: '카카오페이 굿딜 카페 5%부터' }] }, // 머니·포인트로 낼 때만, 정해진 브랜드만
+  };
+  function railCard(key, name) {
+    const r = RAILS[key]; if (!r) return null;
+    return CC.prep({ id: 'rail_' + key, issuer: '', name, rail: true, asOf: '2026-10-30', src: RAIL_SRC, tiers: [], prev: 0, excludes: [], verified: true, ...JSON.parse(JSON.stringify(r)) });
+  }
+
   /* 카드 하나로 x원 낼 때 (지갑 w로 내면 가맹점 이름에 지갑을 붙여 혜택 규칙을 봄) */
   function cardPart(c, x, ctx, wallet) {
     const tx = { t: 'spend', amt: x, cat: ctx.cat, merchant: [wallet, ctx.merchant].filter(Boolean).join(' '), date: ctx.date, time: ctx.time };
@@ -62,7 +75,7 @@
     }
     const pts = Math.floor(x * (card.pointRate || 0));
     const unverified = c.prevUnknown || card.verified === false || card.tiers == null || (disc > 0 && d.unknownCap);
-    const risk = unverified && disc ? Math.round(disc * 0.1) : 0;
+    const risk = card.brandOnly ? Math.round(disc * 0.5) : unverified && disc ? Math.round(disc * 0.1) : 0; // 되는 브랜드인지 모르면 반만 침
     const ded = ctx.taxOver ? x * ((c.debit ? DEBIT : CREDIT) - CREDIT) * ctx.marginal : 0;
     return { disc, perf, pts, risk, ded, r, capped, counted, crosses, unverified, target, toGo: target ? Math.max(0, target - c.spent - counted) : 0, discountedOut: (card.excludes || []).includes('discounted') && disc > 0 };
   }
@@ -135,7 +148,7 @@
       const gap = alt ? best.score - alt.score : Infinity;
       const placeGuessed = !!input.placeGuessed;
       const old = best.card?.old;
-      const unver = best.part?.unverified || (best.lo && best.localW < 1) || (best.wallet);
+      const unver = best.part?.unverified || (best.lo && best.localW < 1) || (best.wallet) || (best.card?.card.brandOnly && best.part?.disc > 0);
       res.gap = Math.round(gap);
       res.sure = placeGuessed || old || gap < 300 || unver ? 2 : 3; // 3 확실 · 2 거의 (1 '확인해 보세요'는 AI가 찾은 행사가 답일 때만, E4)
       res.both = gap < 300 && !!alt;
@@ -152,7 +165,7 @@
       if (p.card) {
         const k = p.part, nm = p.card.name + (p.wallet ? ` (${p.wallet})` : '');
         const pre = steps.length ? `남은 ${won(p.rest)}은 ` : '';
-        steps.push({ kind: 'card', name: nm, accId: p.card.accId, pay: p.rest, save: k.disc, line: `${pre}${nm}${k.disc ? ` → ${won(k.disc)} 할인` : p.card.met === false ? ' · 이번 달은 실적 못 채워 할인 없음' : ' · 할인 없음'}` });
+        steps.push({ kind: 'card', name: nm, accId: p.card.accId, pay: p.rest, save: k.disc, line: `${pre}${nm}${k.disc ? ` → ${won(k.disc)} 할인` : k.pts && p.card.card.rail ? ` → ${won(k.pts)} 적립` : p.card.met === false ? ' · 이번 달은 실적 못 채워 할인 없음' : ' · 할인 없음'}` });
         if (k.r && k.disc) why.push(k.r.label);
         if (k.capped) why.push('이번 달 할인 한도 끝까지');
         if (k.target > 0) {
@@ -164,6 +177,7 @@
         if (k.ded >= 50) why.push(`공제 +약 ${won(k.ded)}`);
         if (p.card.prevUnknown) tags.push('지난달 실적은 몰라요'); else if (k.unverified) tags.push('카드사 확인');
         if (p.card.old) tags.push('오래된 정보');
+        if (p.card.card.brandOnly && k.disc) tags.push('되는 가게인지 확인');
         if (p.wallet) tags.push(`${p.wallet} 되는지 확인`);
       }
       if (p.localDed >= 50) why.push(`공제 +약 ${won(p.localDed)} (지역화폐 30%)`);
@@ -188,6 +202,6 @@
     return { name: top.c.name, accId: top.c.accId, more: top.d - got };
   }
 
-  const api = { PLACES, placeOf, advise, afterPay, velocity, nextBenefit, pReach, phi, LOCAL_BLOCKED };
+  const api = { railCard, PLACES, placeOf, advise, afterPay, velocity, nextBenefit, pReach, phi, LOCAL_BLOCKED };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.GGBAdvisor = api;
 })(typeof window !== 'undefined' ? window : globalThis);
