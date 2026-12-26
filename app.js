@@ -938,7 +938,8 @@ function topupSweep() {
   for (const x of GGBLedger.topups(S.txs.filter((t) => t.date >= from), S.accs)) {
     const t = S.txs.find((y) => y.id === x.id); if (!t) continue;
     if (x.del) { const o = S.txs.find((y) => y.id === x.del); if (o && t.acc) o.acc = t.acc; t.deleted = true; t.mergedTo = x.del; } // 충전 알림 쪽을 남기고, 어느 통장인지는 통장 알림에서
-    else { t.t = x.t; t.to = x.to; t.cat = 'etc'; t.forUs = false; t.flowWhy = 'topup'; if (x.t === 'charge') t.bonus = Math.round((t.amt * (acc(x.to)?.rate || 0)) / 100); t.memo = (t.memo ? t.memo + ' · ' : '') + TOPUP_MEMO; }
+    else { const to = x.to || storedAcc(GGBLedger.stored(x.name)), p = x.pay && S.txs.find((y) => y.id === x.pay); if (p) { p.acc = to; p.updated = Date.now(); }
+      t.t = x.t; t.to = to; t.cat = 'etc'; t.forUs = false; t.flowWhy = 'topup'; if (x.t === 'charge') t.bonus = Math.round((t.amt * (acc(to)?.rate || 0)) / 100); t.memo = (t.memo ? t.memo + ' · ' : '') + TOPUP_MEMO; }
     t.updated = Date.now();
   }
 }
