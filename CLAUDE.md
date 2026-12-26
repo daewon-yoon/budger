@@ -44,6 +44,7 @@
 | `parser.js` | 카드·은행 문자/알림 파서(외화 `findFx` 포함) |
 | `importer.js` / `shot.js` / `ocr/` | 엑셀·CSV·XLS 가져오기 / 카드사 캡처 구조 해석 / tesseract.js 한국어 |
 | `sync.js` | E2E 공유 동기화(Supabase `ggb_items`) |
+| `cardart.js` | 카드 그림(v144): 실물 플레이트를 SVG로. `ART` = 사진 보고 그린 카드, 없으면 카드사 색 + 이름. 색 규칙의 유일한 예외 |
 | `cards.js`, `advisor.js` | 카드 카탈로그(기획 검수본) / 결제 추천 엔진(E3, 기기 안) |
 | `tax.js`, `biz.js`, `gift.js`, `tips.js`, `tax/rules-2026.json` | 세금 추정·사업자·증여 계산·절세팁 |
 | `vinus.js` | VinUS(와인 셀러 앱) 술 구매 연동 |
@@ -101,6 +102,7 @@ node tests/shot.test.js
 node tests/advisor.test.js
 node tests/advisor-eval.test.js      # 기획 oracle 평가 세트 60/60
 node tests/cards-biz.test.js
+node tests/cardart.test.js           # 카드 이름 → 그림
 node tests/gift.test.js
 node tests/compliance.test.js        # 금지어('세무사' 등)
 node tests/color.test.js             # 노랑 둘 말고 다른 색 금지

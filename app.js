@@ -1336,7 +1336,7 @@ const man = (n) => { const v = Math.round(n / 1e4); return v.toLocaleString('ko-
 const manOf = (n) => (Math.abs(n) >= 1e4 ? `${man(n)}만` : won(n));
 function accUsed(a) { return !!(+a.init || a.balAt || a.product || a.customCard || a.added || a.biz || S.txs.some((t) => !t.deleted && (t.acc === a.id || t.to === a.id))); }
 // 카드 그림은 실물 색으로 그린다(cardart.js). 화면의 색 규칙은 버튼·글자·칸에만
-function cardArt(c, cls = '') { return `<span class="fx-art${cls ? ' ' + cls : ''}" aria-hidden="true">${window.GGBCardArt.svg(c)}</span>`; }
+function cardArt(c, cls = '') { return `<span class="fx-art${window.GGBCardArt.find(c).v ? ' v' : ''}${cls ? ' ' + cls : ''}" aria-hidden="true">${window.GGBCardArt.svg(c)}</span>`; }
 const accArt = (a, cls) => { const q = cardOfAcc(a) || cardQ(a); return cardArt(q && { issuer: q.issuer || cardIssuerOf(a.name), name: q.name } || { name: a.name, issuer: cardIssuerOf(a.name) }, cls); };
 function ring(pct, done) {
   const C = 94.2, off = C * (1 - Math.max(0, Math.min(1, pct)));
