@@ -1990,6 +1990,26 @@ function nextTax() {
   else { const on = [`${y}-01-15`, `${y + 1}-01-15`].find((d) => d >= T); x = { on, t: '연말정산 간소화 · 미리보기' }; const e = taxEst(); if (e && e.deduction > 0) x.amt = '공제액 ' + wonMs(e.deduction); }
   return x && diffDays(T, x.on) <= 90 ? x : null;
 }
+/* 챙길 날(사용자 12-26 "챙겨야할 중요일에 표시하는게 맞지않아?", "생일 기념일 크리스마스 어버이날 새해 명절 등"): 달력의 노란 칸.
+   적어 둔 기념일·생일·여행·큰 지출, 명절·새해·어버이날·크리스마스, 목표 날, 월급날, 세금 날. 오늘부터 앞날만. 나갈 돈은 노란 점선(futureByDay), 많이 쓴 날은 칠하지 않는다 */
+const EV_TAG = { anniv: '기념일', wedding: '결혼', birthday: '생일', trip: '여행', plan: '큰돈' };
+function careDays(p, nx) {
+  const T = today(), out = {}, years = [...new Set([p.start, p.end].map((x) => +x.slice(0, 4)))];
+  const add = (d, tag, name, act) => { if (d && d >= T && d >= p.start && d <= p.end) (out[d] ||= []).push({ tag, name, act: act || '' }); };
+  for (const e of S.events || []) if (!e.deleted && e.date) for (const d of e.yearly ? years.map((y) => y + e.date.slice(4)).filter((d) => d >= e.date) : [e.date]) add(d, EV_TAG[e.kind] || '챙길 날', e.title, `data-ev="${esc(e.id)}"`);
+  for (const g of S.goals || []) if (!g.deleted) add(g.date, '목표', g.name, 'data-act="goals"');
+  for (const y of years) for (const h of GGBCore.krDays(y)) add(h.on, h.tag, h.name);
+  if (UI.lscope === 'us') return out;
+  if (nx) add(nx.on, '세금', nx.t, 'data-act="tax-go"');
+  if (S.payday) for (const ym of new Set([ymOf(p.start), ymOf(p.end), ymShift(ymOf(p.end), 1)])) add(GGBCore.paydayFor(ym, S.payday, S.paydayShift !== false), '월급', '월급날');
+  return out;
+}
+// 달력 아래 한 줄: 30일 안에 가장 먼저 올 챙길 날(세금은 아래 줄이 따로 있음)
+function careNext() {
+  const T = today(), d = careDays({ start: T, end: addDays(T, 30) }), on = Object.keys(d).sort()[0]; if (!on) return '';
+  const n = diffDays(T, on);
+  return `<button class="nxt" data-calday="${on}"><b class="num">${+on.slice(5, 7)}.${+on.slice(8)}</b><span>${esc(d[on].map((x) => x.name).join(' · '))}</span><em>${n ? `${n}일 뒤` : '오늘'}</em>${ic('right', 's')}</button>`;
+}
 /* ───── 홈 화면 위젯 (안드로이드 앱만, 사용자 12-20: "쓴 돈·내역은 앱에서, 위젯은 빨리 적기·분류·뭘로 결제") ─────
    1) 뭘로 결제: 지금 시간대에 보통 가는 곳의 답 + 8곳 표(곳마다 가장 나은 카드)
    2) 분류할 거: '어딘지 모름' 기록 하나씩, 칩을 누르면 위젯에서 바로 분류(앱을 열 때 반영)
@@ -2221,7 +2241,7 @@ function viewBook() {
   if (UI.srch) return `${mv}${bookBig(cc)}${bookList(p)}`;
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
-  return `${mv}${bookBig(cc)}${why}${owedRow()}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${bodyRows()}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
+  return `${mv}${bookBig(cc)}${why}${owedRow()}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${bodyRows()}${careNext()}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
 }
 /* F '버저가 해 둔 일': 사람이 챙기기 귀찮던 것 (곧 나갈 고정 지출·할부 남은 돈·두 번 결제 같은 것·지역화폐 잔액). 있는 것만, 4줄까지 */
 /* 달력 아래 몸 리듬 두 줄(12-24 되살림): 짝꿍이 직접 켠 케어 주간(날짜만 옴)과 내 몸 리듬 오늘. 내 것은 이 폰에서만 계산하고 보여 준다 */
@@ -2291,7 +2311,7 @@ function bookList(p) {
     <div class="askdock">${inBar('inForm', 'inTxt', UI.inTxt, `적기 · 묻기 · ${m}월 카페 얼마?`)}</div>
     <div class="bbar-sp"></div>`;
 }
-/* 달력: 월요일 시작, 칸에 만 단위 금액, 오늘은 해바라기 테두리, 앞날은 나갈 돈 점선 상자 */
+/* 달력: 월요일 시작, 칸에 만 단위 금액, 오늘은 밝은 노랑 테두리, 챙길 날은 밝은 노랑 칸, 앞날은 나갈 돈 점선 상자 */
 function bookCal(nx) {
   const P = bookPeriod(), n = diffDays(P.start, P.end) + 1, first = (parseD(P.start).getDay() + 6) % 7;
   const src = bookSrc().filter((t) => t.date >= P.start && t.date <= P.end);
@@ -2300,12 +2320,12 @@ function bookCal(nx) {
   const by = {}, yo = new Set(); for (const t of src) if (t.date <= T) { by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
   const fut = UI.lscope === 'us' ? {} : futureByDay(P);
   const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
-  const lv = GGBCore.dayLevels(by); // 많이 쓴 날 = 짙은 노랑, 제일 많이 쓴 하루 = 밝은 노랑
+  const care = careDays(P, nx);
   let cells = ''; for (let i = 0; i < first; i++) cells += '<span class="c e"></span>';
   for (let k = 0; k < n; k++) {
-    const ds = addDays(P.start, k), m = +ds.slice(5, 7), d = +ds.slice(8), v = by[ds] || 0, f = fut[ds], future = ds > T;
+    const ds = addDays(P.start, k), m = +ds.slice(5, 7), d = +ds.slice(8), v = by[ds] || 0, f = fut[ds], future = ds > T, k1 = care[ds];
     const amt = v > 0 ? `<em class="num">${calAmt(v)}</em>` : f ? `<i class="pr num">${calAmt(f.v)}</i>` : '';
-    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${nx && nx.on === ds ? ' tx' : ''}${lv[ds] > 1 ? ' l' + lv[ds] : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${amt}</button>`;
+    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${k1 ? ' care' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}${k1 ? ' 챙길 날 ' + esc(k1.map((x) => x.name).join(', ')) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${k1 ? `<u>${esc(k1[0].tag)}${k1.length > 1 ? '+' : ''}</u>` : ''}${amt}</button>`;
   }
   const tot = Object.values(by).reduce((a, v) => a + v, 0), ftot = Object.values(fut).reduce((a, f) => a + f.v, 0);
   return `<section class="bcal2" aria-label="${bookName(P)} 달력">
@@ -2317,6 +2337,7 @@ function bookCal(nx) {
 function sheetDay(ds) {
   const list = bookSrc().filter((t) => t.date === ds).sort(sortTx);
   const fut = (UI.lscope === 'us' ? {} : futureByDay({ start: ds, end: ds }))[ds];
+  const care = careDays({ start: ds, end: ds }, nextTax())[ds] || [];
   const tot = list.reduce((a, t) => a + spendVal(t), 0), inc = list.reduce((a, t) => a + incVal(t), 0);
   const dw = '일월화수목금토'[new Date(ds + 'T00:00:00').getDay()];
   const rows = list.map((t) => {
@@ -2330,11 +2351,12 @@ function sheetDay(ds) {
   }).join('');
   openSheet(`<div class="rcpt"><div class="slot" aria-hidden="true">${RG ? `<span class="rpk">${RG.badgerSVG('rpeek', { vb: '25 -5 210 210' })}</span>` : ''}<i></i></div><div class="paper">
     <div class="h"><span class="num">${+ds.slice(5, 7)}.${+ds.slice(8)} ${dw}</span><span>BUDGER</span></div>
-    <div class="tt num">${tot ? (tot < 0 ? '+' : '−') + Math.abs(tot).toLocaleString('ko-KR') : inc ? '+' + inc.toLocaleString('ko-KR') : '0'}</div>${tot && inc ? `<div class="sb"><span>들어온 돈</span><em class="num">+${inc.toLocaleString('ko-KR')}</em></div>` : !tot && inc ? `<div class="sb"><span>쓴 돈 0 · 들어온 돈만 있는 날</span><em></em></div>` : ''}
-    ${rows || `<p class="none">${ds > today() ? '아직 오지 않은 날이에요' : '이날은 기록이 없어요'}</p>`}
+    ${care.map((x) => (x.act ? `<button class="r care" ${x.act}><span>${esc(x.name)}</span>${ic('right', 's')}</button>` : `<div class="r care"><span>${esc(x.name)}</span></div>`)).join('')}
+    ${ds > today() && !tot && !inc ? '' : `<div class="tt num">${tot ? (tot < 0 ? '+' : '−') + Math.abs(tot).toLocaleString('ko-KR') : inc ? '+' + inc.toLocaleString('ko-KR') : '0'}</div>`}${tot && inc ? `<div class="sb"><span>들어온 돈</span><em class="num">+${inc.toLocaleString('ko-KR')}</em></div>` : !tot && inc ? `<div class="sb"><span>쓴 돈 0 · 들어온 돈만 있는 날</span><em></em></div>` : ''}
+    ${rows || `<p class="none">${ds > today() ? (care.length ? '' : '아직 오지 않은 날이에요') : '이날은 기록이 없어요'}</p>`}
     ${fut ? `<div class="dash"></div>${fut.n.map((n, i) => `<div class="r f"><span>${esc(n)} <small>예정</small></span><em class="num"></em></div>`).join('')}<div class="sb"><span>나갈 돈</span><em class="num">${fut.v.toLocaleString('ko-KR')}</em></div>` : ''}
   </div></div>
-  <div class="rcpt-act"><button class="btn" data-act="put" data-date="${ds}">${ic('put', 's')}이날 넣기</button>${ds <= today() && !list.some((t) => !t.partner) ? `<button class="btn" data-quiet="${ds}">안 쓴 날 맞아요</button>` : ''}</div>`);
+  <div class="rcpt-act"><button class="btn" data-act="put" data-date="${ds}">${ic('put', 's')}이날 넣기</button>${ds <= today() && !list.some((t) => !t.partner) ? `<button class="btn" data-quiet="${ds}">안 쓴 날 맞아요</button>` : ''}${ds > today() ? `<button class="btn" data-act="ev-new" data-date="${ds}">${ic('calendar', 's')}챙길 날 적기</button>` : ''}</div>`);
 }
 /* 버저 저금통: 늘 잉크 한 덩어리. 남은 비율만큼 옆으로 통통(아래 중심), 넘으면 홀쭉 + 눈 일자. 범위는 CSS 변수 --pig-min/--pig-max */
 function piggy(r, over) {
@@ -2566,7 +2588,7 @@ function viewStats() {
   const first = new Date(y, m - 1, 1).getDay(), days = new Date(y, m, 0).getDate();
   const byDay = {}, whoDay = {};
   for (const t of all) { const d = +t.date.slice(8); byDay[d] = (byDay[d] || 0) + spendVal(t); (whoDay[d] ||= new Set()).add(t.forUs ? 'us' : t.partner ? 'you' : 'me'); }
-  const lv = GGBCore.dayLevels(byDay); // 장부 달력과 같은 농도
+  const lv = GGBCore.dayLevels(byDay); // 통계에서만: 많이 쓴 날일수록 진하게
   const cy = S.cycle.on ? cycleInfo() : null;
   let cal = DOW.map((d) => `<div class="h">${d}</div>`).join('') + '<div></div>'.repeat(first);
   for (let d = 1; d <= days; d++) {
@@ -6139,7 +6161,7 @@ document.addEventListener('click', async (e) => {
     case 'shot': sheetShot(); break;
     case 'put': putIn('', d.date); break;
     case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
-    case 'ev-new': EF = null; sheetEvent(); break;
+    case 'ev-new': EF = d.date ? { id: uid(), title: '', date: d.date, kind: 'anniv', yearly: true, amt: 0, _new: true, _keep: true } : null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
     case 'ailog': sheetAiLog(); break;
