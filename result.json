@@ -1,0 +1,1251 @@
+{
+ "steps": [
+  {
+   "name": "앱 열림(웹 화면)",
+   "pass": true,
+   "info": {
+    "url": "https://mybudger.vercel.app/",
+    "ua": "Mozilla/5.0 (Linux; Android 14; sdk_gphone64_x86_64 Build/UE1A.230829.050; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/113.0.5672.136 Mobile Safari/537.36 BudgerApp/39 BudgerSrc/other"
+   }
+  },
+  {
+   "name": "첫 실행 넘김",
+   "pass": true
+  },
+  {
+   "name": "알림 읽기 권한 켜짐",
+   "pass": true,
+   "info": {
+    "noti": true,
+    "sms": true,
+    "smsOk": true,
+    "waiting": 0,
+    "seen": 1798291805423,
+    "pay": 0
+   }
+  },
+  {
+   "name": "문자 권한 켜짐(direct)",
+   "pass": true,
+   "info": {
+    "noti": true,
+    "sms": true,
+    "smsOk": true,
+    "waiting": 0,
+    "seen": 1798291805423,
+    "pay": 0
+   }
+  },
+  {
+   "name": "카드 알림 → 장부",
+   "pass": true,
+   "info": [
+    {
+     "t": "spend",
+     "amt": 12300,
+     "mer": "GS25역삼점",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    }
+   ]
+  },
+  {
+   "name": "페이 알림 → 장부",
+   "pass": true,
+   "info": [
+    {
+     "t": "spend",
+     "amt": 12300,
+     "mer": "GS25역삼점",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    },
+    {
+     "t": "spend",
+     "amt": 8900,
+     "mer": "스타벅스 강남점",
+     "st": "inbox",
+     "src": "sms",
+     "memo": ""
+    }
+   ]
+  },
+  {
+   "name": "광고 알림은 안 들어감",
+   "pass": true,
+   "info": [
+    {
+     "t": "spend",
+     "amt": 12300,
+     "mer": "GS25역삼점",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    },
+    {
+     "t": "spend",
+     "amt": 8900,
+     "mer": "스타벅스 강남점",
+     "st": "inbox",
+     "src": "sms",
+     "memo": ""
+    }
+   ]
+  },
+  {
+   "name": "카드 문자 → 장부",
+   "pass": true,
+   "info": [
+    {
+     "t": "spend",
+     "amt": 12300,
+     "mer": "GS25역삼점",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    },
+    {
+     "t": "spend",
+     "amt": 8900,
+     "mer": "스타벅스 강남점",
+     "st": "inbox",
+     "src": "sms",
+     "memo": ""
+    },
+    {
+     "t": "spend",
+     "amt": 23000,
+     "mer": "교촌치킨",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    }
+   ]
+  },
+  {
+   "name": "해외 승인 문자 → 외화+약 원화",
+   "pass": true,
+   "info": [
+    {
+     "t": "spend",
+     "amt": 146823,
+     "mer": "EXAMPLE,INC",
+     "st": "confirmed",
+     "src": "sms",
+     "fx": {
+      "cur": "USD",
+      "amt": 110,
+      "rate": 1334.7571
+     },
+     "memo": "USD 110 · 약 1334.76원 기준(청구 때 확정)"
+    }
+   ]
+  },
+  {
+   "name": "문자 공유 → 장부",
+   "pass": true,
+   "info": [
+    {
+     "t": "spend",
+     "amt": 12300,
+     "mer": "GS25역삼점",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    },
+    {
+     "t": "spend",
+     "amt": 8900,
+     "mer": "스타벅스 강남점",
+     "st": "inbox",
+     "src": "sms",
+     "memo": ""
+    },
+    {
+     "t": "spend",
+     "amt": 23000,
+     "mer": "교촌치킨",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    },
+    {
+     "t": "spend",
+     "amt": 146823,
+     "mer": "EXAMPLE,INC",
+     "st": "confirmed",
+     "src": "sms",
+     "fx": {
+      "cur": "USD",
+      "amt": 110,
+      "rate": 1334.7571
+     },
+     "memo": "USD 110 · 약 1334.76원 기준(청구 때 확정)"
+    },
+    {
+     "t": "spend",
+     "amt": 4500,
+     "mer": "이디야커피",
+     "st": "confirmed",
+     "src": "sms",
+     "memo": ""
+    }
+   ]
+  },
+  {
+   "name": "미리 알림이 때맞춰 뜸",
+   "pass": true,
+   "info": {
+    "on": true
+   }
+  },
+  {
+   "name": "알림 점검 화면",
+   "pass": true,
+   "info": "알림 점검\n알림 읽기\n켜짐\n마지막으로 본 알림\n1분 전\n마지막 결제 알림\n1분 전\n금액은 있는데 결제로 안 본 알림\n(이 폰에만 하루)\n[Shell]\n(광고) 이벤트\n지금 가입하면 최대 5,000원 적립! 수신거부 080\n1분 전\n결제예요\n\n'결제예요'를 누르면 장부의 확인할 거로 들어가요."
+  },
+  {
+   "name": "칸 채워서 적기(오늘 칸 → 이날 넣기 → 칸 채워서 적기 → 저장)",
+   "pass": true,
+   "info": [
+    {
+     "id": "8db8aef9-a562-4a57-8971-e2b3f8ec48cf",
+     "amt": 8800,
+     "mer": "점검김밥",
+     "date": "2026-12-26",
+     "del": false,
+     "st": "confirmed"
+    }
+   ]
+  },
+  {
+   "name": "고치기(금액 8,800 → 9,800)",
+   "pass": true,
+   "info": [
+    {
+     "id": "8db8aef9-a562-4a57-8971-e2b3f8ec48cf",
+     "amt": 9800,
+     "mer": "점검김밥",
+     "date": "2026-12-26",
+     "del": false,
+     "st": "confirmed"
+    }
+   ]
+  },
+  {
+   "name": "지우기 → 되돌리기",
+   "pass": true,
+   "info": {
+    "gone": true,
+    "back": true,
+    "toast": "삭제했어요\n되돌리기"
+   }
+  },
+  {
+   "name": "달력 지난달 ↔ 이번 달",
+   "pass": true,
+   "info": {
+    "m0": "12월",
+    "m1": "11월",
+    "m2": "12월"
+   }
+  },
+  {
+   "name": "재무 탭(순자산·섹션)",
+   "pass": true,
+   "info": {
+    "hero": "순자산",
+    "secs": [
+     "카드"
+    ]
+   }
+  },
+  {
+   "name": "설정 열림(돈 계획·사생활과 데이터·예산)",
+   "pass": true,
+   "info": "테 테스트 혼자 써요 혼자 연인 부부 돈 계획 한 달 예산 정하지 않음 · 안 정해도 지난 석 달 평균으로 봐요 한 달 기준 1일부터 말일까지 고정 지출·수입 월세·구독·통신비 같은 것 목표 아직 없어요 카테고리 이름 바꾸기·새로 만들기·숨기기 더 보기 기록 채우기 문자·캡처·파일 · 확실하면 바로 기록 버저와 알림 결제 직후 알림 · 장바구니 사생활과 데"
+  },
+  {
+   "name": "내 데이터 지키기 열림",
+   "pass": true,
+   "info": "내 기록은 이 폰에 있어요 내 폰 기록 전부 몸 리듬 '나만' 항목 z → 공유한 것만 잠가서 서버 읽을 수 없는 암호문 버저가 보낸 것 이번 달 0번 잠금 꺼짐 내 기기 이 폰만 CSV로 내보내기 문제 보내기 꺼짐 전부 지우기 카드번호·계좌번호·비밀번호는 저장하지 않아요. 분석·추적 도구도 없어요."
+  },
+  {
+   "name": "장부 첫 화면(버저 말풍선 또는 기록 끝·큰 숫자·월요일 달력·독)",
+   "pass": true,
+   "info": {
+    "st": "스타벅스 강남점 8,900 카페 맞아요? 1개 더 맞아요",
+    "big": "12월 쓴 돈 약 19.6만 5건",
+    "cells": 31,
+    "amts": 2,
+    "today": true,
+    "week": "월화수목금토일",
+    "dock": [
+     "장부",
+     "재무"
+    ],
+    "slot": true,
+    "tile": {
+     "dx": 0,
+     "out": false
+    }
+   }
+  },
+  {
+   "name": "달력 칸 → 하루 영수증",
+   "pass": true,
+   "info": {
+    "day": "2026-12-26",
+    "rows": [
+     "점검김밥 −9,800"
+    ],
+    "tt": "−9,800"
+   }
+  },
+  {
+   "name": "버저 말풍선에서 바로 답하기",
+   "pass": true,
+   "info": {
+    "q0": "스타벅스 강남점\n8,900",
+    "q1": "앱을 새로 받아 주세요"
+   }
+  },
+  {
+   "name": "확인할 거 카드",
+   "pass": true,
+   "info": "말풍선에서 다 답함 · 건너뜀"
+  },
+  {
+   "name": "다 답하면 말풍선이 사라지고 큰 숫자 위 \"확인할 거 없음\"",
+   "pass": true,
+   "info": {
+    "ok": "확인할 거 없음",
+    "ask": 0
+   }
+  },
+  {
+   "name": "전체 기록·찾기(폰 안)",
+   "pass": true,
+   "info": {
+    "all": 6,
+    "q": "점검김",
+    "n": 1,
+    "ask": true
+   }
+  },
+  {
+   "name": "짝꿍 초대 카드(기록 15건 넘으면 한 번)",
+   "pass": true,
+   "info": {
+    "st": "짝꿍도 부를까요? 링크 하나면 돼요 보기",
+    "inv": "짝꿍도 부를까요?"
+   }
+  },
+  {
+   "name": "부를래요 → 둘이 쓰기 + 연결 시트",
+   "pass": true,
+   "info": {
+    "mode": "couple",
+    "sheet": "짝꿍님과 연결"
+   }
+  },
+  {
+   "name": "우리 탭(두 영수증·정산은 열 때만·시소 없음)",
+   "pass": true,
+   "info": {
+    "rc": [
+     "● 나",
+     "○ 짝꿍"
+    ],
+    "settle": true,
+    "seesaw": false,
+    "dock": [
+     "장부",
+     "우리",
+     "재무"
+    ]
+   }
+  },
+  {
+   "name": "정산 열기",
+   "pass": true,
+   "info": "정산\n\n짝꿍님과 연결하면 둘의 기록으로 정산을 계산해요.\n\n짝꿍님과 연결나누는 비율 정하기"
+  },
+  {
+   "name": "버저 누르면 대화창(입력줄 + 뭘로 낼까)",
+   "pass": true,
+   "info": 0
+  },
+  {
+   "name": "대화에서 장소·금액으로 카드 추천(이름 없는 카드는 안 권함)",
+   "pass": true,
+   "info": "편의점에선 점검카드 약 850원 아껴요 · TIME 10% 편의점·병원약국·세탁소 (업종별 일 1회·월 5회, 1회 1만 원까지) 자세히"
+  },
+  {
+   "name": "대화에 문자 붙여넣기 → 기록",
+   "pass": true,
+   "info": {
+    "a": "1건 적었어요.\n\n육\n샘플문구\n생활 · 12월 1일 화요일 · 내 신용카드\n−9,900원\n체크카드였으면 공제 +1,485원 · 문턱 넘은 뒤 기준",
+    "n": 1
+   }
+  },
+  {
+   "name": "같은 문자 두 번이면 또 안 넣음",
+   "pass": true,
+   "info": 0
+  },
+  {
+   "name": "빠진 내역이 있어도 장부의 넣기 단추는 하나",
+   "pass": true,
+   "info": {
+    "n": 1,
+    "old": 0,
+    "gap": "신한카드 약 10만 원 빠졌어요"
+   }
+  },
+  {
+   "name": "빠졌어요 줄을 누르면 바로 캡처 고르기",
+   "pass": true,
+   "info": 0
+  },
+  {
+   "name": "결제 추천 시트는 답 먼저(숫자판·묻기 줄 없음)",
+   "pass": true,
+   "info": {
+    "head": "점심시간 식당으로 봤어요 · 13:32 바꾸기",
+    "name": "점검카드",
+    "go": "점검카드로 낼게요",
+    "top": false,
+    "keys": 0
+   }
+  },
+  {
+   "name": "금액 넣으면 답이 그 금액으로",
+   "pass": true,
+   "info": {
+    "amt": "8,500원",
+    "name": "점검카드",
+    "save": ""
+   }
+  },
+  {
+   "name": "낼게요 → 꺼내세요 + 기다리는 결제",
+   "pass": true,
+   "info": {
+    "t": "점검카드 꺼내세요 결제 알림이 오면 버저가 맞춰 둘게요 닫기",
+    "wait": {
+     "amt": 8500,
+     "place": "food"
+    }
+   }
+  },
+  {
+   "name": "10분 알림 없으면 \"현금이었나요?\" 카드",
+   "pass": true,
+   "info": "현금이었어요 안 샀어요 8,500 식당, 현금이었나요? 13:32에 물어본 결제, 알림이 없어요"
+  },
+  {
+   "name": "현금이었어요 → 현금 기록",
+   "pass": true,
+   "info": {
+    "n": 1,
+    "wait": null
+   }
+  },
+  {
+   "name": "실험 켜짐·권한",
+   "pass": true,
+   "info": {
+    "on": true,
+    "usage": true,
+    "fine": true,
+    "bg": true
+   }
+  },
+  {
+   "name": "(1) 결제 알림 때 결제 앱 열림 조회",
+   "pass": false,
+   "info": []
+  },
+  {
+   "name": "(3) 와이파이 스캔(이름 원문 안 남김)",
+   "pass": true,
+   "info": {
+    "k": "wifi",
+    "n": 1,
+    "kinds": [],
+    "fresh": true,
+    "ageMs": 14958,
+    "at": 1798291979308
+   }
+  },
+  {
+   "name": "(2) 지오펜스 머무름 발화",
+   "pass": false,
+   "info": {
+    "geo": [
+     {
+      "k": "geo",
+      "ev": "set",
+      "acc": 5,
+      "bg": true,
+      "at": 1798291987638
+     }
+    ],
+    "waitedS": 302
+   }
+  },
+  {
+   "name": "(4) 비추기 금액 읽기(합성 20장)",
+   "pass": true,
+   "info": {
+    "mlFound": "100%",
+    "mlPicked": "100%",
+    "tsFound": "50%",
+    "tsPicked": "50%",
+    "tess": true
+   }
+  },
+  {
+   "name": "(5) 결제 화면 수단·할인 읽기(합성 10장)",
+   "pass": true,
+   "info": {
+    "mlMethods": "98%",
+    "mlDisc": "100%",
+    "tsMethods": "90%",
+    "tsDisc": "90%"
+   }
+  },
+  {
+   "name": "예전 '회사 돈' 기록 → 회사 몫 + 카테고리 다시 짐작",
+   "pass": true,
+   "info": [
+    [
+     "KTX",
+     "trans",
+     "work",
+     59800
+    ],
+    [
+     "카카오T",
+     "trans",
+     "work",
+     29200
+    ]
+   ]
+  },
+  {
+   "name": "결제대행 이름은 가게로 안 배움",
+   "pass": true,
+   "info": [
+    [
+     "나이스페이먼츠",
+     "unk"
+    ]
+   ]
+  },
+  {
+   "name": "장부: 회사 몫은 쓴 돈에서 빠지고 받을 돈 한 줄",
+   "pass": true,
+   "info": [
+    "12월 쓴 돈 28.6만 28건",
+    "받을 돈 회사 2건 8.9만"
+   ]
+  },
+  {
+   "name": "회사 입금 89,000원이 대신 낸 2건을 닫음",
+   "pass": true,
+   "info": [
+    "+89,000 | 버저랩 · 돌려받은 돈 같아요 | 2건 닫기 →",
+    "120,000 | 을지로 고깃집, 엔빵이었나요? | 맞아요, 4명 →",
+    "32,000 | 나이스페이먼츠, 어디였어요? | 알려 줄게요 →",
+    "44번 | 앱을 새로 받아 주세요 | 받는 법 →"
+   ]
+  },
+  {
+   "name": "같은 금액 입금 3번 → 엔빵으로 알아챔(내 몫 3만)",
+   "pass": true,
+   "info": {
+    "who": "split",
+    "n": 4,
+    "my": 30000,
+    "amt": 90000,
+    "got": 90000,
+    "names": [
+     "김민수",
+     "이지현",
+     "박준호"
+    ],
+    "by": [
+     "ow22",
+     "ow23",
+     "ow24"
+    ]
+   }
+  },
+  {
+   "name": "다 받으면 받을 돈 줄이 사라지고 쓴 돈은 내 몫만",
+   "pass": true,
+   "info": [
+    "12월 쓴 돈 \n확인할 거 없음\n\n19.6만\n\n28건",
+    false
+   ]
+  },
+  {
+   "name": "통계: 큰 칸 막대 + 뺀 돈 한 줄",
+   "pass": true,
+   "info": {
+    "big": "19.6만",
+    "rows": [
+     "먹기 16.4만",
+     "모름 3.2만"
+    ],
+    "out": "회사 8.9만 · 친구 몫 9만은 뺐어요 어딘지 모름 1건 "
+   }
+  },
+  {
+   "name": "한 칸 자세히(많이 간 곳)",
+   "pass": true,
+   "info": ""
+  },
+  {
+   "name": "기록 시트: 줄마다 지금 값 + 자주 쓰는 칸 + 누구 몫, 저장 버튼 한 줄",
+   "pass": true,
+   "info": {
+    "guess": "식비 이름으로 짐작",
+    "quick": 5,
+    "who": [
+     "내 돈",
+     "회사",
+     "나눠 냄"
+    ],
+    "save": true
+   }
+  },
+  {
+   "name": "나눠 냄 3명 + 찾는 칸에서 새 칸 만들기",
+   "pass": true,
+   "info": [
+    {
+     "who": "split",
+     "n": 3,
+     "my": 3000,
+     "amt": 6000,
+     "got": 0,
+     "names": []
+    },
+    {
+     "id": "c_1e267302",
+     "name": "필라테스",
+     "kind": "out",
+     "color": "#5e35b1",
+     "share": "full",
+     "budget": 0,
+     "mine": true,
+     "grp": "me",
+     "ic": "b_spark"
+    }
+   ]
+  },
+  {
+   "name": "고친 뒤 같은 가게 지난 기록도 같이",
+   "pass": true,
+   "info": "5건 다 바꾸기"
+  },
+  {
+   "name": "받을 돈 시트에 나눠 낸 것",
+   "pass": true,
+   "info": ""
+  },
+  {
+   "name": "C1 예전 카드값·ATM 기록 → 이체로 바로잡음(쓴 돈에서 빠짐)",
+   "pass": true,
+   "info": {
+    "bill": [
+     "xfer",
+     "a_card"
+    ],
+    "atm": [
+     "xfer",
+     "a_cash"
+    ],
+    "log": {
+     "at": "2026-12-26",
+     "n": 3,
+     "amt": 1834567,
+     "why": {
+      "card-bill": 1,
+      "atm": 1,
+      "save": 1
+     }
+    }
+   }
+  },
+  {
+   "name": "C1 바로잡은 걸 \"버저가 해 둔 일\"에서 알림",
+   "pass": true,
+   "info": "버저가 해 둔 일 1 쓴 돈 계산을 바로잡았어요 · 3건 카드값·적금·투자 이체·ATM 인출·적금 만기는 쓴 돈·수입이 아니에요 183만"
+  },
+  {
+   "name": "C2 첫 화면 쓴 돈 = 김밥+송금(저축·카드값·ATM 뺌)",
+   "pass": true,
+   "info": {
+    "v": 42000,
+    "cap": "12월 쓴 돈",
+    "sub": "지난달은 80만 썼어요",
+    "cal": "−4.2만"
+   }
+  },
+  {
+   "name": "C2 달력 머리 합계 = 첫 화면",
+   "pass": true,
+   "info": "−4.2만"
+  },
+  {
+   "name": "C2 지난달 줄 = 지난 기간 쓴 돈(80만)",
+   "pass": true,
+   "info": "지난달은 80만 썼어요"
+  },
+  {
+   "name": "C2 전체 기록 머리 = 달력 머리",
+   "pass": true,
+   "info": {
+    "lh": "−4.2만",
+    "cal": "−4.2만"
+   }
+  },
+  {
+   "name": "C3 입금만 있는 날 영수증 = +320만 (0 아님)",
+   "pass": true,
+   "info": {
+    "tt": "+3,200,000",
+    "sb": "쓴 돈 0 · 들어온 돈만 있는 날"
+   }
+  },
+  {
+   "name": "C4 시간 칸이 잘리지 않음(132px 이상)",
+   "pass": true,
+   "info": 132
+  },
+  {
+   "name": "C4 키보드가 열리면 시트가 키보드 위로, 저장 줄은 입력칸을 덮지 않음",
+   "pass": true,
+   "info": {
+    "pos": "static",
+    "bottom": "300px"
+   }
+  },
+  {
+   "name": "C5 예산이 빈칸으로 시작하지 않음(지난 기간 평균)",
+   "pass": true,
+   "info": "1,100,000"
+  },
+  {
+   "name": "C6 적금·예금 계좌 종류 + 만기일·매달 넣는 돈",
+   "pass": true,
+   "info": {
+    "id": "a_7b0d352d",
+    "share": "full",
+    "name": "청년적금",
+    "kind": "save",
+    "init": 0,
+    "rate": 0,
+    "owner": "me",
+    "maturity": "2027-01-05",
+    "monthly": 500000,
+    "added": 1798292593371
+   }
+  },
+  {
+   "name": "C6 재무: 적금 타일 + 만기 10일 남음",
+   "pass": true,
+   "info": "순자산 통장 잔액을 알려 주시면 순자산을 셀 수 있어요 통장 잔액 넣기 아는 것 10만 빚 1만 + 내 돈 아는 것만 10만 잔액 모름 통장 1 잔액 모름 적금·예금 1 10만 현금 청년적금 1/5 만기 · 10일 남음 0원 카드 카드로 쓴 돈 1만 신한 Mr.Life 이번 달 실적 29만 남음 · 이번 달 행사 5 카드 추가 목표 대출 세금"
+  },
+  {
+   "name": "C7 월급날 기준이면 \"M/D부터 쓴 돈\" + 지난 기간 이름",
+   "pass": true,
+   "info": {
+    "cap": "12/24부터 쓴 돈",
+    "sub": "5건",
+    "v": 42000
+   }
+  }
+ ],
+ "ok": false,
+ "afterNoti": {
+  "sheet": "",
+  "clicks": []
+ },
+ "afterSms": {
+  "sheet": "",
+  "clicks": [],
+  "opens": []
+ },
+ "exp": {
+  "table": [
+   [
+    "결제 앱 감지",
+    "실패",
+    "{}"
+   ],
+   [
+    "와이파이 매장 종류",
+    "스캔 1개 · 매장 [](에뮬레이터 와이파이는 AndroidWifi뿐)",
+    ""
+   ],
+   [
+    "단골 지오펜스(2분)",
+    "발화 안 함(302초 기다림)",
+    "[\"set\"]"
+   ],
+   [
+    "비추기 금액(20장)",
+    "ML Kit 금액 읽힘 100% · 가장 큰 숫자=금액 100%",
+    "tesseract 50% · 50%"
+   ],
+   [
+    "결제 화면 캡처(10장)",
+    "ML Kit 수단 98% · 할인 문구 100%",
+    "tesseract 수단 90% · 할인 90%"
+   ]
+  ],
+  "rows": [
+   {
+    "f": "p00.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p01.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p02.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p03.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p04.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p05.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p06.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p07.jpg",
+    "kind": "pos",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p08.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p09.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p10.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p11.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p12.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p13.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p14.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p15.jpg",
+    "kind": "tag",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": false,
+     "picked": false
+    }
+   },
+   {
+    "f": "p16.jpg",
+    "kind": "rcpt",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p17.jpg",
+    "kind": "rcpt",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p18.jpg",
+    "kind": "rcpt",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "p19.jpg",
+    "kind": "rcpt",
+    "ml": {
+     "found": true,
+     "picked": true
+    },
+    "ts": {
+     "found": true,
+     "picked": true
+    }
+   },
+   {
+    "f": "s00.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 1,
+     "d": 1
+    }
+   },
+   {
+    "f": "s01.png",
+    "kind": "pay",
+    "ml": {
+     "m": 0.75,
+     "d": 1
+    },
+    "ts": {
+     "m": 1,
+     "d": 1
+    }
+   },
+   {
+    "f": "s02.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 0.75,
+     "d": 1
+    }
+   },
+   {
+    "f": "s03.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 1,
+     "d": 1
+    }
+   },
+   {
+    "f": "s04.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 0.75,
+     "d": 0.5
+    }
+   },
+   {
+    "f": "s05.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 1,
+     "d": 1
+    }
+   },
+   {
+    "f": "s06.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 1,
+     "d": 1
+    }
+   },
+   {
+    "f": "s07.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 0.75,
+     "d": 0.5
+    }
+   },
+   {
+    "f": "s08.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 0.75,
+     "d": 1
+    }
+   },
+   {
+    "f": "s09.png",
+    "kind": "pay",
+    "ml": {
+     "m": 1,
+     "d": 1
+    },
+    "ts": {
+     "m": 1,
+     "d": 1
+    }
+   }
+  ]
+ },
+ "txs": [
+  {
+   "t": "spend",
+   "amt": 12000,
+   "mer": "김밥천국",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": ""
+  },
+  {
+   "t": "out",
+   "amt": 30000,
+   "mer": "홍길동",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": ""
+  },
+  {
+   "t": "out",
+   "amt": 500000,
+   "mer": "청년적금",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": ""
+  },
+  {
+   "t": "xfer",
+   "amt": 1234567,
+   "mer": "신한카드",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": "카드값(쓴 돈은 카드 기록으로 셈)"
+  },
+  {
+   "t": "xfer",
+   "amt": 100000,
+   "mer": "",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": "현금 인출"
+  },
+  {
+   "t": "in",
+   "amt": 3200000,
+   "mer": "급여",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": ""
+  },
+  {
+   "t": "spend",
+   "amt": 800000,
+   "mer": "쿠팡",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": ""
+  },
+  {
+   "t": "spend",
+   "amt": 600000,
+   "mer": "쿠팡",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": ""
+  },
+  {
+   "t": "spend",
+   "amt": 700000,
+   "mer": "마트",
+   "st": "confirmed",
+   "src": "sms",
+   "memo": ""
+  }
+ ]
+}

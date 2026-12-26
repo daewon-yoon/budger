@@ -1,0 +1,2 @@
+    versionCode=39 minSdk=26 targetSdk=36
+    versionName=emu.39
