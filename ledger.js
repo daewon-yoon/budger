@@ -230,7 +230,49 @@
     return n(last, end) > gap;
   }
 
-  const api = { balancesOf, balGap, balKnown, cardDue, projectSpend, hasHole, cumGap, flowOf, spendVal, incomeVal, sumRange, calPeriod, periodOf, prevPeriod, refine, installCancel, savingInfo, addDays, ymShift, RE: { CARD_BILL, ATM, SAVE, MATURE } };
+  /* ── 충전해 두고 쓰는 돈 (12-26) ── 페이머니(네이버페이 머니·카카오페이머니·토스페이머니…)와 지역화폐는 카드가 아니다.
+     충전 = 내 통장에서 옮긴 돈, 결제 = 쓴 돈. 잔액이 모자라면 페이가 통장에서 만 원 단위로 저절로 충전하고 결제해서
+     '통장 출금 10,000 + 결제 4,500'이 같이 온다 → 출금까지 쓴 돈으로 세면 두 번 센다 */
+  const PAY_BRANDS = [['naver', '네이버페이 머니', /네이버\s*페이|네이버\s*파이낸셜|naver\s*pay|n\s*pay/i], ['kakao', '카카오페이머니', /카카오\s*페이|kakao\s*pay/i], ['toss', '토스페이머니', /토스\s*(?:페이)?\s*머니|토스페이(?!먼츠)/], ['samsung', '삼성월렛머니', /삼성\s*(?:월렛|페이)|samsung\s*(?:wallet|pay)/i], ['payco', '페이코 머니', /페이코|payco/i], ['coupay', '쿠페이 머니', /쿠팡?\s*페이/], ['ssg', 'SSG머니', /SSG\s*(?:페이|머니)/i]];
+  const LOCAL_NAME = /지역\s*화폐|지역사랑|온누리|서울사랑|서울\s*페이|인천\s*(?:e|이)음|동백전|여민전|온통대전|대전사랑|광주상생|대구로\s*페이|탐나는전|제로페이|코나아이|(?:수원|용인|고양|화성|성남|부천|안산|안양|남양주|평택|시흥|김포|파주|의정부|광명|하남|군포|오산|이천|양주|안성|구리|의왕|포천|여주|동두천|과천|천안|청주|울산)\s*페이/;
+  const payBrand = (s) => { const b = PAY_BRANDS.find(([, , re]) => re.test(String(s || ''))); return b ? { key: b[0], name: b[1] } : null; };
+  const isMoney = (s) => /(?<!티|교통)머니(?!\s*카드)|선불\s*(?:충전)?금/.test(String(s || ''));
+  /* 이름이 충전해 두고 쓰는 돈인가. '네이버페이 머니카드'·'… 체크카드'는 진짜 카드라 null */
+  function stored(name) {
+    const s = String(name || '').trim(); if (!s) return null;
+    if (LOCAL_NAME.test(s)) return { kind: 'local', name: s.slice(0, 20) };
+    const b = payBrand(s); return b && isMoney(s) && !/카드/.test(s) ? { kind: 'pay', key: b.key, name: b.name } : null;
+  }
+  /* 통장 출금의 받는 곳이 페이 회사·지역화폐 '그 자체'인가 ('네이버페이_샘플상점'처럼 가게가 붙어 있으면 결제라서 아님) */
+  function topupTo(mer) {
+    const s = String(mer || ''), b = payBrand(s), l = !b && LOCAL_NAME.test(s); if (!b && !l) return null;
+    const left = (b ? PAY_BRANDS.find((x) => x[0] === b.key)[2] : LOCAL_NAME)[Symbol.replace](s, ' ').replace(/머니|포인트|자동|충전|간편|결제|출금|이체|내\s*통장|주식회사|카드|\(주\)|\(\s*\d*\s*\)/g, '').replace(/[^가-힣A-Za-z0-9]/g, '');
+    return left ? null : b ? { kind: 'pay', key: b.key } : { kind: 'local' };
+  }
+  /* 통장 출금 중 충전인 것 찾기 → [{id, to, t}] 옮긴 돈으로, [{id, del}] 이미 충전 알림으로 적힌 것과 같은 돈.
+     페이머니 계좌가 없으면 말하지 않는다. 만 원 단위도 아니고 짝이 되는 결제도 없으면 그대로 둔다(통장에서 바로 결제한 것일 수 있음) */
+  function topups(txs, accs) {
+    const A = {}, out = [], used = new Set(); for (const a of accs || []) A[a.id] = a;
+    const mins = (t) => (/^\d\d:\d\d/.test(t.time || '') ? +t.time.slice(0, 2) * 60 + +t.time.slice(3, 5) : null);
+    const near = (x, y) => { if (x.date !== y.date) return false; const a = mins(x), b = mins(y); return a == null || b == null || Math.abs(a - b) <= 10; };
+    const live = (txs || []).filter((t) => t && !t.deleted && t.status !== 'dismissed');
+    for (const t of live) {
+      const mine = t.t === 'out' || ((t.t === 'xfer' || t.t === 'charge') && t.flowWhy === 'topup');
+      if (!mine || t.catEdited || t.partner || t.src === 'manual' || t.source === 'manual' || t.source === 'badger') continue;
+      const k = topupTo(t.merchant); if (!k) continue;
+      const to = (accs || []).filter((a) => !a.archived && a.owner !== 'us' && a.kind === k.kind && (k.kind === 'local' || (payBrand(a.name) || {}).key === k.key)); if (!to.length) continue;
+      const ids = new Set(to.map((a) => a.id));
+      const twin = live.find((x) => x !== t && !used.has(x.id) && x.flowWhy === 'charged' && x.amt === t.amt && ids.has(x.to) && near(x, t));
+      if (twin) { used.add(twin.id); out.push({ id: t.id, del: twin.id }); continue; }
+      if (t.t !== 'out') continue;
+      const paid = k.kind === 'pay' && live.find((x) => x !== t && !used.has(x.id) && x.t === 'spend' && ids.has(x.acc) && x.amt === t.amt && near(x, t));
+      if (paid) used.add(paid.id);
+      if (k.kind === 'local' ? to.length === 1 || to.some((a) => a.id === t.to) : paid || t.amt % 10000 === 0) out.push({ id: t.id, to: to[0].id, t: k.kind === 'local' ? 'charge' : 'xfer' });
+    }
+    return out;
+  }
+
+  const api = { stored, payBrand, isMoney, topupTo, topups, balancesOf, balGap, balKnown, cardDue, projectSpend, hasHole, cumGap, flowOf, spendVal, incomeVal, sumRange, calPeriod, periodOf, prevPeriod, refine, installCancel, savingInfo, addDays, ymShift, RE: { CARD_BILL, ATM, SAVE, MATURE } };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBLedger = api;
 })(typeof self !== 'undefined' ? self : this);

@@ -16,7 +16,7 @@ final class Fin {
     // 카드사·은행·간편결제·지역화폐 이름
     private static final Pattern ORG = Pattern.compile(
         "신한|KB|국민|삼성|현대|롯데|하나|우리|BC|비씨|NH|농협|IBK|기업|씨티|SC|제일|카카오|토스|케이뱅크|새마을|신협|우체국|수협|부산|대구|경남|광주|전북|제주|"
-        + "네이버페이|페이코|PAYCO|지역화폐|온누리|서울사랑|인천e음|동백전|경기|카드|은행|Web발신|Pay|pay|페이|월렛|Wallet|wallet|[₩￦]");
+        + "네이버페이|페이코|PAYCO|지역화폐|지역사랑|온누리|서울사랑|인천e음|동백전|여민전|온통대전|대전사랑|대구로|탐나는전|코나아이|경기|카드|은행|Web발신|Pay|pay|페이|월렛|Wallet|wallet|[₩￦]");
 
     /** 알림 읽기 대상: 카드사·은행·간편결제 앱 + 문자 앱(카드·은행 문자 알림). 문자 권한은 쓰지 않는다. */
     static final Set<String> APPS = new HashSet<>(Arrays.asList(
@@ -34,7 +34,7 @@ final class Fin {
     ));
 
     /** 앱 이름 단서 (점수 가산용) */
-    private static final Pattern APP_NAME = Pattern.compile("(?i)카드|card|pay|페이|월렛|wallet|은행|bank|뱅크|뱅킹|지역화폐|모니모|monimo|토스|toss|페이북|쏠|SOL|WON|올원|머니");
+    private static final Pattern APP_NAME = Pattern.compile("(?i)카드|card|pay|페이|월렛|wallet|은행|bank|뱅크|뱅킹|지역화폐|지역사랑|온누리|서울사랑|e음|동백전|여민전|온통대전|탐나는전|모니모|monimo|토스|toss|페이북|쏠|SOL|WON|올원|머니");
     static boolean isFinApp(String pkg, String label) {
         if (APPS.contains(pkg)) return true;
         String p = pkg == null ? "" : pkg.toLowerCase();

@@ -8,7 +8,9 @@
     ['지역화폐', '지역화폐', true], ['서울사랑', '서울사랑상품권', true], ['인천e음', '인천e음', true], ['인천이음', '인천e음', true],
     ['동백전', '동백전', true], ['여민전', '여민전', true], ['대전사랑', '대전사랑카드', true], ['온통대전', '온통대전', true],
     ['광주상생', '광주상생카드', true], ['대구로', '대구로페이', true], ['울산페이', '울산페이', true], ['제로페이', '제로페이', true],
-    ['chak', '착(chak)', true], ['[착]', '착(chak)', true],
+    ['chak', '착(chak)', true], ['[착]', '착(chak)', true], ['탐나는전', '탐나는전', true], ['서울페이', '서울페이', true],
+    // 시 이름을 단 지역화폐 앱
+    ...'수원|용인|고양|화성|성남|부천|안산|안양|남양주|평택|시흥|김포|파주|의정부|광명|하남|군포|오산|이천|양주|안성|구리|의왕|포천|여주|동두천|과천|천안|청주'.split('|').map((c) => [c + '페이', c + '페이', true]),
     ['카카오뱅크', '카카오뱅크'], ['카카오페이', '카카오페이'], ['토스뱅크', '토스뱅크'], ['토스', '토스'], ['케이뱅크', '케이뱅크'],
     ['네이버페이', '네이버페이'], ['SOL트래블', '신한'],
     ['신한', '신한'], ['KB국민', 'KB국민'], ['국민', 'KB국민'], ['[KB]', 'KB국민'], ['KB', 'KB국민'], ['삼성', '삼성'], ['현대', '현대'],
@@ -243,10 +245,27 @@
     // 지갑 알림은 카드사를 모름. 단, 글 안에 'OO카드'가 따로 적혀 있으면(애플페이 단축어가 카드 이름을 붙임) 그 카드사
     const cardLine = wallet ? (s.match(/^\s*(.{1,12}카드)(?:\s.*)?$/m) || [])[1] : '';
     const issuer = wallet ? (cardLine ? findIssuer(cardLine) : { name: '', local: false }) : findIssuer((app ? app + '\n' : '') + s);
-    const t = detectType(s, issuer);
+    /* 페이머니·지역화폐(12-26): 카드가 아니라 충전해 둔 돈. '카카오페이머니'·'잔액 5,500원'·'캐시백 900원'은 가게 이름이 아님 */
+    const payIss = /^(네이버페이|카카오페이|토스)$/.test(issuer.name) ? issuer.name : (/(삼성\s?월렛|삼성\s?페이|페이코|payco)/i.test(app) ? app : '');
+    const MONEY = /(?:네이버\s*페이|카카오\s*페이|토스\s*(?:페이)?|삼성\s*(?:월렛|페이)|페이코)?\s*(?<!티|교통)머니(?!\s*카드)(?:로|에서)?/g;
+    const money = !!payIss && s.search(MONEY) >= 0 || !!payIss && /충전(?!소)/.test(s) && !/티머니|교통\s*카드|캐시비/.test(s);
+    // '네이버페이 … (신한카드)': 페이로 냈지만 돈은 그 카드에서
+    const viaCard = !money && /^(네이버페이|카카오페이)$/.test(payIss) ? (s.match(/([가-힣A-Za-z]{2,10}카드)/) || [])[1] : '', viaIss = viaCard ? findIssuer(viaCard) : null;
+    let bonus = 0;
+    if (issuer.local || money) {
+      const bm = s.match(/(?:인센티브|캐시백|보너스|충전\s*혜택)\s*(?:금액)?\s*:?\s*\+?([\d,]+)\s*원/);
+      if (bm) bonus = NUM(bm[1]);
+      const inc = bm && /포함/.test(s.slice(bm.index, bm.index + bm[0].length + 5));
+      s = s.replace(/[(\s]*(?:인센티브|캐시백|보너스|충전\s*혜택)\s*(?:금액)?\s*:?\s*\+?[\d,]+\s*원(?:\s*(?:적립|지급|포함|예정))*\)?/g, ' ').replace(/([가-힣A-Za-z)])[ \t]+잔액\s*:?\s*[\d,]+\s*원/g, '$1');
+      if (money) s = s.replace(MONEY, ' ').replace(/^[ \t]+/gm, '');
+      if (inc) bonus = -bonus; // 총액에 인센티브가 들어 있음
+    }
+    let t = detectType(s, issuer);
+    if (money && t === 'spend' && /충전/.test(s) && !/결제|승인|충전소/.test(s)) t = 'xfer';
     // 해외 승인(원화 금액 없이 외화만): 외화 숫자를 원으로 읽지 않는다
     const fx = !/[\d,]+\s*원/.test(s.replace(/[₩￦]\s?([\d,]+)/g, '$1원')) ? findFx(s.replace(FXBAL, ' ')) : null;
-    const amt = fx ? fx.krw : findAmount(s, t);
+    let amt = fx ? fx.krw : findAmount(s, t);
+    if (bonus < 0) { bonus = -bonus; if (t === 'charge' && amt > bonus) amt -= bonus; }
     // 해외 결제의 원화가 정해졌다는 안내(외화 + 원화 함께): 새 지출이 아니라 원래 외화 기록의 원화를 고칠 것
     const fxs = !fx && /확정|청구\s*(?:예정|금액)|원화\s*(?:청구|환산)|수수료\s*포함/.test(s) ? findFx(s.replace(/[\d,]+\s*원/g, ' ')) : null;
     if (!t || !amt) return null;
@@ -255,7 +274,9 @@
     if (!time && opt.push) time = `${pad(now.getHours())}:${pad(now.getMinutes())}`; // 알림 도착 시각
     let merchant = findMerchant(s, t, issuer.name);
     merchant = merchant.replace(/\s{2,}/g, ' ').slice(0, 30);
-    if (GENERIC.test(merchant)) merchant = ''; // '결제 완료'·'[국민은행]' 같은 말은 가게가 아님
+    if (money && t === 'spend' && !merchant) merchant = (s.match(/^([가-힣A-Za-z0-9&][가-힣A-Za-z0-9&() ]{1,24}?)\s+[\d,]+\s*원\s*$/m) || [])[1] || '';
+    if (t === 'charge' || (money && t === 'xfer')) merchant = `${issuer.local ? issuer.name : payIss + ' 머니'} 충전`; // '국민은행 계좌에서 충전했어요'는 가게가 아님
+    else if (GENERIC.test(merchant)) merchant = ''; // '결제 완료'·'[국민은행]' 같은 말은 가게가 아님
     const inst = s.match(/(\d{1,2})\s*개월/);
     const appr = (s.match(/승인\s*(?:번호|No\.?)\s*[:：]?\s*(\d{6,10})/i) || [])[1] || '';
     const card4 = (s.match(/\((\d{4})\)/) || s.match(/카드\s?(\d{4})/) || s.match(/(\d{4})\s?승인/) || [])[1] || '';
@@ -267,7 +288,8 @@
     if (wallet && merchant) confidence = Math.max(confidence, 0.8);
     if (fx) confidence = Math.min(confidence, 0.6); // 원화는 추정 → 확인할 거로
     return {
-      t, amt, date, time, merchant, issuer: issuer.name, local: issuer.local, app, wallet,
+      t, amt, date, time, merchant, issuer: viaIss?.name || issuer.name, local: issuer.local, app, wallet,
+      ...(money && !issuer.local ? { money: payIss } : {}), ...(bonus && t === 'charge' ? { bonus } : {}), ...(payIss && !money && !wallet ? { payVia: payIss } : {}),
       fx: fx ? { cur: fx.cur, amt: fx.amt, rate: fx.rate } : fxs ? { cur: fxs.cur, amt: fxs.amt, rate: Math.round((amt / fxs.amt) * 1000) / 1000, settled: true } : null,
       fxSettle: fxs ? { cur: fxs.cur, amt: fxs.amt } : null,
       cardType: /체크/.test(s) ? 'check' : /신용/.test(s) ? 'credit' : '',
