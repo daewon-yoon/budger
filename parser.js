@@ -10,7 +10,7 @@
     ['광주상생', '광주상생카드', true], ['대구로', '대구로페이', true], ['울산페이', '울산페이', true], ['제로페이', '제로페이', true],
     ['chak', '착(chak)', true], ['[착]', '착(chak)', true],
     ['카카오뱅크', '카카오뱅크'], ['카카오페이', '카카오페이'], ['토스뱅크', '토스뱅크'], ['토스', '토스'], ['케이뱅크', '케이뱅크'],
-    ['네이버페이', '네이버페이'], ['SOL트래블', '신한'],
+    ['네이버페이', '네이버페이'], ['Npay', '네이버페이'], ['SOL트래블', '신한'],
     ['신한', '신한'], ['KB국민', 'KB국민'], ['국민', 'KB국민'], ['[KB]', 'KB국민'], ['KB', 'KB국민'], ['삼성', '삼성'], ['현대', '현대'],
     ['롯데', '롯데'], ['하나', '하나'], ['우리', '우리'], ['BC', 'BC'], ['비씨', 'BC'], ['NH', 'NH농협'], ['농협', 'NH농협'],
     ['IBK', 'IBK기업'], ['기업', 'IBK기업'], ['새마을', '새마을금고'], ['우체국', '우체국'], ['씨티', '씨티'], ['SC제일', 'SC제일'],
@@ -143,38 +143,46 @@
     return l.replace(/\[(web|국외|국제)발신\]/gi, '').replace(/^[\s\-·|:]+|[\s\-·|:]+$/g, '').trim();
   }
 
+  /* 가게 이름 글자: 한글·영문에 일본어·중국어(가나·한자)까지. 해외 가게는 현지 글자로 올 때가 많다 */
+  const CJK = '\\u3005\\u3006\\u3041-\\u30ff\\u3400-\\u4dbf\\u4e00-\\u9fff\\uff66-\\uff9f', LET = '가-힣A-Za-z' + CJK;
+  const HAS_LET = new RegExp(`[${LET}]`), HAS_NAME = new RegExp(`[${LET}]{2,}`), NOT_LET_END = new RegExp(`[^${LET}0-9&'.\\-\\s()]+$`);
+  const AT_WON = new RegExp(`([${LET}0-9&() ]{2,20})에서\\s*[\\d,]+\\s*원`), HEAD_WON = new RegExp(`^([${LET}0-9&() ]{2,24}?) +[\\d,]+\\s*원\\s*(?:결제|승인|사용)`, 'm');
+  const AFTER_WON = new RegExp(`(?:결제|승인|사용|취소)\\s*(?:완료)?\\s*[\\d,]+\\s*원\\s+([${LET}0-9&][^\\n]{1,24})$`, 'm'), COUNTRY = new RegExp(`\\((?:[A-Z]{2})\\)\\s*([${LET}0-9][^\\n]*)`);
+  // '결제가 완료되었습니다', 'OO페이 결제완료'처럼 결제 상태만 적은 줄은 가게가 아님
+  const STATUS = /^(?:[A-Za-z가-힣]*\s?(?:pay|페이)\s?)?(?:현장|해외|온라인|간편|카드)?\s?(?:결제|승인)(?:가|이)?\s?(?:정상적으로\s?)?(?:완료)?\s?(?:되었습니다|되었어요|됐습니다|됐어요|했습니다|했어요)?[.!]?$/i;
   const GENERIC = /^(\[[^\]]*\]|[^\s]*\s?(완료|되었습니다|되었어요|됐어요|했어요|받았어요|보냈어요|알림|결제|승인|입금|출금|사용|취소|충전|이체))$/;
+  const notName = (l) => GENERIC.test(l) || STATUS.test(l);
   function findMerchant(s, t, issuerName) {
     s = s.replace(/[₩￦]\s?([\d,]+)/g, '$1원');
     // 푸시 알림의 '가게 / 신용(일시불) / 12.12 14:45 / 누적…' 한 줄
     for (const l of s.split(/\n/)) {
       if (!/\s[/|·]\s/.test(l)) continue;
       for (const seg of l.split(/\s*[/|·]\s*/).map((x) => x.trim())) {
-        if (!seg || FXAMT.test(seg) || GENERIC.test(cleanLine(seg)) || /[\d,]+\s*원|누적|잔액|한도|^\(?(신용|체크|일시불|할부|승인|결제)|\d+\*|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}/.test(seg)) continue;
-        if (/[가-힣A-Za-z]/.test(seg) && seg.length <= 30) return cleanLine(seg);
+        if (!seg || FXAMT.test(seg) || notName(cleanLine(seg)) || /[\d,]+\s*원|누적|잔액|한도|^\(?(신용|체크|일시불|할부|승인|결제)|\d+\*|\d{1,2}[/.]\d{1,2}|\d{1,2}:\d{2}/.test(seg)) continue;
+        if (HAS_LET.test(seg) && seg.length <= 30) return cleanLine(seg);
       }
     }
     // 이름표가 있는 가게: '- 사용처: SAMPLE SHOTEN     GIFU     JPN' (뒤 칸은 도시·나라)
     const lab = s.match(/(?:사용처|이용처|결제처)\s*[:：]\s*([^\n]+)/);
     if (lab) { const v = cleanLine(lab[1].trim().split(/\s{3,}/)[0]); if (v) return v; }
     // 트래블 카드: '(JP)SAMPLE SHOTEN' 처럼 나라 두 글자 뒤가 가게
-    const ctry = s.match(/\((?:[A-Z]{2})\)\s*([A-Za-z0-9가-힣][^\n]*)/);
+    const ctry = s.match(COUNTRY);
     if (ctry && FXAMT.test(s)) return cleanLine(ctry[1]);
     // 해외: 'ICHIRAN SHIBUYA JPY 2,360 …' 처럼 외화 금액 바로 앞 글 = 가게
     for (const l of s.split(/\n/)) {
       const i = l.search(FXAMT); if (i <= 0) continue;
-      const v = cleanLine(l.slice(0, i).replace(/[^A-Za-z가-힣0-9&'.\-\s()]+$/, '').replace(/^\([^)]*\)\s*/, ''));
-      if (/[A-Za-z가-힣]{2,}/.test(v) && !GENERIC.test(v) && !/^(해외|외화|승인|결제|이용|사용)/.test(v) && !/카드|은행|뱅크|승인|\*|\d{1,2}[/.]\d{1,2}/.test(v) && !NOISE.test(v) && !MASKED.test(v) && v.length <= 30) return v;
+      const v = cleanLine(l.slice(0, i).replace(NOT_LET_END, '').replace(/^\([^)]*\)\s*/, '')).replace(/에서$/, '');
+      if (HAS_NAME.test(v) && !notName(v) && !/^(해외|외화|승인|결제|이용|사용)/.test(v) && !/카드|은행|뱅크|승인|\*|\d{1,2}[/.]\d{1,2}/.test(v) && !NOISE.test(v) && !MASKED.test(v) && v.length <= 30) return v;
     }
     // 지역화폐/간편결제: "가맹점: OO", "(가맹점 OO)", "OO에서 결제"
     let m = s.match(/가맹점\s*[:명]?\s*([^\n,)]+)/);
     if (m) return cleanLine(m[1]);
-    m = s.match(/([가-힣A-Za-z0-9&() ]{2,20})에서\s*[\d,]+\s*원/);
+    m = s.match(AT_WON);
     if (m) return cleanLine(m[1]);
-    m = s.match(/^([가-힣A-Za-z0-9&() ]{2,24}?) +[\d,]+\s*원\s*(?:결제|승인|사용)/m);
+    m = s.match(HEAD_WON);
     if (m && !/(승인|결제|카드|페이|입금|출금)$/.test(m[1].trim())) return cleanLine(m[1]);
     // 간편결제 푸시: "결제 완료 5,000원 이디야커피"
-    m = s.match(/(?:결제|승인|사용|취소)\s*(?:완료)?\s*[\d,]+\s*원\s+([가-힣A-Za-z0-9&][^\n]{1,24})$/m);
+    m = s.match(AFTER_WON);
     if (m && !/누적|잔액|한도|일시불|할부/.test(m[1])) { const v = cleanLine(m[1].replace(/\s*\d{1,2}[/.]\d{1,2}(\s+\d{1,2}:\d{2})?.*$/, '')); if (v) return v; }
     // 토스/카카오 송금: "홍길동님에게 30,000원을 보냈어요" / "홍길동님이 보낸"
     m = s.match(/([가-힣A-Za-z]{2,10})님(?:에게|께)\s*[\d,]+\s*원/);
@@ -225,7 +233,7 @@
     }
     // 마지막 수단: 금액 다음에 나오는 짧은 텍스트
     for (const l of lines) {
-      if (isJunk(l) || FXAMT.test(l) || GENERIC.test(l) || (issuerName && l.includes(issuerName)) || /[\d,]+\s*원/.test(l) || /\d{1,2}[/.]\d{1,2}/.test(l) || /\d{2,}\*+/.test(l)) continue;
+      if (isJunk(l) || FXAMT.test(l) || notName(l) || (issuerName && l.includes(issuerName)) || /[\d,]+\s*원/.test(l) || /\d{1,2}[/.]\d{1,2}/.test(l) || /\d{2,}\*+/.test(l)) continue;
       if (/^(승인|입금|출금|이체|일시불|체크카드|신용카드|결제)$/.test(l)) continue;
       if (l.length >= 2 && l.length <= 24) return l;
     }
@@ -255,7 +263,7 @@
     if (!time && opt.push) time = `${pad(now.getHours())}:${pad(now.getMinutes())}`; // 알림 도착 시각
     let merchant = findMerchant(s, t, issuer.name);
     merchant = merchant.replace(/\s{2,}/g, ' ').slice(0, 30);
-    if (GENERIC.test(merchant)) merchant = ''; // '결제 완료'·'[국민은행]' 같은 말은 가게가 아님
+    if (notName(merchant)) merchant = ''; // '결제 완료'·'[국민은행]' 같은 말은 가게가 아님
     const inst = s.match(/(\d{1,2})\s*개월/);
     const appr = (s.match(/승인\s*(?:번호|No\.?)\s*[:：]?\s*(\d{6,10})/i) || [])[1] || '';
     const card4 = (s.match(/\((\d{4})\)/) || s.match(/카드\s?(\d{4})/) || s.match(/(\d{4})\s?승인/) || [])[1] || '';

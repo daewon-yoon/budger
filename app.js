@@ -142,7 +142,7 @@ const DEFAULT_CATS = [
 ];
 const KEYWORDS = [
   ['club', /회비|모임통장|모임비|동호회|동창회/],
-  ['trip', /여행|항공|AIRLINES?|AIR ?ASIA|대한항공|아시아나|제주항공|진에어|티웨이|에어부산|에어서울|이스타|야놀자|여기어때|에어비앤비|AIRBNB|아고다|AGODA|부킹닷컴|BOOKING\.COM|익스피디아|EXPEDIA|트립닷컴|TRIP\.COM|HOTELS?\.COM|호텔|리조트|펜션|모텔|게스트하우스|면세점|DUTY ?FREE|렌터카|렌트카|하나투어|모두투어|노랑풍선|마이리얼트립|클룩|KLOOK|KKDAY/i],
+  ['trip', /여행|항공|AIRLINES?|AIR ?ASIA|대한항공|아시아나|제주항공|진에어|티웨이|에어부산|에어서울|이스타|야놀자|여기어때|에어비앤비|AIRBNB|아고다|AGODA|부킹닷컴|BOOKING\.COM|익스피디아|EXPEDIA|트립닷컴|TRIP\.COM|HOTELS?\.COM|호텔|리조트|펜션|모텔|게스트하우스|료칸|RYOKAN|\bHOTEL\b|ホテル|旅館|民宿|温泉|면세점|DUTY ?FREE|렌터카|렌트카|하나투어|모두투어|노랑풍선|마이리얼트립|클룩|KLOOK|KKDAY/i],
   // 순서가 중요: 구체적인 브랜드·업종 먼저, 넓은 말(마트·집·식당)은 뒤에
   ['subs', /멤버십|와우|구독|넷플릭스|NETFLIX|유튜브|YOUTUBE|멜론|스포티파이|SPOTIFY|티빙|TVING|웨이브|왓챠|쿠팡플레이|디즈니|밀리의서재|리디셀렉트|APPLE\.COM|애플|ITUNES|구글플레이|GOOGLE|OPENAI|CHATGPT|MICROSOFT|ADOBE|NOTION|SK텔레콤|SKT|\bKT\b|케이티|LG ?U\+|유플러스|엘지유플|브로드밴드|헬로비전|알뜰폰|통신/i],
   ['cafe', /스타벅스|STARBUCKS|커피|COFFEE|카페|CAFE|이디야|메가엠지씨|메가커피|투썸|빽다방|컴포즈|폴바셋|할리스|블루보틀|탐앤탐스|엔제리너스|파스쿠찌|커피빈|공차|쥬씨|스무디|배스킨|베스킨|던킨|크리스피|도넛|설빙|빙수|아이스크림|디저트|베이커리|빵|파리바게뜨|뚜레쥬르|성심당/i],
@@ -162,7 +162,7 @@ const KEYWORDS = [
   ['kid', /키즈|유아|아기|베이비|토이저러스|어린이|장난감|문구/],
   ['save', /적금|예금|청약|증권|투자|펀드|CMA|ISA|연금저축|저축/i],
   ['loan', /대출|원리금|대출이자|할부금융|캐피탈/],
-  ['food', /RAMEN|SUSHI|RESTAURANT|MCDONALD|\bKFC\b|BURGER|점심|저녁|아침|식사|회식|밥|식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|서브웨이|국밥|고기|삼겹|갈비|보쌈|족발|초밥|스시|라멘|우동|짜장|짬뽕|반점|중국집|한식|중식|일식|양식|떡볶이|토스트|샌드위치|BHC|BBQ|교촌|굽네|본죽|죽$|도시락|한솥|푸드|국수|냉면|칼국수|순대|감자탕|해장국|설렁탕|곰탕|찌개|돈까스|돈가스|카레|쌀국수|파스타|샐러드|포케|덮밥|횟집|닭갈비|막창|곱창|양꼬치|마라|훠궈|샤브|뷔페|낙지|쭈꾸미|아구|[가-힣]집(?:\s|$)/i],
+  ['food', /RAMEN|SUSHI|ラーメン|寿司|焼肉|食堂|居酒屋|うどん|RESTAURANT|MCDONALD|\bKFC\b|BURGER|점심|저녁|아침|식사|회식|밥|식당|김밥|분식|치킨|피자|버거|맥도날드|롯데리아|버거킹|맘스터치|서브웨이|국밥|고기|삼겹|갈비|보쌈|족발|초밥|스시|라멘|우동|짜장|짬뽕|반점|중국집|한식|중식|일식|양식|떡볶이|토스트|샌드위치|BHC|BBQ|교촌|굽네|본죽|죽$|도시락|한솥|푸드|국수|냉면|칼국수|순대|감자탕|해장국|설렁탕|곰탕|찌개|돈까스|돈가스|카레|쌀국수|파스타|샐러드|포케|덮밥|횟집|닭갈비|막창|곱창|양꼬치|마라|훠궈|샤브|뷔페|낙지|쭈꾸미|아구|[가-힣]집(?:\s|$)/i],
 ];
 
 function defaultState() {
@@ -246,6 +246,15 @@ function load() {
   // 캡처로 들어온 기록 중 한글 이름이 영문 몇 글자로 깨진 것(예: PIE) → 확인할 거에서 이름 묻기(한 번)
   // 여행 카테고리 생김(12-20): 내가 고치지 않은 기록 중 여행 가게(항공·숙박·면세점…)는 여행으로(한 번)
   if ((S.tripV || 0) < 1) { for (const t of S.txs || []) if (!t.deleted && !t.partner && !t.catEdited && ['fun', 'trans', 'etc', 'shop'].includes(t.cat) && SPENDS.has(t.t) && t.merchant && guessCat(t.merchant, t.t) === 'trip') { t.cat = 'trip'; t.updated = Date.now(); } S.tripV = 1; }
+  // 한자·가나 가게 이름을 못 읽어 빈칸으로 남은 알림·문자 기록: 원문에서 이름만 다시 채움(12-26, 한 번. 손댄 분류는 그대로)
+  if ((S.cjkFixV || 0) < 1 && window.SmsParser) {
+    for (const t of S.txs || []) {
+      if (t.deleted || t.partner || !t.raw || t.src !== 'sms' || (t.merchant && !/^(?:\S*(?:pay|페이)\s?)?(?:가\s)?완료(?:되었습니다)?$/i.test(t.merchant))) continue;
+      const L = SmsParser.parseMessages(t.raw, parseD(t.date), { push: true }), m = L.length === 1 ? cleanMerchant(L[0].merchant) : ''; if (!m) continue;
+      t.merchant = m; if (t.cat === 'etc' && !t.catEdited) t.cat = guessCat(m, t.t); t.updated = Date.now();
+    }
+    S.cjkFixV = 1;
+  }
   if ((S.nameFixV || 0) < 1) {
     for (const t of S.txs || []) if (!t.deleted && !t.partner && (t.src === 'import' || t.source === 'import') && !t.askName && (t.updated || 0) - (t.created || 0) < 60000 && acc(t.acc)?.kind === 'card' && nameDoubt(t.merchant, 'x')) { t.askName = true; t.nameRaw = t.merchant; t.nameIss = ''; t.status = 'inbox'; }
     S.nameFixV = 1;
@@ -264,6 +273,9 @@ function load() {
   }
 }
 /* 외화 결제: 원화는 카드 청구 때 정해져서 기준 환율로 '약' 금액. 환율은 하루 한 번 받아 둔다(ECB 기준, 개인 정보 안 보냄) */
+// 메모 안에서 앱이 적은 외화 조각('JPY 1,200 · 약 9원 기준(청구 때 확정)'). 사람이 적은 메모와 갈라 본다
+const FX_NOTE = /^[A-Z]{3} [\d,.]+$|기준\(청구 때 확정\)|^원화 확정$|^약\(청구 전\)$/;
+const memoParts = (t) => { const p = String(t.memo || '').split(' · ').filter(Boolean), f = (x) => !!t.fx && FX_NOTE.test(x); return { auto: p.filter(f).join(' · '), my: p.filter((x) => !f(x)).join(' · ') }; };
 const fxMemo = (fx) => `${fx.cur} ${fx.amt.toLocaleString('en-US', { maximumFractionDigits: 2 })} · ${fx.settled ? '원화 확정' : `약 ${Math.round(fx.rate * 100) / 100}원 기준(청구 때 확정)`}`;
 /* 해외 결제 원화 확정 안내: 같은 외화 금액의 원래 기록(45일 안)을 찾아 원화만 고친다. 고쳤으면 true(새 기록 안 만듦) */
 function fxSettle(p, more = []) {
@@ -274,7 +286,7 @@ function fxSettle(p, more = []) {
   if (!o) return false;
   o.amt = p.amt; o.fx = { ...o.fx, rate: Math.round((p.amt / amt) * 1000) / 1000, settled: true };
   if (o.memo == null && !o.id) return true; // 아직 저장 전(같이 붙여넣은 글): 원화만 고치면 됨
-  o.memo = [fxMemo(o.fx), ...String(o.memo || '').split(' · ').filter((x) => x && !/^[A-Z]{3} [\d,.]+$|기준\(청구 때 확정\)|원화 확정/.test(x))].join(' · ');
+  o.memo = [fxMemo(o.fx), ...String(o.memo || '').split(' · ').filter((x) => x && !FX_NOTE.test(x))].join(' · ');
   o.updated = Date.now(); return true;
 }
 function fxApply() { if (window.SmsParser?.FX && S.fxRates?.r) Object.assign(SmsParser.FX, S.fxRates.r); }
@@ -330,7 +342,8 @@ function cleanMerchant(m) {
   x = x.replace(/(본인|가족|일시불|할부|승인|취소|누적|체크카드|신용카드)/g, ' ').replace(MER_NOISE, ' ');
   x = x.replace(/^[\s)\]}.,:;\-–]+|[\s(\[{.,:;\-–]+$/g, '').replace(/\s{2,}/g, ' ').trim();
   x = x.replace(/^(?:씨유|CU)(?=\s|$)/i, 'CU').replace(/\(\s*([^)]*?)\s*\)/g, (a, b) => (b ? ` ${b}` : ' ')).replace(/\s{2,}/g, ' ').trim();
-  return /[가-힣A-Za-z]{2,}/.test(x) ? x.slice(0, 30) : '';
+  // 일본어·중국어(가나·한자) 이름도 이름이다. 한 글자 한자(가게 이름 '鮨' 등)는 되고 화폐 글자는 안 됨
+  return /[가-힣A-Za-z\u3005\u3041-\u30ff\u3400-\u4dbf\u4e00-\u9fff\uff66-\uff9f]{2,}|(?![円元])[\u4e00-\u9fff]/.test(x) ? x.slice(0, 30) : '';
 }
 function guessCat(merchant, t) { if (t !== 'in' && t !== 'refund' && isPG(merchant)) return 'unk'; return catAlive(guessCat0(merchant, t)); }
 function guessCat0(merchant, t) {
@@ -1743,7 +1756,7 @@ function editDo(m, id) {
     from = cat(t.cat).name; t.cat = c.id; to = c.name; mk = k; m.map = S.mmap[k] || ''; learnCat(t);
   } else if (f === 'merchant') { from = t.merchant || '이름 없음'; if (isPG(t.merchant)) t.pg = t.pg || t.merchant; t.merchant = v; to = v; delete t.askName; delete t.nameImg; if (!t.catEdited && ['etc', 'unk'].includes(t.cat)) t.cat = guessCat(v, t.t); }
   else if (f === 'forUs') { if (!couple() || !SPENDS.has(t.t)) { m.why = 'kind'; save(false); return; } from = t.forUs ? usName() + ' 돈' : '내 용돈'; t.forUs = v; if (v) t.share = 'full'; to = v ? usName() + ' 돈' : '내 용돈'; }
-  else if (f === 'acc') { const a = liveAccs().find((x) => v.includes(x.id)); if (!a) return; from = acc(t.acc)?.name || '없음'; t.acc = a.id; if (a.kind === 'local') t.local = true; else delete t.local; to = a.name; }
+  else if (f === 'acc') { const a = liveAccs().find((x) => v.includes(x.id)); if (!a) return; from = acc(t.acc)?.name || '없음'; t.acc = a.id; t.accPick = true; if (a.kind === 'local') t.local = true; else delete t.local; to = a.name; }
   t.updated = Date.now();
   Object.assign(m, { done: true, editId: id, from, to, was, mk, stamp: t.updated, label: t.merchant || TYPE[t.t].l, same: m.op !== 'del' && from === to });
   save(); render();
@@ -2932,7 +2945,7 @@ function toTxs(records, accId) {
       let cat0 = x.t === 'xfer' ? 'etc' : guessCat(x.merchant, x.t);
       // 이름만으론 '기타'일 때: 카드사 화면의 업종 아이콘(AI가 본 것 → 내 기록으로 배운 아이콘 표 순)
       if (cat0 === 'etc' && x.t === 'spend') cat0 = ICON_CAT[x.icon] || iconCatOf(x.iconSig, issK) || 'etc';
-      const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: cat0, acc: ca || accId, to: '', src: 'import', appr: x.appr || '', created: Date.now(), updated: Date.now(), ...(x.fx ? { fx: x.fx } : {}), ...(ca ? { _cardAcc: true } : {}) };
+      const t = { id: uid(), t: x.t, amt: x.amt, date: x.date, time: x.time || '', merchant: x.merchant, memo: x.memo || '', cat: cat0, acc: ca || accId, to: '', src: 'import', ...(PAY_APP.test(x.issuer || '') ? { issuer: x.issuer } : {}), appr: x.appr || '', created: Date.now(), updated: Date.now(), ...(x.fx ? { fx: x.fx } : {}), ...(ca ? { _cardAcc: true } : {}) };
       if (t.t === 'spend' && t.amt >= 5e6) t.askBig = true;
       if (doubt) { t.askName = true; t.nameRaw = String(x.merchant || ''); t.nameIss = issK; if (x.nameImg) t.nameImg = x.nameImg; }
       if (x.iconSig) { t._icon = { sig: x.iconSig, iss: issK }; if (x.t === 'spend' && GGBCatSure(x.merchant)) iconLearn(x.iconSig, issK, t.cat); } // 큰 결제(사업 결제일 수 있음) → 확인할 거에서 한 번 묻기
@@ -4126,6 +4139,8 @@ function drawTxSheet() {
   const cy = cycleInfo();
   const nudge = t._new && t.t === 'spend' && cy?.pms && ['shop', 'deliv', 'beauty'].includes(t.cat);
   const plain = t.t !== 'charge' && t.t !== 'xfer', types = (t) => `<div class="types" role="group" aria-label="종류">${['spend', 'in', 'out', 'xfer', 'charge'].map((k) => `<button data-ttype="${k}" aria-pressed="${t.t === k || (k === 'in' && t.t === 'refund')}">${ic(TYPE[k].i, 's')}${TYPE[k].l}</button>`).join('')}</div>`;
+  // 메모는 '무엇' 바로 아래에 늘 열려 있다(12-26 사용자 "카테고리 바로 아래")
+  const memo = `<label class="txm"><span>메모</span><input id="fMemo" value="${esc(memoParts(t).my)}" placeholder="적어 두기" maxlength="60" autocomplete="off" enterkeyhint="done"></label>${memoParts(t).auto ? `<p class="txm-fx">${esc(memoParts(t).auto)}</p>` : ''}`;
   openSheet(`
   <h3 id="sheetTitle" class="tx-t">${t._new ? '기록하기' : '기록 고치기'}${t._new || t.t === 'spend' ? '' : ` · ${TYPE[t.t]?.l || ''}`}</h3>
   ${t._new ? types(t) : ''}
@@ -4140,11 +4155,10 @@ function drawTxSheet() {
     <div class="field"><span>보내는 계좌</span><select class="input" id="fAcc">${accOpts(t.acc)}</select></div>
     <div class="field"><span>받는 계좌</span><select class="input" id="fTo"><option value="">내 계좌 아님 (다른 사람)</option>${accOpts(t.to)}</select></div>` : ''}
   <div class="txrows">
-    ${plain ? txRowHTML('cat', '무엇', catFieldHTML(t, kind)) + txRowHTML('who', '누구 몫', whoFieldHTML(t)) + txRowHTML('pay', t.t === 'in' || t.t === 'refund' ? '들어온 곳' : '결제', `<div class="chips" id="fAccs">${S.accs.filter((x) => !x.archived || x.id === t.acc).map((x) => `<button class="chip" data-acc2="${x.id}" aria-pressed="${t.acc === x.id}">${ic(x.kind === 'card' ? 'card' : x.kind === 'local' ? 'coin' : x.kind === 'cash' ? 'cash' : x.kind === 'save' ? 'target' : 'bank', 's')}${esc(x.name)}</button>`).join('')}</div>`) : ''}
+    ${plain ? txRowHTML('cat', '무엇', catFieldHTML(t, kind)) + memo + txRowHTML('who', '누구 몫', whoFieldHTML(t)) + txRowHTML('pay', t.t === 'in' || t.t === 'refund' ? '들어온 곳' : '결제', `<div class="chips" id="fAccs">${S.accs.filter((x) => !x.archived || x.id === t.acc).map((x) => `<button class="chip" data-acc2="${x.id}" aria-pressed="${t.acc === x.id}">${ic(x.kind === 'card' ? 'card' : x.kind === 'local' ? 'coin' : x.kind === 'cash' ? 'cash' : x.kind === 'save' ? 'target' : 'bank', 's')}${esc(x.name)}</button>`).join('')}</div>`) : memo}
     ${txRowHTML('when', '언제', `<div class="row" style="gap:8px"><label class="field grow" style="margin:6px 0"><span>날짜</span><input class="input" type="date" id="fDate" value="${t.date}"></label><label class="field ftime" style="margin:6px 0"><span>시간</span><input class="input" type="time" id="fTime" value="${t.time || ''}"></label></div>`)}
     ${couple() && plain ? txRowHTML('see', `${esc(pName() === '짝꿍' ? '짝꿍' : pName())}에게`, `<div class="visrow">${[['full', 'eye', '공유', '모두 보여요'], ['amount', 'half', '금액만', '어디 썼는지는 숨겨요'], ['private', 'lock', '나만', '존재도 몰라요']].map(([k, i, l, d]) => `<button data-share="${k}" aria-pressed="${t.share === k}"><b>${ic(i, 's')}${l}</b><small>${d}</small></button>`).join('')}</div>`) : ''}
-    ${txRowHTML('more', '더 보기', `<label class="field"><span>메모</span><input class="input" id="fMemo" value="${esc(t.memo)}" placeholder="선택" maxlength="60"></label>
-      ${['in', 'out', 'xfer'].includes(t.t) ? `<div class="chips" style="margin:-4px 0 10px">${['증여', '가족 대출'].map((g) => `<button class="chip" data-memotag="${g}" aria-pressed="${(t.memo || '').split('·').map((x) => x.trim()).includes(g)}">${ic('tag', 's')}${g}</button>`).join('')}</div>` : ''}
+    ${txRowHTML('more', '더 보기', `${['in', 'out', 'xfer'].includes(t.t) ? `<div class="chips" style="margin:0 0 10px">${['증여', '가족 대출'].map((g) => `<button class="chip" data-memotag="${g}" aria-pressed="${(t.memo || '').split('·').map((x) => x.trim()).includes(g)}">${ic('tag', 's')}${g}</button>`).join('')}</div>` : ''}
       ${t.t === 'spend' && acc(t.acc)?.kind === 'card' ? `<div class="field"><span>할부</span><div class="chips">${[0, 2, 3, 6, 10, 12].map((n) => `<button class="chip" data-inst="${n}" aria-pressed="${(t.install || 0) === n}">${n ? n + '개월' : '일시불'}</button>`).join('')}</div>${t.install ? `<div class="small muted" style="margin-top:2px">한 달에 ${won(Math.round(t.amt / t.install))}씩 ${t.install}번 나가요</div>` : ''}</div>` : ''}
       ${t._new && t.t !== 'charge' ? `<div class="row card" style="padding:12px 14px;margin-bottom:10px"><span class="grow"><b style="display:block;font-size:15px">매달 반복</b><span class="small muted">월세·구독·용돈처럼 매달 같은 날 자동으로 기록해요</span></span><button class="switch" role="switch" id="fRep" aria-checked="${!!t.repeat}" aria-label="매달 반복"></button></div>` : ''}
       ${S.biz?.on && ['spend', 'out', 'in'].includes(t.t) ? `<div class="row card" style="padding:12px 14px;margin-bottom:10px"><span class="grow"><b style="display:block;font-size:15px">${t.t === 'in' ? '사업 매출' : '사업 경비'}</b><span class="small muted">${t.t === 'in' ? '부가세 포함 금액 그대로 적어요' : '부가세·종합소득세 예상에 들어가요'}</span></span><button class="switch" role="switch" id="fBiz" aria-checked="${!!t.biz}" aria-label="사업"></button></div>` : ''}
@@ -4164,15 +4178,21 @@ function txRowHTML(k, label, body) {
   const on = F._row === k;
   return `<div class="txr${on ? ' on' : ''}" data-r="${k}"><button class="txr-h" data-txrow="${k}" aria-expanded="${on}"><span>${label}</span><b class="txr-v"></b><i>${ic('b_chev', 's')}</i></button><div class="txr-b" ${on ? '' : 'hidden'}>${body}</div></div>`;
 }
+/* 간편결제 알림만 있고 어느 카드·통장에서 나갔는지는 모르는 기록: 기본으로 붙은 카드 이름을 사실처럼 보이지 않게 결제 이름을 돌려준다 */
+const PAY_APP = /페이$|^토스$/;
+function payOnly(t) {
+  const p = t.issuer || t.wallet || ''; if (t.accPick || t._cardAcc || t.t !== 'spend' || !['sms', 'import'].includes(t.src) || !PAY_APP.test(p) || t.local) return '';
+  return (acc(t.acc)?.name || '').includes(p.slice(0, 2)) || (t.src === 'sms' && accForIssuer({ ...t, cardType: '' }) !== t.acc) ? '' : p;
+}
 function txRowVal(k, t) {
   const c = cat(t.cat), b = t.back && !t.back.lost ? t.back : null, a = acc(t.acc), sm = (x) => (x ? `<small>${x}</small>` : '');
   if (k === 'cat') { const w = catWhy(t); return `${ic(catIc(t.cat), 's')}<span>${esc(c.name)}</span>${sm(w ? (/짐작/.test(w) ? '이름으로 짐작' : esc(w)) : '')}`; }
   if (k === 'who') return b ? (b.who === 'work' ? `<span>회사</span>${sm('돌려받음')}` : `<span>${b.n}명이 나눠 냄</span>${sm(`내 몫 ${won(Math.max(0, t.amt - b.amt))}`)}`) : `<span>${t.forUs ? esc(usName()) : couple() ? (SPENDS.has(t.t) ? '내 용돈' : '내 돈') : '내 돈'}</span>`;
-  if (k === 'pay') return `<span>${esc(a?.name || '고르기')}</span>`;
+  if (k === 'pay') { const pw = payOnly(t); return pw ? `<span>${esc(pw)}</span>${sm('연결된 카드는 몰라요')}` : `<span>${esc(a?.name || '고르기')}</span>`; }
   if (k === 'when') { const d = parseD(t.date); return `<span>${d.getFullYear() === parseD(today()).getFullYear() ? '' : d.getFullYear() + '년 '}${d.getMonth() + 1}월 ${d.getDate()}일 ${'일월화수목금토'[d.getDay()]}</span>${sm(esc(t.time || ''))}`; }
   if (k === 'see') return `<span>${{ full: '모두 보여요', amount: '금액만', private: '나만' }[t.share] || '모두 보여요'}</span>`;
-  const set = [t.memo ? esc(t.memo) : '', t.install > 1 ? `할부 ${t.install}개월` : t.installment ? `할부 ${t.installment.n}/${t.installment.months}` : '', t.repeat || t.recurId ? '매달 반복' : '', t.biz ? (t.t === 'in' ? '사업 매출' : '사업 경비') : ''].filter(Boolean);
-  return set.length ? `<span>${set.join(' · ')}</span>` : `<small>${['메모', t.t === 'spend' && a?.kind === 'card' ? '할부' : '', t._new && t.t !== 'charge' ? '매달 반복' : '', t._new ? '' : t.t === 'spend' ? '품목 나누기 · 종류' : '종류'].filter(Boolean).join(' · ')}</small>`;
+  const set = [t.install > 1 ? `할부 ${t.install}개월` : t.installment ? `할부 ${t.installment.n}/${t.installment.months}` : '', t.repeat || t.recurId ? '매달 반복' : '', t.biz ? (t.t === 'in' ? '사업 매출' : '사업 경비') : ''].filter(Boolean);
+  return set.length ? `<span>${set.join(' · ')}</span>` : `<small>${[t.t === 'spend' && a?.kind === 'card' ? '할부' : '', t._new && t.t !== 'charge' ? '매달 반복' : '', t._new ? '' : t.t === 'spend' ? '품목 나누기 · 종류' : '종류'].filter(Boolean).join(' · ')}</small>`;
 }
 function txRowSync() { if (!$('#fAmt')) return; for (const r of $$('.txr')) { const v = r.querySelector('.txr-v'); if (v) v.innerHTML = txRowVal(r.dataset.r, F); } }
 function txRowOpen(k) {
@@ -4199,7 +4219,7 @@ function readTx() {
   if ($('#fAcc')) F.acc = v('fAcc');
   if ($('#fTo')) F.to = v('fTo');
   F.date = v('fDate') || today(); F.time = v('fTime') || '';
-  F.memo = (v('fMemo') || '').trim();
+  F.memo = [memoParts(F).auto, (v('fMemo') || '').trim()].filter(Boolean).join(' · ');
 }
 function bindTxSheet() {
   const amt = $('#fAmt');
@@ -4360,12 +4380,13 @@ function radarAsks() {
 const wishDue = () => (S.wish || []).filter((w) => !w.state && Date.now() - w.added >= 864e5);
 // 카드 상품을 모르는 내 카드(캡처 단서로 생긴 것, 카드사 이름만 있는 것): 버저가 먼저 묻는다. '나중에'면 2주 뒤 다시
 const cardProdAsks = () => vagueCards().filter((a) => !a.deleted && !(a.prodAskAt && diffDays(a.prodAskAt, today()) < 14) && (a.askProd || a.askName || [...myTx(), ...inboxTx()].some((t) => t.acc === a.id))).slice(0, 2).map((a) => ({ kind: 'cardprod', id: a.id }));
-/* 우리/용돈 나누기: 자주 가는 가게부터 한 장씩(하루 2장). 정하면 S.usmap에 남아 앞으로 이 가게는 알아서 나뉜다 */
+/* 우리/용돈 나누기: 자주 가는 가게부터 한 장씩(하루 2장). 정하면 S.usmap에 남아 앞으로 이 가게는 알아서 나뉜다.
+   해외 결제·여행은 뺀다: 여행지 가게는 '앞으로'가 없어서 물을 까닭이 없다(12-26 사용자 "저걸 왜 묻는거지") */
 function pocketAsks() {
   if (!couple() || !S.onboarded || S.sample) return [];
   const T = today(); if (S.pocketDay?.d === T && S.pocketDay.n >= 2) return [];
   const since = addDays(T, -60), m = {};
-  for (const t of myTx()) { if (t.date < since || !SPENDS.has(t.t) || !t.merchant || t.back) continue; const k = t.merchant.replace(/\s+/g, ''); if ((S.usmap && k in S.usmap) || S.pocketAsked?.[k]) continue; (m[k] ||= { k, name: t.merchant, n: 0, sum: 0 }).n++; m[k].sum += t.amt; }
+  for (const t of myTx()) { if (t.date < since || !SPENDS.has(t.t) || !t.merchant || t.back || t.fx || t.cat === 'trip') continue; const k = t.merchant.replace(/\s+/g, ''); if ((S.usmap && k in S.usmap) || S.pocketAsked?.[k]) continue; (m[k] ||= { k, name: t.merchant, n: 0, sum: 0 }).n++; m[k].sum += t.amt; }
   return Object.values(m).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n || b.sum - a.sum).slice(0, 2 - (S.pocketDay?.d === T ? S.pocketDay.n : 0)).map((x) => ({ kind: 'pocket', ...x }));
 }
 function extraAsks() { return [...owedAsks(), ...cardProdAsks(), ...pocketAsks(), ...(cashAsk() ? [{ kind: 'cashq' }] : []), ...radarAsks().map((g) => ({ kind: 'radar', g })), ...wishDue().slice(0, 2).map((w) => ({ kind: 'wish', id: w.id })), ...(apkAsk() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : []), ...taxAsk()]; }
@@ -4380,7 +4401,7 @@ function deckCard(it) {
     return { amt: (t.t === 'in' || t.t === 'refund' ? '+' : '') + t.amt.toLocaleString('ko-KR'), name: t.merchant || TYPE[t.t]?.l || '기록', sub: [acc(t.acc)?.name || '', cat(t.cat).name, `${md(t.date)}${t.time ? ' ' + t.time : ''}`, SRC[t.source] || '자동'].filter(Boolean).join(' · '), why, yes: dup ? '둘 다 맞아요' : '맞아요', no: dup ? '하나는 중복' : '아니에요', edit: t.id };
   }
   if (['splitq', 'backin', 'pgq', 'sentq', 'owedold'].includes(it.kind)) return owedCard(it);
-  if (it.kind === 'pocket') return { amt: '', name: it.name, sub: `최근 두 달 ${it.n}번 · ${won(it.sum)}`, why: S.hh && S.shareAns === 'us' ? `${usName()} 돈으로 두면 ${pName()}님에게도 보여요` : '정해 두면 앞으로 이 가게는 알아서 나눠요. 보여 주기는 따로예요', yes: `${usName()} 돈`, no: '내 용돈' };
+  if (it.kind === 'pocket') return { amt: '', name: it.name, sub: `최근 두 달 ${it.n}번 · ${won(it.sum)}`, why: S.hh && S.shareAns === 'us' ? `${usName()} 돈으로 썼나요, 내 용돈으로 썼나요? ${usName()} 돈이면 ${pName()}님에게도 보여요` : `${usName()} 돈으로 썼나요, 내 용돈으로 썼나요? 답하면 앞으로 이 가게는 그렇게 적어요`, yes: `${usName()} 돈`, no: '내 용돈' };
   if (it.kind === 'cardprod') { const a = acc(it.id); if (!a) return null; const n = [...myTx(), ...inboxTx()].filter((t) => t.acc === a.id).length; return { amt: '', thumb: a.thumb || '', name: a.askName ? '이 카드는 어떤 카드예요?' : onlyIssuer(a.name) ? `${a.name} 중 어떤 카드예요?` : `'${a.name}' 어떤 카드예요?`, sub: `캡처·알림에서 찾은 카드${a.askName ? ' (그림)' : ''} · 기록 ${n}건`, why: '이름 몇 글자나 카드 앞면 사진이면 돼요. 알려 주면 실적·혜택을 채우고 결제할 때 추천에 써요', yes: '버저에게 알려 주기', no: '나중에' }; }
   if (it.kind === 'apk') { const v = apkVer(), L = S.apkLatest?.n || 0, play = apkSrc() !== 'other'; return { amt: L ? L + '번' : '새 버전', name: play ? 'Play 스토어에서 업데이트해 주세요' : '앱을 새로 받아 주세요', sub: `${v < 14 ? '예전 빌드' : `지금 ${v}번 빌드`}${L ? ` · 최신 ${L}번` : ''}`, why: v < 29 ? '지금 앱은 해외 결제 문자를 못 읽어요. 새 앱은 저절로 적어요.' : '사진 올리기·결제 알림 인식이 고쳐졌어요.', yes: '받는 법', no: '나중에' }; }
   if (it.kind === 'inboxg') { const ts = it.ids.map((id) => S.txs.find((x) => x.id === id)).filter(Boolean); if (!ts.length) return null; const t = ts[0], ds = ts.map((x) => x.date).sort();
@@ -4472,6 +4493,7 @@ function askLine(it, c) {
   const t = it.kind === 'inbox' ? S.txs.find((x) => x.id === it.id) : null;
   if (t) return c.yes === '맞아요' && c.why === '처음 보는 가게예요' && t.cat !== 'unk' ? { s: `${cat(t.cat).name} 맞아요?`, yes: c.yes } : { s: c.why };
   if (it.kind === 'recur') return { s: `${md(it.date)} 나갔나요?`, yes: c.yes };
+  if (it.kind === 'pocket') return { s: `${usName()} 돈? 내 용돈?` };
   if (it.kind === 'quiet') return { s: c.sub, yes: c.yes };
   return { s: c.sub };
 }
@@ -6071,7 +6093,7 @@ document.addEventListener('click', async (e) => {
   if (d.catmerge) { sheetCat(d.catmerge, 'merge'); return; }
   if (d.catinto) { const a = cat(d.catfrom), b = cat(d.catinto), snap = JSON.stringify({ txs: S.txs, cats: S.cats, mmap: S.mmap, recur: S.recur, pgmap: S.pgmap }); const n = catMerge(d.catfrom, d.catinto); sheetCats(b.kind); render(); toast(`${a.name} ${n}건을 ${b.name}${josa(b.name, '으로', '로')} 합쳤어요`, () => { Object.assign(S, JSON.parse(snap)); save(); sheetCats(b.kind); render(); }); return; }
   if (d.stgrp && UI.st) { UI.st.grp = d.stgrp; stRender(); return; }
-  if (d.acc2) { readTx(); F._row = ''; F.acc = d.acc2; if (!F._shareTouched) F.forUs = acc(d.acc2)?.owner === 'us'; drawTxSheetKeepFocus(); return; }
+  if (d.acc2) { readTx(); F._row = ''; F.acc = d.acc2; F.accPick = true; if (!F._shareTouched) F.forUs = acc(d.acc2)?.owner === 'us'; drawTxSheetKeepFocus(); return; }
   if (d.share) { readTx(); F._row = ''; F.share = d.share; F._shareTouched = true; drawTxSheetKeepFocus(); return; }
   if (el.id === 'fUs') { readTx(); F.forUs = !F.forUs; F._usTouched = true; if (F.forUs && !F._shareTouched) F.share = 'full'; drawTxSheetKeepFocus(); return; }
   if (d.inst !== undefined) { readTx(); F.install = +d.inst; drawTxSheetKeepFocus(); return; }
@@ -6160,7 +6182,7 @@ document.addEventListener('click', async (e) => {
     case 'link-go': linkGo(); break;
     case 'shot': sheetShot(); break;
     case 'put': putIn('', d.date); break;
-    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) t.acc = a2; } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
+    case 'import-go': { const list = IMP || []; if (!list.length) break; { const a2 = sheet.dataset.impacc; if (a2) for (const t of list) if (!t._cardAcc) { t.acc = a2; t.accPick = true; } } const check = SHOT.length && (shotOff() || SHOT.some((x) => x.unverified)); { const used = new Set(list.map((t) => t.acc)); for (const a of NEWACC) if (used.has(a.id) && !S.accs.some((x) => x.id === a.id)) S.accs.push(a); NEWACC = []; } for (const t of list) { delete t._cardAcc; if (t._icon) { t.iconK = t._icon; delete t._icon; } t.status = check || t.askBig || t.askName || (t.fx && !t.fx.settled) ? 'inbox' : 'confirmed'; t.source = 'import'; S.txs.push(t); } IMP = null; SHOT = []; save(); closeSheet(); render(); toast(check ? `${list.length}건을 확인할 거에 넣었어요` : `${list.length}건 채웠어요`, () => { for (const t of list) t.deleted = true; save(); render(); }); break; }
     case 'ev-new': EF = d.date ? { id: uid(), title: '', date: d.date, kind: 'anniv', yearly: true, amt: 0, _new: true, _keep: true } : null; sheetEvent(); break;
     case 'ev-save': { readEvent(); if (!EF.title) { toast('이름을 적어 주세요'); break; } const isNew = EF._new; delete EF._new; EF.updated = Date.now(); EF.edited = true; if (isNew) S.events.push(EF); else Object.assign(S.events.find((x) => x.id === EF.id), EF); save(); closeSheet(); render(); toast(isNew ? '달력에 넣었어요' : '고쳤어요'); break; }
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
@@ -6316,7 +6338,7 @@ document.addEventListener('click', async (e) => {
     case 'tips': sheetTips(); break;
     case 'cum-shot': if (el.classList.contains('in-gap')) putIn(el.dataset.cumacc); else sheetShot(el.dataset.cumacc); break;
     case 'imp-fix': { const d = IMPD[+el.dataset.i]; if (!d) break; d.h.amt = d.x.amt; d.h.updated = Date.now();
-      if (d.h.fx && d.x.fx) { d.h.fx = { ...d.h.fx, rate: Math.round((d.x.amt / d.h.fx.amt) * 1000) / 1000, settled: true }; d.h.memo = [fxMemo(d.h.fx), ...String(d.h.memo || '').split(' · ').filter((v) => v && !/^[A-Z]{3} [\d,.]+$|기준\(청구 때 확정\)|원화 확정/.test(v))].join(' · '); } save(); el.closest('.recon-diff')?.remove(); toast(`${d.h.merchant} 금액을 ${won(d.x.amt)}으로 고쳤어요`); render(); break; }
+      if (d.h.fx && d.x.fx) { d.h.fx = { ...d.h.fx, rate: Math.round((d.x.amt / d.h.fx.amt) * 1000) / 1000, settled: true }; d.h.memo = [fxMemo(d.h.fx), ...String(d.h.memo || '').split(' · ').filter((v) => v && !FX_NOTE.test(v))].join(' · '); } save(); el.closest('.recon-diff')?.remove(); toast(`${d.h.merchant} 금액을 ${won(d.x.amt)}으로 고쳤어요`); render(); break; }
     case 'family': FM = null; sheetFamily(); break;
     case 'fam-add': { famRead(); if (!FM.name) { toast('호칭을 적어 주세요'); break; } const gd = $('#fmGd')?.value, gv = GGBCore.parseAmount($('#fmGa')?.value || ''), ga = gv ? gv.amt || gv : 0; const p = { rel: FM.rel, name: FM.name.slice(0, 12), adult: FM.adult, married: FM.married, weddingDate: FM.married ? FM.weddingDate || '' : '', ...(FM.birthYear ? { birthYear: FM.birthYear } : {}), gifts: gd && ga > 0 ? [{ date: gd, amount: ga }] : [] }; S.family.push(p); S.famChangedAt = today(); save(false); FM = null; toast(`${p.name} 넣었어요`); sheetFamily(el.dataset.from); break; }
     case 'fam-done': { const f = el.dataset.from; FM = null; if (f) sheetTip(f); else closeSheet(); render(); break; }
@@ -6606,7 +6628,7 @@ function ingestParsed(r, src, label) { if (!r.length) return 0; noteCum(r); // �
   for (const x of r) {
     if (fxSettle(x, fresh)) { fixed++; continue; }
     const { d, v } = dupCheck(x, pool);
-    if (d && v === 'same') { if (!x.wallet && d.wallet && x.issuer) { d.acc = accForIssuer(x); d.wallet = ''; d.issuer = x.issuer; d.updated = Date.now(); fixed++; } continue; }
+    if (d && v === 'same') { if (!x.wallet && d.wallet && x.issuer) { d.acc = accForIssuer(x); delete d.accPick; d.wallet = ''; d.issuer = x.issuer; d.updated = Date.now(); fixed++; } continue; }
     if (v === 'ask') x.askDup = true;
     fresh.push(x); pool.push({ ...x, merchant: cleanMerchant(x.merchant) });
   }
