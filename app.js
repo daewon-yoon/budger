@@ -890,7 +890,7 @@ function cardRegReply(m) {
     : !rest ? '<p>어떤 카드예요? 이름 몇 글자만 말해 주세요. 예: "원더 리빙", "트래블로그". 카드 앞면을 찍어도 돼요.</p>'
     : m.picks?.length ? `<p>${iss && m.picks.length > 1 ? `${esc(iss)} 중 어떤 카드예요?` : '이 중에 있어요?'}</p>`
     : `<p>'${esc(rest)}'는 제 카드 목록에서 못 찾았어요. 이 이름으로 등록하면 혜택을 찾아볼게요.</p>`;
-  const chips = (m.picks || []).map((p) => `<button class="chip" data-act="bz-card" data-i="${esc(p.i)}" data-n="${esc(p.n)}" data-id="${esc(p.id)}" data-ac="${esc(m.accId || '')}">${esc(pickLabel(p))}${p.k === 'c' && !/체크/.test(p.n) ? ' <span class="muted">체크</span>' : ''}</button>`).join('');
+  const chips = (m.picks || []).map((p) => `<button class="chip" data-act="bz-card" data-i="${esc(p.i)}" data-n="${esc(p.n)}" data-id="${esc(p.id)}" data-ac="${esc(m.accId || '')}">${cardArt({ issuer: p.i, name: p.n }, 'mini')}${esc(pickLabel(p))}${p.k === 'c' && !/체크/.test(p.n) ? ' <span class="muted">체크</span>' : ''}</button>`).join('');
   const raw = !m.picks?.length && rest && !iss ? `<button class="chip" data-act="bz-card" data-i="${esc(cardIssuerOf(rest))}" data-n="${esc(rest.slice(0, 30))}" data-id="" data-ac="${esc(m.accId || '')}">'${esc(rest.slice(0, 20))}'로 등록</button>` : '';
   const shot = `<label class="chip" style="display:inline-flex;gap:6px;align-items:center">${ic('camera', 's')}카드 앞면 찍기<input type="file" accept="image/*" capture="environment" hidden data-bzcardshot="${esc(m.id)}"></label>`;
   return `${head}${m.status ? `<p class="small muted">${esc(m.status)}</p>` : ''}<div class="chips" style="margin-top:8px">${chips}${raw}${shot}</div>
@@ -968,7 +968,7 @@ function cardAutoBox(a) {
     : [card.prev ? `전월 ${manOf(card.prev)}` : card.prev === 0 ? '실적 조건 없음' : '', cap ? `월 한도 ${manOf(cap)}` : cap === 0 ? '한도 없음' : ''].filter(Boolean).join(' · ');
   const when = (card.asOf || '').slice(0, 7).replace(/^(\d{4})-0?(\d+)$/, '$1년 $2월');
   const src = au?.src?.[0] && card.auto ? ` · <a href="${esc(au.src[0].u)}" target="_blank" rel="noopener" style="color:inherit">${esc(au.src[0].t || '출처')}</a>` : card.src && !card.mine ? ` · <a href="${esc(card.src)}" target="_blank" rel="noopener" style="color:inherit">출처</a>` : '';
-  return `<div class="card" style="padding:12px 14px"><b style="display:block">${esc(card.name.includes(String(card.issuer || '').replace(/카드$/, '')) && card.issuer ? card.name : `${card.issuer} ${card.name}`.trim())}</b>${head ? `<span class="small muted">${esc(head)}</span>` : ''}
+  return `<div class="card" style="padding:12px 14px">${accArt(a, 'big')}<b style="display:block">${esc(card.name.includes(String(card.issuer || '').replace(/카드$/, '')) && card.issuer ? card.name : `${card.issuer} ${card.name}`.trim())}</b>${head ? `<span class="small muted">${esc(head)}</span>` : ''}
     <ul class="small" style="margin:8px 0 0;padding-left:18px">${card.b.slice(0, 6).map((r) => `<li>${esc(r.label)}</li>`).join('')}</ul>
     ${ev.length ? `<p class="small" style="margin:10px 0 2px"><b>이번 달 행사</b></p><ul class="small" style="margin:0;padding-left:18px">${ev.slice(0, 5).map((e) => `<li>${e.url ? `<a href="${esc(e.url)}" target="_blank" rel="noopener" style="color:inherit">${esc(e.title)}</a>` : esc(e.title)}${e.benefit ? ` · ${esc(e.benefit)}` : ''}${e.until ? ` <span class="muted">~${md(e.until)}</span>` : ''}${e.apply ? ' <span class="muted">(응모해야 받아요)</span>' : ''}</li>`).join('')}</ul>` : ''}
     <p class="small muted" style="margin:8px 0 0">${card.mine ? '직접 고친 혜택이에요' : `${when} 기준 · 버저가 매달 다시 확인해요`}${src}</p></div>`;
@@ -1335,9 +1335,9 @@ function stlAnswer(k, raw) {
 const man = (n) => { const v = Math.round(n / 1e4); return v.toLocaleString('ko-KR'); };
 const manOf = (n) => (Math.abs(n) >= 1e4 ? `${man(n)}만` : won(n));
 function accUsed(a) { return !!(+a.init || a.balAt || a.product || a.customCard || a.added || a.biz || S.txs.some((t) => !t.deleted && (t.acc === a.id || t.to === a.id))); }
-// 카드 색 조각은 회색 톤만(노랑은 누를 것·가리킬 것에만). 카드사마다 밝기만 달라 구별돼요
-const CARD_ART = { KB: '#d4d4d8', 국민: '#d4d4d8', 우리: '#d4d4d8', 삼성: '#fff', 롯데: '#fff', 하나: '#fff', 현대: '#52525b', BC: '#a1a1aa', NH: '#a1a1aa' };
-function cardArt(c) { const k = Object.keys(CARD_ART).find((x) => (c?.issuer || c?.name || '').includes(x)); const g = k ? CARD_ART[k] : '#5c5c63'; return `<span class="fx-art" style="background:${g}" aria-hidden="true"></span>`; }
+// 카드 그림은 실물 색으로 그린다(cardart.js). 화면의 색 규칙은 버튼·글자·칸에만
+function cardArt(c, cls = '') { return `<span class="fx-art${window.GGBCardArt.find(c).v ? ' v' : ''}${cls ? ' ' + cls : ''}" aria-hidden="true">${window.GGBCardArt.svg(c)}</span>`; }
+const accArt = (a, cls) => { const q = cardOfAcc(a) || cardQ(a); return cardArt(q && { issuer: q.issuer || cardIssuerOf(a.name), name: q.name } || { name: a.name, issuer: cardIssuerOf(a.name) }, cls); };
 function ring(pct, done) {
   const C = 94.2, off = C * (1 - Math.max(0, Math.min(1, pct)));
   return `<svg class="fx-ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" stroke="var(--line)" stroke-width="4" fill="none"/>${done ? `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none"/><path d="M12.5 18.5l3.5 3.5 7-7.5" stroke="var(--ink)" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="18" cy="18" r="15" stroke="var(--ink)" stroke-width="4" fill="none" stroke-dasharray="${C}" stroke-dashoffset="${off.toFixed(1)}" stroke-linecap="round" transform="rotate(-90 18 18)"/>`}</svg>`;
@@ -1379,15 +1379,15 @@ function viewFin() {
   const cardSpend = inMonth(myTx(), ym).filter((t) => acc(t.acc)?.kind === 'card' && SPENDS.has(t.t)).reduce((x, t) => x + t.amt, 0);
   const withP = cards.filter((c) => c.card), miss = withP.length > 1 ? CC.missed(withP, myTx(), ym) : { sum: 0 };
   const cardRow = (c) => {
-    if (!c.card) return `<button class="fx-cd" data-acc="${c.a.id}">${cardArt({ name: c.a.name })}<span class="n"><b>${esc(c.a.name)}</b><small>${CARD_BUSY.has(c.a.id) ? '혜택 찾는 중…' : c.a.auto && !c.a.auto.found ? '이름으로 못 찾았어요 · 앞면을 찍어 주세요' : cardQ(c.a) ? '혜택을 곧 찾아 채워요' : '카드를 찍으면 혜택·실적을 챙겨요'}</small></span>${ic('right', 's')}</button>`;
+    if (!c.card) return `<button class="fx-cd" data-acc="${c.a.id}">${accArt(c.a)}<span class="n"><b>${esc(c.a.name)}</b><small>${CARD_BUSY.has(c.a.id) ? '혜택 찾는 중…' : c.a.auto && !c.a.auto.found ? '이름으로 못 찾았어요 · 앞면을 찍어 주세요' : cardQ(c.a) ? '혜택을 곧 찾아 채워요' : '카드를 찍으면 혜택·실적을 챙겨요'}</small></span>${ic('right', 's')}</button>`;
     const prev = c.card.prev, pct = prev ? c.spent / prev : 1, done = !prev || !c.toGo;
     const sub = prev ? (c.toGo ? `이번 달 실적 ${manOf(c.toGo)} 남음` : `이번 달 실적 채움${c.prevUnknown ? '' : ` · 혜택 ${manOf(c.earned || 0)}`}`) : `혜택 ${manOf(c.earned || 0)}${prev === null ? ' · 실적은 카드사 확인' : ''}`;
     const evN = (c.a.auto?.events || []).filter((e) => !e.until || e.until >= today()).length;
-    return `<button class="fx-cd" data-acc="${c.a.id}">${cardArt(c.card)}<span class="n"><b>${esc(c.a.name)}</b><small>${sub}${c.met === false ? ' · 지난달 실적 미달' : c.prevUnknown ? ' · 지난달 실적 모름' : ''}${evN ? ` · 이번 달 행사 ${evN}` : ''}</small></span>${ring(pct, done)}</button>`;
+    return `<button class="fx-cd" data-acc="${c.a.id}">${accArt(c.a)}<span class="n"><b>${esc(c.a.name)}</b><small>${sub}${c.met === false ? ' · 지난달 실적 미달' : c.prevUnknown ? ' · 지난달 실적 모름' : ''}${evN ? ` · 이번 달 행사 ${evN}` : ''}</small></span>${ring(pct, done)}</button>`;
   };
   const earnedAll = withP.filter((c) => !c.prevUnknown).reduce((x, c) => x + (c.earned || 0), 0);
   const cardSec = cards.length ? `<p class="fx-sec">카드 <span>카드로 쓴 돈 ${manOf(cardSpend)}</span></p>
-    ${cards.length < 2 ? '' : `<div class="wallet"><span class="wcards" aria-hidden="true">${cards.slice(0, 3).map((c, i) => `<i style="--i:${i}"></i>`).join('')}</span><span class="wt"><b>카드 <span class="num">${cards.length}</span>${earnedAll > 0 ? ` · 받은 혜택 약 <span class="num">${manOf(earnedAll)}</span>` : ''}</b><small>가진 카드 안에서만 계산해요</small></span></div>`}
+    ${cards.length < 2 ? '' : `<div class="wallet"><span class="wcards" aria-hidden="true">${cards.slice(0, 3).map((c, i) => `<i style="--i:${i}">${accArt(c.a)}</i>`).join('')}</span><span class="wt"><b>카드 <span class="num">${cards.length}</span>${earnedAll > 0 ? ` · 받은 혜택 약 <span class="num">${manOf(earnedAll)}</span>` : ''}</b><small>가진 카드 안에서만 계산해요</small></span></div>`}
     <div class="fx-cards">${cards.map(cardRow).join('')}
     <button class="fx-add" data-act="card-shot">${ic('plus', 's')} 카드 추가</button></div>
     ${cardManual(cards, withP, miss)}` : '';
@@ -3103,7 +3103,7 @@ function sheetPay(pre) {
     const seen = myCards().filter((c) => !c.card && c.cnt).sort((x, y) => (y.cnt || 0) - (x.cnt || 0)).slice(0, 3);
     openSheet(`<div class="paysheet py0"><p class="py-ctx">아직 내 카드를 몰라요</p>
       <p class="py-q">${seen.length ? '최근 알림에서<br>이 카드들을 봤어요' : '카드를 알려 주면<br>여기서 골라 드려요'}</p>
-      ${seen.length ? `<div class="py-seen">${seen.map((c) => `<div>${cardArt(null)}<b class="grow">${esc(c.a.name)}</b><span class="num">${c.cnt}건</span></div>`).join('')}</div>` : ''}
+      ${seen.length ? `<div class="py-seen">${seen.map((c) => `<div>${accArt(c.a)}<b class="grow">${esc(c.a.name)}</b><span class="num">${c.cnt}건</span></div>`).join('')}</div>` : ''}
       <div class="py-foot"><button class="btn primary block" data-act="card-shot">카드 추가</button><p class="small muted center">번호는 안 받아요 · 상품 이름만</p></div></div>`);
     return;
   }
