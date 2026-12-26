@@ -25,6 +25,12 @@ ok('만 원 단위 출금 = 충전', JSON.stringify(L.topups([t('1')], accs)) ==
 ok('페이머니 계좌가 없으면 그대로', !L.topups([t('1')], [accs[0]]).length);
 ok('짝 없는 3,500원 출금은 그대로', !L.topups([t('1', { amt: 3500 })], accs).length);
 ok('같은 금액 결제가 있으면 충전', L.topups([t('1', { amt: 3500 }), t('2', { t: 'spend', acc: 'n', amt: 3500, merchant: '샘플', time: '13:41' })], accs)[0]?.to === 'n');
+r = L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'n', amt: 4500, merchant: '샘플', time: '13:41' })], accs); ok('부족한 만큼만 빠져도 충전', r[0]?.to === 'n' && !r[0].pay, r);
+ok('결제보다 큰 출금은 그대로', !L.topups([t('1', { amt: 5500 }), t('2', { t: 'spend', acc: 'n', amt: 4500, time: '13:41' })], accs).length);
+ok('한참 뒤 결제와는 안 맞춤', !L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'n', amt: 4500, time: '15:41' })], accs).length);
+r = L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'c', payVia: '네이버페이', amt: 4500, time: '13:41' })], [accs[0]]); ok('머니인지 몰랐던 결제도 출금을 보고 앎', r[0]?.pay === '2' && r[0].name === '네이버페이 머니', r);
+ok('카드로 낸 게 확인된 결제와는 안 맞춤', !L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'c', payVia: '네이버페이', payCard: true, amt: 4500, time: '13:41' })], accs).length);
+ok('다른 페이 결제와는 안 맞춤', !L.topups([t('1', { amt: 2500 }), t('2', { t: 'spend', acc: 'c', payVia: '카카오페이', amt: 4500, time: '13:41' })], accs).length);
 ok('충전 알림과 통장 출금은 한 번만', L.topups([t('1'), t('2', { t: 'xfer', to: 'n', flowWhy: 'charged', time: '13:41' })], accs)[0]?.del === '2');
 ok('거꾸로 와도', L.topups([t('1', { t: 'xfer', to: 'n', flowWhy: 'topup' }), t('2', { t: 'xfer', to: 'n', flowWhy: 'charged' })], accs)[0]?.del === '2');
 ok('충전 두 번은 두 번', (() => { const x = L.topups([t('1'), t('3', { time: '13:42' }), t('2', { t: 'xfer', to: 'n', flowWhy: 'charged' })], accs); return x.filter((y) => y.del).length === 1 && x.filter((y) => y.to).length === 1; })());
