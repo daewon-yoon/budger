@@ -87,6 +87,19 @@ let PAGE = null; const step = (name, pass, info) => { R.steps.push({ name, pass,
   try { page = await require('../owed-steps.js')(page, shot, step, sleep, async () => { await page.evaluate(() => location.reload()); await sleep(6000); page = await wv.page(); return page; }); } catch (e) { step('받을 돈·카테고리 점검 실행', false, String(e).slice(0, 300)); }
   try { page = await require('../calc-steps.js')(page, shot, step, sleep, async () => { await page.evaluate(() => location.reload()); await sleep(6000); page = await wv.page(); return page; }); } catch (e) { step('계산·인식 화면 점검 실행', false, String(e).slice(0, 300)); }
   R.txs = await txs().catch(() => []);
+  // 버저 주소 링크(VinUS → 버저): 웹 창이 아니라 이 앱이 그 주소를 연다. 떠 있을 때 · 꺼져 있을 때, 남의 주소는 안 받음
+  try {
+    const code = 'e'.repeat(24) + '.' + 'e'.repeat(24), nav = (p) => p.evaluate(() => performance.getEntriesByType('navigation')[0].name), front = () => sh('adb shell dumpsys activity activities').match(/(?:topResumedActivity|mResumedActivity).*/)?.[0] || '';
+    const view = (u) => sh(`adb shell am start -W -a android.intent.action.VIEW -c android.intent.category.BROWSABLE -d '${u}' -p ${PKG}`);
+    let o = view(`https://mybudger.vercel.app/?vinus=${code}`); await sleep(6000); page = await wv.page(); let n = await nav(page);
+    step('버저 링크 → 떠 있는 앱이 그 주소를 엶', n.includes('?vinus=' + code) && front().includes(PKG), { n, o });
+    const no = view('https://example.com/?vinus=x'); step('남의 주소는 안 받음', /unable to resolve|Error/i.test(no), no);
+    sh(`adb shell am force-stop ${PKG}`); await sleep(1500); o = view(`https://mybudger.vercel.app/?vinus=${code}`); await sleep(6000);
+    wv = await device.webView({ pkg: PKG }, { timeout: 60000 }); page = await wv.page(); await page.waitForLoadState('domcontentloaded'); await sleep(2000); n = await nav(page);
+    step('버저 링크 → 꺼진 앱도 그 주소로 켜짐', n.includes('?vinus=' + code) && front().includes(PKG), { n, o });
+    // 코드 읽기는 배포된 app.js(v148부터)에 달려 있어서, 합치기 전 점검에서는 참고만
+    R.vinus = await page.evaluate(() => ({ url: location.href, code: JSON.parse(localStorage.getItem('ggb.v1') || '{}').vinus?.code || '' })); await shot('08-vinus-link');
+  } catch (e) { step('버저 링크 점검 실행', false, String(e).slice(0, 300)); }
   fs.writeFileSync('out/result.json', JSON.stringify(R, null, 1));
   await device.close();
 })().catch((e) => { console.log('ERR', e); R.ok = false; R.err = String(e); fs.writeFileSync('out/result.json', JSON.stringify(R, null, 1)); process.exit(0); });

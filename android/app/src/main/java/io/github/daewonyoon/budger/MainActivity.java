@@ -237,7 +237,14 @@ public class MainActivity extends Activity {
         }
         String o = openOf(i);
         if (o != null) return HOME + "?open=" + o;
-        return HOME;
+        String v = viewOf(i);
+        return v != null ? v : HOME;
+    }
+
+    /** 다른 앱이 버저 주소(https, 우리 호스트만)를 이 앱으로 열면 그 주소, 아니면 null */
+    private static String viewOf(Intent i) {
+        Uri u = i != null && Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : null;
+        return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost()) ? u.toString() : null;
     }
 
     /** 위젯·바로가기에서 바로 열 화면: pay(버저 결제 추천, pay.cafe = 그 곳으로) · add(적기) · todo(확인할 거) · srch(전체 기록) · cycle(몸 리듬) · tx.<id>(그 기록) */
@@ -249,6 +256,7 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
         if (isShare(i)) web.loadUrl(startUrl(i));
+        else if (viewOf(i) != null) web.loadUrl(viewOf(i));
         else if (openOf(i) != null) web.evaluateJavascript("window.__budgerOpen && window.__budgerOpen('" + openOf(i) + "')", null);
     }
 

@@ -6799,11 +6799,14 @@ function vnLink(code) {
   if (!GGBVinus.validCode(code)) { toast('연결 코드가 아니에요. VinUS 설정 › Budger 연결에서 복사해 주세요'); return false; }
   VN().code = code; VN().last = 0; save(false); toast('VinUS와 연결했어요'); setTimeout(() => vnPull(true), 300); return true;
 }
-/* 주소의 #vinus=코드 (VinUS 설정의 'Budger에서 열어 연결하기') */
+/* 주소의 #vinus=코드 또는 ?vinus=코드 (VinUS 설정의 'Budger에서 열어 연결하기'. 앱으로 바로 여는 링크는 #을 못 실어서 ?로 옴) */
 function vnHash() {
-  const m = location.hash.match(/vinus=([\w.-]+)/); if (!m) return;
-  history.replaceState(null, '', location.pathname + location.search);
-  if (S.onboarded) vnLink(decodeURIComponent(m[1])); else S._pendingVinus = decodeURIComponent(m[1]);
+  const u = new URL(location.href), m = u.hash.match(/vinus=([\w.-]+)/), code = m ? m[1] : u.searchParams.get('vinus');
+  if (!m && !u.searchParams.has('vinus')) return;
+  u.searchParams.delete('vinus');
+  history.replaceState(null, '', u.pathname + u.search + (m ? '' : u.hash));
+  if (!code) return;
+  if (S.onboarded) vnLink(code); else S._pendingVinus = code;
 }
 function sheetVinus() {
   const v = VN();
