@@ -131,6 +131,12 @@ eq('실제 월급이 먼저 들어오면 그날부터', C.payPeriod('2026-12-22'
   eq('자정 넘김 ±2분', C.isDuplicate({ t: 'spend', amt: 12500, date: '2026-12-10', time: '00:00', merchant: '스타벅스강남' }, L), true);
   eq('체크카드 승인 + 은행 출금 알림은 하나', C.isDuplicate({ t: 'out', amt: 12500, date: '2026-12-09', time: '23:59', merchant: '체크카드' }, L), true);
   eq('취소는 결제와 중복 아님', C.isDuplicate({ t: 'refund', amt: 12500, date: '2026-12-09', time: '23:59', merchant: '스타벅스코리아 강남R점' }, L), false);
+  // 외화: 원화는 넣은 날 환율로 어림해서 날마다 다름 → 외화 금액으로 견줌
+  const jpy = (amt, krw, o) => ({ t: 'spend', amt: krw, fx: { cur: 'JPY', amt }, date: '2026-12-03', time: '15:54', merchant: 'SAMPLE SHOTEN', ...o });
+  eq('같은 외화 결제는 환율이 달라도 중복', C.isDuplicate(jpy(1500, 12362), [jpy(1500, 13950)]), true);
+  eq('같은 가게라도 외화·시각이 다르면 다른 결제', C.isDuplicate(jpy(1500, 12362), [jpy(1200, 9890, { time: '15:17' })]), false);
+  eq('원화가 우연히 같아도 외화가 다르면 다른 결제', C.isDuplicate(jpy(1500, 12362), [jpy(1499, 12362)]), false);
+  eq('원화만 아는 기록과는 원화로 견줌', C.isDuplicate(jpy(1500, 12362), [jpy(0, 12362, { fx: undefined })]), true);
   eq('취소 → 원래 결제 찾기(승인번호)', C.findCancelTarget({ t: 'refund', amt: 12500, date: '2026-12-11', appr: '12345678' }, L) === L[0], true);
   eq('취소 → 원래 결제 찾기(금액·가게)', C.findCancelTarget({ t: 'refund', amt: 12500, date: '2026-12-11', merchant: '스타벅스강남R' }, L) === L[0], true);
   eq('다른 금액 취소는 못 찾음', C.findCancelTarget({ t: 'refund', amt: 5000, date: '2026-12-11', merchant: '스타벅스' }, L), null);

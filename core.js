@@ -51,6 +51,7 @@
 
   /* 같은 결제가 알림·문자·연결(CODEF)·붙여넣기로 여러 번 들어와도 한 번만.
      기준: 종류 묶음(지출·출금은 같은 묶음: 체크카드 승인 문자 + 은행 출금 알림) + 금액이 같고
+     (둘 다 외화를 알면 외화 금액으로 견줌: 원화는 넣은 날 환율로 어림한 값이라 같은 결제도 날마다 다름)
      ① 승인번호가 둘 다 있으면 그것으로만 판단(다르면 같은 금액이라도 다른 결제)
      ② 원문이 같으면 중복 ③ 시각이 둘 다 있으면 ±2분(자정 넘김 포함), 없으면 같은 날
      ④ 가게 이름이 비슷하거나(포함·앞 3글자) 한쪽이 비었거나 '체크카드·출금' 같은 뭉뚱그린 이름 */
@@ -73,9 +74,10 @@
   function isDuplicate(p, list) {
     return !!findDuplicate(p, list);
   }
+  const sameAmt = (p, t) => (p.fx && t.fx ? p.fx.cur === t.fx.cur && Math.abs(p.fx.amt - t.fx.amt) < 0.01 : p.amt === t.amt);
   function findDuplicate(p, list) {
     return list.find((t) => {
-      if (t.amt !== p.amt || group(t.t) !== group(p.t)) return false;
+      if (!sameAmt(p, t) || group(t.t) !== group(p.t)) return false;
       if (p.appr && t.appr) return p.appr === t.appr && Math.abs(dayNo(p.date) - dayNo(t.date)) <= 3;
       if (p.raw && t.raw && p.raw === t.raw) return true;
       if (!sameMoment(p, t)) return false;

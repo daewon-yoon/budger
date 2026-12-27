@@ -4685,7 +4685,6 @@ const rawKey = (r) => String(r || '').replace(/\s+/g, '');
 const chanOf = (r) => { const m = String(r || '').match(/^\[([^\]\n]{1,30})\]\s*\n/); return m && !/발신$/.test(m[1]) ? 'app:' + m[1] : 'sms'; };
 function dupCheck(x, pool) {
   const d = GGBCore.findDuplicate({ ...x, merchant: cleanMerchant(x.merchant) }, pool); if (!d) return { d: null, v: '' };
-  if (x.fx && d.fx && (x.fx.cur !== d.fx.cur || Math.abs(x.fx.amt - d.fx.amt) >= 0.01)) return { d: null, v: '' }; // 외화가 다르면 다른 결제
   if (x.raw && d.raw && rawKey(x.raw) === rawKey(d.raw)) return { d, v: 'same' };
   if (x.appr && d.appr) return { d, v: 'same' };
   if (x.wallet || d.wallet) return { d, v: 'same' };
