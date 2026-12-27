@@ -178,7 +178,7 @@ node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout
 - 아직: 쿠폰 지갑, 일요일 편지, 결제대행 알림 둘째 줄 가게 이름 읽기, '나이스정보'·'NICE정보통신' 같은 잘린 이름.
 
 ### VinUS 연동 요약
-VinUS 설정 › Budger 연결에서 연결 코드 → Budger 설정 › VinUS 연결에 붙여 넣기(또는 `#vinus=코드`). Budger→VinUS: 술 가게 결제 확정 시 한 번 물음 → 영수증 찍기(`op=drinks`) → VinUS `POST /api/budger/intake`. VinUS→Budger: `GET /api/budger/purchases` → 카드 내역과 금액 1%·3일로 맞춤. 와인·위스키·증류주만 셀러로, 맥주는 Budger 메모만. 미연결자에겐 술 가게 두 번째 결제 때 한 번만 권함.
+VinUS 설정 › Budger 연결에서 연결 코드 → Budger 설정 › VinUS 연결에 붙여 넣기(또는 `#vinus=코드`, 앱으로 바로 여는 링크는 `?vinus=코드`(v148). 안드로이드 앱이 `https://mybudger.vercel.app` 링크를 받음. `assetlinks.json`은 아직 없어서 앱을 지정한 링크만 바로 열림). Budger→VinUS: 술 가게 결제 확정 시 한 번 물음 → 영수증 찍기(`op=drinks`) → VinUS `POST /api/budger/intake`. VinUS→Budger: `GET /api/budger/purchases` → 카드 내역과 금액 1%·3일로 맞춤. 와인·위스키·증류주만 셀러로, 맥주는 Budger 메모만. 미연결자에겐 술 가게 두 번째 결제 때 한 번만 권함.
 
 ### AI 모델 (오너 결정)
 - 기본 질문·분류·캡처: `GEMINI_MODEL=gemini-3.8-flash`, 생각 low(오너 "3.8 flash로 다 설정해").
