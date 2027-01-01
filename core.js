@@ -246,6 +246,8 @@
         if (alias) { r.acc = ac.id; r.payKind = ac.kind; s = s.replace(alias, ' '); break; }
       }
       // 아래 말들은 낱말로 쓰였을 때만 뜻으로 읽는다('카드나라'·'우리분식'·'수입상가'·'충전소'·'반반치킨'은 가게 이름)
+      { const m = s.match(/(네이버\s*페이|카카오\s*페이|토스\s*(?:페이)?|삼성\s*(?:월렛|페이)|페이코)\s*머니(?!\s*카드)(?:로|에서|에)?/); if (m && !r.acc) { r.payKind = 'pay'; r.payName = m[0].replace(/(로|에서|에)$/, ''); s = s.replace(m[0], ' '); } }
+      s = s.replace(/(?:QR|큐알)\s*(?:코드)?\s*(?:결제(?:로)?|로|으로|찍고)(?=\s)/i, ' '); // QR은 내는 방법이지 가게가 아님
       const PAY = [[/지역\s*화폐|지역\s*페이|지역\s*상품권|상품권|온누리/, 'local'], [/(?:체크\s*카드|신용\s*카드|카드)(?=\s|로|으로|에서|에|값|결제|긁|씀)/, 'card'], [/현금(?=\s|으로|에서|결제|냄|씀)/, 'cash'], [/(?:계좌\s*이체|계좌|통장)(?=\s|로|으로|에서|에|이체)/, 'bank']];
       for (const [re, k] of PAY) { const m = s.match(re); if (m) { if (!r.payKind) r.payKind = k; s = s.replace(m[0], ' '); break; } }
       let m;

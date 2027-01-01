@@ -229,7 +229,18 @@ public class MainActivity extends Activity {
     }
     private static boolean isShare(Intent i) { return i != null && (Intent.ACTION_SEND.equals(i.getAction()) || Intent.ACTION_SEND_MULTIPLE.equals(i.getAction())); }
 
+    /** 구글 로그인에서 돌아옴: budger://auth?code=… (구글은 WebView 로그인을 막아서 바깥 브라우저로 다녀온다) */
+    private static String authBack(Intent i) {
+        if (i == null || !Intent.ACTION_VIEW.equals(i.getAction()) || i.getData() == null) return null;
+        Uri d = i.getData();
+        if (!"budger".equals(d.getScheme()) || !"auth".equals(d.getHost())) return null;
+        String code = d.getQueryParameter("code"), err = d.getQueryParameter("error_description");
+        if (!TextUtils.isEmpty(code)) return HOME + "?auth=1&code=" + Uri.encode(code);
+        return HOME + "?auth=1&error_description=" + Uri.encode(TextUtils.isEmpty(err) ? "로그인을 마치지 못했어요" : err);
+    }
+
     private String startUrl(Intent i) {
+        String ab = authBack(i); if (ab != null) return ab;
         if (isShare(i) && takeImages(i)) return HOME + "?src=shareimg&n=" + shared.size();
         if (i != null && Intent.ACTION_SEND.equals(i.getAction())) {
             CharSequence cs = i.getCharSequenceExtra(Intent.EXTRA_TEXT); String t = cs == null ? null : cs.toString();
@@ -237,7 +248,14 @@ public class MainActivity extends Activity {
         }
         String o = openOf(i);
         if (o != null) return HOME + "?open=" + o;
-        return HOME;
+        String v = viewOf(i);
+        return v != null ? v : HOME;
+    }
+
+    /** 다른 앱이 버저 주소(https, 우리 호스트만)를 이 앱으로 열면 그 주소, 아니면 null */
+    private static String viewOf(Intent i) {
+        Uri u = i != null && Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : null;
+        return u != null && "https".equals(u.getScheme()) && HOST.equals(u.getHost()) ? u.toString() : null;
     }
 
     /** 위젯·바로가기에서 바로 열 화면: pay(버저 결제 추천, pay.cafe = 그 곳으로) · add(적기) · todo(확인할 거) · srch(전체 기록) · cycle(몸 리듬) · tx.<id>(그 기록) */
@@ -248,7 +266,8 @@ public class MainActivity extends Activity {
 
     @Override protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
-        if (isShare(i)) web.loadUrl(startUrl(i));
+        if (isShare(i) || authBack(i) != null) web.loadUrl(startUrl(i));
+        else if (viewOf(i) != null) web.loadUrl(viewOf(i));
         else if (openOf(i) != null) web.evaluateJavascript("window.__budgerOpen && window.__budgerOpen('" + openOf(i) + "')", null);
     }
 
@@ -284,6 +303,15 @@ public class MainActivity extends Activity {
     }
 
     class Bridge {
+        /** 이 앱이 budger://auth 로 구글 로그인 돌아오기를 받을 수 있는지 (옛 빌드엔 없음) */
+        @JavascriptInterface public boolean authScheme() { return ours(); }
+        /** 구글 로그인 주소만 바깥 브라우저로 연다 */
+        @JavascriptInterface public void openExternal(String url) {
+            if (!ours() || url == null) return;
+            Uri u = Uri.parse(url);
+            if (!"https".equals(u.getScheme()) || u.getHost() == null || u.getPath() == null || !u.getHost().endsWith(".supabase.co") || !u.getPath().startsWith("/auth/v1/authorize")) return;
+            runOnUiThread(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) {} });
+        }
         /** 홈 화면 위젯에 보일 요약(이 폰 안에만 저장) */
         @JavascriptInterface public void widget(String json) { if (ours()) BudgerWidget.save(MainActivity.this, json); }
         /** 위젯에서 누른 분류·빨리 적기·되돌리기 (가져가면 비움) */

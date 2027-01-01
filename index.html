@@ -1272,6 +1272,41 @@ body:has(.dock4) .bztile{transition:none}
 /* 세로 카드는 세로 그대로: 가로 카드와 같은 폭의 자리에 가운데로 */
 .fx-cd .fx-art{width:54px;height:34px}.fx-cd .fx-art.v{width:32px;height:51px;margin:0 11px}.fx-match .fx-art.v{width:54px;height:86px}.fx-art.v.mini{width:18px;height:28px;border-radius:3px}.fx-art.v.big{width:132px;height:auto;aspect-ratio:108/172;border-radius:12px}
 .py-best .fx-art.v{width:40px;height:64px}.pay-alt .fx-art.v{width:20px;height:32px}.paygo-art .fx-art.v{width:150px;height:239px;border-radius:14px}.wcards .fx-art.v{width:42px;height:67px;border-radius:0}
+/* ───── 넓은 화면(PC, v149): 왼쪽 메뉴 + 두 칸 + 오른쪽에서 열리는 시트. 색·글꼴·부품은 폰과 같다 ───── */
+.bcal2 .c .mer{display:none}
+@media (min-width:1024px){
+#app{max-width:none;margin:0 0 0 216px;padding:0 40px}
+#app>.top{position:static;max-width:1240px;margin:0 auto;padding:30px 0 0}#app>.top h1{font-size:26px;font-weight:800}#app>.top .prof{display:none}
+#app main,#app main.enter{max-width:1240px;margin:0 auto;padding:0 0 40px}
+.pcnav{position:fixed;left:0;top:0;bottom:0;width:216px;z-index:6;display:flex;flex-direction:column;gap:4px;padding:28px 16px 24px;box-shadow:inset -1px 0 0 var(--hair)}
+.pcb{display:flex;align-items:center;gap:10px;margin:0 8px 28px}.pcb img{border-radius:10px}.pcb b{font:800 21px var(--num);letter-spacing:-.03em}
+.pcnav .tb{flex-direction:row;justify-content:flex-start;gap:12px;height:48px;padding:0 12px;border-radius:14px;color:var(--t2);font:700 15.5px var(--font)}
+.pcnav .tb[aria-current=page]{background:var(--s2);color:var(--t1)}.pcnav .tb[aria-current=page]::after{display:none}.pcnav .tb[aria-current=page] svg{color:var(--sun)}
+.pcnav .pcset{margin-top:auto}.pcnav .pcset .prof{display:grid;place-items:center;width:26px;height:26px;border-radius:13px;font:750 12px var(--font);font-style:normal}
+.pc2{display:grid;grid-template-columns:minmax(0,1.18fr) minmax(0,1fr);gap:44px;align-items:start}
+.pcl,.pcr{padding-bottom:110px}.pcl>h2:first-child,.pcr>h2:first-child,.pcr>.fx-sec:first-child{margin-top:20px}.pcr>.pch{font-size:20px}
+.li[aria-current=true]{background:var(--s2)}
+/* 장부: 달력은 칸을 키워 그날 제일 큰 가게까지, 오른쪽은 그 달 기록이 따로 굴러간다 */
+.pcbook .bcal2 .g{gap:6px}.pcbook .bcal2 .c{height:clamp(64px,calc((100dvh - 430px)/5),104px);padding:8px 9px;border-radius:14px}.pcbook .bcal2 .c.e{visibility:hidden}
+.pcbook .bcal2 .c>span{font-size:12px}.pcbook .bcal2 .g>b{font-size:12px;height:20px}.pcbook .bcal2 .c em{right:9px;bottom:8px;font-size:16px}.pcbook .bcal2 .c .pr{left:auto;right:6px;bottom:6px;padding:1px 7px;font-size:12.5px}
+.pcbook .bcal2 .c.care>u{right:9px;bottom:8px;font-size:13px}.pcbook .bcal2 .c.care:has(em,.pr)>u{bottom:29px}
+.pcbook .bcal2 .c .mer{display:block;width:100%;margin-top:3px;font:600 11.5px/1.3 var(--font);color:var(--t2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcbook .pcl .bcal-f [data-act=srch]{display:none}
+.pcbook .pcr{position:sticky;top:0;height:calc(100dvh - 104px);padding:22px 0 0;margin-top:-56px}.pcbook .blist{display:flex;flex-direction:column;height:100%;margin:0}.pcbook .blist .bcal-f{margin:0}
+.pcs{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:14px 2px 24px;scrollbar-width:thin;scrollbar-color:var(--s3) transparent}
+.pcs .tl>.sec:first-child{margin-top:4px}
+/* 시트: 오른쪽 한 장. 왼쪽(달력)은 어둡게 덮지 않는다 */
+.sheet{left:auto;top:0;width:min(480px,44vw);max-width:none;margin:0;max-height:none;border-radius:28px 0 0 28px;transform:translateX(105%);box-shadow:-30px 0 70px rgba(0,0,0,.55),inset 1px 0 0 var(--hair2)}
+.sheet .grab{height:22px;cursor:default;pointer-events:none}.sheet .grab i{display:none}.sheet .sh-x{top:18px;right:18px}.sheet .sc{flex:1;padding:4px 26px 26px}
+.scrim.on{background:rgba(0,0,0,.28)}
+/* 버저 말풍선은 타일 왼쪽 옆 한 줄: 기록 금액을 가리지 않게 장부 오른쪽 칸도 그 위에서 끝난다 */
+.bzask,.bzask.line{left:auto;right:108px;bottom:28px!important;margin:0;width:380px;border-radius:20px}.bzask::after{right:-6px;bottom:22px;border-radius:0 4px 0 0}
+.toast{left:244px!important;right:auto!important;width:440px!important;bottom:28px!important}
+.paypeek{left:auto;right:28px;width:420px}.newver{left:244px;right:auto}
+.ob{min-height:min(680px,100dvh);margin:max(0px,calc((100dvh - 680px)/2)) auto 0}
+}
+@media (min-width:1024px) and (max-width:1199px){#app{padding:0 24px}.pc2{gap:28px}.bzask,.bzask.line{width:320px}}
+.drophint{position:fixed;inset:16px;z-index:90;display:grid;place-content:center;justify-items:center;gap:6px;border-radius:28px;border:2px dashed var(--sun);background:rgba(11,11,12,.88);color:var(--t1);pointer-events:none}.drophint b{font:800 30px var(--font);letter-spacing:-.03em}.drophint span{color:var(--t2);font:650 15px var(--font)}
 </style>
 </head>
 <body>
@@ -1287,6 +1322,8 @@ body:has(.dock4) .bztile{transition:none}
 <script src="tax.js"></script>
 <script src="parser.js"></script>
 <script src="sync.js"></script>
+<script src="auth.js"></script>
+<script src="devsync.js"></script>
 <script src="importer.js"></script>
 <script src="shot.js"></script>
 <script src="badger-rig.js"></script>

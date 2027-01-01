@@ -20,12 +20,15 @@
 - **첫 화면 숫자 = 달력**(v127): 쓴 돈·달력·전체 기록은 같은 기간(`bookPeriod`, 기본은 1일~말일. 설정 '한 달 기준'에서 월급날을 고른 폰만 월급날 기간 = `payBase()`. `S.payday`를 직접 보지 말 것, v140)·같은 범위(`bookSrc` = 내 기록 + 짝꿍이 쓴 우리 몫 ○). 새 합계를 넣을 땐 이 둘을 쓸 것. 통계(어디에 썼나)와 정산은 달력 달 기준.
 - **장부 달력의 노랑 = 챙길 날**(v143, 12-26 오너 "챙겨야할 중요일에 표시", "생일 기념일 크리스마스 어버이날 새해 명절 등"): 노란 칸 = 적어 둔 날(`S.events`)·명절과 해마다 오는 날(`core.js` `krDays`, 설날·추석 표는 2036년까지)·목표 날·월급날·세금 날(`careDays`), 노란 점선 = 나갈 돈(`futureByDay`). 많이 쓴 날은 통계의 지출 달력에서만 칠함. 카드 결제일은 앱이 몰라서 없음.
 - **말로 고치기**(12-24): 버저 대화·입력줄에서 "방금 거 5,500원이야", "GS25 식비로 바꿔줘", "어제 스타벅스 지워줘"(`core.js` `parseEdit` → `app.js` `editSay/editDo/editUndo`). AI 없이 폰 안에서. 후보가 여럿이면 마음대로 고르지 말고 묻고, 못 찾으면 새 기록을 만들지 않음. 말풍선의 질문은 대화창에서도 같은 것(`askNow`)으로 이어짐.
+- **PC 화면(v149)**: 폭 1024px부터 같은 주소·같은 코드로 왼쪽 메뉴(`.pcnav`) + 두 칸(`two()`), 시트는 오른쪽에서 열림. 장부 = 달력(칸에 그날 제일 큰 가게) | 그 달 기록. 내용은 폰과 같고 자리만 다름: 새 화면을 만들면 `wide()` 자리도 정할 것. 모양은 `index.html` 스타일 맨 끝 '넓은 화면'. 캡처·엑셀·CSV 끌어다 놓기와 아무 데나 붙여넣기(`takeFiles`)는 '넣기'와 같은 길. 기록은 구글로 로그인하면 폰과 같아짐(아래).
+- **같은 구글 계정 = 폰·PC·웹이 같은 장부(v150, 2027-01-01 오너 "구글 SSO쓰면 연동되어야하는거 아닌가")**: `auth.js`(열쇠를 내 구글 드라이브에서 받아 옴) + `devsync.js`(줄 단위로 잠가 `ggb_items`에, 짝꿍 공유와 열쇠·자리가 다름). **`S`에 새 칸을 만들면 `devsync.js` 맨 위 목록에 넣을지 정할 것**(안 넣으면 그 기기에만). 몸 리듬·가족·성별과 화면에 '이 폰에만'이라고 적은 것(소득·세금 답·사업자등록번호)은 넣지 말 것. 보내는 것이 바뀌면 `privacy.html` 1-1도 같이 고칠 것. 고정 지출·대출이 저절로 적는 기록은 id를 `반복id_날짜`로 정해 두 기기가 같은 기록을 만들게 함. 입구는 설정 맨 위 '폰·PC 같은 장부로'. 계정 지우기(v152)는 다시 로그인해 본인을 확인한 뒤 계정·서버 기록·드라이브 열쇠를 지움(`acctDel`, SQL `ggb_account_delete`). 켜는 설정은 `docs/google-login.md`.
 - **쿠폰·혜택이 광고가 되면 안 됨**: 이미 가진 카드·쿠폰·멤버십만 사용. 먼저 행사 권유·제휴·"더 사면" 유도 금지. AI 검색은 "더 찾아줘" 때만, 출처와 함께.
 - **세금 층**: 상담이 아니라 "사람들의 절세팁"을 뉴스 카드처럼(`docs/specs/tax/tips-2026.json`). 화면에 '세무사'·'절세전문'·'세금환급'·'기장대행' 단어 금지(세무사법). 면책은 화면 맨 아래 한 번만: "버저는 알려 드리기만 해요. 신고는 홈택스에서." 애매하면 칩 '확인 필요'. IRP·연금 등 금융상품 권유 금지. 금지어 테스트 `tests/compliance.test.js`.
 - **프라이버시**: 로컬 우선(기기 localStorage). 공유 항목만 E2E 암호화(AES-GCM)해서 Supabase로. '나만' 항목·몸 리듬(생리/배란)·가족 정보(`S.family`)는 기기 밖으로 절대 안 나감(동기화·AI·진단 모두). 카드는 **상품명만**, 카드번호·계좌번호·비밀번호 저장 금지. AI로 보낸 본문은 설정 › 내 데이터 지키기에 그대로 남김.
 - **AI로 보내도 되는 것**: 가게 이름, 캡처 이미지(사용자 결정). 몸 리듬은 금지. 캡처는 폰 안 OCR 먼저 → 화면 총액과 맞으면 AI 안 부름("AI 돈 최대한 안 쓰게").
 - **문구 톤**: 나누는 선·판정·순위 금지. 상대는 '배우자' 아니라 '짝꿍'. 캐릭터는 화면에서 '오소리' 아니라 '버저'. '가계부'라는 말도 되도록 안 씀. 글보다 그림(`docs/design/v2/README.md` '글 대신 그림').
 - **모르는 것은 모른다고**(v128): 값이 없을 때 0이나 '없음'으로 치고 단정하지 말 것. 잔액 모르는 통장이 있으면 순자산 대신 잔액을 묻고, 지난달 기록이 없는 카드는 '실적 모름', 짝꿍 기록이 없으면 정산 금액을 말하지 않음. 통장 잔액은 알려 준 때(`balAt`)부터의 기록만 더하고 뺌(`ledger.js` `balancesOf`).
+- **페이머니·지역화폐 = 충전해 둔 돈**(v145): 네이버페이 머니·카카오페이머니·토스페이머니 등은 카드가 아니라 `kind:'pay'` 계좌, 지역화폐는 `local`. 충전은 옮긴 돈, 결제만 쓴 돈. 이름 가르기는 `ledger.js` `stored()` 한 곳, 통장 출금과 충전·결제 짝 맞추기는 `topups()`(기록이 들어올 때마다 `topupSweep`). QR은 내는 방법이지 카드도 가게도 아님. '머니카드'·'체크카드'는 진짜 카드. 통로(어느 페이로 냈나)는 `t.payVia`, 카드에서 나갔으면 `t.payCard`. 통로별 혜택은 `advisor.js` `RAILS`(정해진 비율만, 무작위·비공개는 안 넣음).
 - **그림 하나 = 뜻 하나, 이름도 하나**(v128): 아이콘 뜻은 `app.js` `P`의 12-24 줄, 이름은 '확인할 거'·'한 달 예산'·'월급날'·'은행·카드 연결'·'목표'·'카드 추가'·'금액만 공유'. 새 화면도 이것을 씀.
 - **분류·위계가 UX를 해결한다**: 화면 트리 단일 기준 `docs/specs/04-hierarchy-tree.md`. 우선순위 층 `02-priority-layers.md`(1층 기본 기능 무결 → 2층 → 3층).
 - **오너 소통 규칙**: 오너는 한국어로 짧게 대화. 안내는 "누를 것 하나만, 짧게". 이미 Play 내부·비공개 테스터이니 테스터 등록 안내 반복 금지.
@@ -44,7 +47,7 @@
 | `parser.js` | 카드·은행 문자/알림 파서(외화 `findFx` 포함) |
 | `importer.js` / `shot.js` / `ocr/` | 엑셀·CSV·XLS 가져오기 / 카드사 캡처 구조 해석 / tesseract.js 한국어 |
 | `sync.js` | E2E 공유 동기화(Supabase `ggb_items`) |
-| `cardart.js` | 카드 그림(v144): 실물 플레이트를 SVG로. `ART` = 사진 보고 그린 카드, 없으면 카드사 색 + 이름. 색 규칙의 유일한 예외 |
+| `cardart.js` | 카드 그림(v153): 실물 플레이트를 SVG로. `ART` = 사진 보고 그린 카드, 없으면 카드사 색 + 이름. 색 규칙의 유일한 예외 |
 | `cards.js`, `advisor.js` | 카드 카탈로그(기획 검수본) / 결제 추천 엔진(E3, 기기 안) |
 | `tax.js`, `biz.js`, `gift.js`, `tips.js`, `tax/rules-2026.json` | 세금 추정·사업자·증여 계산·절세팁 |
 | `vinus.js` | VinUS(와인 셀러 앱) 술 구매 연동 |
@@ -60,7 +63,7 @@
 | `supabase/schema.sql` | 테이블 전부 `ggb_` 접두사: items, ai_usage, feedback, feedback_likes, drop_keys, drops |
 | `android/` | 웹앱을 감싼 래퍼(`MainActivity` → https://mybudger.vercel.app/), `NotiListener`(알림 읽기), `SmsIn`(문자), `Fin.java`(폰 안 결제 판별 규칙 `Fin.route`), `Inbox` |
 | `tests/` | 아래 '테스트' |
-| `auth.js` | (PR #8, 미병합) 구글 로그인 + 새 폰 이어 쓰기 백업 |
+| `auth.js`, `devsync.js` | 구글 로그인(열쇠 받기) + 내 기기끼리 같은 장부 |
 | `docs/` | 기획 스펙·디자인 시안(HTML·그림·영상)·캐릭터·아티팩트 사본·리뷰 화면. 목록은 `docs/README.md`, 모아 보기 `docs/index.html` |
 
 ### 서비스와 주소
@@ -109,6 +112,8 @@ node tests/color.test.js             # 노랑 둘 말고 다른 색 금지
 node tests/settle.test.js            # 연말정산 미리보기
 node tests/tips.test.js              # 절세팁 조건
 node tests/vinus.test.js
+node tests/devsync.test.js             # 폰·PC 같은 장부(가짜 서버 + 기기 두 대)
+node tests/stored.test.js              # 페이머니·지역화폐(충전 = 옮긴 돈)
 node tests/cat-eval.js               # 분류 평가(합성)
 node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout)
 ```
@@ -138,7 +143,7 @@ node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout
 |---|---|---|---|
 | #13 | `claude/project-thread-chk0yt` | 카드 혜택 자동 채우기: `op=cardinfo`(Gemini + 구글 검색, `CARD_MODEL` 기본 `gemini-4-hydrogen`, CDN 30일 캐시) → 앱 `cardAuto`, 카드 DB `data/carddb/2026-12.jsonl` → `api/_carddb.json`(먼저 찾음, AI 횟수 안 셈), `scripts/carddb.js`, `scripts/cardgorilla.js`, 매달 1일 `.github/workflows/carddb.yml`(GitHub 시크릿 `GEMINI_API_KEY` 필요, 아직 없음), `op=cardlist` 후보 칩, 버저와 말로 카드 등록(`cardreg`) | **카드 DB 채우는 중**(아래) |
 | #9 | `claude/project-thread-i9c0p8` | 캡처 줄 다시 읽기 `op=rows`: 오너 GPU 서버(PaddleOCR-VL + Qwen3-VL-4B, `LOCAL_OCR_URL`·`LOCAL_VLM_URL`·`LOCAL_AI_KEY`, `deploy/gpu`)가 없으면 Gemini 3.8 Flash로 줄 20개씩 | GPU 서버 띄우기 대기. Gemini 묶음 호출 실측 전 |
-| #8 | `claude/project-thread-dmkrca` | 구글 로그인 + 새 폰 이어 쓰기(폰에서 gzip+AES-GCM 잠근 백업 → `ggb_vault`, 열쇠는 오너 구글 드라이브 appDataFolder). 로그인하면 백업 자동 켜짐(설정에서 끔) | 오너가 `docs/google-login.md`(구글 OAuth·Drive API·Supabase Google provider·SQL) 해야 켜짐 |
+| #8 | `claude/project-thread-dmkrca` | 구글 로그인 | v150(폰·PC 같은 장부)에 합쳐짐. 백업 방식(`ggb_vault`)은 줄 단위 맞추기로 바뀌어 안 씀 |
 | #3 | `claude/project-thread-2asvit` | 첫 인수인계(이 파일의 12-19판) | 이 PR에 합쳐짐 → 닫아도 됨 |
 
 **버전 번호 주의**: 여러 스레드가 동시에 `vNN`을 붙여서 겹침(main의 v117·v118은 절세팁, PR #13 커밋의 v117~v119는 카드 기능, PR #14도 v119). 합칠 때 `sw.js`의 `V`를 main 최신 다음 번호로 다시 올릴 것.
@@ -178,7 +183,7 @@ node tests/noti-eval/run.js          # 알림 판별 평가(합성 569 + holdout
 - 아직: 쿠폰 지갑, 일요일 편지, 결제대행 알림 둘째 줄 가게 이름 읽기, '나이스정보'·'NICE정보통신' 같은 잘린 이름.
 
 ### VinUS 연동 요약
-VinUS 설정 › Budger 연결에서 연결 코드 → Budger 설정 › VinUS 연결에 붙여 넣기(또는 `#vinus=코드`). Budger→VinUS: 술 가게 결제 확정 시 한 번 물음 → 영수증 찍기(`op=drinks`) → VinUS `POST /api/budger/intake`. VinUS→Budger: `GET /api/budger/purchases` → 카드 내역과 금액 1%·3일로 맞춤. 와인·위스키·증류주만 셀러로, 맥주는 Budger 메모만. 미연결자에겐 술 가게 두 번째 결제 때 한 번만 권함.
+VinUS 설정 › Budger 연결에서 연결 코드 → Budger 설정 › VinUS 연결에 붙여 넣기(또는 `#vinus=코드`, 앱으로 바로 여는 링크는 `?vinus=코드`(v148). 안드로이드 앱이 `https://mybudger.vercel.app` 링크를 받음. `assetlinks.json`은 아직 없어서 앱을 지정한 링크만 바로 열림). Budger→VinUS: 술 가게 결제 확정 시 한 번 물음 → 영수증 찍기(`op=drinks`) → VinUS `POST /api/budger/intake`. VinUS→Budger: `GET /api/budger/purchases` → 카드 내역과 금액 1%·3일로 맞춤. 와인·위스키·증류주만 셀러로, 맥주는 Budger 메모만. 미연결자에겐 술 가게 두 번째 결제 때 한 번만 권함.
 
 ### AI 모델 (오너 결정)
 - 기본 질문·분류·캡처: `GEMINI_MODEL=gemini-3.8-flash`, 생각 low(오너 "3.8 flash로 다 설정해").

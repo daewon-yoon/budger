@@ -10,6 +10,7 @@
     if (!a || (t.t !== 'spend' && t.t !== 'refund')) return null;
     let b = null;
     if (a.kind === 'local') b = 'local_currency';
+    else if (a.kind === 'pay') b = 'debit'; // 이름이 확인된 선불 충전금은 체크카드와 같은 공제율
     else if (a.kind === 'card') b = cardType(a) === 'debit' ? 'debit' : 'credit';
     else if (a.kind === 'cash' && t.receipt) b = 'cash_receipt';
     if (!b) return null;
