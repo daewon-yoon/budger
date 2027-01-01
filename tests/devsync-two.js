@@ -4,16 +4,18 @@ const ROOT=path.join(__dirname,'..'),OUT=path.join(ROOT,'out/devsync');fs.mkdirS
 const T={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.svg':'image/svg+xml','.png':'image/png','.woff2':'font/woff2'};
 const srv=http.createServer((q,r)=>{let f=decodeURIComponent(q.url.split('?')[0]);if(f.endsWith('/'))f+='index.html';if(f==='/api/config'){r.writeHead(200,{'content-type':'application/json'});return r.end(JSON.stringify({supabaseUrl:'https://fake.supabase.co',supabaseAnonKey:'pub'}));}
  const p=path.join(ROOT,f);if(!fs.existsSync(p)){r.writeHead(404);return r.end('{}');}r.writeHead(200,{'content-type':T[path.extname(p)]||'application/octet-stream'});fs.createReadStream(p).pipe(r);});
-let seq=0;const db=new Map();let drive=null,down=false,auth=[];const bodies=[];
+let seq=0;const db=new Map();let drive=null,down=false,who='test@example.com',users=1,noFn=false,wipeDown=false,auth=[];const bodies=[];
 const cors={'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*'};
 async function fake(c,B){await c.route(u=>/supabase\.co|googleapis\.com|mybudger/.test(u.host),async rt=>{const q=rt.request(),u=new URL(q.url());if(q.method()==='OPTIONS')return rt.fulfill({status:200,headers:cors});const J=(o,s=200)=>rt.fulfill({status:s,headers:cors,contentType:'application/json',body:JSON.stringify(o)});
  if(u.pathname==='/api/config')return J({supabaseUrl:'https://fake.supabase.co',supabaseAnonKey:'pub'});if(u.host.includes('mybudger'))return J({},404);
  if(u.pathname.endsWith('/authorize')){auth.push(u.search);return rt.fulfill({status:200,contentType:'text/html',body:'<script>location.replace('+JSON.stringify(u.searchParams.get('redirect_to')+'&code=abc')+')</script>'});}
  if(u.pathname.endsWith('/settings'))return J({external:{google:true}});
- if(u.pathname.endsWith('/token'))return J({access_token:'at',refresh_token:'rt',provider_token:'gt',user:{email:'test@example.com',user_metadata:{full_name:'김테스트',given_name:'테스트'}}});
+ if(u.pathname.endsWith('/token'))return J({access_token:'at',refresh_token:'rt',provider_token:'gt',user:{email:who,user_metadata:{full_name:'김테스트',given_name:'테스트'}}});
  if(u.pathname.endsWith('/logout'))return J({});
- if(u.host.includes('googleapis')){if(u.pathname.includes('upload')){drive=JSON.parse(q.postData().split('\r\n\r\n')[2].split('\r\n')[0]);return J({id:'f1'});}if(u.searchParams.get('alt'))return J(drive);return J({files:drive?[{id:'f1'}]:[]});}
+ if(u.host.includes('googleapis')){if(u.pathname.includes('upload')){drive=JSON.parse(q.postData().split('\r\n\r\n')[2].split('\r\n')[0]);return J({id:'f1'});}if(q.method()==='DELETE'){drive=null;return rt.fulfill({status:204,headers:cors});}if(u.searchParams.get('alt'))return J(drive);return J({files:drive?[{id:'f1'}]:[]});}
  if(down)return rt.abort();
+ if(u.pathname.endsWith('ggb_account_delete')){if(noFn||q.headers().authorization!=='Bearer at')return J({},404);users--;return rt.fulfill({status:204,headers:cors});}
+ if(wipeDown&&/ggb_(wipe|push)$/.test(u.pathname))return rt.abort();
  const a=JSON.parse(q.postData()),fn=u.pathname.split('/').pop();bodies.push(q.postData());
  if(fn==='ggb_pull')return J([...db.values()].filter(r=>r.hh===a.p_hh&&r.seq>a.p_since).sort((x,y)=>x.seq-y.seq).slice(0,1000));
  if(fn==='ggb_push'){for(const r of a.p_rows){const k=a.p_hh+r.id,o=db.get(k);if(!o||o.updated<=r.updated)db.set(k,{...r,hh:a.p_hh,author:a.p_author,seq:++seq});}return J(a.p_rows.length);}
@@ -58,5 +60,14 @@ let bad=0;const ok=(n,x,i)=>{if(!x)bad++;console.log(x?'PASS':'FAIL',n,x?'':JSON
  await act(P,'dev-toggle');await P.waitForTimeout(1500);ok('다시 켜기',(await st(P)).dev?.joined&&[...db.values()].some(r=>r.data));
  // 로그아웃·전부 지우기
  await act(C,'dev-toggle');await C.waitForTimeout(1500);ok('PC 다시 이음(같은 기록, 묻지 않음)',live(await st(C)).length===7&&!(await C.locator('[data-join]').count()));await act(C,'google-out');await C.waitForTimeout(800);ok('로그아웃',!(await C.evaluate(()=>localStorage.getItem('ggb.goog')))&&live(await st(C)).length===7);
+ // 계정 지우기: 다른 계정·함수 없음이면 아무것도 안 지움 → 기록만 실패 → 끝까지
+ const goog=p=>p.evaluate(()=>localStorage.getItem('ggb.goog')),rows=()=>[...db.values()].some(r=>r.data),n0=live(await st(P)).length;
+ await act(P,'account');await P.screenshot({path:OUT+'/phone-3-account.png'});
+ who='other@example.com';await act(P,'acct-del');await P.waitForTimeout(2500);ok('다른 계정이면 안 지움',users===1&&rows()&&drive&&await goog(P));who='test@example.com';
+ noFn=true;await act(P,'acct-del');await P.waitForTimeout(2500);ok('서버 함수 없으면 안 지움',users===1&&rows()&&drive&&await goog(P));noFn=false;
+ wipeDown=true;await act(P,'acct-del');await P.waitForTimeout(3000);ok('기록을 못 지우면 열쇠 남김',users===0&&rows()&&drive&&await goog(P)&&(await P.locator('#sheet').innerText()).includes('아직 못 지웠어요'));wipeDown=false;users=1;
+ await act(P,'acct-del');await P.waitForTimeout(3000);await P.screenshot({path:OUT+'/phone-4-deleted.png'});ok('계정 지우기',users===0&&!rows()&&!drive&&!(await goog(P)),[users,rows(),drive]);ok('기기 기록은 그대로',live(await st(P)).length===n0&&n0>0,n0);
+ ok('토큰 안 남김(지우기)',!(await P.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage))).includes('"at"'));
+ await act(P,'google-in');await P.waitForTimeout(3000);ok('다시 로그인하면 새로 시작',!!drive&&rows()&&live(await st(P)).length===n0);
  await act(P,'wipe-final');await P.waitForTimeout(1500);ok('전부 지우기: 서버도',[...db.values()].every(r=>!r.data)&&!(await P.evaluate(()=>localStorage.getItem('ggb.goog'))));
  ok('오류 없음',!errs.length,errs);console.log(auth[0]&&decodeURIComponent(auth[0]).slice(0,200));await b.close();srv.close();console.log(bad?bad+' FAIL':'ALL PASS');})();

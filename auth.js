@@ -59,9 +59,26 @@
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.access_token) throw new Error(j.error_description || j.msg || '로그인하지 못했어요');
     const m = j.user?.user_metadata || {}, g = { email: j.user?.email || m.email || '', name: m.full_name || m.name || '', given: m.given_name || (m.full_name || m.name || '').split(' ')[0] || '' };
+    if (why === 'del') return { user: g, providerToken: j.provider_token || '', why, token: j.access_token }; // 계정 지우기: 본인 확인용으로 잠깐만 쥐고 있다가 지우면 끝
     // 로그인은 열쇠를 받으러 다녀오는 것뿐. 그 뒤엔 토큰이 필요 없어서 남기지 않고 서버 쪽도 닫는다
-    fetch(base() + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: cfg().supabaseAnonKey, Authorization: 'Bearer ' + j.access_token } }).catch(() => {});
+    bye(j.access_token);
     return { user: g, providerToken: j.provider_token || '', why };
+  }
+  const bye = (tok) => { fetch(base() + '/auth/v1/logout?scope=local', { method: 'POST', headers: { apikey: cfg().supabaseAnonKey, Authorization: 'Bearer ' + tok } }).catch(() => {}); };
+  /* ── 로그인 계정(이메일·이름) 지우기: 방금 로그인한 본인 것만. 서버 함수 ggb_account_delete ── */
+  async function removeAccount(tok) {
+    const r = await fetch(base() + '/rest/v1/rpc/ggb_account_delete', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: cfg().supabaseAnonKey, Authorization: 'Bearer ' + tok }, body: '{}' });
+    if (!r.ok) throw new Error('계정을 지우지 못했어요. 지운 것은 없어요');
+  }
+  /* 드라이브의 열쇠 파일 지우기. 다 지웠으면 true */
+  async function dropKey(gTok) {
+    if (!gTok) return false;
+    try {
+      const H = { Authorization: 'Bearer ' + gTok }, l = await fetch('https://www.googleapis.com/drive/v3/files?' + new URLSearchParams({ spaces: 'appDataFolder', q: `name='${KEY_FILE}'`, fields: 'files(id)' }), { headers: H });
+      if (!l.ok) return false;
+      for (const f of (await l.json()).files || []) { const d = await fetch('https://www.googleapis.com/drive/v3/files/' + f.id, { method: 'DELETE', headers: H }); if (!d.ok && d.status !== 404) return false; }
+      return true;
+    } catch { return false; }
   }
   /* ── 열쇠: 내 구글 드라이브 앱 전용 폴더 (로그인 직후 구글 토큰이 있을 때만) ── */
   async function driveKey(gTok) {
@@ -104,5 +121,5 @@
     return JSON.parse(new TextDecoder().decode(raw));
   }
 
-  root.GGBAuth = { ready, start, finish, driveKey, seal, open, DRIVE_SCOPE };
+  root.GGBAuth = { ready, start, finish, driveKey, removeAccount, dropKey, bye, seal, open, DRIVE_SCOPE };
 })(typeof self !== 'undefined' ? self : this);

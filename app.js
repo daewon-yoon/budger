@@ -4186,13 +4186,28 @@ async function authReturn() {
   history.replaceState(null, '', u.pathname); localStorage.setItem('ggb.web', '1'); UI.noLanding = true; render();
   if (!code) { toast(err ? '로그인하지 못했어요: ' + String(err).slice(0, 60) : '로그인을 마치지 못했어요'); return; }
   await Promise.race([CFG_READY, new Promise((r) => setTimeout(r, 4000))]);
-  let g, key = null; try { const res = await GGBAuth.finish(code); g = res.user; key = await GGBAuth.driveKey(res.providerToken); } catch (e) { toast(e.message || '로그인하지 못했어요'); return; }
+  let g, key = null; try { const res = await GGBAuth.finish(code); g = res.user; if (res.why === 'del') return acctDel(res); key = await GGBAuth.driveKey(res.providerToken); } catch (e) { toast(e.message || '로그인하지 못했어요'); return; }
   if (!key) { openSheet(`<h3 id="sheetTitle" class="bigtitle">한 가지만<br>더 허락해 주세요</h3><p class="muted">기록을 여는 열쇠를 내 구글 드라이브의 Budger 전용 숨은 칸에 둬요. 다시 로그인하면서 드라이브 칸에 체크해 주세요. 다른 파일은 볼 수 없어요.</p><button class="btn primary block" data-act="google-in" style="margin-top:16px">다시 로그인</button>`); return; }
   const old = gacct(); localStorage.setItem('ggb.goog', JSON.stringify({ key, email: g.email, name: g.name || g.given }));
   if (S.sample) { clearSample(); if (S.me.name === '버저') S.me.name = ''; }
   if (!S.me.name && g.given) { S.me.name = g.given.slice(0, 12); OB.name = S.me.name; S.me.updated = Date.now(); }
   if (!S.dev || old?.key !== key) S.dev = GGBDev.fresh(); S.dev.on = true; persist();
   await devJoin();
+}
+/* 계정 지우기: 다시 로그인해 본인인 것을 확인하고 돌아온 자리. 계정(이메일·이름) → 서버 기록 → 드라이브 열쇠 순서. 기기 안 기록은 안 건드린다 */
+async function acctDel(res) {
+  const g = gacct();
+  if (!g?.key || (g.email || '') !== (res.user.email || '')) { GGBAuth.bye(res.token); toast('다른 계정으로 로그인했어요. 지운 것은 없어요'); return; }
+  try { await GGBAuth.removeAccount(res.token); } catch (e) { GGBAuth.bye(res.token); toast(e.message?.startsWith('계정') ? e.message : '서버에 닿지 않아요. 잠시 뒤 다시 해 주세요'); return; }
+  for (let i = 0; i < 40 && devBusy; i++) await new Promise((k) => setTimeout(k, 250));
+  try { await GGBDev.wipe(g.key, GGBSync.rpc); } catch { // 기록을 못 지웠으면 열쇠를 남겨 두어 다시 지울 수 있게
+    S.dev = null; save(false); render(); openSheet(`<h3 id="sheetTitle" class="bigtitle">이메일과 이름은<br>지웠어요</h3><p class="muted">서버 기록은 아직 못 지웠어요. 한 번 더 눌러 주세요.</p><button class="btn primary block" data-act="dev-del" style="margin-top:16px">서버 기록 지우기</button>`); return;
+  }
+  const k = await GGBAuth.dropKey(res.providerToken);
+  S.dev = null; localStorage.removeItem('ggb.goog'); save(false); render();
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">계정을 지웠어요</h3><p class="muted">이메일과 이름, 서버 기록${k ? ', 드라이브의 열쇠를' : '을'} 지웠어요. ${here()} 기록은 그대로예요.</p>
+    ${k ? '' : '<p class="muted">드라이브의 열쇠는 못 지웠어요. 구글 드라이브 설정의 앱 관리에서 Budger의 숨겨진 데이터를 지워 주세요.</p>'}
+    <button class="btn primary block" data-act="sheet-close" style="margin-top:16px">닫기</button>`);
 }
 /* 처음 잇기: 이 기기에만 있는 기록이 있으면 합칠지 묻고, 끝나면 한 장으로 알린다 */
 async function devJoin() {
@@ -4233,6 +4248,7 @@ function sheetAccount() {
     <div class="list" style="margin-top:18px">
       <button class="li" data-act="dev-del"><span class="t">서버 기록 지우기<small>모든 기기가 맞추기를 멈춰요. 기기 안 기록은 그대로예요</small></span></button>
       <button class="li" data-act="google-out"><span class="t">로그아웃<small>${here()} 기록은 그대로, 맞추기만 멈춰요</small></span></button>
+      <button class="li" data-act="acct-del"><span class="t">계정 지우기<small>이메일·이름과 서버 기록, 드라이브의 열쇠까지 지워요</small></span></button>
     </div>
     <p class="small muted">서버에는 잠긴 암호문만 있어요. 여는 열쇠는 내 구글 드라이브의 Budger 전용 숨은 칸에 있어요.</p>`);
 }
@@ -4241,11 +4257,12 @@ async function accountAct(a) {
   if (a === 'dev-toggle') { if (gOn() && S.dev.joined) { S.dev = null; save(false); sheetAccount(); render(); return; } S.dev = GGBDev.fresh(); persist(); return devJoin(); }
   if (a === 'dev-now') { devDeep = true; devDirty = true; const r = await devSync(); toast(!r || r.err ? '지금은 서버에 닿지 않아요' : '맞췄어요'); if ($('#sheet.on') && gacct()) sheetAccount(); return; }
   if (a === 'dev-del') { if (!confirm('서버에 있는 기록을 지울까요? 모든 기기가 맞추기를 멈추고, 기기 안 기록은 그대로예요.')) return; try { await GGBDev.wipe(gacct().key, GGBSync.rpc); S.dev = null; save(false); toast('서버 기록을 지웠어요'); sheetAccount(); render(); } catch { toast('서버에 닿지 않아요'); } return; }
+  if (a === 'acct-del') { if (!confirm(`계정을 지울까요? 이메일과 이름, 서버 기록, 드라이브의 열쇠를 지워요. 되돌릴 수 없어요. ${here()} 기록은 그대로예요.\n\n본인인지 보려고 구글 로그인을 한 번 더 해요.`)) return; return googleStart('del'); }
   if (a === 'google-out') { if (!confirm(`로그아웃할까요? ${here()} 기록은 그대로예요.`)) return; await devSync(); S.dev = null; localStorage.removeItem('ggb.goog'); save(false); closeSheet(); render(); toast('로그아웃했어요'); }
 }
 function sheetWipe(step) {
   openSheet(`<h3 id="sheetTitle" class="bigtitle">전부 지우기</h3>
-    <p>이 폰의 기록 전부${S.hh || gacct() ? '와 서버에 있는 내 암호문' : ''}을 지워요. 되돌릴 수 없어요.${gacct() ? ' 다른 기기 안에 있는 기록은 그대로 남고, 맞추기만 멈춰요.' : ''}</p>
+    <p>이 폰의 기록 전부${S.hh || gacct() ? '와 서버에 있는 내 암호문' : ''}을 지워요. 되돌릴 수 없어요.${gacct() ? ' 다른 기기 안에 있는 기록은 그대로 남고, 맞추기만 멈춰요. 로그인 계정(이메일·이름)도 지우려면 설정의 구글 계정에서 계정 지우기를 먼저 해 주세요.' : ''}</p>
     <p class="muted">먼저 CSV로 받아 두면 나중에 볼 수 있어요.</p>
     <div class="act" style="display:grid;gap:10px;margin-top:18px"><button class="btn block" data-act="csv">CSV로 받기</button>
     ${step ? '<button class="btn block primary" data-act="wipe-final">정말 지울게요</button>' : '<button class="btn block" data-act="wipe-go">지우기</button>'}</div>`);
@@ -6433,7 +6450,7 @@ document.addEventListener('click', async (e) => {
     case 'devices': sheetDevices(); break;
     case 'account': sheetAccount(); break;
     case 'sheet-close': closeSheet(); break;
-    case 'google-in': case 'google-out': case 'dev-toggle': case 'dev-now': case 'dev-del': accountAct(act); break;
+    case 'google-in': case 'google-out': case 'dev-toggle': case 'dev-now': case 'dev-del': case 'acct-del': accountAct(act); break;
     case 'unlink': if (confirm('이 폰에서 공유 연결을 끊을까요? 기록은 그대로 남아요.')) { S.hh = null; S.sync = { pushed: 0, cursor: 0, last: 0 }; save(false); closeSheet(); render(); toast('연결을 끊고 이 폰의 공유 키를 지웠어요'); } break;
     case 'wipe': sheetWipe(false); break;
     case 'wipe-go': sheetWipe(true); break;
