@@ -426,6 +426,12 @@ const wishSaved = () => S.wish.filter((w) => w.state === 'skip').reduce((a, w) =
 /* ───────── 화면 상태 ───────── */
 const UI = { tab: 'book', book: 'today', ym: ymOf(today()), scope: 'all', type: 'all', q: '', pview: false };
 const root = $('#root');
+/* 넓은 화면(PC, v149): 폰 화면을 늘리지 않고 왼쪽 메뉴 + 두 칸으로 편다. 내용·이름·누르는 것은 폰과 같고 자리만 다르다.
+   장부 = 달력 | 그 달 기록, 재무·우리·설정도 두 칸, 시트는 오른쪽에서 열려 왼쪽이 계속 보인다. 모양은 index.html 스타일 맨 끝 '넓은 화면' 묶음 */
+const WIDE_MQ = matchMedia('(min-width:1024px)'), wide = () => WIDE_MQ.matches;
+const two = (l, r, cls = '') => `<div class="pc2 ${cls}"><div class="pcl">${l}</div><div class="pcr">${r}</div></div>`;
+// 설정 글의 '이 폰'은 PC에서 사실과 다르다(기록은 그 PC에 저장됨)
+const herePC = (h) => (/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent) ? h : h.replace(/이 폰/g, '이 PC').replace(/폰 밖/g, 'PC 밖'));
 
 /* 첫 방문(설치 안 한 브라우저, 아직 시작 전)이거나 ?get=1이면 받기 화면 한 장. '브라우저로 바로 쓰기'를 누르면 앱으로 */
 function landingOn() {
@@ -457,11 +463,12 @@ function render() {
   const ymLabel = (() => { const [y, m] = UI.ym.split('-').map(Number); return (y === new Date().getFullYear() ? '' : y + '년 ') + m + '월'; })();
   const online = S.hh && GGBSync.online();
   const title = { badger: '', fin: couple() ? '내 재무' : '재무', us: usName(), set: '설정' }[UI.tab];
+  const keepY = wide() && UI._lastTab === UI.tab && UI._lastYm === UI.ym ? $('.pcs')?.scrollTop || 0 : 0; UI._lastYm = UI.ym; // 오른쪽 목록은 따로 굴러서, 다시 그려도 보던 자리에
   root.innerHTML = `
   <div id="app" data-tab="${UI.tab}">
     <header class="top">
       ${showMonth ? `<h1 class="ttl"><span>${UI.lscope === 'us' ? esc(usName()) + ' 장부' : couple() ? '내 장부' : '장부'}</span></h1>`
-        : UI.tab === 'set' ? `<h1>${UI.setSub && SET_SUBS[UI.setSub] ? `<button data-tab="set" aria-label="설정으로">${ic('left', 's')}</button><span>${SET_SUBS[UI.setSub]}</span>` : `<button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span>`}</h1>` : `<h1>${esc(title)}</h1>`}
+        : UI.tab === 'set' ? wide() ? '<h1>설정</h1>' : `<h1>${UI.setSub && SET_SUBS[UI.setSub] ? `<button data-tab="set" aria-label="설정으로">${ic('left', 's')}</button><span>${SET_SUBS[UI.setSub]}</span>` : `<button data-tab="book" aria-label="뒤로">${ic('left', 's')}</button><span>설정</span>`}</h1>` : `<h1>${esc(title)}</h1>`}
       <div class="row" style="gap:6px">
       
       ${UI.tab !== 'set' ? `<button class="prof" data-tab="set" aria-label="설정">${esc((S.me.name || '나').slice(0, 1))}</button>` : ''}
@@ -470,6 +477,7 @@ function render() {
     <main class="${UI._lastTab === undefined ? 'enter' : UI._lastTab !== UI.tab ? 'tabin enter' : ''}">${views[UI.tab]()}</main>
     ${dockHTML()}
   </div>`;
+  if (keepY) { const c = $('.pcs'); if (c) c.scrollTop = keepY; }
   afterRender();
 }
 const tabBtn = (id, l, i) => `<button class="tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></button>`;
@@ -1466,6 +1474,7 @@ function viewFin() {
   const loanSec = loans.length || paidOff.length ? `<p class="fx-sec">빚 <span>${manOf(loans.reduce((x, l) => x + l.bal, 0))}</span></p><div class="fx-list">${loans.map((l) => { const r = loanRow(l), nx = loanNext(l); return `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic('loan', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>${md(nx)} · ${manOf(r.pay)}</small></span><em>${manOf(l.bal)}</em></button>`; }).join('')}${paidOff.map((l) => `<button class="fx-r" data-loan="${l.id}"><span class="t">${ic('check', 's')}</span><span class="n"><b>${esc(l.name)}</b><small>다 갚았어요${l.doneAt ? ' · ' + md(l.doneAt) : ''}</small></span><em>0원</em></button>`).join('')}${dsrRow(loans)}</div>` : '';
   // 세금
   const taxSec = taxOn ? `<p class="fx-sec" id="finTax">세금 <button class="fx-chip txt" data-act="tax-pick">${S.biz?.on ? '개인사업자' : '직장인'}</button></p>${finTax(e).replace(/^<h2>세금[^]*?<\/h2>/, '').replace(/<div class="seg" role="group" aria-label="세금 종류"[^]*?<\/div>/, '')}<div class="list" style="margin-top:8px"><button class="li" data-act="gross-edit">${ic('receipt')}<span class="t">올해 총급여(세전)<small>${S.tax.gross ? won(S.tax.gross) + ' · 이 폰에만' : '카드 공제·연말정산 계산에 써요 · 이 폰에만'}</small></span>${ic('right', 's')}</button></div>${tipsEntry()}` : '';
+  if (wide()) return two(`${hero}${myMoney}${goalSec}${loanSec}`, `${cardSec}${taxSec}${moreTiles(goals, loans, taxOn, !mine.some((a) => a.kind !== 'card'), !cards.length)}`);
   return `${hero}${myMoney}${cardSec}${goalSec}${loanSec}${taxSec}${moreTiles(goals, loans, taxOn, !mine.some((a) => a.kind !== 'card'), !cards.length)}<div class="bbar-sp"></div>`;
 }
 /* 아직 없는 것만 작은 타일로 */
@@ -2309,10 +2318,11 @@ function viewBook() {
   const why = UI.exact && !(couple() && UI.lscope === 'us') ? `<dl class="why">${p.M ? `<dt>${p.base ? '지난 석 달 평균' : '한 달 예산'}</dt><dd>${won(p.M)}</dd>` : ''}<dt>쓴 돈 <small>이체·저축·카드값·환불 뺌</small></dt><dd>${p.M ? '−' : ''}${won(p.spent)}</dd>${p.paid ? `<dt>갚은 원금</dt><dd>−${won(p.paid)}</dd>` : ''}${p.moved ? `<dt>옮긴 돈(매달 이체)</dt><dd>−${won(p.moved)}</dd>` : ''}<dt>나갈 돈(고정·할부·대출·예정)</dt><dd>${p.M ? '−' : ''}${won(p.futureFix)}</dd>${p.save ? `<dt>저축 목표</dt><dd>−${won(p.save)}</dd>` : ''}${p.M ? `<dt>남은 돈</dt><dd>${won(left)}</dd>` : ''}<dt>기간</dt><dd>${md(p.start)} ~ ${md(p.end)}</dd></dl>` : '';
   UI._pk = peekLine(); const peek = ''; // 버저의 한마디도 아래 말풍선(bzAsk)에서
   const mv = OLD_HOST ? `<button class="todo-row" data-act="move-go"><span class="tile">${ic('link')}</span><span class="tn"><b>새 주소로 옮겨요</b><small>누르면 기록을 그대로 들고 mybudger.vercel.app로 가요</small></span>${ic('right', 's')}</button>` : '';
-  if (!myTx().length && !S.sample && UI.lscope !== 'us') return `${mv}${bookBig(cc)}${peek}${bookIn()}${fillInHTML()}<div class="bbar-sp"></div>`;
-  if (UI.srch) return `${mv}${bookBig(cc)}${bookList(p)}`;
+  if (!myTx().length && !S.sample && UI.lscope !== 'us') return wide() ? two(`${mv}${bookBig(cc)}${bookIn()}`, fillInHTML()) : `${mv}${bookBig(cc)}${peek}${bookIn()}${fillInHTML()}<div class="bbar-sp"></div>`;
+  if (UI.srch && !wide()) return `${mv}${bookBig(cc)}${bookList(p)}`;
   const nx = nextTax();
   const tax = nx ? `<button class="nxt" data-act="tax-go"><b class="num">${+nx.on.slice(5, 7)}.${+nx.on.slice(8)}</b><span>${esc(nx.t)}</span>${nx.amt ? `<em class="num">${esc(nx.amt)}</em>` : ''}${ic('right', 's')}</button>` : '';
+  if (wide()) return two(`${mv}${bookBig(cc)}${why}${owedRow()}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${bodyRows()}${careNext()}${tax}${choresHTML()}${dedBar()}`, bookList(p), 'pcbook');
   return `${mv}${bookBig(cc)}${why}${owedRow()}${UI.lscope === 'us' ? '' : bookIn()}${bookCal(nx)}${bodyRows()}${careNext()}${tax}${choresHTML()}${peek}${dedBar()}<div id="instSlot"></div><div class="bbar-sp"></div>`;
 }
 /* F '버저가 해 둔 일': 사람이 챙기기 귀찮던 것 (곧 나갈 고정 지출·할부 남은 돈·두 번 결제 같은 것·지역화폐 잔액). 있는 것만, 4줄까지 */
@@ -2367,21 +2377,28 @@ function bookFilter(arr) {
 // 당겨서 여는 전체 장부: 찾기 + 목록 + 버저에게 묻기 (AI 없이 폰 안에서 찾음)
 function bookList(p) {
   // 달력과 같은 틀(같은 머리 줄·같은 달·같은 합계), 칸 대신 줄로만 바뀜 (사용자 12-22 "달력과 왔다 갔다 할 때 일관성")
+  const P = bookPeriod(), m = +(P.start <= today() && today() <= P.end ? today() : P.start).slice(5, 7);
+  const find = `<label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label>`;
+  // 넓은 화면: 달력이 옆에 늘 있으니 머리 줄·달력 단추·아래 입력줄 없이 찾기와 줄만
+  if (wide()) return `<section class="bcal2 blist" aria-label="${bookName(P)} 기록"><div class="bcal-f">${find}</div><div id="bres" class="pcs">${bookRes()}</div></section>`;
+  return `<section class="bcal2 blist" aria-label="${bookName(P)} 기록">
+    ${bookHead(P)}
+    <div class="bcal-f"><button data-act="srch">${ic('calendar', 's')}<span>달력</span></button>${find}</div>
+    <div id="bres">${bookRes()}</div></section>
+    <div class="askdock">${inBar('inForm', 'inTxt', UI.inTxt, `적기 · 묻기 · ${m}월 카페 얼마?`)}</div>
+    <div class="bbar-sp"></div>`;
+}
+// 찾은 결과만: 찾기 칸에 쓰는 동안 이 부분만 다시 그린다(칸까지 갈아 끼우면 PC에서 한글이 조합 중에 깨짐)
+function bookRes() {
   const P = bookPeriod(); let arr = bookSrc().filter((t) => t.date >= P.start && t.date <= P.end);
   if (UI.q) { const q = UI.q.toLowerCase().replace(/[,원\s]/g, ''); arr = bookSrc().filter((t) => `${t.merchant} ${t.memo} ${cat(t.cat).name} ${acc(t.acc)?.name || ''} ${t.amt}`.toLowerCase().replace(/\s/g, '').includes(q)); }
   const bf = bookFilter(arr); arr = bf.out.sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
-  const m = +(P.start <= today() && today() <= P.end ? today() : P.start).slice(5, 7);
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('')
     + (!arr.length ? `<div class="empty"><b>${bf.on ? '고른 조건에 맞는 기록이 없어요' : UI.q ? '찾는 기록이 없어요' : calMonth(P) ? '이 달은 기록이 없어요' : '이 기간엔 기록이 없어요'}</b></div>` : '');
-  return `<section class="bcal2 blist" aria-label="${bookName(P)} 기록">
-    ${bookHead(P)}
-    <div class="bcal-f"><button data-act="srch">${ic('calendar', 's')}<span>달력</span></button><label class="pullq" id="pullq">${ic('search', 's')}<input id="q" type="search" placeholder="가게·금액·메모" value="${esc(UI.q)}" enterkeyhint="search" aria-label="기록 찾기"></label></div>
-    ${bf.html}
+  return `${bf.html}
     ${UI.q ? `<button class="askbz" data-say="${esc(UI.q)}">${ic('chat', 's')}<span>버저에게 묻기 · “${esc(UI.q)}”</span></button>` : ''}
-    <div class="tl">${tl}</div></section>
-    <div class="askdock">${inBar('inForm', 'inTxt', UI.inTxt, `적기 · 묻기 · ${m}월 카페 얼마?`)}</div>
-    <div class="bbar-sp"></div>`;
+    <div class="tl">${tl}</div>`;
 }
 /* 달력: 월요일 시작, 칸에 만 단위 금액, 오늘은 밝은 노랑 테두리, 챙길 날은 밝은 노랑 칸, 앞날은 나갈 돈 점선 상자 */
 function bookCal(nx) {
@@ -2389,7 +2406,7 @@ function bookCal(nx) {
   const src = bookSrc().filter((t) => t.date >= P.start && t.date <= P.end);
   const T = today();
   // 오늘 뒤 날짜(앞으로 나갈 할부 등)는 쓴 돈이 아니라 점선(fut)으로만
-  const by = {}, yo = new Set(); for (const t of src) if (t.date <= T) { by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
+  const by = {}, yo = new Set(), top = {}; for (const t of src) if (t.date <= T) { if (wide() && spendVal(t) > 0 && !t.hidden && !(top[t.date]?.v >= spendVal(t))) top[t.date] = { v: spendVal(t), n: t.merchant || cat(t.cat).name }; by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
   const fut = UI.lscope === 'us' ? {} : futureByDay(P);
   const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
   const care = careDays(P, nx);
@@ -2397,7 +2414,7 @@ function bookCal(nx) {
   for (let k = 0; k < n; k++) {
     const ds = addDays(P.start, k), m = +ds.slice(5, 7), d = +ds.slice(8), v = by[ds] || 0, f = fut[ds], future = ds > T, k1 = care[ds];
     const amt = v > 0 ? `<em class="num">${calAmt(v)}</em>` : f ? `<i class="pr num">${calAmt(f.v)}</i>` : '';
-    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${k1 ? ' care' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}${k1 ? ' 챙길 날 ' + esc(k1.map((x) => x.name).join(', ')) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${k1 ? `<u>${esc(k1[0].tag)}${k1.length > 1 ? '+' : ''}</u>` : ''}${amt}</button>`;
+    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${k1 ? ' care' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}${k1 ? ' 챙길 날 ' + esc(k1.map((x) => x.name).join(', ')) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${k1 ? `<u>${esc(k1[0].tag)}${k1.length > 1 ? '+' : ''}</u>` : ''}${top[ds] && !k1 ? `<small class="mer">${esc(top[ds].n)}</small>` : ''}${amt}</button>`;
   }
   const tot = Object.values(by).reduce((a, v) => a + v, 0), ftot = Object.values(fut).reduce((a, f) => a + f.v, 0);
   return `<section class="bcal2" aria-label="${bookName(P)} 달력">
@@ -2744,12 +2761,15 @@ function viewTogether() {
   const arr = [...new Map([...myTx().filter((t) => t.forUs), ...pTx().filter((t) => t.forUs)].filter((t) => ymOf(t.date) === ym).map((t) => [t.id, t])).values()].sort(sortTx);
   const groups = {}; for (const t of arr) (groups[t.date] ||= []).push(t);
   const tl = Object.entries(groups).map(([d, ts]) => `<h2 class="sec" data-day="${d}"><span>${dayLabel(d)}</span><span class="num">${(() => { const v = ts.reduce((a, t) => a + spendVal(t), 0); return v ? '−' + won(v) : ''; })()}</span></h2><div class="grp">${ts.map(txRow).join('')}</div>`).join('');
+  const conn = !S.hh ? `<button class="btn block" data-act="connect" style="margin-top:14px">${ic('us', 's')}${esc(pName())}님과 연결</button>` : '';
+  const book = `<h2>${esc(usName())} 장부</h2>
+  ${arr.length ? `<div class="tl">${tl}</div>` : `<p class="quiet">기록할 때 '${esc(usName())} 지출'을 켜면 여기 같이 쌓여요.</p>`}`;
+  if (wide()) return two(`${paid}${conn}${fin}`, `${calendarHTML()}${book}`);
   return `${paid}${bal}
-  ${!S.hh ? `<button class="btn block" data-act="connect" style="margin-top:14px">${ic('us', 's')}${esc(pName())}님과 연결</button>` : ''}
+  ${conn}
   ${fin}
   ${calendarHTML()}
-  <h2>${esc(usName())} 장부</h2>
-  ${arr.length ? `<div class="tl">${tl}</div>` : `<p class="quiet">기록할 때 '${esc(usName())} 지출'을 켜면 여기 같이 쌓여요.</p>`}
+  ${book}
   <div class="bbar-sp"></div>`;
 }
 /* 설정(이름을 눌러 들어옴): 맨 위 내 카드 → 자주 바꾸는 돈 계획 → 묶음 5개(눌러 들어감) → 의견·약속·버전.
@@ -2804,6 +2824,12 @@ function setSubHTML(k) {
   return '';
 }
 function viewSet() {
+  if (!wide()) return setMain();
+  const k = UI.setSub && SET_SUBS[UI.setSub] && !(UI.setSub === 'us' && !couple()) ? UI.setSub : 'fill';
+  UI.setSub = null; const main = setMain(); UI.setSub = k; // 왼쪽은 늘 첫 화면, 오른쪽에 고른 묶음
+  return herePC(two(main.replace(`data-sub="${k}"`, `data-sub="${k}" aria-current="true"`), `<h2 class="pch">${SET_SUBS[k]}</h2>${setSubHTML(k)}`));
+}
+function setMain() {
   if (UI.setSub && SET_SUBS[UI.setSub] && !(UI.setSub === 'us' && !couple())) return setSubHTML(UI.setSub);
   UI.setSub = null;
   const mode = S.me.mode, nm = (S.me.name || '').trim();
@@ -2928,7 +2954,7 @@ function sheetImport() {
   IMP = null;
   const def = S.accs.find((a) => a.kind === 'card' && a.owner !== 'us') || S.accs[0];
   openSheet(`<h3 id="sheetTitle" class="bigtitle">내역 파일로<br>한 번에 채우기</h3>
-    <p class="muted">파일은 이 폰 안에서만 읽어요. 서버로 보내지 않아요.</p>
+    <p class="muted">${herePC('파일은 이 폰 안에서만 읽어요. 서버로 보내지 않아요.')}</p>
     <label class="imp-file"><input type="file" id="impFile" accept=".csv,.xls,.xlsx,.txt,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet">${ic('down', 's')} 파일 고르기 (엑셀·CSV)</label>
     <h2>어느 계좌·카드 내역인가요?</h2>
     <div class="chips" role="group" aria-label="계좌">${liveAccs().filter((a) => couple() || a.owner !== 'us').map((a) => `<button class="chip" data-impacc="${a.id}" aria-pressed="${a.id === def?.id}">${esc(a.name)}</button>`).join('')}</div>
@@ -3085,12 +3111,33 @@ const BZ_FREE = `<svg viewBox="-30 0 320 240"><g class="body"><g stroke="#f4f4f5
 // 독(재설계): 장부 · 우리 · 재무 · [버저]. 세금은 메뉴에 두지 않는다(재무 안에 있고, 때가 되면 버저가 먼저 말함). 버저 타일(#bzTile)은 body에 있고 가운데 빈칸(.bzslot) 위에 놓인다
 function dockHTML() {
   const b = (id, i, l) => `<button class="tb tab" data-tab="${id}" ${UI.tab === id ? 'aria-current="page"' : ''} aria-label="${l}">${ic(UI.tab === id ? i + '_f' : i)}<span>${l}</span></button>`;
+  // 넓은 화면: 왼쪽 메뉴. 이름은 폰의 독과 같고, 설정만 프로필 대신 맨 아래에
+  if (wide()) return `<nav class="pcnav" aria-label="메뉴"><div class="pcb"><img src="icons/icon.svg" alt="" width="34" height="34"><b>Budger</b></div>${b('book', 'b_ledger', '장부')}${couple() ? b('us', 'b_us', '우리') : ''}${b('fin', 'b_money', '재무')}<button class="tb tab pcset" data-tab="set" ${UI.tab === 'set' ? 'aria-current="page"' : ''}><i class="prof">${esc((S.me.name || '나').slice(0, 1))}</i><span>설정</span></button></nav>`;
   // 버저는 맨 오른쪽 끝(사용자 12-19: 오른손 엄지가 바로 닿게)
   const items = [b('book', 'b_ledger', '장부'), ...(couple() ? [b('us', 'b_us', '우리')] : []), b('fin', 'b_money', '재무'), '<span class="bzslot" aria-hidden="true"></span>'];
   return `<nav class="tabs dock dock4" aria-label="메뉴" style="grid-template-columns:${items.map((x) => (x.includes("bzslot") ? "88px" : "1fr")).join(' ')}">${items.join('')}</nav>`;
 }
-function placeTile() { const s = $('.dock .bzslot'), t = $('#bzTile'), d = $('.dock4'); if (!s || !t) return; const r = s.getBoundingClientRect(); t.style.left = Math.round(r.left + r.width / 2 - t.offsetWidth / 2) + 'px'; if (d) { const q = d.getBoundingClientRect(); t.style.bottom = Math.round(innerHeight - q.bottom + (q.height - t.offsetHeight) / 2) + 'px'; } }
+function placeTile() { if (wide()) { const t = $('#bzTile'); if (t) { t.style.left = innerWidth - t.offsetWidth - 28 + 'px'; t.style.bottom = '24px'; } return; } const s = $('.dock .bzslot'), t = $('#bzTile'), d = $('.dock4'); if (!s || !t) return; const r = s.getBoundingClientRect(); t.style.left = Math.round(r.left + r.width / 2 - t.offsetWidth / 2) + 'px'; if (d) { const q = d.getBoundingClientRect(); t.style.bottom = Math.round(innerHeight - q.bottom + (q.height - t.offsetHeight) / 2) + 'px'; } }
 addEventListener('resize', () => placeTile());
+WIDE_MQ.addEventListener('change', () => { if (root.querySelector('#app')) { bzAskOff(); render(); } });
+/* PC에서 넣기: 끌어다 놓기·아무 데나 붙여넣기. 새 길이 아니라 '넣기'와 같은 일(캡처 → readShots, 문자 → chatMsg, 내역 파일 → readImport) */
+const canDrop = () => S.onboarded && !!$('#app') && !(S.pin && !sessionStorage.getItem('ggb.unlocked'));
+const isImg = (f) => /^image\//.test(f.type), isBook = (f) => /\.(csv|xlsx?|txt)$/i.test(f.name);
+function takeFiles(list) {
+  const fs = [...list], imgs = fs.filter(isImg), book = fs.find(isBook);
+  if (imgs.length) { sheetShot(); readShots(imgs); } else if (book) { sheetImport(); readImport(book); } else toast('캡처 사진이나 엑셀·CSV 파일을 놓아 주세요');
+}
+{ const has = (e) => [...(e.dataTransfer?.types || [])].includes('Files'); let n = 0;
+  const off = () => { n = 0; $('#dropHint')?.remove(); };
+  addEventListener('dragenter', (e) => { if (!has(e) || !canDrop()) return; n++; if (!$('#dropHint')) { const d = document.createElement('div'); d.id = 'dropHint'; d.className = 'drophint'; d.innerHTML = '<b>여기에 놓으세요</b><span>카드 캡처 · 엑셀 · CSV</span>'; document.body.appendChild(d); } });
+  addEventListener('dragleave', (e) => { if (has(e) && --n <= 0) off(); });
+  addEventListener('dragover', (e) => { if (has(e)) e.preventDefault(); });
+  addEventListener('drop', (e) => { if (!has(e)) return; e.preventDefault(); off(); if (canDrop()) takeFiles(e.dataTransfer.files); });
+  document.addEventListener('paste', (e) => {
+    if (!canDrop() || e.target.closest?.('input,textarea,[contenteditable]') || sheet.classList.contains('on')) return;
+    const fs = [...(e.clipboardData?.files || [])]; if (fs.some((f) => isImg(f) || isBook(f))) { e.preventDefault(); takeFiles(fs); return; }
+    const v = (e.clipboardData?.getData('text/plain') || '').trim(); if (v && clipPay(v)) { e.preventDefault(); chatMsg(v); }
+  }); }
 /* 먹이 주기: 숫자 패드 + 분류 아이콘 */
 let FD = null;
 function sheetFeed() {
@@ -4130,7 +4177,11 @@ window.addEventListener('popstate', () => {
   if (UI.tab !== 'book') { UI.tab = 'book'; render(); scrollTo(0, 0); return; }
   if (apkVer()) toast('한 번 더 누르면 앱이 닫혀요');
 });
-scrim.addEventListener('click', () => closeSheet());
+scrim.addEventListener('click', (e) => {
+  closeSheet();
+  // 넓은 화면은 시트가 오른쪽에만 있어 달력이 그대로 보인다: 다른 날을 누르면 닫고 또 누를 것 없이 그날로
+  const c = wide() && document.elementsFromPoint(e.clientX, e.clientY).map((x) => x.closest('[data-calday]')).find(Boolean); if (c) sheetDay(c.dataset.calday);
+});
 $('#sheetX')?.addEventListener('click', () => closeSheet());
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheet.classList.contains('on')) closeSheet(); });
 // 손잡이 끌어서 닫기
@@ -4560,7 +4611,7 @@ function chatAsk() {
 }
 function bzAsk() {
   // 장부·재무·우리 어디서나 같은 말풍선(사용자 12-22 "재무나 우리 탭에도"). 그 탭에 맞는 질문을 먼저. 전체 기록(목록) 화면은 아래 묻기 칸이 있어 쉼
-  const ok = S.onboarded && ['book', 'fin', 'us'].includes(UI.tab) && !(UI.tab === 'book' && UI.srch) && !$('#sheet.on') && !UI.bzOut && !$('#payPeek') && !(S.pin && !sessionStorage.getItem('ggb.unlocked'));
+  const ok = S.onboarded && ['book', 'fin', 'us'].includes(UI.tab) && !(UI.tab === 'book' && UI.srch && !wide()) && !$('#sheet.on') && !UI.bzOut && !$('#payPeek') && !(S.pin && !sessionStorage.getItem('ggb.unlocked'));
   if (!ok) return bzAskOff();
   const { it, c, items } = askNow();
   const pk = !it && UI.tab === 'book' ? UI._pk : null; // 물어볼 게 없으면 버저의 한마디(하루 한 번)
@@ -5713,6 +5764,7 @@ const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.
 function maybeWelcome() {
   if (!S.onboarded || S.welcomed || $('#sheet.on') || new URL(location.href).searchParams.has('join')) return;
   S.welcomed = true; save(false);
+  if (wide()) return; // '홈 화면에 둘까요?'는 폰 이야기
   if (isStandalone()) { if (couple() && !S.hh) sheetConnect(); return; }
   sheetWelcome();
 }
@@ -6064,7 +6116,7 @@ function instVisit() {
   const now = Date.now();
   if (!S.onboarded) return;
   if (!S.firstSeen) { S.firstSeen = now; save(false); return; }
-  if (!S.instDay3 && now - S.firstSeen >= 2 * 864e5) { S.instDay3 = true; save(false); setTimeout(() => instAsk(), 1200); }
+  if (!S.instDay3 && now - S.firstSeen >= 2 * 864e5) { S.instDay3 = true; save(false); if (!wide()) setTimeout(() => instAsk(), 1200); }
 }
 function afterRender() {
   UI._lastTab = UI.tab;
@@ -6075,11 +6127,11 @@ function afterRender() {
   if (UI.bzOut && !UI.bzBusy && !$('#bzTarget')) bzIn();
   // 재설계: 버저는 늘 독 가운데 타일 안(결제 추천). 밖으로 나가 타일이 '+'가 되는 동작은 끔
   pullHint();
-  if (UI.jump) { const el = $(`[data-day="${UI.jump}"]`); UI.jump = null; if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: RM() ? 'auto' : 'smooth' }); }
+  if (UI.jump) { const el = $(`[data-day="${UI.jump}"]`); UI.jump = null; if (el && wide()) el.scrollIntoView({ block: 'start', behavior: RM() ? 'auto' : 'smooth' }); else if (el) scrollTo({ top: el.getBoundingClientRect().top + scrollY - 80, behavior: RM() ? 'auto' : 'smooth' }); }
   rollNumbers();
   if (UI.ate && Date.now() - UI.ate < 800) { UI.ate = 0; coinFly(); }
   const q = $('#q');
-  if (q) q.addEventListener('input', () => { UI.q = q.value; const pos = q.selectionStart; render(); const n = $('#q'); n.focus(); n.setSelectionRange(pos, pos); });
+  if (q) q.addEventListener('input', () => { UI.q = q.value; $('#bres').innerHTML = bookRes(); });
 }
 document.addEventListener('click', async (e) => {
   const el = e.target.closest('[data-taxcheck],[data-tipopen],button,[data-scope],[data-stcat],label.pitem,[data-ibedit],.hero2,.ver[data-act]');
@@ -6208,7 +6260,7 @@ document.addEventListener('click', async (e) => {
   switch (act) {
     case 'cal': UI.cal = !UI.cal; render(); break;
     case 'findq': UI.tab = 'book'; UI.cal = false; UI.srch = true; UI.bf = {}; UI.q = el.dataset.q || ''; closeSheet(); render(); scrollTo(0, 0); break;
-    case 'srch': bookSwap(!UI.srch); if (UI.srch) $('#q')?.focus({ preventScroll: true }); break;
+    case 'srch': if (wide()) { $('#q')?.focus(); break; } bookSwap(!UI.srch); if (UI.srch) $('#q')?.focus({ preventScroll: true }); break;
     case 'stats': sheetStats(d.ym); break;
     case 'st-prev': stMove(-1); break;
     case 'st-next': stMove(1); break;
