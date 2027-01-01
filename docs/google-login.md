@@ -19,6 +19,8 @@
    - Site URL: `https://mybudger.vercel.app`
    - Redirect URLs에 추가: `https://mybudger.vercel.app/**`, `budger://auth` (안드로이드 앱이 바깥 브라우저에서 돌아오는 주소)
 
+3. SQL Editor › 계정 지우기 함수: `supabase/schema.sql` 맨 아래 `ggb_account_delete` 묶음만 붙여 넣고 실행(한 번). 안 넣으면 '계정 지우기'만 안 되고, 눌러도 지워지는 것은 없음
+
 ## 3. 안드로이드 앱
 `budger://auth`를 받는 새 빌드가 필요해요(이 PR의 android 변경). main에 들어가면 워크플로가 APK·Play 알파를 만들어요.
 옛 앱에서 '구글로 시작하기'를 누르면 "앱을 업데이트해 주세요"가 떠요.

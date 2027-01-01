@@ -188,3 +188,12 @@ create or replace function ggb_drop_take(p_code text) returns setof ggb_drops la
 $$;
 revoke all on function ggb_drop_key_set(text, jsonb), ggb_drop_key_get(text), ggb_drop_put(text, text, text, text), ggb_drop_take(text) from public;
 grant execute on function ggb_drop_key_set(text, jsonb), ggb_drop_key_get(text), ggb_drop_put(text, text, text, text), ggb_drop_take(text) to anon;
+
+-- 로그인 계정 지우기(v152): 방금 구글로 로그인한 본인 계정(이메일·이름)만 지운다. 기록 암호문은 앱이 ggb_wipe로 따로 지운다.
+create or replace function ggb_account_delete() returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke all on function ggb_account_delete() from public, anon;
+grant execute on function ggb_account_delete() to authenticated;
