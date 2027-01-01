@@ -19,12 +19,12 @@ const wait = () => new Promise((r) => setTimeout(r, 3));
 (async () => {
   { // PC(빈 기기)가 먼저, 폰이 나중에 로그인해도 폰 것이 남는다
     const s = server(), pc = { S: base('pcid') }, ph = { S: base('phid') };
-    ph.S.me.name = '대원'; ph.S.me.sex = 'f'; ph.S.budget = 900000; ph.S.hh = { hh: 'x', key: 'y' }; ph.S.accs = [{ id: 'a_card', name: '하나카드' }];
+    ph.S.me.name = '대원'; ph.S.me.sex = 'f'; ph.S.tax = { gross: 51234567 }; ph.S.sme = { age: 'sme답' }; ph.S.biz = { on: true, regNo: '123-45-67890' }; ph.S.settle = { ratio: 50, mode: 'income', incMe: 3456789, incYou: 1, incR: 60, history: [] }; ph.S.budget = 900000; ph.S.hh = { hh: 'x', key: 'y' }; ph.S.accs = [{ id: 'a_card', name: '하나카드' }];
     for (let i = 0; i < 130; i++) ph.S.txs.push(tx('t' + i, 1000 + i, '가게' + i, { nameImg: i ? undefined : 'data:img' })); ph.S.mmap = { 스타벅스: 'cafe' };
     await go(s, pc); await go(s, ph); await go(s, pc); await go(s, ph); await go(s, pc);
     same(pc, ph); assert.equal(pc.S.txs.length, 130); assert.equal(pc.S.budget, 900000); assert.equal(pc.S.me.id, 'phid'); assert.equal(pc.S.hh.hh, 'x');
-    assert.equal(pc.S.me.sex, undefined, '성별은 그 기기에만'); assert.equal(ph.S.me.sex, 'f'); assert.equal(ph.S.txs[0].nameImg, 'data:img');
-    const all = [...s.m.values()].map((r) => r.data).join(''); for (const w of ['비밀대화', 'pinhash', '아이', '2026-12-01', 'data:img', '"sex"']) assert(!all.includes(w), '보내면 안 되는 것: ' + w);
+    assert.equal(pc.S.me.sex, undefined, '성별은 그 기기에만'); assert.equal(ph.S.me.sex, 'f'); assert.equal(ph.S.biz.regNo, '123-45-67890'); assert.equal(ph.S.settle.incMe, 3456789); assert.equal(pc.S.settle.incR, 60); assert.equal(pc.S.biz.on, true); assert.equal(ph.S.txs[0].nameImg, 'data:img');
+    const all = [...s.m.values()].map((r) => r.data).join(''); for (const w of ['비밀대화', 'pinhash', '아이', '2026-12-01', 'data:img', '"sex"', '51234567', 'sme답', '123-45-67890', '3456789']) assert(!all.includes(w), '보내면 안 되는 것: ' + w);
     // 양쪽에서 따로 고치기 → 둘 다 남음
     await wait(); pc.S.txs.push(tx('p1', 5000, 'PC에서')); ph.S.txs.push(tx('h1', 6000, '폰에서')); ph.S.mmap.이마트 = 'groc'; pc.S.mmap.쿠팡 = 'shop';
     await go(s, pc); await go(s, ph); await go(s, pc); same(pc, ph); assert.equal(pc.S.txs.length, 132); assert.deepEqual(Object.keys(pc.S.mmap).sort(), ['스타벅스', '이마트', '쿠팡'].sort());

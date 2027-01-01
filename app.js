@@ -377,6 +377,7 @@ const PHASE = { mens: '월경기', foll: '난포기', ovul: '배란기', lut: '�
 function myRatio() {
   const st = S.settle;
   if (st.mode === 'half') return 50;
+  if (st.mode === 'income' && !st.incMe && !st.incYou && st.incR != null) return st.incR; // 월소득은 적은 기기에만 있고, 다른 내 기기엔 나눈 비율만 온다
   if (st.mode === 'income') return GGBCore.incomeRatio(+st.incMe || 0, +st.incYou || 0);
   return st.ratio;
 }
@@ -4143,6 +4144,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (drawLate && !
 async function devSync(o = {}) {
   if (!gOn() || devBusy || S.sample || !window.GGBDev || !GGBSync.online()) return null;
   if (!S.dev.joined && !o.choose && !o.turnOn) return null; // 처음 잇는 건 계정 화면에서만(합칠지 묻고)
+  if (S.settle.mode === 'income' && (S.settle.incMe || S.settle.incYou)) S.settle.incR = myRatio();
   devBusy = true; const dirty = devDirty; devDirty = false; const hh0 = S.hh?.hh, me0 = S.me.id; let r = null;
   try {
     r = await GGBDev.run({ get: () => S, key: gacct().key, rpc: GGBSync.rpc, seal: GGBAuth.seal, open: GGBAuth.open, dirty, overlap: devDeep, ...o,
@@ -4211,7 +4213,7 @@ async function devJoin() {
   const n = myTx().length;
   openSheet(`<h3 id="sheetTitle" class="bigtitle">${r.had ? '이제 어디서 열어도<br>같은 장부예요' : '로그인했어요'}</h3>
     <p class="muted">${r.had ? `계정의 기록을 ${here()}에 가져왔어요. 지금 ${n.toLocaleString('ko-KR')}건이에요.` : '폰·PC·웹에서 같은 구글 계정으로 로그인하면 이 장부가 그대로 보여요.'}</p>
-    <ul class="small muted" style="padding-left:18px;line-height:1.7"><li>한쪽에서 적거나 고치면 다른 쪽에도 저절로 바뀌어요.</li><li>폰이 읽은 카드 알림은 폰에서 버저를 열 때 올라가요.</li><li>서버는 내용을 못 읽어요. 여는 열쇠는 내 구글 드라이브에만 있어요.</li><li>몸 리듬·가족 정보와 영수증 사진은 그 기기에만 있어요.</li></ul>
+    <ul class="small muted" style="padding-left:18px;line-height:1.7"><li>한쪽에서 적거나 고치면 다른 쪽에도 저절로 바뀌어요.</li><li>폰이 읽은 카드 알림은 폰에서 버저를 열 때 올라가요.</li><li>서버는 내용을 못 읽어요. 여는 열쇠는 내 구글 드라이브에만 있어요.</li><li>몸 리듬·가족·소득·세금 답과 영수증 사진은 적은 기기에만 있어요.</li></ul>
     <button class="btn primary block" data-act="sheet-close" style="margin-top:16px">좋아요</button>`);
 }
 function acctLine() { const g = gacct(); if (!g?.key) return '구글로 로그인하면 기록이 저절로 맞춰져요'; return (g.email || '로그인됨') + (gOn() && S.dev.joined ? ' · 맞추는 중' : ' · 멈춤'); }

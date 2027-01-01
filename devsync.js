@@ -2,13 +2,13 @@
    - 짝꿍 공유(sync.js)와 열쇠·자리가 다르다: 짝꿍은 이 줄을 찾을 수도 열 수도 없다. 서버는 암호문만 본다.
    - 자리(hh)는 열쇠에서 만들어 낸다. 열쇠를 모르면 자리도 모른다.
    - S.dev.sh[id] = '내용해시.updated' = 서버와 마지막으로 같았던 모습. 지금 내용과 다르면 내가 고친 것.
-   - 절대 안 보내는 것: 몸 리듬·가족·성별·앱 잠금·버저 대화·AI 기록·진단·연결 열쇠(받은함·VinUS)·장소 기억 (아래 목록에 없는 것은 전부 안 감) */
+   - 절대 안 보내는 것: 몸 리듬·가족·성별·소득과 세금 답(tax·sme, 정산의 월소득)·사업자등록번호·앱 잠금·버저 대화·AI 기록·진단·연결 열쇠(받은함·VinUS)·장소 기억 (아래 목록에 없는 것은 전부 안 감) */
 (function (root) {
   const ROWS = ['txs', 'accs', 'goals', 'events', 'loans', 'recur', 'wish', 'asks'];
   const MAPS = ['mmap', 'usmap', 'pgmap', 'backmap', 'aicat', 'nameFix', 'nameOk', 'quietOk', 'snz', 'pocketAsked', 'pgAsked', 'splitAsked', 'sentAsked', 'backFrom', 'backNo'];
   const SETS = ['radarSeen', 'loanAsked', 'tipSeen', 'iconCat'];
-  const VALS = ['me', 'partner', 'hh', 'cats', 'assets', 'budget', 'budgetBy', 'payday', 'paydayShift', 'monthBase', 'settle', 'tax', 'biz', 'sme', 'autoRules', 'shareAns', 'saveMonthly', 'baselineOff', 'myNames', 'coupons', 'wallets'];
-  const LOCAL = { txs: ['nameImg'], 'v:me': ['sex'] }; // 이 기기에만 두는 칸
+  const VALS = ['me', 'partner', 'hh', 'cats', 'assets', 'budget', 'budgetBy', 'payday', 'paydayShift', 'monthBase', 'settle', 'biz', 'autoRules', 'shareAns', 'saveMonthly', 'baselineOff', 'myNames', 'coupons', 'wallets'];
+  const LOCAL = { txs: ['nameImg'], me: ['sex'], biz: ['regNo'], settle: ['incMe', 'incYou', 'history'] }; // 이 기기에만 두는 칸(화면에 '이 폰에만'이라고 적은 것). history는 줄로 따로 보냄
   const NB = 16, AUTHOR = 'me', OFF = 'off', MAX = 31500;
 
   const stable = (v) => JSON.stringify(v, (k, x) => (x && typeof x === 'object' && !Array.isArray(x) ? Object.keys(x).sort().reduce((o, i) => { o[i] = x[i]; return o; }, {}) : x));
@@ -32,7 +32,7 @@
     for (const c of SETS) if (Array.isArray(S[c]) && S[c].length) m.set('s:' + c, S[c]);
     for (const c of VALS) {
       let v = S[c]; if (v === undefined || v === null) continue;
-      if (c === 'settle') v = drop(v, ['history']); if (c === 'me') v = drop(v, LOCAL['v:me']);
+      if (LOCAL[c]) v = drop(v, LOCAL[c]);
       m.set('v:' + c, v);
     }
     return m;
@@ -53,8 +53,8 @@
     if (c === 'v' && VALS.includes(key)) {
       if (v === null) return; // 값은 지우지 않는다(연결 끊기·빈 값이 다른 기기로 번지지 않게)
       const n = clone(v);
-      if (key === 'settle') n.history = S.settle?.history || [];
-      if (key === 'me') for (const k of LOCAL['v:me']) if (S.me?.[k] !== undefined) n[k] = S.me[k];
+      for (const k of LOCAL[key] || []) { delete n[k]; if (S[key]?.[k] !== undefined) n[k] = S[key][k]; }
+      if (key === 'settle') n.history ||= [];
       S[key] = n;
     }
   }
