@@ -689,7 +689,7 @@ function whereCard() {
   if (!top.length) return '';
   const max = top[0][1];
   return `<button class="where card2" data-act="stats" aria-label="이번 달 어디에 썼는지 자세히"><p class="cap">이번 달 어디에</p>
-    ${top.map(([k, v]) => `<span class="wr"><span class="tile">${ic(CAT_IC[k] || 'dots')}</span><i style="--w:${Math.max(6, Math.round((v / max) * 100))}%"></i><b class="num">${wonMs(v)}</b></span>`).join('')}</button>`;
+    ${top.map(([k, v]) => `<span class="wr">${hueTile(k)}<i style="--w:${Math.max(6, Math.round((v / max) * 100))}%"></i><b class="num">${wonMs(v)}</b></span>`).join('')}</button>`;
 }
 /* 달별 카테고리 통계 시트: 도넛(큰 5개 + 기타) · 목록(지난달 대비) · 버저 한 줄. 좌우로 밀어 달 넘기기, 누르면 그 카테고리 기록 */
 // 도넛 색: 카테고리 고유 색(칩·아이콘과 같은 색). 어두운 시트 위에서 너무 어두우면 밝혀 쓰고, 한 도넛 안에서 겹치면 남는 색으로. 기타·비공개는 회색
@@ -1450,7 +1450,7 @@ function viewFin() {
   const cnt = (k) => wallet.filter((a) => a.kind === k).length;
   const loc = wallet.filter((a) => a.kind === 'local'), rate = Math.max(0, ...loc.map((a) => +a.rate || 0));
   const saved = loc.reduce((x, a) => x + GGBCore.wallet(a, myTx(), today()).yearSaved, 0);
-  const tile = (k, icn, label, extra = '') => cnt(k) ? `<button class="fx-w" data-act="accs" data-kind="${k}">${ic(icn, 's')}${known.some((a) => a.kind === k) ? `<b>${man(sum(k))}<small>만</small></b>` : '<b class="unk">잔액 모름</b>'}<em>${label}${extra}</em></button>` : '';
+  const tile = (k, icn, label, extra = '') => cnt(k) ? `<button class="fx-w" data-act="accs" data-kind="${k}"><span class="tile hue" style="--hue:${GGBHue.kind(k)}">${ic(icn, 's')}</span>${known.some((a) => a.kind === k) ? `<b>${man(sum(k))}<small>만</small></b>` : '<b class="unk">잔액 모름</b>'}<em>${label}${extra}</em></button>` : '';
   const tiles = [tile('bank', 'bank', `통장 ${cnt('bank')}`), tile('save', 'safe', `적금·예금 ${cnt('save')}`), tile('local', 'coin', '', rate ? `<span class="sun">+${rate}%</span>` : '지역화폐'), tile('pay', 'qr', '페이머니'), tile('cash', 'cash', '현금')].filter(Boolean);
   const myMoney = tiles.length ? `<p class="fx-sec">내 돈 ${known.length ? `<span>${known.length < wallet.length ? '아는 것만 ' : ''}${manOf(known.reduce((x, a) => x + (b[a.id] || 0), 0))}</span>` : ''}</p><div class="fx-wal" style="grid-template-columns:${tiles.length === 1 ? '1fr' : tiles.length === 2 ? '1.3fr 1fr' : tiles.length === 3 ? '1.4fr 1fr 1fr' : tiles.length === 4 ? '1.3fr 1fr 1fr 1fr' : 'repeat(3,1fr)'}">${tiles.join('')}</div>${matRows(wallet, b)}
     ${(S.assets || []).length ? `<div class="fx-list" style="margin-top:8px">${S.assets.map((a, i) => `<button class="fx-r" data-asset="${i}"><span class="t">${ic('home', 's')}</span><span class="n"><b>${esc(a.name)}</b><small>직접 넣은 값</small></span><em>${manOf(a.value)}</em></button>`).join('')}</div>` : ''}` : '';
@@ -2410,7 +2410,7 @@ function bookCal(nx) {
   const src = bookSrc().filter((t) => t.date >= P.start && t.date <= P.end);
   const T = today();
   // 오늘 뒤 날짜(앞으로 나갈 할부 등)는 쓴 돈이 아니라 점선(fut)으로만
-  const by = {}, yo = new Set(), top = {}; for (const t of src) if (t.date <= T) { if (wide() && spendVal(t) > 0 && !t.hidden && !(top[t.date]?.v >= spendVal(t))) top[t.date] = { v: spendVal(t), n: t.merchant || cat(t.cat).name }; by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
+  const by = {}, yo = new Set(), top = {}; for (const t of src) if (t.date <= T) { if (spendVal(t) > 0 && !t.hidden && !(top[t.date]?.v >= spendVal(t))) top[t.date] = { v: spendVal(t), n: t.merchant || cat(t.cat).name, c: t.cat }; by[t.date] = (by[t.date] || 0) + spendVal(t); if (t.partner && spendVal(t)) yo.add(t.date); }
   const fut = UI.lscope === 'us' ? {} : futureByDay(P);
   const cc = completeness(); const miss = new Set(cc.items.filter((i) => i.kind === 'quiet').map((i) => i.date));
   const care = careDays(P, nx);
@@ -2418,7 +2418,7 @@ function bookCal(nx) {
   for (let k = 0; k < n; k++) {
     const ds = addDays(P.start, k), m = +ds.slice(5, 7), d = +ds.slice(8), v = by[ds] || 0, f = fut[ds], future = ds > T, k1 = care[ds];
     const amt = v > 0 ? `<em class="num">${calAmt(v)}</em>` : f ? `<i class="pr num">${calAmt(f.v)}</i>` : '';
-    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${k1 ? ' care' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}${k1 ? ' 챙길 날 ' + esc(k1.map((x) => x.name).join(', ')) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${k1 ? `<u>${esc(k1[0].tag)}${k1.length > 1 ? '+' : ''}</u>` : ''}${top[ds] && !k1 ? `<small class="mer">${esc(top[ds].n)}</small>` : ''}${amt}</button>`;
+    cells += `<button class="c${ds === T ? ' td' : ''}${future ? ' f' : ''}${miss.has(ds) ? ' m' : ''}${k1 ? ' care' : ''}" data-calday="${ds}" aria-label="${m}월 ${d}일${v ? ' ' + won(v) : ''}${yo.has(ds) ? ` ${esc(pName())} 몫 포함` : ''}${f ? ' 나갈 돈 ' + won(f.v) : ''}${k1 ? ' 챙길 날 ' + esc(k1.map((x) => x.name).join(', ')) : ''}"><span class="num">${d === 1 && k ? `${m}.1` : d}${yo.has(ds) ? '<i class="yo"></i>' : ''}</span>${k1 ? `<u>${esc(k1[0].tag)}${k1.length > 1 ? '+' : ''}</u>` : ''}${top[ds] && !k1 ? `<small class="mer">${esc(top[ds].n)}</small>${hueTile(top[ds].c)}` : ''}${amt}</button>`;
   }
   const tot = Object.values(by).reduce((a, v) => a + v, 0), ftot = Object.values(fut).reduce((a, f) => a + f.v, 0);
   return `<section class="bcal2" aria-label="${bookName(P)} 달력">
@@ -2612,6 +2612,14 @@ function bizMemo(t, a) {
   const m = GGBBiz.classifyExpense(t, a, GGBTax.RULES.bizExpense || {}, { entYear: entYear() }); if (!m) return '';
   return `<span class="bmemo${m.short ? ' short' : ''}"><i class="${m.check ? 'o' : ''}" aria-hidden="true"></i>${esc(m.line)}${m.check ? `<em class="chk2" data-taxcheck="${esc(t.id)}" role="button" tabindex="0" aria-label="요약 복사">${ic('copy', 's')}</em>` : ''}</span>`;
 }
+// 분류·가게 색은 아이콘 칸에만(hue.js). 옮긴 돈·금액만 공유는 회색
+const hueTile = (id, style = '') => `<span class="tile hue" style="--hue:${GGBHue.cat(id)}${style}">${ic(catIc(id))}</span>`;
+function txTile(t, hidden) {
+  if (hidden || t.t === 'xfer' || t.t === 'repay') return `<span class="tile">${ic(hidden ? 'half' : tileIc(t))}`;
+  if (t.t === 'charge') return `<span class="tile hue" style="--hue:${GGBHue.kind('local')}">${ic('coin')}`;
+  const b = GGBHue.shop(t.merchant);
+  return b ? `<span class="tile hue" style="--hue:${b.bg};--hi:${b.ink}"><b class="lg n${b.t.length}" aria-hidden="true">${b.t}</b>` : `<span class="tile hue" style="--hue:${GGBHue.cat(t.cat)}">${ic(tileIc(t))}`;
+}
 function txRow(t) {
   const mine = !t.partner;
   const hidden = t.hidden;
@@ -2636,7 +2644,7 @@ function txRow(t) {
   const cls = t.t === 'in' || t.t === 'refund' ? 'in' : t.t === 'xfer' || t.t === 'charge' || t.t === 'repay' ? 'mute' : '';
   const initial = (c.name || '?').slice(0, 1);
   return `<button class="tx" data-tx="${esc(t.id)}" ${mine ? '' : 'data-partner="1"'}>
-    <span class="tile">${hidden ? ic('half') : ic(tileIc(t))}${couple() ? `<i class="who" style="background:${whoColor}"></i>` : ''}</span>
+    ${txTile(t, hidden)}${couple() ? `<i class="who" style="background:${whoColor}"></i>` : ''}</span>
     <span class="t"><b>${title}</b><span>${visIc}${sub}</span>${mine && !hidden ? bizMemo(t, a) : ''}${mine && !hidden && (t.t === 'in' || t.t === 'out') && t.amt >= 1e7 && window.GGBTips && GGBTips.FAMILY.test(t.merchant || '') ? `<em class="tippill" data-tipopen="family-loan" role="button" tabindex="0">가족에게 빌린 돈이면 이렇게 해요 ${ic('right', 's')}</em>` : ''}</span>
     <span class="a ${cls}">${sign}${won(t.amt)}${backAmt(t) ? `<small>${t.back?.who === 'split' ? '내 몫 ' + won(t.amt - backAmt(t)) : backOpen(t) ? '받을 돈' : '돌려받음'}</small>` : inBack(t) ? '<small>돌려받은 돈</small>' : t.forUs ? `<small>${esc(usName())}</small>` : ''}</span>
   </button>`;
@@ -5613,7 +5621,7 @@ function quickCats(kind) { // 자주 쓰는 4칸. 순서는 카테고리 순서 
 }
 function catFieldHTML(t, kind) {
   const why = catWhy(t), Q = quickCats(kind);
-  return `<div id="fCats"><div class="cquick">${Q.map((q) => `<button data-cat="${q.id}" aria-pressed="${t.cat === q.id}"><span class="tile">${ic(catIc(q.id))}</span><small>${esc(q.name.split('·')[0])}</small></button>`).join('')}<button data-act="cat-grid"><span class="tile">${ic('dots')}</span><small>다른 칸</small></button></div>${why && !/짐작/.test(why) ? `<p class="small muted" style="margin:8px 2px 0">${esc(why)}</p>` : ''}</div>`;
+  return `<div id="fCats"><div class="cquick">${Q.map((q) => `<button data-cat="${q.id}" aria-pressed="${t.cat === q.id}">${hueTile(q.id)}<small>${esc(q.name.split('·')[0])}</small></button>`).join('')}<button data-act="cat-grid"><span class="tile">${ic('dots')}</span><small>다른 칸</small></button></div>${why && !/짐작/.test(why) ? `<p class="small muted" style="margin:8px 2px 0">${esc(why)}</p>` : ''}</div>`;
 }
 function whoFieldHTML(t) {
   if (!SPENDS.has(t.t)) return couple() ? `<div class="row card" style="padding:12px 14px"><span class="grow"><b style="display:block;font-size:15px">${usName()} 돈이에요</b><span class="small muted">함께 쓰는 돈이면 켜요. 끄면 내 용돈이에요.</span></span><button class="switch" role="switch" id="fUs" aria-checked="${!!t.forUs}" aria-label="${usName()} 돈"></button></div>` : '';
@@ -5658,7 +5666,7 @@ function catMake(name, kind, grp, icn) {
 function catGridHTML(q, kind) {
   const L = pickCats(kind).filter((c) => !q || c.name.includes(q));
   const make = q && !S.cats.some((c) => c.name === q && c.kind === kind && !c.into) ? `<button class="cmake" data-act="cat-make">${ic('plus', 's')}<b>'${esc(q)}' 새로 만들기</b><small>${esc(bigName(catHint(q).grp))}</small></button>` : '';
-  const grid = (arr) => `<div class="cgrid">${arr.map((c) => `<button data-cat="${c.id}" aria-pressed="${F.cat === c.id}"><span class="tile">${ic(catIc(c.id))}</span><small>${esc(c.name.split('·')[0])}</small></button>`).join('')}</div>`;
+  const grid = (arr) => `<div class="cgrid">${arr.map((c) => `<button data-cat="${c.id}" aria-pressed="${F.cat === c.id}">${hueTile(c.id)}<small>${esc(c.name.split('·')[0])}</small></button>`).join('')}</div>`;
   if (kind === 'in' || q) return make + (L.length ? grid(L) : make ? '' : '<p class="small muted" style="margin:14px 2px">찾는 칸이 없어요</p>');
   return BIG.map(([g, l]) => { const arr = L.filter((c) => grpOf(c.id) === g); return arr.length ? `<p class="cgh">${l}</p>${grid(arr)}` : ''; }).join('');
 }
@@ -5684,7 +5692,7 @@ function sheetCats(kind = 'out') {
   const ym = ymOf(today()), sum = {}, cnt = {};
   for (const t of myTx()) { const k = catAlive(t.cat); cnt[k] = (cnt[k] || 0) + 1; if (ymOf(t.date) === ym) sum[k] = (sum[k] || 0) + (kind === 'in' ? (t.t === 'in' ? t.amt - inBack(t) : 0) : spendVal(t)); }
   const L = S.cats.filter((c) => c.kind === kind && !c.sys && !c.into);
-  const row = (c) => `<button class="li catrow${c.off ? ' off' : ''}" data-catedit="${c.id}"><span class="tile">${ic(catIc(c.id))}</span><span class="t grow"><b>${esc(c.name)}</b><small>${c.off ? '고를 때 안 보여요 · ' : ''}${cnt[c.id] || 0}건</small></span><b class="num">${sum[c.id] > 0 ? wonMs(sum[c.id]) : ''}</b>${ic('right', 's')}</button>`;
+  const row = (c) => `<button class="li catrow${c.off ? ' off' : ''}" data-catedit="${c.id}">${hueTile(c.id)}<span class="t grow"><b>${esc(c.name)}</b><small>${c.off ? '고를 때 안 보여요 · ' : ''}${cnt[c.id] || 0}건</small></span><b class="num">${sum[c.id] > 0 ? wonMs(sum[c.id]) : ''}</b>${ic('right', 's')}</button>`;
   const body = kind === 'in' ? `<div class="list">${L.map(row).join('')}</div>`
     : BIG.map(([g, l]) => { const arr = L.filter((c) => grpOf(c.id) === g); if (!arr.length) return ''; const s = arr.reduce((a, c) => a + Math.max(0, sum[c.id] || 0), 0); return `<h2 class="sec"><span>${l}</span><span class="num">${s ? '이번 달 ' + wonMs(s) : ''}</span></h2><div class="list">${arr.map(row).join('')}</div>`; }).join('');
   openSheet(`<h3 id="sheetTitle">카테고리</h3>
@@ -5698,9 +5706,9 @@ function sheetCat(id, mode) {
   const n = myTx().filter((t) => catAlive(t.cat) === id).length, rules = Object.values(S.mmap).filter((v) => v === id).length;
   const head = `<div class="st-h"><button data-catk="${c.kind}" aria-label="카테고리 목록으로">${ic('left', 's')}</button><h3 id="sheetTitle">${esc(c.name)}</h3><span style="width:40px"></span></div>`;
   if (mode === 'merge') { const T = S.cats.filter((x) => x.kind === c.kind && x.id !== id && !x.sys && !x.into && !x.off);
-    openSheet(`${head}<p class="muted" style="margin:0 0 10px">${esc(c.name)} ${n}건을 어느 칸으로 옮길까요? 옮기면 ${esc(c.name)} 칸은 없어져요.</p><div class="cgrid">${T.map((x) => `<button data-catinto="${x.id}" data-catfrom="${id}"><span class="tile">${ic(catIc(x.id))}</span><small>${esc(x.name.split('·')[0])}</small></button>`).join('')}</div>`); return; }
+    openSheet(`${head}<p class="muted" style="margin:0 0 10px">${esc(c.name)} ${n}건을 어느 칸으로 옮길까요? 옮기면 ${esc(c.name)} 칸은 없어져요.</p><div class="cgrid">${T.map((x) => `<button data-catinto="${x.id}" data-catfrom="${id}">${hueTile(x.id)}<small>${esc(x.name.split('·')[0])}</small></button>`).join('')}</div>`); return; }
   openSheet(`${head}
-    <div class="row" style="gap:10px;margin-bottom:6px"><span class="tile" style="width:52px;height:52px">${ic(catIc(id))}</span><input class="input grow" data-catname="${id}" value="${esc(c.name)}" maxlength="12" aria-label="이름"></div>
+    <div class="row" style="gap:10px;margin-bottom:6px">${hueTile(id, ';width:52px;height:52px')}<input class="input grow" data-catname="${id}" value="${esc(c.name)}" maxlength="12" aria-label="이름"></div>
     <p class="small muted" style="margin:0 2px 4px">기록 ${n}건${rules ? ` · 가게 규칙 ${rules}개` : ''}</p>
     <div class="field"><span>아이콘</span><div class="icgrid">${CAT_ICONS.map((i) => `<button data-catic="${i}" data-catid="${id}" aria-pressed="${catIc(id) === i}" aria-label="아이콘">${ic(i)}</button>`).join('')}</div></div>
     ${c.kind === 'out' ? `<div class="field"><span>큰 칸</span><div class="chips">${BIG.map(([g, l]) => `<button class="chip" data-catgrp="${g}" data-catid="${id}" aria-pressed="${grpOf(id) === g}">${l}</button>`).join('')}</div></div>` : ''}
@@ -5726,7 +5734,7 @@ function stBigHTML(r) {
   const order = [...BIG.map((b) => b[0]), 'hid'].filter((g) => G[g]).sort((a, b) => G[b].v - G[a].v), max = Math.max(1, ...order.map((g) => G[g].v));
   const open = UI.st.grp && G[UI.st.grp] ? UI.st.grp : order[0];
   return `<div class="stb">${order.map((g) => { const o = g === open, one = G[g].rows.length === 1 && cat(G[g].rows[0].key).name === bigName(g);
-    return `<button class="stb-r${o ? ' on' : ''}" ${one ? `data-stcat="${esc(G[g].rows[0].key)}"` : `data-stgrp="${g}"`} aria-expanded="${o}"><span class="n">${esc(bigName(g))}</span><span class="b"><i style="width:${Math.max(3, Math.round((G[g].v / max) * 100))}%"></i></span><b class="num">${wonMs(G[g].v)}</b></button>${o && !one ? `<div class="stb-s">${G[g].rows.sort((a, b) => b.v - a.v).map((x) => `<button data-stcat="${esc(x.key)}"><span>${esc(stName(x.key))}${stSplitIn(x.key) ? ' <small>내 몫</small>' : ''}</span><em>${stDelta(x, r) || ''}</em><b class="num">${won(x.v)}</b>${ic('right', 's')}</button>`).join('')}</div>` : ''}`; }).join('')}</div>`;
+    return `<button class="stb-r${o ? ' on' : ''}" ${one ? `data-stcat="${esc(G[g].rows[0].key)}"` : `data-stgrp="${g}"`} aria-expanded="${o}"><span class="n">${esc(bigName(g))}</span><span class="b"><i style="width:${Math.max(3, Math.round((G[g].v / max) * 100))}%"></i></span><b class="num">${wonMs(G[g].v)}</b></button>${o && !one ? `<div class="stb-s">${G[g].rows.sort((a, b) => b.v - a.v).map((x) => `<button data-stcat="${esc(x.key)}">${hueTile(x.key)}<span>${esc(stName(x.key))}${stSplitIn(x.key) ? ' <small>내 몫</small>' : ''}</span><em>${stDelta(x, r) || ''}</em><b class="num">${won(x.v)}</b>${ic('right', 's')}</button>`).join('')}</div>` : ''}`; }).join('')}</div>`;
 }
 const stSplitIn = (key) => stTx(UI.st.ym).some((t) => catAlive(t.cat) === key && t.back && t.back.who === 'split' && !t.back.lost);
 function stOutLine(ym) {

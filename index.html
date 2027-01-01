@@ -1272,6 +1272,11 @@ body:has(.dock4) .bztile{transition:none}
 /* 세로 카드는 세로 그대로: 가로 카드와 같은 폭의 자리에 가운데로 */
 .fx-cd .fx-art{width:54px;height:34px}.fx-cd .fx-art.v{width:32px;height:51px;margin:0 11px}.fx-match .fx-art.v{width:54px;height:86px}.fx-art.v.mini{width:18px;height:28px;border-radius:3px}.fx-art.v.big{width:132px;height:auto;aspect-ratio:108/172;border-radius:12px}
 .py-best .fx-art.v{width:40px;height:64px}.pay-alt .fx-art.v{width:20px;height:32px}.paygo-art .fx-art.v{width:150px;height:239px;border-radius:14px}.wcards .fx-art.v{width:42px;height:67px;border-radius:0}
+/* 내용물 색(v154): 가게·분류·통장 아이콘 칸에만. 색 값은 hue.js. 고른 칸은 바탕을 바꾸지 않고 밝은 노랑 테 */
+.tile.hue{background:var(--hue);color:var(--hi,#fff)}.tile.hue .lg{font:800 15px/1 var(--num),var(--font);letter-spacing:-.05em}.tile.hue .lg.n1{font-size:21px}.tile.hue .lg.n3,.tile.hue .lg.n4{font-size:13px}
+.cquick button[aria-pressed=true] .tile.hue,.cgrid button[aria-pressed=true] .tile.hue{background:var(--hue);color:#fff;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--sun)}
+.bcal2 .c>span.tile{display:grid;place-items:center;padding:0;line-height:0;color:#fff;position:absolute;top:5px;right:5px;width:18px;height:18px;border-radius:6px}.bcal2 .c .tile .i{width:12.5px;height:12.5px;stroke-width:2.1}@media (max-width:1023px){.bcal2 .c>.num:first-child .yo{position:absolute;left:7px;top:21px;margin:0}}
+.fx-w .tile{width:30px;height:30px;border-radius:10px}.stb-s button{grid-template-columns:22px minmax(0,1fr) auto auto 14px}.stb-s .tile{width:22px;height:22px;border-radius:7px}.stb-s .tile .i{width:14px;height:14px;color:#fff;stroke-width:2}
 /* ───── 넓은 화면(PC, v149): 왼쪽 메뉴 + 두 칸 + 오른쪽에서 열리는 시트. 색·글꼴·부품은 폰과 같다 ───── */
 .bcal2 .c .mer{display:none}
 @media (min-width:1024px){
@@ -1330,6 +1335,7 @@ body:has(.dock4) .bztile{transition:none}
 <script src="buzzer-life.js"></script>
 <script src="cards.js"></script>
 <script src="cardart.js"></script>
+<script src="hue.js"></script>
 <script src="advisor.js"></script>
 <script src="gift.js"></script>
 <script src="cycle.js"></script>
