@@ -307,6 +307,7 @@ function save(doSync = true) {
   aiCatSoon();
   try { vnSoon(); } catch {} // 부팅 중(아직 정의 전)엔 건너뜀
   try { remindPush(); } catch {}
+  try { devSoon(); } catch {}
 }
 
 /* 조회 헬퍼 */
@@ -438,6 +439,7 @@ function landingOn() {
   if (UI.noLanding) return false;
   const q = new URL(location.href).searchParams.has('get');
   if (q) return true;
+  if (new URL(location.href).searchParams.get('auth') === '1') return false;
   return !S.onboarded && !isStandalone() && !localStorage.getItem('ggb.web') && !new URL(location.href).searchParams.has('join');
 }
 function renderLanding() {
@@ -653,9 +655,10 @@ function materializeLoans() {
     if (L.done || !(L.bal > 0)) continue;
     for (const date of GGBCore.dueDates({ freq: 'm', day: L.day || 25 }, L.last || today(), today())) {
       const r = loanRow(L); if (!r.pay) break;
-      const base = { date, time: '09:00', acc: L.acc || accForKind('bank')?.id || '', forUs: L.owner === 'us', share: L.share || 'private', memo: '', created: Date.now(), updated: Date.now(), status: 'confirmed', source: 'recurring', loanId: L.id, src: 'loan' };
-      if (r.int) S.txs.push({ ...base, id: uid(), t: 'spend', amt: r.int, merchant: `${L.name} 이자`, cat: 'loan' });
-      if (r.prin) S.txs.push({ ...base, id: uid(), t: 'repay', amt: r.prin, merchant: `${L.name} 원금`, cat: 'loan' });
+      const now = Date.now(), base = { date, time: '09:00', acc: L.acc || accForKind('bank')?.id || '', forUs: L.owner === 'us', share: L.share || 'private', memo: '', created: now, updated: now, status: 'confirmed', source: 'recurring', loanId: L.id, src: 'loan' };
+      const have = (id) => S.txs.some((x) => x.id === id), iid = `${L.id}_${date}_i`, pid = `${L.id}_${date}_p`; // 폰과 PC가 각자 적어도 같은 기록이 되게 정해진 id
+      if (r.int && !have(iid)) S.txs.push({ ...base, id: iid, t: 'spend', amt: r.int, merchant: `${L.name} 이자`, cat: 'loan' });
+      if (r.prin && !have(pid)) S.txs.push({ ...base, id: pid, t: 'repay', amt: r.prin, merchant: `${L.name} 원금`, cat: 'loan' });
       L.bal = r.bal; L.months = Math.max(0, L.months - 1); L.last = date; n++;
       if (L.bal <= 0) { L.done = true; break; }
     }
@@ -2811,11 +2814,12 @@ function setSubHTML(k) {
       ${setRow('pin', 'lock', '앱 잠금', S.pin ? '켜짐 · 숫자 4자리' : '꺼짐')}
     </div>
     <h2>꺼내고 옮기기</h2><div class="list">
-      ${setRow('backup', 'copy', '백업과 복원', '새 폰으로 옮길 때 · 모든 기록을 텍스트로')}
+      ${setRow('account', 'phone', '폰·PC 같은 장부로', acctLine())}
+      ${setRow('backup', 'copy', '백업과 복원', '로그인 없이 옮길 때 · 모든 기록을 텍스트로')}
       ${setRow('csv', 'share', 'CSV로 내보내기', '엑셀·구글 시트에서 열려요', false)}
       ${S.sample ? setRow('clear-sample', 'trash', '예시 데이터 지우고 시작하기', '둘러보기용 내역을 모두 지워요', false) : ''}
     </div>
-    <p class="small muted" style="margin:14px 2px 0">기록은 이 폰에 저장돼요. '나만' 기록과 몸 리듬은 폰 밖으로 나가지 않아요.</p>`;
+    <p class="small muted" style="margin:14px 2px 0">기록은 이 폰에 저장돼요. ${gOn() ? "내 다른 기기로는 잠근 암호문으로만 오가요. 몸 리듬은 밖으로 나가지 않아요." : "'나만' 기록과 몸 리듬은 폰 밖으로 나가지 않아요."}</p>`;
   if (k === 'apps') return `<div class="list">
       ${isStandalone() ? '' : setRow('install', 'phone', '홈 화면에 앱으로 설치', '아이콘 눌러 바로 열기')}
       ${setRow('vn:open', 'link', 'VinUS 연결', vnOn() ? '연결됨 · 술 산 건 셀러로, VinUS 구매는 장부로' : '와인·위스키 산 걸 VinUS 셀러로')}
@@ -2843,6 +2847,7 @@ function setMain() {
   const fillOn = [S.autoRules.small && '확실하면 바로 기록', (S.links || []).length && '계좌 연결 ' + S.links.length].filter(Boolean);
   const keepSub = [S.pin ? '앱 잠금 켜짐' : '앱 잠금 꺼짐', '백업', 'CSV', '전부 지우기'].join(' · ');
   return `${me}
+  <div class="list" style="margin-top:12px">${setRow('account', 'phone', '폰·PC 같은 장부로', acctLine())}</div>
   <h2>돈 계획</h2><div class="list">
     ${setRow('budget', 'wallet', '한 달 예산', S.budget ? won(S.budget) : '정하지 않음 · 안 정해도 지난 석 달 평균으로 봐요')}
     ${setRow('payday', 'calendar', '한 달 기준', payBase() ? `월급날(${S.payday}일)부터` : '1일부터 말일까지')}
@@ -2874,8 +2879,10 @@ function renderOnboard() {
       <div class="ob-tile" aria-hidden="true"><span class="hole">${BZ_TILE}</span></div>
       <div class="row" style="gap:10px;margin-top:6px"><b style="font:800 22px var(--num);letter-spacing:-.02em">Budger</b><span class="muted small">버저</span></div>
       <div style="margin-top:auto;display:grid;gap:10px">
-        <button class="btn primary block" data-ob="start">시작하기</button>
+        <button class="btn primary block" data-act="google-in">구글로 시작하기</button>
+        <button class="btn block" data-ob="start">로그인 없이 시작하기</button>
         <button class="btn block" data-ob="sample">예시 데이터로 둘러보기</button>
+        <p class="small muted" style="text-align:center;margin:2px 0 0">같은 구글 계정이면 폰·PC·웹이 같은 장부예요</p>
       </div></div>`;
   } else {
     root.innerHTML = `<div class="ob">
@@ -2940,7 +2947,7 @@ function makeSample() {
 function fillInHTML() {
   return `<section class="fillin fill1"><h2>지난 기록부터<br>채워 넣어요</h2><p>카드·은행 앱 거래내역을 캡처해서 여러 장 골라 주세요. ${aiUrl() ? '글자는 먼저 이 폰 안에서 읽고, 화면 합계와 안 맞을 때만 버저 AI가 한 번 더 봐요.' : '글자는 이 폰 안에서 읽어요.'}</p>
     <button class="btn primary block fill-shot" data-act="shot">${ic('photo', 's')}캡처로 채우기</button>
-    <button class="fill-more" data-act="fill-more">다른 방법</button></section>`;
+    <button class="fill-more" data-act="fill-more">다른 방법</button>${gacct() ? '' : `<button class="fill-more" data-act="account">${wide() ? '폰에 쓰던 기록이 있어요' : '다른 기기에 기록이 있어요'}</button>`}</section>`;
 }
 function sheetFillMore() {
   openSheet(`<h3 id="sheetTitle">다른 방법으로 채우기</h3><div class="list">
@@ -4093,15 +4100,15 @@ function sheetDiag() {
 function sheetTrust() {
   const ym = ymOf(today()); const nAi = (S.aiLog || []).filter((l) => ymOf(new Date(l.at).toISOString().slice(0, 10)) === ym).length;
   openSheet(`<h3 id="sheetTitle" class="bigtitle">내 기록은<br>이 폰에 있어요</h3>
-    <div class="trustfig" aria-label="기록은 폰에, 공유한 것만 잠가서 서버로">
+    <div class="trustfig" aria-label="기록은 폰에, ${gOn() ? '내 기기끼리 맞출 것과 ' : ''}공유한 것만 잠가서 서버로">
       <div class="tf-phone"><b>내 폰</b><span>기록 전부</span><span>몸 리듬</span><span>'나만' 항목</span><i class="tf-bz">${(window.BADGER || {}).sleep || ''}</i></div>
-      <div class="tf-arrow"><span>→</span><small>공유한 것만<br>잠가서</small></div>
+      <div class="tf-arrow"><span>→</span><small>${gOn() ? '내 기기끼리,<br>잠가서' : '공유한 것만<br>잠가서'}</small></div>
       <div class="tf-server"><b>서버</b><i></i><i></i><i></i><small>읽을 수 없는 암호문</small></div>
     </div>
     <div class="list">
       <button class="li" data-act="ailog"><span class="t">버저가 보낸 것</span><small class="muted">이번 달 ${nAi}번</small>${ic('right', 's')}</button>
       <button class="li" data-act="pin"><span class="t">잠금</span><small class="muted">${S.pin ? '켜짐' : '꺼짐'}</small>${ic('right', 's')}</button>
-      <button class="li" data-act="devices"><span class="t">내 기기</span><small class="muted">${S.hh ? '연결됨' : '이 폰만'}</small>${ic('right', 's')}</button>
+      <button class="li" data-act="devices"><span class="t">내 기기</span><small class="muted">${gOn() ? '폰·PC 맞추는 중' : S.hh ? '연결됨' : '이 폰만'}</small>${ic('right', 's')}</button>
       <button class="li" data-act="csv"><span class="t">CSV로 내보내기</span>${ic('right', 's')}</button>
       <button class="li" data-act="diag"><span class="t">문제 보내기</span><small class="muted">${S.diag?.on ? '켜짐' : '꺼짐'}</small>${ic('right', 's')}</button>
       <button class="li" data-act="wipe"><span class="t">전부 지우기</span>${ic('right', 's')}</button>
@@ -4116,12 +4123,127 @@ function sheetAiLog() {
 function sheetDevices() {
   openSheet(`<h3 id="sheetTitle">내 기기</h3>
     <div class="list"><div class="li"><span class="t">이 폰<small>지금 쓰는 중 · 기록 전부가 여기 있어요</small></span></div>
+    <button class="li" data-act="account"><span class="t">폰·PC 같은 장부<small>${esc(acctLine())}</small></span>${ic('right', 's')}</button>
     ${S.hh ? `<div class="li"><span class="t">공유 연결${couple() ? ` · ${esc(pName())}님` : ''}<small>공유하기로 한 것만 암호문으로 오가요</small></span></div>` : ''}</div>
     ${S.hh ? `<p class="muted">연결을 끊으면 이 폰의 공유 키를 지워요. 다시 잇려면 새 초대 링크가 필요해요. 이 폰의 기록은 그대로예요.</p><button class="btn block" data-act="unlink">이 폰에서 연결 끊기</button>` : `<p class="muted">아직 다른 기기와 연결하지 않았어요.</p>`}`);
 }
+/* ───── 구글 로그인 = 폰·PC·웹이 같은 장부 (auth.js, devsync.js) ─────
+   계정은 기록(S)과 따로 둔다: 'ggb.goog' = { key, email, name }. 맞춘 자리는 S.dev(기록과 늘 같이 저장돼 어긋나지 않게) */
+const gacct = () => { try { return JSON.parse(localStorage.getItem('ggb.goog') || 'null'); } catch { return null; } };
+const gOn = () => !!(S.dev?.on && gacct()?.key);
+const here = () => herePC('이 폰');
+let devT = 0, devBusy = false, devDirty = true, devDeep = true, devErr = false, devBig = 0;
+const persist = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+function devSoon() { devDirty = true; if (!gOn()) return; clearTimeout(devT); devT = setTimeout(() => devSync(), 1500); }
+const typing = () => { const a = document.activeElement; return !!a && (/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName) || a.isContentEditable); };
+let drawLate = false;
+function devDraw() { if (typing()) { drawLate = true; return; } drawLate = false; render(); }
+document.addEventListener('focusout', () => setTimeout(() => { if (drawLate && !typing()) devDraw(); }, 250));
+/* 이 기기와 계정의 장부를 맞춘다. o.choose = 처음 이을 때 이 기기에만 있는 기록을 어떻게 할지 묻기 */
+async function devSync(o = {}) {
+  if (!gOn() || devBusy || S.sample || !window.GGBDev || !GGBSync.online()) return null;
+  if (!S.dev.joined && !o.choose && !o.turnOn) return null; // 처음 잇는 건 계정 화면에서만(합칠지 묻고)
+  devBusy = true; const dirty = devDirty; devDirty = false; const hh0 = S.hh?.hh, me0 = S.me.id; let r = null;
+  try {
+    r = await GGBDev.run({ get: () => S, key: gacct().key, rpc: GGBSync.rpc, seal: GGBAuth.seal, open: GGBAuth.open, dirty, overlap: devDeep, ...o,
+      findDup: (t, l) => GGBCore.findDuplicate(t, l), defAccs: ['a_bank', 'a_card', 'a_us', 'a_local', 'a_cash'],
+      saved: (n) => {
+        if (n && (S.hh?.hh !== hh0 || S.me.id !== me0) && !S.dev.moved) { S.ptx = {}; S.pprof = null; S.sync = { pushed: 0, cursor: 0, last: 0 }; S.dev.moved = true; }
+        persist();
+      } });
+    if (S.dev?.moved) { delete S.dev.moved; persist(); syncNow(false); }
+    devErr = false;
+    if (r.off) { S.dev = null; persist(); render(); toast('다른 기기에서 서버 기록을 지워서 맞추기를 멈췄어요. 여기 기록은 그대로예요'); return r; }
+    if (r.stale || r.cancel) { devDirty = true; return r; }
+    devDeep = false; devBig = r.big;
+    if (r.n) { devDraw(); try { remindPush(); } catch {} }
+  } catch (e) { devErr = true; devDirty = devDirty || dirty; devDeep = true; r = { err: true }; } finally { devBusy = false; }
+  if (devDirty && !r.err && !r.cancel) devSoon();
+  return r;
+}
+setInterval(() => { if (document.visibilityState === 'visible') devSync(); }, 20000);
+document.addEventListener('visibilitychange', () => { devDeep = true; clearTimeout(devT); devSync(); }); // 열 때 받고, 닫기 직전에 밀린 것을 올린다
+// 같은 브라우저에 창을 둘 띄웠을 때: 저쪽 창이 저장하면 이 창도 그 기록으로(옛 기록으로 덮어쓰지 않게)
+window.addEventListener('storage', (e) => {
+  if (e.key !== KEY) return;
+  if (e.newValue === null) { location.reload(); return; }
+  if (!S.onboarded || typing() || $('#sheet.on')) return;
+  try { const o = JSON.parse(e.newValue); if (o && Array.isArray(o.txs)) { S = o; load2(); render(); } } catch {}
+});
+/* 다른 장부(백업·옛 주소)로 바꿔 넣기. 맞춘 자리는 그 장부 것이 아니라서 처음부터 다시 잇는다 */
+function adopt(o) { const on = !!S.dev?.on; S = o; load2(); S.dev = on && gacct()?.key ? GGBDev.fresh() : null; devDirty = true; save(false); if (S.dev) devSync({ choose: async () => 'merge' }); }
+async function googleStart(why) {
+  if (!GGBAuth.ready()) await Promise.race([CFG_READY, new Promise((r) => setTimeout(r, 4000))]);
+  const nat = window.BudgerNative; if (/BudgerApp\//.test(navigator.userAgent) && !(nat && typeof nat.authScheme === 'function')) { toast('구글 로그인은 새 앱에서 돼요. 앱을 업데이트해 주세요'); return; }
+  try { await GGBAuth.start({ why }); } catch (e) { toast(e.message || '지금은 로그인할 수 없어요'); }
+}
+/* 구글에서 돌아왔을 때 (?auth=1&code=… 또는 안드로이드 앱 budger://auth) */
+async function authReturn() {
+  const u = new URL(location.href); if (u.searchParams.get('auth') !== '1') return;
+  const code = u.searchParams.get('code'), err = u.searchParams.get('error_description') || u.searchParams.get('error');
+  history.replaceState(null, '', u.pathname); localStorage.setItem('ggb.web', '1'); UI.noLanding = true; render();
+  if (!code) { toast(err ? '로그인하지 못했어요: ' + String(err).slice(0, 60) : '로그인을 마치지 못했어요'); return; }
+  await Promise.race([CFG_READY, new Promise((r) => setTimeout(r, 4000))]);
+  let g, key = null; try { const res = await GGBAuth.finish(code); g = res.user; key = await GGBAuth.driveKey(res.providerToken); } catch (e) { toast(e.message || '로그인하지 못했어요'); return; }
+  if (!key) { openSheet(`<h3 id="sheetTitle" class="bigtitle">한 가지만<br>더 허락해 주세요</h3><p class="muted">기록을 여는 열쇠를 내 구글 드라이브의 Budger 전용 숨은 칸에 둬요. 다시 로그인하면서 드라이브 칸에 체크해 주세요. 다른 파일은 볼 수 없어요.</p><button class="btn primary block" data-act="google-in" style="margin-top:16px">다시 로그인</button>`); return; }
+  const old = gacct(); localStorage.setItem('ggb.goog', JSON.stringify({ key, email: g.email, name: g.name || g.given }));
+  if (S.sample) { clearSample(); if (S.me.name === '버저') S.me.name = ''; }
+  if (!S.me.name && g.given) { S.me.name = g.given.slice(0, 12); OB.name = S.me.name; S.me.updated = Date.now(); }
+  if (!S.dev || old?.key !== key) S.dev = GGBDev.fresh(); S.dev.on = true; persist();
+  await devJoin();
+}
+/* 처음 잇기: 이 기기에만 있는 기록이 있으면 합칠지 묻고, 끝나면 한 장으로 알린다 */
+async function devJoin() {
+  const choose = (n, m) => new Promise((ok) => {
+    let a = null; openSheet(`<h3 id="sheetTitle" class="bigtitle">${here()} 기록 ${n}건도<br>합칠까요?</h3><p class="muted">계정에는 기록 ${m}건이 있어요. 합치면 폰과 PC에서 모두 보여요. 같은 결제는 하나로 세요.</p>
+      <div style="display:grid;gap:10px;margin-top:18px"><button class="btn primary block" data-join="merge">합치기</button><button class="btn block" data-join="replace">계정 기록만 쓰기</button></div>
+      <p class="small muted" style="margin-top:14px">'계정 기록만 쓰기'를 누르면 ${here()}에만 있던 ${n}건은 지워져요.</p>`, () => ok(a));
+    $$('[data-join]', sheetBody).forEach((b) => { b.onclick = () => { if (b.dataset.join === 'replace' && !confirm(`${here()}에만 있던 기록 ${n}건을 지울까요? 되돌릴 수 없어요.`)) return; a = b.dataset.join; closeSheet(); }; });
+  });
+  toast('기록을 맞추는 중이에요'); let r; for (let i = 0; i < 40 && devBusy; i++) await new Promise((k) => setTimeout(k, 250));
+  r = await devSync({ choose, turnOn: true });
+  if (!r || r.err) { render(); toast('서버에 닿지 않아요. 계정에서 다시 눌러 주세요'); return; }
+  if (r.cancel || r.stale) { S.dev = null; persist(); render(); toast('아직 맞추지 않았어요. 설정의 구글 계정에서 켤 수 있어요'); return; }
+  const wasNew = !S.onboarded;
+  if (wasNew && r.had) { S.onboarded = true; S.welcomed = true; }
+  if (!S.onboarded) { OB.step = 1; OB.name = S.me.name; }
+  save(false); render();
+  const n = myTx().length;
+  openSheet(`<h3 id="sheetTitle" class="bigtitle">${r.had ? '이제 어디서 열어도<br>같은 장부예요' : '로그인했어요'}</h3>
+    <p class="muted">${r.had ? `계정의 기록을 ${here()}에 가져왔어요. 지금 ${n.toLocaleString('ko-KR')}건이에요.` : '폰·PC·웹에서 같은 구글 계정으로 로그인하면 이 장부가 그대로 보여요.'}</p>
+    <ul class="small muted" style="padding-left:18px;line-height:1.7"><li>한쪽에서 적거나 고치면 다른 쪽에도 저절로 바뀌어요.</li><li>폰이 읽은 카드 알림은 폰에서 버저를 열 때 올라가요.</li><li>서버는 내용을 못 읽어요. 여는 열쇠는 내 구글 드라이브에만 있어요.</li><li>몸 리듬·가족 정보와 영수증 사진은 그 기기에만 있어요.</li></ul>
+    <button class="btn primary block" data-act="sheet-close" style="margin-top:16px">좋아요</button>`);
+}
+function acctLine() { const g = gacct(); if (!g?.key) return '구글로 로그인하면 기록이 저절로 맞춰져요'; return (g.email || '로그인됨') + (gOn() && S.dev.joined ? ' · 맞추는 중' : ' · 멈춤'); }
+function sheetAccount() {
+  const g = gacct();
+  if (!g?.key) {
+    openSheet(`<h3 id="sheetTitle" class="bigtitle">폰·PC·웹을<br>같은 장부로</h3>
+      <p class="muted">같은 구글 계정으로 로그인한 기기끼리 기록이 저절로 맞춰져요. 앱을 지웠다 다시 깔거나 폰을 바꿔도 그대로 와요.</p>
+      <button class="btn primary block" data-act="google-in" style="margin-top:14px">${ic('user', 's')}구글로 로그인</button>`);
+    return;
+  }
+  const on = gOn() && S.dev.joined, last = S.dev?.last ? new Date(S.dev.last).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '아직';
+  openSheet(`<h3 id="sheetTitle">구글 계정</h3>
+    <div class="list"><div class="li"><span class="t">${esc(g.name || '로그인됨')}<small>${esc(g.email || '')}</small></span></div>
+    <div class="li"><span class="t">내 기기끼리 맞추기<small>${on ? (devErr ? '지금은 서버에 닿지 않아요 · ' : '') + `마지막 ${last}` : '멈춤'}${on && devBig ? ` · 너무 길어서 못 올린 것 ${devBig}개` : ''}</small></span><button class="switch" role="switch" data-act="dev-toggle" aria-checked="${on}" aria-label="내 기기끼리 맞추기"></button></div></div>
+    ${on ? `<button class="btn block" data-act="dev-now">지금 맞추기</button>` : ''}
+    <div class="list" style="margin-top:18px">
+      <button class="li" data-act="dev-del"><span class="t">서버 기록 지우기<small>모든 기기가 맞추기를 멈춰요. 기기 안 기록은 그대로예요</small></span></button>
+      <button class="li" data-act="google-out"><span class="t">로그아웃<small>${here()} 기록은 그대로, 맞추기만 멈춰요</small></span></button>
+    </div>
+    <p class="small muted">서버에는 잠긴 암호문만 있어요. 여는 열쇠는 내 구글 드라이브의 Budger 전용 숨은 칸에 있어요.</p>`);
+}
+async function accountAct(a) {
+  if (a === 'google-in') return googleStart('set');
+  if (a === 'dev-toggle') { if (gOn() && S.dev.joined) { S.dev = null; save(false); sheetAccount(); render(); return; } S.dev = GGBDev.fresh(); persist(); return devJoin(); }
+  if (a === 'dev-now') { devDeep = true; devDirty = true; const r = await devSync(); toast(!r || r.err ? '지금은 서버에 닿지 않아요' : '맞췄어요'); if ($('#sheet.on') && gacct()) sheetAccount(); return; }
+  if (a === 'dev-del') { if (!confirm('서버에 있는 기록을 지울까요? 모든 기기가 맞추기를 멈추고, 기기 안 기록은 그대로예요.')) return; try { await GGBDev.wipe(gacct().key, GGBSync.rpc); S.dev = null; save(false); toast('서버 기록을 지웠어요'); sheetAccount(); render(); } catch { toast('서버에 닿지 않아요'); } return; }
+  if (a === 'google-out') { if (!confirm(`로그아웃할까요? ${here()} 기록은 그대로예요.`)) return; await devSync(); S.dev = null; localStorage.removeItem('ggb.goog'); save(false); closeSheet(); render(); toast('로그아웃했어요'); }
+}
 function sheetWipe(step) {
   openSheet(`<h3 id="sheetTitle" class="bigtitle">전부 지우기</h3>
-    <p>이 폰의 기록 전부${S.hh ? '와 서버에 있는 내 암호문' : ''}을 지워요. 되돌릴 수 없어요.</p>
+    <p>이 폰의 기록 전부${S.hh || gacct() ? '와 서버에 있는 내 암호문' : ''}을 지워요. 되돌릴 수 없어요.${gacct() ? ' 다른 기기 안에 있는 기록은 그대로 남고, 맞추기만 멈춰요.' : ''}</p>
     <p class="muted">먼저 CSV로 받아 두면 나중에 볼 수 있어요.</p>
     <div class="act" style="display:grid;gap:10px;margin-top:18px"><button class="btn block" data-act="csv">CSV로 받기</button>
     ${step ? '<button class="btn block primary" data-act="wipe-final">정말 지울게요</button>' : '<button class="btn block" data-act="wipe-go">지우기</button>'}</div>`);
@@ -4129,9 +4251,10 @@ function sheetWipe(step) {
 async function wipeAll() {
   const f = fbState();
   if (GGBSync.online()) {
-    try { await GGBSync.rpc('ggb_wipe', { p_hh: S.hh?.hh || null, p_author: S.me.id, p_anon: f.anon }); }
+    try { await GGBSync.rpc('ggb_wipe', { p_hh: S.hh?.hh || null, p_author: S.me.id, p_anon: f.anon }); if (gacct()?.key) await GGBDev.wipe(gacct().key, GGBSync.rpc); }
     catch { toast('서버에 닿지 않아 지우지 못했어요. 연결된 뒤 다시 해 주세요'); return; }
   }
+  S.dev = null; localStorage.removeItem('ggb.goog');
   localStorage.removeItem('ggb.v1'); sessionStorage.clear();
   location.replace(location.pathname);
 }
@@ -4831,13 +4954,14 @@ function outgoing(all) {
   for (const h of S.settle.history || []) if (h.updated > since) items.push({ id: 'settle:' + h.id, kind: 'settle', updated: h.updated, deleted: !!h.deleted, payload: { ym: h.ym, amt: h.amt, pays: h.from === S.me.id } });
   const prof = { name: S.me.name, mode: S.me.mode, care: careSignal(), ratio: myRatio() };
   const sig = JSON.stringify(prof);
-  if (all || sig !== S.sync.profSig) items.push({ id: 'prof:' + S.me.id, kind: 'prof', updated: Date.now(), deleted: false, payload: prof, _sig: sig });
+  const other = S.dev?.joined && !S.cycle.on && !S.sync.profSig; // 몸 리듬은 기기끼리 안 오가서, 그 기록이 없는 쪽(PC)이 프로필을 보내면 짝꿍 화면의 케어 주간이 지워진다 → 원래 보내던 기기만 보냄
+  if (!other && (all || sig !== S.sync.profSig)) items.push({ id: 'prof:' + S.me.id, kind: 'prof', updated: Date.now(), deleted: false, payload: prof, _sig: sig });
   return items;
 }
 function applyIncoming(items) {
-  let n = 0;
+  let n = 0; const own = new Set(items.length ? S.txs.map((t) => t.id) : []);
   for (const it of items) {
-    if (it.author === S.me.id) continue;
+    if (it.author === S.me.id || (it.kind === 'tx' && own.has(it.id.slice(3)))) continue; // 내 다른 기기가 올린 내 기록
     const id = it.id.split(':').slice(1).join(':');
     if (it.kind === 'tx') {
       if (it.deleted) { if (S.ptx[id]) { delete S.ptx[id]; n++; } }
@@ -5802,7 +5926,7 @@ function moveReceive() {
   const OLDS = ['https://daewon-yoon.github.io', 'https://budger-eta.vercel.app'];
   window.addEventListener('message', (e) => {
     if (!OLDS.includes(e.origin) || !e.data?.budgerMove) return;
-    try { const o = JSON.parse(e.data.budgerMove); if (!o || o.v !== 1 || !Array.isArray(o.txs)) throw 0; if (S.onboarded && myTx().length && !confirm('이 주소에 있던 기록을 옛 주소 기록으로 바꿀까요?')) return; S = o; load2(); save(false); closeSheet(); render(); toast('기록을 모두 옮겨 왔어요'); } catch { toast('옮기지 못했어요. 백업 붙여넣기로 해 주세요'); }
+    try { const o = JSON.parse(e.data.budgerMove); if (!o || o.v !== 1 || !Array.isArray(o.txs)) throw 0; if (S.onboarded && myTx().length && !confirm('이 주소에 있던 기록을 옛 주소 기록으로 바꿀까요?')) return; adopt(o); closeSheet(); render(); toast('기록을 모두 옮겨 왔어요'); } catch { toast('옮기지 못했어요. 백업 붙여넣기로 해 주세요'); }
   });
   if (window.opener) for (const o of OLDS) try { window.opener.postMessage('budger-move-ready', o); } catch {}
   else setTimeout(() => { sheetBackup(); toast('옛 주소에서 복사한 백업을 붙여 넣어 주세요'); }, 500);
@@ -6305,6 +6429,9 @@ document.addEventListener('click', async (e) => {
     case 'ev-del': { const e = S.events.find((x) => x.id === EF.id); if (e) { e.deleted = true; e.updated = Date.now(); e.edited = true; save(); } closeSheet(); render(); toast('지웠어요', () => { e.deleted = false; e.updated = Date.now(); save(); render(); }); break; }
     case 'ailog': sheetAiLog(); break;
     case 'devices': sheetDevices(); break;
+    case 'account': sheetAccount(); break;
+    case 'sheet-close': closeSheet(); break;
+    case 'google-in': case 'google-out': case 'dev-toggle': case 'dev-now': case 'dev-del': accountAct(act); break;
     case 'unlink': if (confirm('이 폰에서 공유 연결을 끊을까요? 기록은 그대로 남아요.')) { S.hh = null; S.sync = { pushed: 0, cursor: 0, last: 0 }; save(false); closeSheet(); render(); toast('연결을 끊고 이 폰의 공유 키를 지웠어요'); } break;
     case 'wipe': sheetWipe(false); break;
     case 'wipe-go': sheetWipe(true); break;
@@ -6539,8 +6666,8 @@ document.addEventListener('click', async (e) => {
     case 'install-go': deferredPrompt?.prompt(); deferredPrompt = null; closeSheet(); break;
     case 'backup': sheetBackup(); break;
     case 'move-go': moveGo(); break;
-    case 'backup-copy': copy(JSON.stringify(S)); break;
-    case 'restore': try { const o = JSON.parse($('#restore').value); if (!o || o.v !== 1 || !Array.isArray(o.txs)) throw 0; S = o; load2(); save(false); closeSheet(); render(); toast('복원했어요'); } catch (err) { toast('백업 형식이 맞지 않아요'); } break;
+    case 'backup-copy': copy(JSON.stringify({ ...S, dev: undefined })); break;
+    case 'restore': try { const o = JSON.parse($('#restore').value); if (!o || o.v !== 1 || !Array.isArray(o.txs)) throw 0; adopt(o); closeSheet(); render(); toast('복원했어요'); } catch (err) { toast('백업 형식이 맞지 않아요'); } break;
     case 'reset': if (el.dataset.confirm) { localStorage.removeItem(KEY); location.reload(); } else { el.dataset.confirm = '1'; el.textContent = '정말 지울까요? 한 번 더 누르면 지워져요'; } break;
     case 'tax-emp': S.biz = { ...(S.biz || {}), on: false }; save(false); render(); break;
     case 'tax-biz': S.biz = { type: 'general', sector: 'retail', ...(S.biz || {}), on: true }; save(false); render(); break;
@@ -6550,7 +6677,7 @@ document.addEventListener('click', async (e) => {
     case 'us-loan': sheetLoan(null, { owner: 'us', share: 'full' }); break;
     case 'sc-get': { const u = `${inboxUrl()}?c=${S.drop.code}`; (navigator.clipboard?.writeText(u) || Promise.reject()).then(() => toast('내 주소를 복사했어요. 단축어 추가할 때 붙여 넣어 주세요')).catch(() => toast('주소 복사를 못 했어요. 아래 주소를 길게 눌러 복사해 주세요')); setTimeout(() => { location.href = window.GGB_CONFIG.shortcutUrl; }, 400); break; }
     case 'drop-on': dropSetup().then(() => { sheetAuto(); toast('켰어요. 아래 순서대로 단축어를 만들어 주세요'); }).catch(() => toast('지금은 켤 수 없어요. 잠시 뒤 다시 해 주세요')); break;
-    case 'clear-sample': S.txs = []; S.ptx = {}; S.goals = []; S.wish = []; S.sample = false; S.pprof = null; S.mmap = {}; if (S.budgetBy !== 'user') S.budget = 0; if (S.cycle.on) Object.assign(S.cycle, { starts: [], ends: {}, log: {} }); save(false); render(); toast('깨끗해졌어요. 이제 진짜로 시작해요'); break;
+    case 'clear-sample': clearSample(); save(false); render(); toast('깨끗해졌어요. 이제 진짜로 시작해요'); break;
     case 'profile': sheetProfile(); break;
     case 'profile-save': S.me.name = $('#pMe').value.trim(); if ($('#pYou')) S.partner.name = $('#pYou').value.trim(); S.me.updated = Date.now(); save(); closeSheet(); render(); break;
   }
@@ -6558,6 +6685,7 @@ document.addEventListener('click', async (e) => {
 document.addEventListener('change', (e) => {
   if (e.target.dataset.catname) { const c = S.cats.find((x) => x.id === e.target.dataset.catname), n = e.target.value.trim().slice(0, 12); if (c && n && n !== c.name) { c.name = n; c.updated = Date.now(); save(false); toast('이름을 바꿨어요'); } else if (c) e.target.value = c.name; }
 });
+function clearSample() { S.txs = []; S.ptx = {}; S.goals = []; S.wish = []; S.sample = false; S.pprof = null; S.mmap = {}; if (S.budgetBy !== 'user') S.budget = 0; if (S.cycle.on) Object.assign(S.cycle, { starts: [], ends: {}, log: {} }); }
 function load2() { const d = defaultState(); for (const k of Object.keys(d)) if (S[k] === undefined) S[k] = d[k]; }
 
 function onboardAct(a) {
@@ -7041,8 +7169,9 @@ function materialize() {
   for (const r of S.recur || []) {
     if (r.off) continue;
     for (const date of GGBCore.dueDates(r.rule, r.last, today())) {
-      const t = { ...r.tpl, id: uid(), date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: r.auto || S.autoRules?.recur !== false ? 'confirmed' : 'inbox' };
-      S.txs.push(t); r.last = date; n++; if (t.status === 'confirmed') auto++;
+      const now = Date.now(), t = { ...r.tpl, id: `${r.id}_${date}`, date, recurId: r.id, created: now, updated: now, source: 'recurring', status: r.auto || S.autoRules?.recur !== false ? 'confirmed' : 'inbox' };
+      r.last = date; if (S.txs.some((x) => x.id === t.id)) continue;
+      S.txs.push(t); n++; if (t.status === 'confirmed') auto++;
     }
   }
   if (n) { save(); setTimeout(() => toast(n - auto ? `고정 지출 ${n - auto}건이 확인할 거에 들어왔어요` : `고정 지출 ${n}건을 기록했어요`), 400); }
@@ -7053,15 +7182,18 @@ load();
   if (q.get('try') === '1' && !S.onboarded) { S.me.name = '버저'; S.me.mode = q.get('mode') === 'solo' ? 'solo' : 'couple'; S.onboarded = true; S.welcomed = true; makeSample(); localStorage.setItem('ggb.web', '1'); save(false); }
   if (/^(pay|add|todo|srch|cycle)$|^(pay|tx)\.[\w-]+$/.test(q.get('open') || '') && S.onboarded) setTimeout(() => window.__budgerOpen(q.get('open')), 900);
   if (q.get('try') === '1') { if (['fin', 'us', 'set'].includes(q.get('tab'))) UI.tab = q.get('tab'); const a = q.get('act'); if (q.get('day') && /^\d{4}-\d{2}-\d{2}$/.test(q.get('day'))) setTimeout(() => sheetDay(q.get('day')), 900); if (['paste', 'shot', 'pay', 'badger', 'auto', 'trust', 'todo', 'srch'].includes(a)) setTimeout(() => { const x = document.createElement('button'); x.dataset.act = a; x.hidden = true; document.body.appendChild(x); x.click(); x.remove(); }, 800); } }
-materialize();
-materializeLoans();
+// 맞추는 기기는 다른 기기에서 고친 것을 먼저 받고 나서 고정 지출·대출을 적는다
+const dueNow = () => { const k = S.txs.length; materialize(); materializeLoans(); return S.txs.length !== k; };
+if (!gOn()) dueNow();
 try { taxMoment(); } catch {}
 remindPush();
 render();
 if (S.usFixN > 0 && !S.usFixShown) { S.usFixShown = 1; save(false); setTimeout(() => toast(`자동으로 '우리'가 됐던 기록 ${S.usFixN}건을 내 기록으로 돌렸어요`), 1400); }
 handleIncoming();
+authReturn();
 takeSharedShots();
 syncNow(false);
+if (gOn()) CFG_READY.then(() => devSync()).catch(() => {}).then(() => { if (dueNow()) devDraw(); });
 loadChangelog();
 /* 장부 맨 위에서 당기면 전체 기록·찾기 보기, 거기서 맨 위에서 한 번 더 당기면 달력으로 돌아옴 (사용자 12-20) */
 const PULL = { y0: null, dy: 0 };
