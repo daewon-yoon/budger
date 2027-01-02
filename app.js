@@ -607,7 +607,7 @@ function peekLine() {
   const pp = payPeek(); if (pp) return pp;
   const tp0 = taxPeek(); if (tp0) return tp0;
   if (window.GGBTips) { const tp = GGBTips.firstNotice(myTips(), today(), S.tipSeen || []); if (tp) { (S.tipSeen ||= []).push(tp.id); save(false); return { text: tp.head, act: 'tips' }; } }
-  const cc = completeness();
+  const cc = { items: completeness().items.filter((i) => !isLater(i)) };
   const q = cc.items.find((i) => i.kind === 'quiet'); if (q) return { text: q.text, say: '뭐 놓친 거 없어?' };
   const miss = cc.items.find((i) => i.kind === 'recur' || i.kind === 'loan' || i.kind === 'gap'); if (miss) return { text: miss.text, say: '뭐 놓친 거 없어?' };
   for (const L of (S.loans || []).filter((l) => !l.done)) { const dd = diffDays(today(), loanNext(L)); if (dd >= 0 && dd <= 3) return { text: `${L.name} 상환이 ${dd ? dd + '일 뒤' : '오늘'}예요 · ${wonK(loanRow(L).pay)}`, say: '대출 얼마 남았어?' }; }
@@ -1661,6 +1661,22 @@ function completeness() {
   const z = S.snz || {}, T = today(), items = r.items.filter((i) => !(z[snzKey(i)] >= T));
   return { missing: items.length, items };
 }
+/* '나중에'(27-01-02 사용자 "당장 안 하고 킵하고 나중에 다시"): 말풍선은 더 안 묻고, 장부 맨 위 '나중에 볼 거 N'에 남아 아무 때나 다시 답한다.
+   답한 게 아니므로 확인할 거 셈(completeness)에서는 빼지 않는다. 세금 소식(taxq)은 알려 주기만 해서 '나중에'가 없다 */
+function laterKeys(i) {
+  if (i.kind === 'taxq') return [];
+  if (i.kind === 'inboxg') return i.ids.map((id) => 'inbox:' + id);
+  if (i.kind === 'owedold') return i.ids.map((id) => 'owedold:' + id);
+  return [[i.kind, i.id || i.k || i.g?.key || '', i.kind === 'cashq' ? S.payWait?.at || '' : i.kind === 'apk' ? S.apkLatest?.n || '' : i.date || ''].filter(Boolean).join(':')];
+}
+const isLater = (i) => { const k = laterKeys(i); return !!k.length && k.every((x) => S.later?.[x]); };
+const laterItems = () => (Object.keys(S.later || {}).length ? askItems(UI.askSplit).filter((i) => isLater(i) && deckCard(i)) : []);
+function keepLater(i) {
+  const m = (S.later ||= {}), old = Date.now() - 400 * 864e5; for (const k in m) if (m[k] < old) delete m[k];
+  if (i.kind === 'pocket' && !isLater(i)) S.pocketDay = { d: today(), n: (S.pocketDay?.d === today() ? S.pocketDay.n : 0) + 1 }; // 하루 2장에 넣어 셈(미루자마자 다음 가게를 묻지 않게)
+  for (const k of laterKeys(i)) m[k] = Date.now();
+}
+const laterCap = (kind, n) => { let c = 0; return (x) => isLater(kind === 'radar' || kind === 'loanq' ? { kind, g: x } : { kind, id: x.id, k: x.k }) || c++ < n; }; // 몇 장까지만 묻는 질문: 미뤄 둔 것이 새 질문 자리를 막지 않게
 const snzKey = (i) => `${i.kind}:${i.id || ''}:${i.date || ''}`;
 function snooze(i, days) { const z = (S.snz ||= {}), T = today(); for (const k in z) if (z[k] < T) delete z[k]; z[snzKey(i)] = days >= 3650 ? '9999-12-31' : addDays(T, days); }
 function todayAnswer() {
@@ -2360,6 +2376,7 @@ function bookBig(cc) {
     sub = [lm > 0 ? `${calMonth(pp) ? '지난달은' : `지난 ${md(pp.start)}~${md(pp.end)}은`} ${wonMs(lm)} 썼어요` : `${bookSrc().filter((t) => t.date >= p.start && t.date <= T).length}건`, fut];
   }
   if (!cc.missing && !extraAsks().length && myTx().length && !notiOff()) cap += ` <span class="okc">${ic('check', 's')}확인할 거 없음</span>`;
+  const nl = laterItems().length; if (nl) cap += ` <button class="latc" data-act="todo-later">나중에 볼 거 <b class="num">${nl}</b>${ic('right', 's')}</button>`;
   const tog = couple() ? `<button class="scope" data-act="lscope" aria-label="장부 바꾸기">${UI.lscope === 'us' ? '◐ ' + esc(usName()) + ' 장부' : '● 내 장부'} ▾</button>` : '';
   return `<section class="bbig"${couple() && UI.lscope === 'us' ? '' : ' data-act="exact" role="button" aria-label="계산 근거 보기"'}>
     ${tog}<p class="cap">${cap}</p><p class="n ${p.M && left < 0 ? 'over' : ''}" data-roll="${p.M ? 'left' : 'spent'}" data-v="${v}">${about}${bigNum(v)}</p>
@@ -4080,6 +4097,7 @@ window.addEventListener('unhandledrejection', (e) => { const r = e.reason; diagE
 function diagAsk() {
   if (S.diag?.on || S.diagAsked || S.sample || !inboxUrl()) return false;
   const n = (S.diag?.fails || []).length + (S.diag?.errs || []).length; if (!n) return false;
+  if (isLater({ kind: 'diag' })) return true;
   if (S.talkDay === today()) return S.talkWhat === 'diag';
   S.talkDay = today(); S.talkWhat = 'diag'; save(false); return true;
 }
@@ -4602,7 +4620,7 @@ function saveTx() {
   if (t.status === 'inbox') confirmTx(S.txs.find((x) => x.id === t.id));
   localHints(t);
   save(); closeSheet(); render();
-  if (fromInbox && $('#sheet')) setTimeout(() => { if (inboxTx().length) sheetDeck(); }, 350);
+  if (fromInbox && $('#sheet')) setTimeout(() => { const L = inboxTx(), was = isLater({ kind: 'inbox', id: t.id }); if (was ? L.length : L.some((x) => !isLater({ kind: 'inbox', id: x.id }))) sheetDeck(was); }, 350);
   const after = (fromInbox || was) ? pingAfter([t]) : '';
   { const o = S.txs.find((x) => x.id === t.id); if (o && o.nameRaw) { if (t.merchant && t.merchant !== o.nameRaw) { (S.nameFix ||= {})[(o.nameIss || '') + ':' + o.nameRaw.replace(/\s+/g, '')] = t.merchant; for (const y of S.txs) if (y !== o && y.nameRaw === o.nameRaw && y.nameIss === o.nameIss && y.askName) { y.merchant = t.merchant; delete y.askName; delete y.nameImg; y.updated = Date.now(); } } delete o.askName; delete o.nameImg; save(false); } }
   if (t.merchant && couple() && F._usTouched) { S.usmap ||= {}; S.usmap[t.merchant.replace(/\s+/g, '')] = !!t.forUs; save(false); }
@@ -4663,15 +4681,15 @@ function askItems(noGroup) {
     if (it.kind !== 'inbox') { items.push(it); continue; }
     const t = S.txs.find((x) => x.id === it.id);
     if (noGroup || !plain(t)) { items.push(it); continue; }
-    const k = cleanMerchant(t.merchant).trim() + '|' + t.t;
+    const k = cleanMerchant(t.merchant).trim() + '|' + t.t + (isLater(it) ? '|later' : '');
     if (groups[k]) groups[k].ids.push(t.id); else { groups[k] = { kind: 'inboxg', ids: [t.id] }; items.push(groups[k]); }
   }
   for (let i = 0; i < items.length; i++) if (items[i].kind === 'inboxg' && items[i].ids.length === 1) items[i] = { kind: 'inbox', id: items[i].ids[0] };
   return items;
 }
-function sheetDeck() {
-  const items = askItems(UI.askSplit);
-  DK = { items, i: 0, done: 0 };
+function sheetDeck(later) { // 새로 물을 것 먼저. 그게 없거나 '나중에 볼 거'로 열면 미뤄 둔 것
+  const all = askItems(UI.askSplit), fresh = all.filter((i) => !isLater(i) && deckCard(i)), items = !later && fresh.length ? fresh : all.filter((i) => isLater(i) && deckCard(i));
+  DK = { items, i: 0, done: 0, kept: 0, later: !!items.length && isLater(items[0]) };
   if (!items.length) { toast('확인할 거 없어요'); return; }
   openSheet('<div class="deck2" id="deck2"></div>');
   deckDraw();
@@ -4680,31 +4698,32 @@ function sheetDeck() {
 const LOANISH = /은행|캐피탈|저축은행|카드론|대출|론\b|금융|파이낸스|크레디트/;
 function loanGuesses() {
   const known = new Set([...(S.loanAsked || []), ...(S.recur || []).filter((r) => !r.off).map((r) => (r.tpl.merchant || '').replace(/\s+/g, '').toLowerCase())]);
-  return GGBCore.radar(myTx(), today(), known).filter((r) => LOANISH.test(r.merchant) && !/적금|보험|월세|관리비|청약|펀드/.test(r.merchant) && r.amt >= 5e4 && !(S.loans || []).some((L) => !L.done && Math.abs(loanRow(L).pay - r.amt) <= r.amt * 0.05)).slice(0, 2);
+  return GGBCore.radar(myTx(), today(), known).filter((r) => LOANISH.test(r.merchant) && !/적금|보험|월세|관리비|청약|펀드/.test(r.merchant) && r.amt >= 5e4 && !(S.loans || []).some((L) => !L.done && Math.abs(loanRow(L).pay - r.amt) <= r.amt * 0.05)).filter(laterCap('loanq', 2));
 }
 // 짝꿍 초대: 혼자 시작해 기록이 쌓인 뒤 한 번만. '아니에요'면 다시 안 물음. 하루 한 번 말 걸기 예산(S.talkDay) 안에서만
 function inviteAsk() {
   if (S.hh || S.inviteAsked || myTx().length < 15 || S.sample) return false;
+  if (isLater({ kind: 'invite' })) return true;
   if (S.talkDay === today()) return S.talkWhat === 'invite';
   S.talkDay = today(); S.talkWhat = 'invite'; save(false); return true;
 }
 // 석 달째 같은 날 같은 금액 → 고정 지출? (빚 같은 건 loanq가 따로 물음). 재설계 뒤 예전 홈 카드가 안 불리던 것 (12-20)
 function radarAsks() {
   const known = new Set([...(S.radarSeen || []), ...(S.recur || []).filter((r) => !r.off).map((r) => (r.tpl.merchant || '').replace(/\s+/g, '').toLowerCase())]);
-  return GGBCore.radar(myTx(), today(), known).filter((r) => !(S.radarSeen || []).includes(r.key) && !(LOANISH.test(r.merchant) && r.amt >= 5e4)).slice(0, 3);
+  return GGBCore.radar(myTx(), today(), known).filter((r) => !(S.radarSeen || []).includes(r.key) && !(LOANISH.test(r.merchant) && r.amt >= 5e4)).filter(laterCap('radar', 3));
 }
 const wishDue = () => (S.wish || []).filter((w) => !w.state && Date.now() - w.added >= 864e5);
-// 카드 상품을 모르는 내 카드(캡처 단서로 생긴 것, 카드사 이름만 있는 것): 버저가 먼저 묻는다. '나중에'면 2주 뒤 다시
-const cardProdAsks = () => vagueCards().filter((a) => !a.deleted && !(a.prodAskAt && diffDays(a.prodAskAt, today()) < 14) && (a.askProd || a.askName || [...myTx(), ...inboxTx()].some((t) => t.acc === a.id))).slice(0, 2).map((a) => ({ kind: 'cardprod', id: a.id }));
+// 카드 상품을 모르는 내 카드(캡처 단서로 생긴 것, 카드사 이름만 있는 것): 버저가 먼저 묻는다. '나중에'면 '나중에 볼 거'에 남는다
+const cardProdAsks = () => vagueCards().filter((a) => !a.deleted && !(a.prodAskAt && diffDays(a.prodAskAt, today()) < 14) && (a.askProd || a.askName || [...myTx(), ...inboxTx()].some((t) => t.acc === a.id))).filter(laterCap('cardprod', 2)).map((a) => ({ kind: 'cardprod', id: a.id }));
 /* 우리/용돈 나누기: 자주 가는 가게부터 한 장씩(하루 2장). 정하면 S.usmap에 남아 앞으로 이 가게는 알아서 나뉜다 */
 function pocketAsks() {
   if (!couple() || !S.onboarded || S.sample) return [];
-  const T = today(); if (S.pocketDay?.d === T && S.pocketDay.n >= 2) return [];
+  const T = today();
   const since = addDays(T, -60), m = {};
   for (const t of myTx()) { if (t.date < since || !SPENDS.has(t.t) || !t.merchant || t.back) continue; const k = t.merchant.replace(/\s+/g, ''); if ((S.usmap && k in S.usmap) || S.pocketAsked?.[k]) continue; (m[k] ||= { k, name: t.merchant, n: 0, sum: 0 }).n++; m[k].sum += t.amt; }
-  return Object.values(m).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n || b.sum - a.sum).slice(0, 2 - (S.pocketDay?.d === T ? S.pocketDay.n : 0)).map((x) => ({ kind: 'pocket', ...x }));
+  return Object.values(m).filter((x) => x.n >= 2).sort((a, b) => b.n - a.n || b.sum - a.sum).filter(laterCap('pocket', 2 - (S.pocketDay?.d === T ? S.pocketDay.n : 0))).map((x) => ({ kind: 'pocket', ...x }));
 }
-function extraAsks() { return [...owedAsks(), ...cardProdAsks(), ...pocketAsks(), ...(cashAsk() ? [{ kind: 'cashq' }] : []), ...radarAsks().map((g) => ({ kind: 'radar', g })), ...wishDue().slice(0, 2).map((w) => ({ kind: 'wish', id: w.id })), ...(apkAsk() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : []), ...taxAsk()]; }
+function extraAsks() { return [...owedAsks(), ...cardProdAsks(), ...pocketAsks(), ...(cashAsk() ? [{ kind: 'cashq' }] : []), ...radarAsks().map((g) => ({ kind: 'radar', g })), ...wishDue().filter(laterCap('wish', 2)).map((w) => ({ kind: 'wish', id: w.id })), ...(apkAsk() ? [{ kind: 'apk' }] : []), ...loanGuesses().map((g) => ({ kind: 'loanq', g })), ...(diagAsk() ? [{ kind: 'diag' }] : []), ...(inviteAsk() ? [{ kind: 'invite' }] : []), ...taxAsk()]; }
 function deckCard(it) {
   const SRC = { noti: '결제 알림', sms: '문자', share: '공유', paste: '붙여넣기', shot: '캡처', file: '내역 파일', shortcut: '단축어', codef: '카드사', recurring: '고정 지출' };
   if (it.kind === 'inbox') {
@@ -4737,19 +4756,26 @@ function deckCard(it) {
 function deckDraw() {
   const box = $('#deck2'); if (!box || !DK || DK.bubble) return;
   while (DK.i < DK.items.length && !deckCard(DK.items[DK.i])) DK.i++;
-  if (DK.i >= DK.items.length) { box.innerHTML = `<div class="dk-end"><p class="huge">다 확인했어요.</p><p>${DK.done ? `${DK.done}장 넘겼어요` : '확인할 거 없어요'}</p><button class="btn primary block" data-act="deck-close">닫기</button></div>`; render(); return; }
+  if (DK.i >= DK.items.length) { const nl = laterItems().length; box.innerHTML = `<div class="dk-end"><p class="huge">${nl ? '여기까지요.' : '다 확인했어요.'}</p><p>${[DK.done ? `${DK.done}장 답했어요` : '', nl ? `${nl}개는 나중에 볼 거에 있어요` : ''].filter(Boolean).join(' · ') || '확인할 거 없어요'}</p>${nl && !DK.kept ? '<button class="btn block" style="margin-bottom:8px" data-act="todo-later">나중에 볼 거 보기</button>' : ''}<button class="btn primary block" data-act="deck-close">닫기</button></div>`; render(); return; }
   const c = deckCard(DK.items[DK.i]), n = DK.items.length; DK.shownAt = Date.now();
-  box.innerHTML = `<p class="dk-h"><span>확인할 거</span><b class="num">${DK.i + 1}</b><span class="num">/ ${n}</span></p>
+  box.innerHTML = `<p class="dk-h"><span>${DK.later ? '나중에 볼 거' : '확인할 거'}</span><b class="num">${DK.i + 1}</b><span class="num">/ ${n}</span></p>
     <div class="dk-stack">${DK.i + 1 < n ? '<div class="dk-back"></div>' : ''}<div class="dk-card" id="dkCard"><span class="stamp y">${esc(c.yes)}</span><span class="stamp n">${esc(c.no)}</span>
       ${c.thumb ? `<img class="dk-thumb${c.thumbWide ? ' wide' : ''}" src="${esc(c.thumb)}" alt="${c.thumbWide ? '캡처의 그 줄' : '카드 그림'}">` : ''}${c.amt && c.amt !== '0' ? `<p class="amt num">${esc(c.amt)}</p>` : ''}<p class="nm">${esc(c.name)}</p><p class="sb">${esc(c.sub)}</p>${c.why ? `<p class="why">${esc(c.why)}</p>` : ''}
       ${c.edit ? `<button class="ed" data-ibedit="${c.edit}">${ic('pencil', 's')}고치기</button>` : ''}</div></div>
-    <div class="dk-yn"><button data-dk="no">← ${esc(c.no)}</button><button class="y" data-dk="yes">${esc(c.yes)} →</button></div>${inboxTx().length > 1 ? `<button class="btn ghost block" style="margin-top:8px" data-act="inbox">기록 ${inboxTx().length}건 목록으로 한꺼번에</button>` : ''}`;
+    <div class="dk-yn"><button data-dk="no">← ${esc(c.no)}</button><button class="y" data-dk="yes">${esc(c.yes)} →</button></div>${canLater(DK.items[DK.i], c) ? '<button class="btn ghost block" style="margin-top:8px" data-dk="later">나중에 할게요</button>' : ''}${inboxTx().length > 1 ? `<button class="btn ghost block" style="margin-top:8px" data-act="inbox">기록 ${inboxTx().length}건 목록으로 한꺼번에</button>` : ''}`;
   deckBind();
+}
+const canLater = (it, c) => c.no !== '나중에' && !!laterKeys(it).length; // 왼쪽 답이 이미 '나중에'인 질문엔 하나 더 두지 않음
+function deckLater() {
+  if (!DK || (!DK.bubble && !$('#deck2')) || Date.now() - (DK.shownAt || 0) < 250) return;
+  const it = DK.items[DK.i]; if (!it) return;
+  keepLater(it); save(); DK.kept = (DK.kept || 0) + 1; DK.i++; deckDraw(); render();
 }
 function deckAct(yes) {
   if (!DK || (!DK.bubble && !$('#deck2'))) return; // 덱을 닫은 뒤 늦게 온 밀기·누르기
   if (Date.now() - (DK.shownAt || 0) < 250) return; // 두 번 누름이 다음 카드까지 확인하지 않게 (사용자 테스트 12-20)
   const it = DK.items[DK.i]; if (!it) return;
+  if (!yes && deckCard(it)?.no === '나중에') return deckLater();
   if (it.kind === 'inboxg') {
     if (yes) { for (const id of it.ids) { const t = S.txs.find((x) => x.id === id); if (t && t.status === 'inbox') confirmTx(t); } save(); render(); }
     else { if (DK.bubble) { UI.askSplit = true; DK = null; render(); return; } DK.items.splice(DK.i, 1, ...it.ids.map((id) => ({ kind: 'inbox', id }))); deckDraw(); return; }
@@ -4764,7 +4790,6 @@ function deckAct(yes) {
   } else if (it.kind === 'quiet') { if (yes) { (S.quietOk ||= {})[it.date] = true; save(false); } else { closeSheet(); putIn('', it.date); return; } }
   else if (it.kind === 'recur' && yes) { const r = S.recur.find((x) => x.id === it.id); if (r) { S.txs.push({ ...r.tpl, id: uid(), date: it.date, recurId: r.id, created: Date.now(), updated: Date.now(), source: 'recurring', status: 'confirmed' }); save(); } }
   else if (it.kind === 'recur') { snooze(it, 3650); save(false); } // 안 나갔어요 = 그 날은 끝
-  else if (it.kind === 'loan' && !yes) { snooze(it, 3); save(false); }
   else if (it.kind === 'gap' && !yes) { const a = acc(it.id); if (a) delete a.balPrev; save(false); }
   else if (['splitq', 'backin', 'pgq', 'sentq', 'owedold'].includes(it.kind)) { if (owedAct(it, yes)) return; SWEEP = 'x'; }
   else if (it.kind === 'apk') { S.apkSkip = S.apkLatest?.n || 1; S.apkSkipAt = Date.now(); save(false); if (yes) { closeSheet(); sheetApkUpdate(); return; } }
@@ -4796,12 +4821,12 @@ function bzAskOff() { $('#bzAsk')?.remove(); ASKSIG = ''; document.body.style.re
 // 지금 물어볼 것 하나: 말풍선과 버저 대화창이 같은 질문을 쓴다. 그 탭에 맞는 질문을 먼저
 function askNow() {
   const TAB = { fin: ['cardprod', 'loanq', 'loan', 'gap', 'taxq', 'apk', 'diag'], us: ['pocket', 'splitq', 'backin', 'pgq', 'sentq', 'owedold', 'invite'] }[UI.tab] || [];
-  const items = askItems(UI.askSplit).map((x, i) => [TAB.includes(x.kind) ? 0 : 1, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+  const items = askItems(UI.askSplit).filter((x) => !isLater(x)).map((x, i) => [TAB.includes(x.kind) ? 0 : 1, i, x]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
   let it = null, c = null; for (const x of items) { c = deckCard(x); if (c) { it = x; break; } }
   return { it, c, items };
 }
 const askBody = (it, c) => `<p class="ba-q">${c.amt && c.amt !== '0' ? `<em class="num">${esc(c.amt)}</em>` : ''}<b>${esc(c.name)}</b></p>${c.sub ? `<p class="ba-s">${esc(c.sub)}</p>` : ''}${c.why ? `<p class="ba-w">${esc(c.why)}</p>` : ''}
-    <div class="ba-yn"><button data-bask="no">${esc(c.no)}</button><button class="y" data-bask="yes">${esc(c.yes)}</button>${c.edit ? `<button class="ba-ed" data-ibedit="${c.edit}" aria-label="고치기">${ic('pencil', 's')}</button>` : ''}</div>`;
+    <div class="ba-yn"><button data-bask="no">${esc(c.no)}</button><button class="y" data-bask="yes">${esc(c.yes)}</button>${c.edit ? `<button class="ba-ed" data-ibedit="${c.edit}" aria-label="고치기">${ic('pencil', 's')}</button>` : ''}</div>${canLater(it, c) ? '<button class="ba-later" data-bask="later">나중에 할게요</button>' : ''}`;
 /* 말풍선은 평소 한 줄(12-24 시안 2: 달력을 가리지 않게). 이름과 한마디만 보고 답해도 되는 것만 그 자리에서 답하고,
    두 번 결제·큰 결제·못 읽은 이름·앱 받기처럼 까닭을 읽어야 하는 건 '보기'로 펼친 뒤에 답한다 */
 function askLine(it, c) {
@@ -4813,7 +4838,8 @@ function askLine(it, c) {
 }
 /* 대화창 맨 아래에 말풍선의 질문이 이어진다(사용자 12-24 "그래"). 내가 방금 말을 걸었으면 그 대답을 안 가리게 한 줄로만 */
 function chatAsk() {
-  if (!S.onboarded) return ''; const { it, c, items } = askNow(); if (!it) return '';
+  if (!S.onboarded) return ''; const { it, c, items } = askNow();
+  if (!it) { const k = laterItems().length; return k ? `<button class="bqmini" data-act="todo-later"><span>나중에 볼 거 <b class="num">${k}</b>개 있어요</span>${ic('right', 's')}</button>` : ''; }
   const n = items.length, last = S.chat[S.chat.length - 1];
   if (last && last.at > (UI.bzAskAt || 0)) return `<button class="bqmini" data-act="ask-chat"><span>확인할 거 <b class="num">${n}</b>개 있어요</span>${ic('right', 's')}</button>`;
   return `<div class="bzask inchat" data-k="${esc(JSON.stringify(it))}" data-at="${Date.now()}"><div class="ba-top"><small>${n > 1 ? `확인할 거 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}</div>${askBody(it, c)}</div>`;
@@ -4836,8 +4862,8 @@ function bzAsk() {
   el.className = 'bzask' + (line ? ' line' : it ? '' : ' say');
   if (line) {
     const L = askLine(it, c), amt = /^\+?[\d,]+$/.test(c.amt || '') && c.amt !== '0' ? c.amt : '';
-    el.innerHTML = `<button class="ba-open" data-act="ask-open" aria-expanded="false" aria-label="${esc(c.name)} ${esc(amt)}, 펼쳐 보기">${ic('b_chev', 's')}<span><span class="ba-q"><b>${esc(c.name)}</b>${amt ? `<em class="num">${esc(amt)}</em>` : ''}</span><small><span>${esc(L.s || '')}</span>${n > 1 ? `<i class="num">${n - 1}개 더</i>` : ''}</small></span></button>${L.yes ? `<button class="y" data-bask="yes">${esc(L.yes)}</button>` : '<button class="y" data-act="ask-open">보기</button>'}`;
-  } else if (it) el.innerHTML = `<div class="ba-top"><small>${n > 1 ? `확인할 거 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}<button class="ba-all" data-act="ask-fold" aria-expanded="true">접기</button></div>${askBody(it, c)}`;
+    el.innerHTML = `<button class="ba-open" data-act="ask-open" aria-expanded="false" aria-label="${esc(c.name)} ${esc(amt)}, 펼쳐 보기">${ic('b_chev', 's')}<span><span class="ba-q"><b>${esc(c.name)}</b>${amt ? `<em class="num">${esc(amt)}</em>` : ''}</span><small><span>${esc(L.s || '')}</span>${n > 1 ? `<i class="num">${n - 1}개 더</i>` : ''}</small></span></button>${laterKeys(it).length ? '<button class="ba-lt" data-bask="later">나중에</button>' : ''}${L.yes ? `<button class="y" data-bask="yes">${esc(L.yes)}</button>` : '<button class="y" data-act="ask-open">보기</button>'}`;
+  } else if (it) el.innerHTML = `<div class="ba-top"><small>${n > 1 ? `확인할 거 <b class="num">${n}</b>개` : '하나만 물어볼게요'}</small>${n > 1 ? '<button class="ba-all" data-act="later-all">모두 나중에</button><button class="ba-all" data-act="todo">한 번에 보기</button>' : ''}<button class="ba-all" data-act="ask-fold" aria-expanded="true">접기</button></div>${askBody(it, c)}`;
   else el.innerHTML = `<button class="ba-say" ${pk.act ? `data-act="${pk.act}"` : `data-peeksay="${esc(pk.say)}"`}>${pk.big ? `<span class="ba-l"><small>${esc(pk.small)}</small><b>${esc(pk.text)}</b></span><span class="ba-r"><em class="num${pk.sun ? ' sun' : ''}">${esc(pk.big)}</em><i>${esc(pk.sub)}</i></span>` : `<b>${esc(pk.text)}</b>`}</button><button class="ba-x" data-act="peek-x" aria-label="닫기">${ic('x', 's')}</button>`;
   el.dataset.k = it ? JSON.stringify(it) : ''; el.dataset.at = Date.now();
   // 말풍선에 가린 맨 아래 내용도 끝까지 올릴 수 있게 그만큼 여백
@@ -4851,7 +4877,9 @@ document.addEventListener('click', (e) => {
   const c = chat && deckCard(it), split = it.kind === 'inboxg' && b.dataset.bask === 'no';
   DK = { items: [it], i: 0, done: 0, shownAt: 0, bubble: true };
   navigator.vibrate?.(8); bzPlay(b.dataset.bask === 'yes' ? 'nod' : 'look');
-  try { deckAct(b.dataset.bask === 'yes'); } finally { DK = null; }
+  const later = b.dataset.bask === 'later';
+  try { if (later) deckLater(); else deckAct(b.dataset.bask === 'yes'); } finally { DK = null; }
+  if (later && !chat) toast("장부 맨 위 '나중에 볼 거'에 뒀어요");
   if (c && $('#sheet.on .bsheet')) { // 대화창에서 답했으면 문답을 대화로 남기고 다음 질문으로
     if (!split) S.chat.push({ id: uid(), who: 'b', kind: 'asked', at: Date.now(), text: [c.name, c.amt && c.amt !== '0' ? c.amt : ''].filter(Boolean).join(' '), why: c.why || '', ...(it.kind === 'inbox' ? { editId: it.id } : {}) }, { id: uid(), who: 'me', text: b.textContent, at: Date.now() });
     if (S.chat.length > 80) S.chat = S.chat.slice(-80);
@@ -5580,7 +5608,7 @@ function owedAsks() {
   const out = [], open = owedList();
   for (const m of backMatches(open)) if (!m.sure) out.push({ kind: 'backin', id: m.inTx.id, ids: m.list.map((t) => t.id), label: m.label });
   out.push(...splitGuesses());
-  for (const t of pgOpen().slice(0, 2)) out.push({ kind: 'pgq', id: t.id });
+  for (const t of pgOpen().filter(laterCap('pgq', 2))) out.push({ kind: 'pgq', id: t.id });
   out.push(...sentShareAsk());
   // 오래 열린 회사 몫은 딱 한 번만 짚는다
   const old = open.filter((t) => t.back.who === 'work' && t.date <= addDays(today(), -21) && !t.back.nudged);
@@ -6442,7 +6470,7 @@ document.addEventListener('click', async (e) => {
   if (d.inst !== undefined) { readTx(); F.install = +d.inst; drawTxSheetKeepFocus(); return; }
   if (el.id === 'fRep') { readTx(); F.repeat = !F.repeat; drawTxSheetKeepFocus(); return; }
   if (d.rdel) { const r = S.recur.find((x) => x.id === d.rdel); r.off = true; save(false); sheetRecur(); render(); toast('반복을 멈췄어요. 이미 기록된 내역은 그대로예요'); return; }
-  if (d.dk) { deckFly(d.dk === 'yes'); return; }
+  if (d.dk) { if (d.dk === 'later') deckLater(); else deckFly(d.dk === 'yes'); return; }
   if (d.ibok) { inboxOk(d.ibok); return; }
   if (d.ibno) { inboxNo(d.ibno); return; }
   if (d.stpk) { UI.stPk = d.stpk; UI.st.cat = null; stRender(); return; }
@@ -6570,6 +6598,8 @@ document.addEventListener('click', async (e) => {
     case 'exact': UI.exact = !UI.exact; render(); break;
     case 'badger': UI.bzAskAt = Date.now() + 1; sheetBadger(); break;
     case 'todo': sheetDeck(); break;
+    case 'todo-later': sheetDeck(true); break;
+    case 'later-all': { const L = askNow().items.filter((i) => laterKeys(i).length); L.forEach(keepLater); UI.askOpen = false; save(); render(); toast(`${L.length}개를 장부 맨 위 '나중에 볼 거'에 뒀어요`); break; }
     case 'ask-fold': UI.askOpen = false; bzAsk(); break;
     case 'ask-chat': UI.bzAskAt = Date.now() + 1; sheetBadger(); break;
     case 'ask-open': UI.askOpen = true; bzAsk(); break;

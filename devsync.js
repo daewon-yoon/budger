@@ -5,7 +5,7 @@
    - 절대 안 보내는 것: 몸 리듬·가족·성별·소득과 세금 답(tax·sme, 정산의 월소득)·사업자등록번호·앱 잠금·버저 대화·AI 기록·진단·연결 열쇠(받은함·VinUS)·장소 기억 (아래 목록에 없는 것은 전부 안 감) */
 (function (root) {
   const ROWS = ['txs', 'accs', 'goals', 'events', 'loans', 'recur', 'wish', 'asks'];
-  const MAPS = ['mmap', 'usmap', 'pgmap', 'backmap', 'aicat', 'nameFix', 'nameOk', 'quietOk', 'snz', 'pocketAsked', 'pgAsked', 'splitAsked', 'sentAsked', 'backFrom', 'backNo'];
+  const MAPS = ['mmap', 'usmap', 'pgmap', 'backmap', 'aicat', 'nameFix', 'nameOk', 'quietOk', 'snz', 'later', 'pocketAsked', 'pgAsked', 'splitAsked', 'sentAsked', 'backFrom', 'backNo'];
   const SETS = ['radarSeen', 'loanAsked', 'tipSeen', 'iconCat'];
   const VALS = ['me', 'partner', 'hh', 'cats', 'assets', 'budget', 'budgetBy', 'payday', 'paydayShift', 'monthBase', 'settle', 'biz', 'autoRules', 'shareAns', 'saveMonthly', 'baselineOff', 'myNames', 'coupons', 'wallets'];
   const LOCAL = { txs: ['nameImg'], me: ['sex'], biz: ['regNo'], settle: ['incMe', 'incYou', 'history'] }; // 이 기기에만 두는 칸(화면에 '이 폰에만'이라고 적은 것). history는 줄로 따로 보냄
