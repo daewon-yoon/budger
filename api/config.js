@@ -6,5 +6,6 @@ module.exports = (req, res) => {
   res.setHeader('cache-control', 'public, max-age=300');
   // ?health=1: 환경변수가 '있는지'만(값은 절대 안 줌). 배포·팀 이전 뒤 점검용
   if (req.query && req.query.health) { const has = (k) => !!process.env[k]; res.setHeader('cache-control', 'no-store'); return res.status(200).json({ ok: true, env: { SUPABASE_URL: has('SUPABASE_URL'), SUPABASE_ANON_KEY: has('SUPABASE_ANON_KEY'), AI: has('GEMINI_API_KEY') || has('FAL_KEY'), CODEF: has('CODEF_CLIENT_ID') || has('CODEF_ID'), KAKAO: has('KAKAO_REST_KEY') }, region: process.env.VERCEL_REGION || '' }); }
-  res.status(200).json({ supabaseUrl: process.env.SUPABASE_URL || '', supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '' });
+  res.status(200).json({ supabaseUrl: process.env.SUPABASE_URL || '', supabaseAnonKey: process.env.SUPABASE_ANON_KEY || '',
+    codef: !!(process.env.CODEF_CLIENT_ID && process.env.CODEF_PUBLIC_KEY) }); // 은행·카드 연결이 켜져 있는지만(키 값은 안 줌). 꺼져 있으면 앱이 단추를 숨긴다
 };

@@ -516,7 +516,25 @@
     return out;
   }
 
-  const api = { dayLevels, krDays, catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, parseEdit, loanPayment, loanSchedule, loanYear, dsrOf, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
+  /* '쿠팡에서 얼마 썼어?' → 언제(start·end·label, 지난달은 kind:'last') + 남은 낱말(가게일 수 있는 것). 모르는 말을 전체 금액으로 답하지 않으려고 낱말을 남긴다 */
+  const ASK_STOP = /^(?:나|내|난|내가|나는|우리|우리가|둘이|돈|쓴|쓴돈|쓰는|총|전체|전부|모두|다|합계|합쳐서|지금까지|여태|여태까지|현재|요즘|이달|한달|동안|대략|정도|도대체|진짜|좀|뭐|야|버저|버저야|알려줘|알려|줘|보여줘|궁금해|지출|금액|기록|결제|결제한|생활비|썼더라|썼니|썼나|썼나요|썼어요|썼지|썼는지|썼어|썼을까|쓴거|쓴거야|쓴건|있어|있지|했어|했지|거야|거지|나갔어|나갔지|나갔어요|들었어|들었지|됐어|돼|씀|이야|인가|인지)$/;
+  function parseAsk(q, today, skip = []) {
+    let s = String(q || '').replace(/[?!.~,]/g, ' '), r = { kind: 'this', start: '', end: '', label: '' };
+    const dow = (new Date(today + 'T00:00:00Z').getUTCDay() + 6) % 7, y = +today.slice(0, 4);
+    const set = (start, end, label) => { r = { kind: 'span', start, end, label }; };
+    const cut = (re, f) => { const m = s.match(re); if (!m) return false; s = s.replace(re, ' '); f(m); return true; };
+    cut(/오늘/, () => set(today, today, '오늘')) || cut(/그저께|그제|엊그제/, () => set(addDays(today, -2), addDays(today, -2), '그저께')) || cut(/어제/, () => set(addDays(today, -1), addDays(today, -1), '어제'))
+      || cut(/(?:이번|금)\s*주/, () => set(addDays(today, -dow), today, '이번 주')) || cut(/(?:지난|저번)\s*주/, () => set(addDays(today, -dow - 7), addDays(today, -dow - 1), '지난주'))
+      || cut(/(?:지난|저번)\s*달/, () => { r.kind = 'last'; }) || cut(/이번\s*달/, () => {})
+      || cut(/(?:(작년|지난\s*해|올해)\s*)?(?<!\d)(1[0-2]|[1-9])\s*월(?:달)?(?:\s*(\d{1,2})\s*일)?/, (m) => {
+        const mo = +m[2], yy = m[1] ? (m[1] === '올해' ? y : y - 1) : mo > +today.slice(5, 7) ? y - 1 : y, ym = `${yy}-${pad(mo)}`, lab = `${yy < y ? yy + '년 ' : ''}${mo}월`;
+        if (m[3]) { const d = clampDay(ym, +m[3]); set(d, d, `${lab} ${+m[3]}일`); } else set(`${ym}-01`, addDays(ymShift(ym, 1) + '-01', -1), lab); })
+      || cut(/올해/, () => set(`${y}-01-01`, today, '올해')) || cut(/작년|지난\s*해/, () => set(`${y - 1}-01-01`, `${y - 1}-12-31`, '지난해'));
+    s = s.replace(/얼마(?:나|야|예요|지|를|큼)?/g, ' ');
+    const words = s.split(/\s+/).map((w) => w.replace(/(?:에서는|에서|에게|한테|에는|에|은|는|을|를)$/, '')).filter((w) => w.length >= 2 && !ASK_STOP.test(w) && !skip.some((n) => w.startsWith(n)));
+    return { ...r, words };
+  }
+  const api = { parseAsk, dayLevels, krDays, catMonth, catComment, wonSay, occurrenceAfter, dueDates, splitInstallment, isDuplicate, findDuplicate, findCancelTarget, merSimilar, settle, incomeRatio, radar, wallet, clampDay, ymShift, addDays, LOCAL_PRESETS, LOCAL_BLOCKED, parseAmount, parseDateWord, parseNL, parseEdit, loanPayment, loanSchedule, loanYear, dsrOf, loanPrepay, loanRefi, parseLoan, completenessCheck, KR_HOLIDAYS, prevBusinessDay, paydayFor, payPeriod };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GGBCore = api;
 })(typeof self !== 'undefined' ? self : this);
