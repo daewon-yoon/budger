@@ -79,8 +79,8 @@ html,body{overscroll-behavior:none}
 .trust>*{width:52px;height:52px;border-radius:17px;background:var(--s1);box-shadow:inset 0 0 0 1px var(--hair2);display:grid;place-items:center;color:var(--t2);opacity:0;transform:translateY(10px) scale(.8);transition:all .5s cubic-bezier(.3,1.5,.5,1);border:0;padding:0;font:inherit;cursor:pointer;text-decoration:none}.trust>.in{opacity:1;transform:none}
 .trust .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .tip{position:absolute;left:20px;right:20px;top:574px;text-align:center;color:var(--t2);font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none}.tip.on{opacity:1}
-.cta{position:absolute;left:24px;right:24px;top:692px;height:58px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font:700 17px "SUIT",system-ui,sans-serif;opacity:0;transform:translateY(12px);transition:all .5s var(--eo);pointer-events:none}.cta.in{opacity:1;transform:none;pointer-events:auto}.cta .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cta:active{transform:scale(.97)}
-.web{position:absolute;left:0;right:0;top:766px;text-align:center;color:var(--t3);font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:0;transition:opacity .5s .2s;pointer-events:none}.web.in{opacity:1;pointer-events:auto}
+.cta{position:absolute;left:24px;right:24px;top:692px;z-index:3;height:58px;border-radius:18px;background:var(--t1);color:#0b0b0c;display:flex;align-items:center;justify-content:center;gap:8px;border:0;font:700 17px "SUIT",system-ui,sans-serif;opacity:0;transform:translateY(12px);transition:all .5s var(--eo);pointer-events:none}.cta.in{opacity:1;transform:none;pointer-events:auto}.cta .i{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.cta:active{transform:scale(.97)}
+.web{position:absolute;left:0;right:0;top:766px;z-index:3;text-align:center;color:var(--t3);font-size:14px;text-decoration:underline;text-underline-offset:3px;opacity:0;transition:opacity .5s .2s;pointer-events:none}.web.in{opacity:1;pointer-events:auto}
 .skip{position:absolute;inset:0;z-index:2;background:none;border:0;padding:0;margin:0;-webkit-tap-highlight-color:transparent}
 .dl{display:none}
 #guide{scroll-margin-top:12px}
@@ -293,6 +293,8 @@ body.desk main{display:block;padding-top:40px}
     done();
   }
   function finalStatic() { for (const n of [1, 2, 3]) W3(n, 'add', 'in'); $('#bur').classList.add('in'); AMTS.forEach((a) => addRow(a, true)); $('#lock').classList.add('in', 'shut'); trustIn(true); $('#cta').classList.add('in'); $('.web').classList.add('in'); $('.qr2').classList.add('in'); $('#skip')?.remove(); }
+  // 누를 것은 처음부터 보인다. 움직임(약 20초)은 그 위에서 (27-01-02 처음 쓰는 사람 평가: 까만 화면만 보다 나감)
+  for (const s of ['#cta', '.web', '.qr2']) $(s).classList.add('in');
   $('#skip').addEventListener('click', () => { stop = true; });
   if ((seen && !/replay/.test(location.search)) || RM) final();
   else play().catch((e) => { if (e !== SKIP) console.warn(e); final(); });

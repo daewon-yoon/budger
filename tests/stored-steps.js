@@ -23,7 +23,7 @@ module.exports = async function stored(page, shot, step, sleep, reload) {
   const K = `[Web발신]\n신한카드(1234)승인 홍*동 12,300원(일시불)${md} 00:04 샘플영 누적1,234,500원`, N = `[네이버페이]\n${md} 00:04 샘플영\n샘플영에서 12,300원을 결제했어요`, sw = (x) => x.replace(/12,300/g, '15,600').replace(/샘플영/g, '샘플서점').replace(/00:04/g, '00:05').replace('1,234,500', '1,250,100');
   await paste(N); await paste(K); await paste(sw(K)); await paste(sw(N)); d = await db();
   const via = [12300, 15600].map((x) => d.txs.filter((t) => t.amt === x && !t.deleted));
-  step('네이버페이 + 카드 알림 = 하나, 네이버페이로 낸 것도 남음', via.every((v) => v.length === 1 && v[0].payVia === '네이버페이' && v[0].payCard && v[0].acc === 'a_card'), via);
+  step('네이버페이 + 카드 알림 = 하나, 네이버페이로 낸 것도 남음', via.every((v) => v.length === 1 && v[0].payVia === '네이버페이' && v[0].payCard && d.accs.find((a) => a.id === v[0].acc)?.name === '신한카드'), via);
   // 잔액이 모자라 부족한 2,600원만 통장에서 빠지고 5,100원 결제. 카카오페이 계좌는 아직 없고 알림에 '머니'도 없음
   await paste(`[Web발신]\n[KB]${md} 00:08\n123456**789\n카카오페이\n출금\n2,600\n잔액 197,400`); await paste(`[카카오페이]\n${md} 00:08 샘플분식\n샘플분식에서 5,100원을 결제했어요`); d = await db();
   const kk = d.accs.find((a) => a.kind === 'pay' && a.name === '카카오페이머니'), o1 = d.txs.find((t) => t.amt === 2600 && !t.deleted), s1 = d.txs.find((t) => t.amt === 5100 && !t.deleted);
@@ -36,7 +36,7 @@ module.exports = async function stored(page, shot, step, sleep, reload) {
   const two = [N, K].map((x) => ({ text: x.replace(/12,300/g, '18,900').replace(/샘플영/g, '샘플약방').replace(/00:04/g, '00:06').replace('1,234,500', '1,269,000'), at: Date.now(), src: 'noti' }));
   await page.addInitScript((q) => { let left = q; window.BudgerNative = { drain: () => { const x = left; left = []; return JSON.stringify(sessionStorage.dr ? [] : (sessionStorage.dr = 1, x)); }, perms: () => '{"noti":true}' }; }, two);
   await reload(); await sleep(1500); d = await db(); const v3 = d.txs.filter((t) => t.amt === 18900 && !t.deleted);
-  step('한꺼번에 와도 하나, 카드에서 + 통로', v3.length === 1 && v3[0].acc === 'a_card' && v3[0].payVia === '네이버페이' && v3[0].payCard, v3);
+  step('한꺼번에 와도 하나, 카드에서 + 통로', v3.length === 1 && d.accs.find((a) => a.id === v3[0].acc)?.name === '신한카드' && v3[0].payVia === '네이버페이' && v3[0].payCard, v3);
   // 버저가 카드 묻는 중에 'QR결제'
   await set(`s.chat = [{ id: 'q1', who: 'b', kind: 'cardreg', at: Date.now(), q: '', accId: 'hc', auto: true, picks: [] }];`);
   await say('QR결제'); await shot('stored-ask'); let tx = await ev(() => document.querySelector('.bsheet, #sheet').innerText);
