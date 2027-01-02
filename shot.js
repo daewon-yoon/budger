@@ -152,6 +152,8 @@
       { const c = cardOf(t); if (c && it) { it.card = it.card || c; if (!tailAmt(t)) continue; } }
       const a = tailAmt(t);
       const left = a ? a.left : t;
+      // '1월 이용금액 71,300원': 그 달 합계 줄. 첫 거래 앞에 있으면 화면 총액으로
+      if (a && /^(?:20\d{2}\s?년\s*)?\d{1,2}\s?월\s*(?:카드\s*)?(?:총\s*)?(?:이용|사용|결제|청구|승인)\s?(?:예정\s?)?(?:금액|합계|액)\s*$/.test(lead(left).trim())) { if (!out.length && !it && !screenTotal && a.amt) screenTotal = Math.abs(a.amt); continue; }
       if (a && (SUMMARY.test(lead(left).trim()) || /(^|\s)총(\s|$)/.test(left))) continue;
       if (a && a.amt != null && letters(left) < 2) {
         // 숫자만 있는 줄: 위쪽이면 화면 총액
