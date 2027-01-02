@@ -97,4 +97,8 @@ const L = (rows) => ({ lines: rows.map(([x0, y0, x1, text]) => ({ text, x0, y0, 
   ok(!r.rows.some((x) => /분할|여기까지|적립/.test(x.merchant)), 'E 버튼·구분선·적립 줄은 거래 아님');
   ok(r.rows.filter((x) => /TESTCLOUD/.test(x.merchant)).every((x) => x.canceled), 'E 외화 승인·취소 짝(1.1 ↔ 11) 둘 다 취소');
 }
+{ // '1월 이용금액 71,300원' 합계 줄은 결제가 아니라 화면 총액 (27-01-02)
+  const r = S.parse('신한카드 이용내역\n1월 이용금액 71,300원\n샘플커피 4,500원\n2027.01.02 10:31\n샘플마트 52,800원\n2027.01.01 19:02\n샘플문고 14,000원\n2027.01.01 12:10');
+  ok(r.rows.length === 3 && r.sum === 71300 && r.screenTotal === 71300 && r.complete, 'F 몇 월 이용금액 줄은 합계 ' + JSON.stringify([r.rows.length, r.sum, r.screenTotal]));
+}
 process.exit(fail ? 1 : 0);
